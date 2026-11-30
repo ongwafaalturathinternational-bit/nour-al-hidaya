@@ -158,7 +158,7 @@ test("finance.accounts.manage crée et clôture les comptes sans pouvoir les sup
   await assertFails(updateDoc(ref, { openingBalance: 900000, updatedAt: serverTimestamp(), updatedBy: "account-manager" }));
   await assertFails(setDoc(doc(db, "financeAccounts", "negative-opening"), financeAccount("account-manager", { openingBalance: -1 })));
   await assertFails(setDoc(doc(db, "financeAccounts", "wrong-opening-year"), financeAccount("account-manager", { openingDate: "2027-01-01", openingFiscalYear: "2026" })));
-  await assertSucceeds(updateDoc(ref, { status: "clos", updatedAt: serverTimestamp(), updatedBy: "account-manager" }));
+  await assertFails(updateDoc(ref, { status: "clos", updatedAt: serverTimestamp(), updatedBy: "account-manager" }));
   await assertFails(updateDoc(ref, { status: "actif", updatedAt: serverTimestamp(), updatedBy: "account-manager" }));
   await assertFails(deleteDoc(ref));
   await assertFails(setDoc(doc(db, "financeAccounts", "full-account-number"), financeAccount("account-manager", { reference: "1234567890123456" })));
@@ -325,7 +325,7 @@ test("la clôture annuelle bloque les nouvelles opérations et transferts de l'e
   await seed("period-finance-operator", ["finance.manage"]);
   const managerDb = env.authenticatedContext("period-manager", { email_verified: true }).firestore();
   const periodRef = doc(managerDb, "financePeriods", "2025");
-  await assertSucceeds(setDoc(periodRef, {
+  await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), "financePeriods", "2025"), {
     year: "2025", status: "clos", note: "Clôture annuelle de test",
     snapshot: { receiptsCash: 1000, receiptsInKind: 200, expenses: 400, netCash: 600, validatedTransactionCount: 3, transferCount: 1, reconciliationCount: 1, accountCount: 2, budgetCount: 1 },
     closedAt: serverTimestamp(), closedBy: "period-manager",
@@ -361,7 +361,7 @@ test("Firestore refuse la clôture d’un exercice en cours ou futur", async () 
   const base = { status: "clos", snapshot, closedAt: serverTimestamp(), closedBy: "period-current-year", createdAt: serverTimestamp(), createdBy: "period-current-year" };
   await assertFails(setDoc(doc(db, "financePeriods", "2026"), { ...base, year: "2026" }));
   await assertFails(setDoc(doc(db, "financePeriods", "2027"), { ...base, year: "2027" }));
-  await assertSucceeds(setDoc(doc(db, "financePeriods", "2025"), { ...base, year: "2025" }));
+  await assertFails(setDoc(doc(db, "financePeriods", "2025"), { ...base, year: "2025" }));
 });
 
 test("la clôture annuelle exige un instantané comptable cohérent et immuable", async () => {
@@ -370,7 +370,9 @@ test("la clôture annuelle exige un instantané comptable cohérent et immuable"
   const db = env.authenticatedContext("period-snapshot-manager", { email_verified: true }).firestore();
   const ref = doc(db, "financePeriods", "2025");
   const valid = { year: "2025", status: "clos", snapshot: { receiptsCash: 1000, receiptsInKind: 200, expenses: 400, netCash: 600, validatedTransactionCount: 3, transferCount: 1, reconciliationCount: 1, accountCount: 2, budgetCount: 1 }, closedAt: serverTimestamp(), closedBy: "period-snapshot-manager", createdAt: serverTimestamp(), createdBy: "period-snapshot-manager" };
-  await assertSucceeds(setDoc(ref, valid));
+  await assertFails(setDoc(ref, valid));
+  await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), "financePeriods", "2025"), valid));
+  await assertSucceeds(getDoc(ref));
   await assertFails(setDoc(doc(db, "financePeriods", "2026"), { ...valid, year: "2026", snapshot: { ...valid.snapshot, netCash: 999 } }));
   await assertFails(setDoc(doc(db, "financePeriods", "2024"), { ...valid, year: "2024", snapshot: { ...valid.snapshot, receiptsCash: 1000000000001, netCash: 1000000000001 - 400 } }));
   await assertFails(setDoc(doc(db, "financePeriods", "2023"), { ...valid, year: "2023", snapshot: { ...valid.snapshot, transferCount: 1000001 } }));

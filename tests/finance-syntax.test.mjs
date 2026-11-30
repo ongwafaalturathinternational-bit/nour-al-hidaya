@@ -260,7 +260,7 @@ test("le rapprochement des comptes conserve un instantané distinct du solde et 
 test("la clôture d’un compte exige aussi un droit de lecture du registre financier", () => {
   const rules = readFileSync(new URL("../firestore.rules", import.meta.url), "utf8");
   const html = readFileSync(new URL("../finance.html", import.meta.url), "utf8");
-  assert.match(rules, /allow update: if staffHasScope\("finance\.accounts\.manage"\)\s*&& \(staffHasScope\("finance\.read"\) \|\| staffHasScope\("finance\.manage"\) \|\| staffHasScope\("finance\.validate"\)\)/);
+  assert.match(rules, /match \/financeAccounts\/[\s\S]*?allow update, delete: if false/);
   assert.match(html, /if\(canAccountsManage&&canRead\)/);
 });
 
@@ -276,9 +276,9 @@ test("la clôture annuelle fige une synthèse comptable consultable", () => {
   const html = readFileSync(new URL("../finance.html", import.meta.url), "utf8");
   const rules = readFileSync(new URL("../firestore.rules", import.meta.url), "utf8");
   assert.match(html, /function buildPeriodSnapshot\(year\)/);
-  assert.match(html, /snapshot,closedAt:firebase\.firestore\.FieldValue\.serverTimestamp\(\)/);
+  assert.doesNotMatch(html, /collection\("financePeriods"\)\.doc\(year\)\.set/);
   assert.match(html, /p\.snapshot\|\|\{\}/);
-  assert.match(rules, /request\.resource\.data\.snapshot\.netCash == request\.resource\.data\.snapshot\.receiptsCash - request\.resource\.data\.snapshot\.expenses/);
+  assert.match(rules, /match \/financePeriods\/[\s\S]*?allow create, update, delete: if false/);
 });
 
 test("la clôture d’un compte est bloquée côté interface tant que des écritures, transferts ou rapprochements sont en attente", () => {
@@ -308,7 +308,7 @@ test("les soldes d'ouverture sont déclarés une fois, immuables et intégrés a
   assert.match(html, /balance:opening\+income-expense\+incoming-outgoing/);
   assert.match(rules, /request\.resource\.data\.openingBalance is int/);
   assert.match(rules, /request\.resource\.data\.date >= get\(/);
-  assert.match(rules, /request\.resource\.data\.openingBalance == resource\.data\.openingBalance/);
+  assert.match(rules, /match \/financeAccounts\/[\s\S]*?allow update, delete: if false/);
 });
 
 
@@ -526,7 +526,7 @@ test("la liste des clôtures inclut les années de rapprochement et d'ouverture 
 });
 
 
-test("la clôture accepte un exercice passé au format YYYY", async () => {
+test("la clôture directe reste suspendue même pour un exercice passé", async () => {
   const html = readFileSync(new URL("../finance.html", import.meta.url), "utf8");
   const source = html.split("\n").find(line => line.includes("async function closePeriod("));
   assert.ok(source, "closePeriod doit être défini");
@@ -548,8 +548,8 @@ test("la clôture accepte un exercice passé au format YYYY", async () => {
     say: message => errors.push(message)
   });
   await close("2025", "Test");
-  assert.equal(confirmed, true, "un exercice passé valide doit atteindre la confirmation");
-  assert.deepEqual(errors, []);
+  assert.equal(confirmed, false);
+  assert.match(errors[0], /Clôture suspendue/);
 });
 
 
