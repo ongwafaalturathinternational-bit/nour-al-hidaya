@@ -23,6 +23,8 @@ jobs:
     steps:
       - name: Récupérer le dépôt
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Installer Node.js
         uses: actions/setup-node@v4
@@ -38,6 +40,7 @@ jobs:
           npm run build:android:web
           node --check web-dist/firebase-init.js
           grep -Fxq 'window.WAT_FIREBASE_ENV = "staging";' web-dist/firebase-init.js
+          grep -Fq "data-wat-staging-revision=\"$(git rev-parse HEAD)\"" web-dist/index.html
           node --test scripts/check-web-precache.mjs
 
       - name: Conserver le paquet web staging

@@ -36,6 +36,8 @@ jobs:
     steps:
       - name: Récupérer le dépôt
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Installer Node.js
         uses: actions/setup-node@v4
@@ -73,6 +75,7 @@ jobs:
         run: |
           node --check web-dist/firebase-init.js
           grep -Fq 'window.WAT_FIREBASE_ENV = "staging";' web-dist/firebase-init.js
+          grep -Fq "data-wat-staging-revision=\"$(git rev-parse HEAD)\"" web-dist/index.html
 
       - name: Vérifier le précache du paquet web
         run: node --test scripts/check-web-precache.mjs
