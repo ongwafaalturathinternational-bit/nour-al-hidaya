@@ -37,6 +37,32 @@ test("une écriture confirmée ne supprime pas une mise à jour saisie pendant l
   assert.deepEqual(items,[]);
 });
 
+test("sans Web Locks une confirmation tardive ne retire pas la saisie de l’autre onglet", async () => {
+  const firstTab = createFlusher();
+  const secondTab = createFlusher();
+  const old = { recordId: "reflection_1", value: "ancien" };
+  const updated = { ...old, value: "nouveau" };
+  let items = [old];
+  const pending = new Map();
+  const options = {
+    key: "learning:learner",
+    isActive: () => true,
+    read: () => items.slice(),
+    save: next => { items = Array.from(next); },
+    send: item => new Promise(resolve => pending.set(item.value, resolve)),
+    onError: assert.fail
+  };
+  const first = firstTab(options);
+  items = [updated];
+  const second = secondTab(options);
+  pending.get("ancien")();
+  assert.equal(await first, 1);
+  assert.deepEqual(items, [updated]);
+  pending.get("nouveau")();
+  assert.equal(await second, 1);
+  assert.deepEqual(items, []);
+});
+
 test("un refus et un changement de session laissent les écritures à reprendre", async () => {
   const flush = createFlusher();
   let active=true;
