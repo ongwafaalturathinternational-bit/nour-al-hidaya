@@ -82,3 +82,7 @@ Les 57 rubriques v2.0 sont reprises dans un classeur privé avec 237 critères d
 ## Lot institutionnel 003
 
 Les 237 critères privés portent désormais le SHA de référence et un premier lien au fichier ou au domaine technique quand repéré. Fonctions Finance constatées statiquement : registre, caisse, transferts et rapprochement. Budgets, dons et contrôle indépendant partiels. États SN/SMT et double signature non vérifiés. Clôtures compte et exercice suspendues par #159. #151 à #153 et DS003-A restent ouverts pour la recette. Les contrôles CI et artefacts du candidat sont disponibles; déploiement staging du SHA non attesté sur le Worker contrôlé. Reprise des lots non financiers : gouvernance (Présidence, Secrétariat, RH), parcours terrain (Khuddam, Nour, action sociale), opérations (projets, patrimoine, logistique, communication).
+
+## Lot institutionnel 004
+
+Registre privé consolidé sur 237 critères et 57 rubriques. Chaque ligne porte l’origine disponible, l’attendu, la surface au SHA cible quand identifiée et la preuve attendue. Références historiques du cahier global encore à consolider. Dix parcours [I04-01 à I04-10](RECETTE-WORK-INTERMODULES-004.md) couvrent les profils et les principaux liens intermodules. Statut : scénarios spécifiés, recette non exécutée. Les clôtures restent suspendues (#159) et #151–153 ainsi que DS003-A restent ouverts dans la matrice.
