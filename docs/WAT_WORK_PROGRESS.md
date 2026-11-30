@@ -90,3 +90,10 @@ Vérifier les PR ouvertes avant chaque lot. Après l’arbitrage Codex, reporter
 - Classeur privé : 237 critères, 46 articles avec disposition, mesure et observations, registre de 46 lignes comptables historiques et contrôles des états SN et SMT. Cinq décisions à instruire : régime et ouverture, cotisations, trésorerie, budget, patrimoine.
 - Recette préparée dans docs/RECETTE-WORK-INSTITUTIONNEL-002.md (0d3959f). #151–153 ouverts; #149, #150, #154–156 consultées. DS003-A maintenu ouvert. Contrôles réalisés : couverture des 57 IDs source, unicité et réouverture du classeur. Aucune recette staging exécutée.
 - Reprise : vérifier le catalogue Finance sur le SHA cible, compléter le rapprochement compte par compte et cellule par cellule des modèles officiels, comparer les versions statutaires et manuels, qualifier les dossiers de décision et les preuves métier. Aucune donnée ou transcription privée sur GitHub.
+
+## Lot institutionnel 003
+
+- PR #157–162 rapprochées des cas W002. Candidat `c3926308d631b93302da1c2574971d9a19b63365` : GitHub Actions Firestore 46495153216 et Android 46495153290 réussies. Artefacts web et APK listés au même SHA, sans contrôle des octets. Cloudflare staging contrôlé en lecture seule : aucun déploiement de ce candidat attesté. Aucune recette exécutée.
+- Classeur privé mis à jour : 237 critères repérés, catalogue Finance, premières lignes d’états SN/SMT et comparaison textuelle des 46 articles avec les deux PDF de formalisation archivés. Les versions de travail et le rapprochement détaillé portail/manuels restent à traiter. Cinq projets de décision préparés en privé.
+- #151, #152, #153 et DS003-A restent ouverts pour la recette. #159 suspend les clôtures; aucune fonctionnalité de clôture réglementaire créditée.
+- Reprise : attester environnement et fichiers pour le candidat, poursuivre le contrôle par compte et ligne de modèle, documenter les pièces d’ouverture et avancer les lots gouvernance, terrain et opérations.
