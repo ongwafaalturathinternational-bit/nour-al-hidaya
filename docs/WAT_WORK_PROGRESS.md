@@ -77,3 +77,10 @@ Vérifier les PR ouvertes avant chaque lot. Après l’arbitrage Codex, reporter
 - PR ouvertes vérifiées jusqu’à #127. #127 porte l’accès du contrôleur habilité au module Finance; preuves techniques décrites dans la PR, recette métier à compléter.
 - Registres transitoires et six documents de travail préparés en privé. Points vérifiés : mandat de contrôle, double signature, fixation et échéance de la cotisation, adoption du budget.
 - Matrice complétée par quatre exigences neutralisées; aucune pièce originale ni donnée réelle dans la branche. Reprise : rapprochement article par article des versions, SYCEBNL compte par compte et critères de recette pour les contrôles transitoires.
+
+## Reprise v1.1 — 30 novembre 2026
+
+- État initial : branche Work et PR #50; PR ouvertes consultées jusqu’à #156. #154 et #155 doivent être qualifiées séparément selon base et SHA. #156 à rapprocher de l’écart de reprise signalé dans le paquet.
+- Le paquet et ses deux archives imbriquées passent les contrôles ZIP. Le dossier v1.1, les quatre pièces v2.0 et les rapports ont été repérés. Le rapport d’audit contient des résultats historiques, y compris un test supplémentaire en échec sur le candidat V2. Work n’a réexécuté ni émulateur ni tests des archives.
+- Livrable privé : grille de 46 articles, 85 sous-critères issus des 57 rubriques et six scénarios Finance préparés. Contrôles réalisés : cohérence des identifiants CSV/JSON, unicité des sous-critères et relecture du classeur. Recette staging, appareil physique et persistance restent ouvertes.
+- Dépendances : preuves de ressources et de soldes, mandat et décisions d’organe, SHA de recette. Reprise prioritaire : vérifier les comptes et états sur les références OHADA, scinder les sous-critères encore composites et qualifier les preuves Codex. Aucun code ni original publié.
