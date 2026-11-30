@@ -5,7 +5,7 @@ import vm from "node:vm";
 
 const source = fs.readFileSync("firebase-init.js", "utf8");
 
-function createFirebaseHarness({ online = true, clearPersistence = async () => {}, enablePersistence = async () => {}, page = "administration.html", hostname = "example.org", environment = undefined } = {}) {
+function createFirebaseHarness({ online = true, clearPersistence = async () => {}, enablePersistence = async () => {}, page = "administration.html", hostname = "example.org", environment = undefined, existingOptions } = {}) {
   const calls = [];
   const auth = {
     signOut: async () => { calls.push("auth.signOut"); }
@@ -17,7 +17,7 @@ function createFirebaseHarness({ online = true, clearPersistence = async () => {
     clearPersistence: async () => { calls.push("clearPersistence"); return clearPersistence(); }
   };
   const firebase = {
-    apps: [],
+    apps: existingOptions ? [{ options: existingOptions }] : [],
     initializeApp: (options) => {
       const app = { options };
       firebase.apps.push(app);
@@ -49,6 +49,25 @@ function createFirebaseHarness({ online = true, clearPersistence = async () => {
   });
   return { wat: window.WATFirebase, calls };
 }
+
+test("le staging refuse une application Firebase préinitialisée avec un autre service", async () => {
+  const current = createFirebaseHarness({ environment: "staging", page: "finance.html" });
+  const options = current.wat.app.options;
+  for (const [key, value] of Object.entries({
+    projectId: "wat-connect",
+    authDomain: "wat-connect.firebaseapp.com",
+    storageBucket: "wat-connect.firebasestorage.app"
+  })) {
+    const mismatch = createFirebaseHarness({
+      environment: "staging", existingOptions: { ...options, [key]: value }
+    });
+    assert.equal(mismatch.wat.ready, false, key);
+    assert.deepEqual(mismatch.calls, []);
+  }
+  const acceptable = createFirebaseHarness({ environment: "staging", existingOptions: options });
+  assert.equal(await acceptable.wat.persistenceReady, true);
+  assert.equal(acceptable.wat.app.options, options);
+});
 
 test("une erreur d'effacement du cache (ex. autre onglet actif) bloque la déconnexion", async () => {
   const harness = createFirebaseHarness({
