@@ -1654,7 +1654,7 @@ async function syncPendingLearning(uid,generation=firebaseAuthGeneration){
   }),
   onError:error=>console.error("Synchronisation pédagogique :",error),
   onConfirmed:(item,remaining)=>{
-   if(item.data.kind==="submission"&&!remaining.some(next=>next.recordId===item.recordId)){
+   if(!remaining.some(next=>next.recordId===item.recordId)){
     applyLearningRecord(uid,item.data);
     render();
    }

@@ -37,6 +37,32 @@ test("une écriture confirmée ne supprime pas une mise à jour saisie pendant l
   assert.deepEqual(items,[]);
 });
 
+test("sans Web Locks une confirmation tardive ne retire pas la saisie de l’autre onglet", async () => {
+  const firstTab = createFlusher();
+  const secondTab = createFlusher();
+  const old = { recordId: "reflection_1", value: "ancien" };
+  const updated = { ...old, value: "nouveau" };
+  let items = [old];
+  const pending = new Map();
+  const options = {
+    key: "learning:learner",
+    isActive: () => true,
+    read: () => items.slice(),
+    save: next => { items = Array.from(next); },
+    send: item => new Promise(resolve => pending.set(item.value, resolve)),
+    onError: assert.fail
+  };
+  const first = firstTab(options);
+  items = [updated];
+  const second = secondTab(options);
+  pending.get("ancien")();
+  assert.equal(await first, 1);
+  assert.deepEqual(items, [updated]);
+  pending.get("nouveau")();
+  assert.equal(await second, 1);
+  assert.deepEqual(items, []);
+});
+
 test("un refus et un changement de session laissent les écritures à reprendre", async () => {
   const flush = createFlusher();
   let active=true;
@@ -240,6 +266,38 @@ test("une lecture impossible après confirmation conserve la file et ne compte a
   assert.equal(items.length, 2);
 });
 
+test("les deux files préservent le stockage corrompu puis acceptent une reprise après récupération", () => {
+  const stored = new Map();
+  const queues = vm.runInNewContext(
+    nour.slice(start, nour.indexOf("/* ---------- authentification Firebase", start)) +
+      "\n({enqueueProgress,enqueueLearning})",
+    {
+      localStorage: {
+        getItem: key => stored.get(key),
+        setItem: (key, value) => stored.set(key, value)
+      },
+      console: { error() {} }
+    }
+  );
+  const progress = { lessonId: "1", score: 1, total: 2 };
+  const learning = { recordId: "reflection_1", data: { kind: "reflection", value: "ancienne" } };
+  for (const [key, existing, enqueue] of [
+    ["nh_progress_queue_learner", progress, () => queues.enqueueProgress("learner", "2", 2, 2)],
+    ["nh_learning_queue_learner", learning, () => queues.enqueueLearning("learner", "reflection_2", { value: "nouvelle" })]
+  ]) {
+    for (const raw of ["", "[", "{}", JSON.stringify([existing, null])]) {
+      stored.set(key, raw);
+      assert.equal(enqueue(), false);
+      assert.equal(stored.get(key), raw);
+    }
+    stored.set(key, JSON.stringify([existing]));
+    assert.equal(enqueue(), true);
+    const entries = JSON.parse(stored.get(key));
+    assert.equal(entries.length, 2);
+    assert.deepEqual(entries[0], existing);
+  }
+});
+
 test("un devoir Nour reste en attente jusqu’à la confirmation de son envoi", async () => {
   const stored = new Map();
   const state = { subs: [] };
@@ -365,7 +423,7 @@ test("une lecture distante refusée ne bloque pas l’envoi des files au démarr
     nour.slice(start, nour.indexOf("/* ---------- authentification Firebase", start)) +
       "\n({loadFirebaseProgress,loadFirebaseLearning})",
     {
-      S: { done: {}, reflect: {} }, AVAIL: [1],
+      S: { done: {}, reflect: {} }, AVAIL: [1], render() {},
       window: { WATFirebase }, WATFirebase, navigator: { onLine: true },
       localStorage: { getItem: key => stored.get(key), setItem: (key, value) => stored.set(key, value) },
       firebase: { firestore: { FieldValue: { serverTimestamp() {} } } },
@@ -399,10 +457,10 @@ test("DS003-A : le HTML historique réapplique la réflexion locale après récu
     nour.slice(start, nour.indexOf("/* ---------- authentification Firebase", start)) +
       "\nloadFirebaseLearning",
     {
-      S: state, window: { WATFirebase }, WATFirebase, navigator: { onLine: true },
+      S: state, window: { WATFirebase }, WATFirebase, navigator: { onLine: true }, render() {},
       localStorage: {
         getItem() {
-          if (++reads === 1) throw Error("lecture temporairement indisponible");
+          if (++reads <= 2) throw Error("lecture temporairement indisponible");
           return stored;
         },
         setItem(_key, value) { stored = value; }
