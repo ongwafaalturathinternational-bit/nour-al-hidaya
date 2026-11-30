@@ -379,6 +379,44 @@ test("une lecture distante refusée ne bloque pas l’envoi des files au démarr
   assert.equal(stored.get("nh_learning_queue_learner"), "[]");
 });
 
+test("DS003-A : le HTML historique réapplique la réflexion locale après récupération du stockage", async () => {
+  const uid = "learner";
+  const latest = { kind: "reflection", itemId: "1", value: "nouveau" };
+  let stored = JSON.stringify([{ recordId: "reflection_1", data: latest }]);
+  let reads = 0;
+  const writes = [];
+  const state = { reflect: {} };
+  const db = {
+    collection() { return this; },
+    doc() { return this; },
+    async get() {
+      return [{ data: () => ({ ...latest, value: "ancien" }) }];
+    },
+    async set(data) { writes.push(data.value); }
+  };
+  const WATFirebase = { ready: true, auth: { currentUser: { emailVerified: true } }, db };
+  const load = vm.runInNewContext(
+    nour.slice(start, nour.indexOf("/* ---------- authentification Firebase", start)) +
+      "\nloadFirebaseLearning",
+    {
+      S: state, window: { WATFirebase }, WATFirebase, navigator: { onLine: true },
+      localStorage: {
+        getItem() {
+          if (++reads === 1) throw Error("lecture temporairement indisponible");
+          return stored;
+        },
+        setItem(_key, value) { stored = value; }
+      },
+      firebase: { firestore: { FieldValue: { serverTimestamp() {} } } },
+      isCurrentFirebaseSession: () => true, firebaseAuthGeneration: 0, console
+    }
+  );
+  assert.equal(await load(uid), true);
+  assert.deepEqual(writes, ["nouveau"]);
+  assert.equal(stored, "[]");
+  assert.equal(state.reflect[uid + ":1"], "nouveau");
+});
+
 test("un chargement de progression lent ne bloque pas la reprise des saisies pédagogiques", async () => {
   const startEntry = nour.indexOf("async function enterFirebaseUser");
   const user = { uid: "learner", emailVerified: true, async reload() {} };
