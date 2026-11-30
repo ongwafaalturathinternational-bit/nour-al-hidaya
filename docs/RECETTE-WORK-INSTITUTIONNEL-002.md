@@ -19,3 +19,16 @@ Préparation sur données fictives. Les cas restent à exécuter sur un SHA et u
 - #149 : couverture de régression service worker, avec TODO distincts. #150 : mise en œuvre du cache v7. #154 : complément de construction/validation empilé sur #150. #155 : changement du déclenchement CI, à contrôler indépendamment et sur la base appropriée. Les descriptions ne constituent pas une recette métier.
 - #151, #152 et #153 étaient ouverts à la lecture. #156 apporte une première protection sur la lecture de file; sa description annonce 24 tests locaux. DS003-A reste ouvert et doit être reproduit sur la source réelle. Les essais de staging, concurrence et résultat visible après reprise restent à documenter.
 - Les entrées validées et mises en production exigent une preuve propre, distincte de la préparation documentaire.
+
+## Complément du lot 003 — candidat #161–162
+
+SHA `c3926308d631b93302da1c2574971d9a19b63365` retrouvé. GitHub confirme les runs Firestore 46495153216 et Android 46495153290, et les artefacts non expirés 15413054870 (APK) et 15412344973 (web) associés au même SHA. Empreintes déclarées dans GitHub, non recalculées. Sur le Worker Cloudflare `wat-connect-staging`, le dernier déploiement listé remonte au 21 novembre. Aucun déploiement de ce SHA n’est attesté sur ce Worker. Recette fonctionnelle non exécutée.
+
+| Cas précédent | Rapprochement et complément |
+|---|---|
+| 01–06 | Aucun correctif #157–162 ne valide ces circuits institutionnels. Préconditions et preuves maintenues. |
+| 07 | #156, #161, #162 : répéter en navigateur puis téléphone, avec rechargement après confirmation, et vérifier qu’une version plus récente reste prioritaire. DS003-A maintenu ouvert. |
+| 08 | #158 : vérifier changement de compte en multi-onglets et fiche imprimable après déconnexion et verrouillage de session. |
+| 09 | #159 : vérifier demande de clôture via interface et autorisations au moyen des contrôles prévus sur environnement isolé. Vérifier message de suspension et consultation de l’historique. La clôture réglementaire reste à concevoir et à qualifier. |
+
+Compléments : **W003-10** observation Finance fictive puis correction par contrôleur habilité, preuve du statut et journal de revue (#157). **W003-11** paquet web et APK associés au même SHA, relever empreintes, version installée, environnement et capture d’identification (#160–162). **W003-12** sortie de session en cours d’impression, vérifier que la session suivante ne retrouve aucun détail précédent (#158). Aucun cas ne vaut recette tant que l’observé n’est pas consigné.
