@@ -17,6 +17,8 @@
 
 Le marqueur Firebase et les fichiers Finance, Nour et service worker concordent entre les deux paquets. L’APK actuel utilise l’identifiant Capacitor `org.wafaalturath.watconnect`. Réserver l’installation de cette génération à un appareil ou profil de recette sans installation ni file de production. Une variante d’identifiant isolée devra faire l’objet d’une recette de coexistence et de migration des files de staging.
 
+Les nouveaux APK issus du workflow d’isolation utilisent `org.wafaalturath.watconnect.staging`. Vérifier l’identifiant publié par le build avant installation. Les deux applications utilisent des espaces de stockage Android distincts. En cas d’écritures de staging en attente dans l’ancienne application, laisser cette installation en place et terminer sa synchronisation dans son environnement d’origine. La nouvelle application démarre avec son propre stockage. Tester la coexistence sur appareil de recette avec données fictives avant diffusion.
+
 ## Contrôles préalables
 
 1. Rattacher le ZIP web et le ZIP Android au SHA exact dans GitHub Actions et comparer leur SHA-256 aux empreintes de GitHub. Relever à part l’empreinte du fichier APK extrait.
