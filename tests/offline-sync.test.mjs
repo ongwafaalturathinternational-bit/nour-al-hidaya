@@ -365,7 +365,7 @@ test("une lecture distante refusée ne bloque pas l’envoi des files au démarr
     nour.slice(start, nour.indexOf("/* ---------- authentification Firebase", start)) +
       "\n({loadFirebaseProgress,loadFirebaseLearning})",
     {
-      S: { done: {}, reflect: {} }, AVAIL: [1],
+      S: { done: {}, reflect: {} }, AVAIL: [1], render() {},
       window: { WATFirebase }, WATFirebase, navigator: { onLine: true },
       localStorage: { getItem: key => stored.get(key), setItem: (key, value) => stored.set(key, value) },
       firebase: { firestore: { FieldValue: { serverTimestamp() {} } } },
@@ -399,10 +399,10 @@ test("DS003-A : le HTML historique réapplique la réflexion locale après récu
     nour.slice(start, nour.indexOf("/* ---------- authentification Firebase", start)) +
       "\nloadFirebaseLearning",
     {
-      S: state, window: { WATFirebase }, WATFirebase, navigator: { onLine: true },
+      S: state, window: { WATFirebase }, WATFirebase, navigator: { onLine: true }, render() {},
       localStorage: {
         getItem() {
-          if (++reads === 1) throw Error("lecture temporairement indisponible");
+          if (++reads <= 2) throw Error("lecture temporairement indisponible");
           return stored;
         },
         setItem(_key, value) { stored = value; }
