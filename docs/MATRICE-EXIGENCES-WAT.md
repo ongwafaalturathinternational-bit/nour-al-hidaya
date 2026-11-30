@@ -62,3 +62,15 @@ Origines : D1 = cahier des charges et ordre permanent ; D2 = transmission du ré
 | FIN-07 | §§ III, IV, VII | Qualifier les preuves historiques et les entrées patrimoniales, sans import automatique en comptabilité. | Procédures privées | Tester rejet d’un montant uniquement déclaré à l’ouverture. Validation professionnelle. | spécifié |
 | MET-05 | § VI | Cotisation annuelle par exercice, décision d’AG, versements, reçu, mise en demeure et décision séparée. | Registre transitoire privé | Tester échéancier et reçu sans suspension automatique. Visa de l’organe compétent. | spécifié |
 | FIN-08 | §§ VII, IX | Budget approuvé, scénarios séparés, financement espéré distinct et réalisation issue d’opérations validées. | #12 partiel | Préparer recette scénario/révision/adoption. Visa AG. | spécifié |
+
+## Rapprochement v1.1 / v2.0 — 30 novembre
+
+Les 57 rubriques de recette ont été rapprochées par identifiant CSV/JSON. La décomposition initiale donne 85 sous-critères; les listes composites restent à scinder et les références historiques à compléter. Le rapprochement détaillé avec les 46 articles relève du dossier privé. Les avis de démonstration ne changent pas le statut de recette du portail.
+
+| Exigence existante | Rubriques v2.0 | Contrôle fonctionnel ajouté | Statut |
+|---|---|---|---|
+| FIN-06, FIN-07 | D03–D05, D09–D10 | Contrôler origine, preuve, dates et revue indépendante avant toute reprise d’un solde déclaré ou d’un bien. | spécifié |
+| MET-05 | D06 | Reçu sur encaissement partiel; reste dû distinct; mise en demeure sans suspension automatique. | spécifié |
+| FIN-01, FIN-02, FIN-04 | D07–D11 | Contrôler les conditions d’emploi et les états après qualification du régime; dossier de clôture raccordé aux pièces. | approche spécifiée, contenu réglementaire à vérifier |
+| FIN-08 | D15 | Prévision par scénario distincte du budget adopté et des réalisations. | spécifié |
+| INT-01 | D22, D24 | Après échec de lecture locale, confirmer l’état visible après reprise et vérifier l’identité active. #156 à rapprocher de DS003-A sans présumer la résolution. | recette à exécuter |
