@@ -704,3 +704,31 @@ test("Finance utilise la déconnexion commune et signale un échec", async () =>
   assert.equal(calls, 2);
   assert.deepEqual(messages, ["Déconnexion reportée"]);
 });
+test("la transition Finance efface le détail et la fiche avant toute lecture de droits", async () => {
+  const html = readFileSync(new URL("../finance.html", import.meta.url), "utf8");
+  const details = html.match(/let selectedTransaction=null;function clearPrintSheet[\s\S]*?(?=function showTransactionDetails)/)?.[0];
+  const init = html.match(/^async function init\(account\).*$/m)?.[0];
+  assert.ok(details);
+  assert.ok(init);
+  const elements = {
+    printSheet: { hidden: false, content: "ancienne fiche", replaceChildren() { this.content = ""; } },
+    transactionDetailContent: { content: "ancien détail", replaceChildren() { this.content = ""; } },
+    transactionDialog: { open: true, close() { this.open = false; } },
+    app: {}
+  };
+  const context = {
+    $: id => elements[id],
+    financeSession: 1,
+    say() {},
+    WATFirebase: { db: { collection() {
+      assert.equal(elements.transactionDialog.open, false);
+      assert.equal(elements.transactionDetailContent.content, "");
+      assert.equal(elements.printSheet.content, "");
+      assert.equal(elements.printSheet.hidden, true);
+      return { doc: () => ({ get: async () => ({ exists: false }) }) };
+    } } }
+  };
+  const run = vm.runInNewContext(details + init + "\ninit", context);
+  await run({ uid: "autre-compte", emailVerified: true });
+  assert.equal(context.financeSession, 2);
+});
