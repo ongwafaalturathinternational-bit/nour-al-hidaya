@@ -74,3 +74,7 @@ Les 57 rubriques de recette ont été rapprochées par identifiant CSV/JSON. La 
 | FIN-01, FIN-02, FIN-04 | D07–D11 | Contrôler les conditions d’emploi et les états après qualification du régime; dossier de clôture raccordé aux pièces. | approche spécifiée, contenu réglementaire à vérifier |
 | FIN-08 | D15 | Prévision par scénario distincte du budget adopté et des réalisations. | spécifié |
 | INT-01 | D22, D24 | Après échec de lecture locale, confirmer l’état visible après reprise et vérifier l’identité active. #156 à rapprocher de DS003-A sans présumer la résolution. | recette à exécuter |
+
+## Lot institutionnel 002
+
+Les 57 rubriques v2.0 sont reprises dans un classeur privé avec 237 critères de contrôle, 46 articles et des renvois vers la revue des comptes et états. Les preuves restent à rattacher à chaque résultat. Les scénarios neutralisés [W002-01 à W002-09](RECETTE-WORK-INSTITUTIONNEL-002.md) précisent préconditions, attendus et preuves pour FIN-01 à FIN-08, MET-05, INT-01 et les circuits de gouvernance et d’achat. Statut : spécifié pour ces scénarios; recette non exécutée. DS003-A ouvert.
