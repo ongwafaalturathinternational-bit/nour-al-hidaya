@@ -201,6 +201,45 @@ test("Nour signale un refus du stockage local pour les deux files", async () => 
   assert.ok(messages.every(message => /file de synchronisation/.test(message)));
 });
 
+test("Nour préserve les deux files quand leur lecture échoue avant une mise en file", () => {
+  const queues = vm.runInNewContext(
+    nour.slice(start, nour.indexOf("/* ---------- authentification Firebase", start)) +
+      "\n({enqueueProgress,enqueueLearning})",
+    {
+      localStorage: {
+        getItem: () => { throw Error("lecture temporairement indisponible"); },
+        setItem: () => assert.fail("Une file inaccessible ne doit pas être écrasée"),
+      },
+      console: { error() {} }
+    }
+  );
+  assert.equal(queues.enqueueProgress("learner", "1", 1, 2), false);
+  assert.equal(queues.enqueueLearning("learner", "reflection_1", { value: "test" }), false);
+});
+
+test("une lecture impossible après confirmation conserve la file et ne compte aucun retrait", async () => {
+  const items = [{ lessonId: "1" }, { lessonId: "2" }];
+  const sent = [];
+  const errors = [];
+  let reads = 0;
+  const count = await createFlusher({})({
+    key: "progress:learner",
+    isActive: () => true,
+    read: () => {
+      if (++reads === 3) throw Error("lecture temporairement indisponible");
+      return items;
+    },
+    save: () => assert.fail("La file doit rester intacte"),
+    send: async item => sent.push(item.lessonId),
+    onError: error => errors.push(error.message),
+    onConfirmed: () => assert.fail("Aucun retrait local confirmé")
+  });
+  assert.equal(count, 0);
+  assert.deepEqual(sent, ["1"]);
+  assert.deepEqual(errors, ["lecture temporairement indisponible"]);
+  assert.equal(items.length, 2);
+});
+
 test("un devoir Nour reste en attente jusqu’à la confirmation de son envoi", async () => {
   const stored = new Map();
   const state = { subs: [] };
