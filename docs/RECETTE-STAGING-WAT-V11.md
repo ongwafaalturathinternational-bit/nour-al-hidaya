@@ -1,0 +1,48 @@
+# Qualification staging WAT v1.1
+
+## Candidat et périmètre
+
+- Candidat applicatif avec un APK et un paquet web associés au même commit : PR #162, `c3926308d631b93302da1c2574971d9a19b63365`.
+- Sommet technique de la pile : PR #163, `1666bae8c4f66b90faaeff3d3f330b9b06e47912`. Ce delta porte sur GitHub Actions. Conserver le SHA #162 pour identifier les paquets déjà construits.
+- Point d’entrée web prévu : `https://wat-connect-staging.ongwafaalturathinternational.workers.dev/`. Le déploiement du 21 novembre signalé par la coordination ne qualifie pas #162. L’URL Agenda dédiée reste à confirmer.
+- Cloudflare confirmé en lecture seule : déploiement `96c4df78-a900-4a7e-8230-1ae8625e347e`, version `bd47ee7f-f1e6-457f-8248-4a18cdaafbe4` à 100 %. Refaire le relevé juste avant une publication.
+
+## Empreintes vérifiées pour #162
+
+| Artefact | SHA-256 |
+|---|---|
+| [ZIP web](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/46495153290/artifacts/15412344973) | `052d497fbd28a5fbc4bdf8f3b9fba7a471eb89c22cd334e065313a129220ac23` |
+| [ZIP Android](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/46495153290/artifacts/15413054870) | `ac79c0040528a40fb9aab7314dbc85f404dec83f7194fe72d6a7047fe97ae9cd` |
+| APK extrait | `46ff6d7e138245dd4edc7be31d9a052ec24be12b6c17351c71a948e16f95a57a` |
+
+Le marqueur Firebase et les fichiers Finance, Nour et service worker concordent entre les deux paquets. L’APK actuel utilise l’identifiant Capacitor `org.wafaalturath.watconnect`. Réserver l’installation de cette génération à un appareil ou profil de recette sans installation ni file de production. Une variante d’identifiant isolée devra faire l’objet d’une recette de coexistence et de migration des files de staging.
+
+## Contrôles préalables
+
+1. Rattacher le ZIP web et le ZIP Android au SHA exact dans GitHub Actions et comparer leur SHA-256 aux empreintes de GitHub. Relever à part l’empreinte du fichier APK extrait.
+2. Dans le paquet, confirmer le marqueur staging avant l’initialisation Firebase. Vérifier côté navigateur et APK le projet Auth, le projet Firestore et le bucket réellement sélectionnés. Les noms attendus sont `wat-connect-staging`, `wat-connect-staging.firebaseapp.com` et `wat-connect-staging.firebasestorage.app`.
+3. Dans la console staging uniquement, relever les versions des règles Firestore et Storage, les domaines Auth, les comptes fictifs et les permissions effectives. Tester un accès autorisé et refusé dans chaque service utilisé. La sélection du projet dans le code et les tests sur émulateur ne prouvent pas la configuration distante. Ne pas utiliser de compte ni de données de production.
+4. Confirmer la cible Cloudflare, l’accès de recette et un identifiant de version à afficher dans le paquet staging avant publication. L’identifiant doit correspondre au commit du paquet, sans être déduit de la date de mise en ligne. Le workflow actuel publie depuis une branche historique et reconstruit le paquet ; aucune promotion de #162 ne doit être déduite de ce workflow.
+
+Le build de qualification ajoute le SHA visible au pied du portail dans les nouveaux paquets staging. Attendre les artefacts du nouveau SHA pour une publication avec marquage intégré. Confirmer avant publication le droit sur le Worker dédié, le droit de retour arrière et l’autorisation de toute modification éventuelle des règles ou comptes Firebase staging.
+
+## Scénarios sur comptes fictifs
+
+| Référence | Contrôle attendu |
+|---|---|
+| #151 | Couper le réseau, mettre une progression et une saisie en file, recharger, rétablir le réseau et vérifier les deux écritures. En présence d’une lecture de file en échec, conserver le contenu brut et confirmer que le reliquat est rejoué. |
+| DS003-A | Dans deux onglets, vérifier la réflexion récente après récupération du stockage et rechargement. Refaire le scénario avec et sans Web Locks. Relever séparément l’ordre des réponses et la valeur finale Firestore. |
+| #152 | Ouvrir un détail Finance avec A, puis changer de session depuis un autre onglet. Tester B sans accès puis avec un autre périmètre. Vérifier le dialogue, Ctrl+P, l’annulation de la boîte d’impression et une lecture tardive de A. |
+| #153 | Confirmer que le client refuse les clôtures directes sur staging, que les historiques restent lisibles et qu’une écriture concurrente ne peut être figée par un instantané du navigateur. La clôture reste suspendue en attendant le service serveur. |
+
+## Publication staging et retour arrière
+
+La publication doit viser exclusivement le Worker `wat-connect-staging`. Avant publication, relever l’identifiant de la version actuellement active, vérifier que l’opérateur peut restaurer cette version sur ce Worker et faire confirmer la configuration Firebase distante. Conserver le même domaine et conserver les clés des files Nour dans les deux versions. Éviter toute effacement de données de site, désinstallation d’APK ou suppression des écritures locales. Vérifier la reprise d’une file fictive avant et après retour à la version précédente. Si cette compatibilité échoue, arrêter la recette et conserver le stockage pour rapprochement.
+
+## Contrat serveur de clôture comptable
+
+Les écritures de clôture passent par un service authentifié. Le service contrôle le rôle actif, le périmètre, l’identité du demandeur et l’identifiant stable de l’opération. Les politiques d’approbation, de délégation et d’exercice doivent être validées avec Work et l’organe compétent avant activation.
+
+La clôture d’un compte exige zéro solde, zéro opération en attente et zéro mouvement futur. La clôture d’un exercice repose sur les écritures validées et exclut tout dossier encore en attente. Pour les deux périmètres, chaque mutation susceptible de modifier le résultat doit participer à la même coordination transactionnelle que la clôture. Une option consiste à maintenir, avec chaque mutation, un document de contrôle par compte et par exercice contenant l’état et une révision. Le service vérifie cette révision dans la transaction qui scelle l’instantané et écrit la preuve d’audit. Les clients ne peuvent modifier ni les états de contrôle ni l’instantané. Si les écritures historiques ne peuvent pas être rapprochées, la clôture est refusée.
+
+Tester la concurrence entre mutation et clôture, le rejeu à identifiant identique, la perte de réponse, la révocation, un solde non nul, les mouvements futurs et les dossiers en attente. Évaluer la contention et le coût des documents partagés sur des volumes fictifs avant de choisir ce modèle. Une correction d’un exercice clos suit le circuit institutionnel validé et conserve la trace de l’état initial.

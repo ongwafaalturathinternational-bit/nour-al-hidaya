@@ -1,5 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
+import { execFileSync } from "node:child_process";
 import sharp from "sharp";
 
 const root = process.cwd();
@@ -42,9 +43,16 @@ for (const file of files) {
 
 // Le build APK de test peut forcer staging sans modifier les sources de production.
 if (process["env"].WAT_FIREBASE_ENV === "staging") {
+  const revision = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+  if (!/^[a-f0-9]{40}$/.test(revision)) throw new Error("SHA de recette invalide.");
   const firebaseInit = path.join(output, "firebase-init.js");
   const source = await fs.readFile(firebaseInit, "utf8");
   await fs.writeFile(firebaseInit, 'window.WAT_FIREBASE_ENV = "staging";\n' + source);
+  const portal = path.join(output, "index.html");
+  const portalSource = await fs.readFile(portal, "utf8");
+  if (!portalSource.includes("</footer>")) throw new Error("Pied de page de recette introuvable.");
+  await fs.writeFile(portal, portalSource.replace("</footer>",
+    `<small data-wat-staging-revision="${revision}">Staging · ${revision.slice(0, 12)}</small></footer>`));
 }
 
 const assets = path.join(root, "assets");
