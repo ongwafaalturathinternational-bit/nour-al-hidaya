@@ -78,3 +78,7 @@ Les 57 rubriques de recette ont été rapprochées par identifiant CSV/JSON. La 
 ## Lot institutionnel 002
 
 Les 57 rubriques v2.0 sont reprises dans un classeur privé avec 237 critères de contrôle, 46 articles et des renvois vers la revue des comptes et états. Les preuves restent à rattacher à chaque résultat. Les scénarios neutralisés [W002-01 à W002-09](RECETTE-WORK-INSTITUTIONNEL-002.md) précisent préconditions, attendus et preuves pour FIN-01 à FIN-08, MET-05, INT-01 et les circuits de gouvernance et d’achat. Statut : spécifié pour ces scénarios; recette non exécutée. DS003-A ouvert.
+
+## Lot institutionnel 003
+
+Les 237 critères privés portent désormais le SHA de référence et un premier lien au fichier ou au domaine technique quand repéré. Fonctions Finance constatées statiquement : registre, caisse, transferts et rapprochement. Budgets, dons et contrôle indépendant partiels. États SN/SMT et double signature non vérifiés. Clôtures compte et exercice suspendues par #159. #151 à #153 et DS003-A restent ouverts pour la recette. Les contrôles CI et artefacts du candidat sont disponibles; déploiement staging du SHA non attesté sur le Worker contrôlé. Reprise des lots non financiers : gouvernance (Présidence, Secrétariat, RH), parcours terrain (Khuddam, Nour, action sociale), opérations (projets, patrimoine, logistique, communication).
