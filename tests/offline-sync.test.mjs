@@ -266,6 +266,38 @@ test("une lecture impossible après confirmation conserve la file et ne compte a
   assert.equal(items.length, 2);
 });
 
+test("les deux files préservent le stockage corrompu puis acceptent une reprise après récupération", () => {
+  const stored = new Map();
+  const queues = vm.runInNewContext(
+    nour.slice(start, nour.indexOf("/* ---------- authentification Firebase", start)) +
+      "\n({enqueueProgress,enqueueLearning})",
+    {
+      localStorage: {
+        getItem: key => stored.get(key),
+        setItem: (key, value) => stored.set(key, value)
+      },
+      console: { error() {} }
+    }
+  );
+  const progress = { lessonId: "1", score: 1, total: 2 };
+  const learning = { recordId: "reflection_1", data: { kind: "reflection", value: "ancienne" } };
+  for (const [key, existing, enqueue] of [
+    ["nh_progress_queue_learner", progress, () => queues.enqueueProgress("learner", "2", 2, 2)],
+    ["nh_learning_queue_learner", learning, () => queues.enqueueLearning("learner", "reflection_2", { value: "nouvelle" })]
+  ]) {
+    for (const raw of ["", "[", "{}", JSON.stringify([existing, null])]) {
+      stored.set(key, raw);
+      assert.equal(enqueue(), false);
+      assert.equal(stored.get(key), raw);
+    }
+    stored.set(key, JSON.stringify([existing]));
+    assert.equal(enqueue(), true);
+    const entries = JSON.parse(stored.get(key));
+    assert.equal(entries.length, 2);
+    assert.deepEqual(entries[0], existing);
+  }
+});
+
 test("un devoir Nour reste en attente jusqu’à la confirmation de son envoi", async () => {
   const stored = new Map();
   const state = { subs: [] };
