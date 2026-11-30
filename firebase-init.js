@@ -70,8 +70,8 @@
     };
     const firebaseConfig = configs[environment];
     const existingApp = window.firebase.apps.length ? window.firebase.app() : null;
-    if (existingApp && existingApp.options?.projectId !== firebaseConfig.projectId) {
-      throw new Error("Firebase est déjà initialisé sur un autre projet.");
+    if (existingApp && Object.keys(firebaseConfig).some(key => existingApp.options?.[key] !== firebaseConfig[key])) {
+      throw new Error("La configuration Firebase active ne correspond pas à l’environnement attendu.");
     }
     const app = existingApp || window.firebase.initializeApp(firebaseConfig);
     const db = window.firebase.firestore();
