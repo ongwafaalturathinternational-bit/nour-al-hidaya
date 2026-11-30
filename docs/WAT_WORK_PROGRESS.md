@@ -84,3 +84,9 @@ Vérifier les PR ouvertes avant chaque lot. Après l’arbitrage Codex, reporter
 - Le paquet et ses deux archives imbriquées passent les contrôles ZIP. Le dossier v1.1, les quatre pièces v2.0 et les rapports ont été repérés. Le rapport d’audit contient des résultats historiques, y compris un test supplémentaire en échec sur le candidat V2. Work n’a réexécuté ni émulateur ni tests des archives.
 - Livrable privé : grille de 46 articles, 85 sous-critères issus des 57 rubriques et six scénarios Finance préparés. Contrôles réalisés : cohérence des identifiants CSV/JSON, unicité des sous-critères et relecture du classeur. Recette staging, appareil physique et persistance restent ouvertes.
 - Dépendances : preuves de ressources et de soldes, mandat et décisions d’organe, SHA de recette. Reprise prioritaire : vérifier les comptes et états sur les références OHADA, scinder les sous-critères encore composites et qualifier les preuves Codex. Aucun code ni original publié.
+
+## Lot institutionnel 002 — 30 novembre 2026
+
+- Classeur privé : 237 critères, 46 articles avec disposition, mesure et observations, registre de 46 lignes comptables historiques et contrôles des états SN et SMT. Cinq décisions à instruire : régime et ouverture, cotisations, trésorerie, budget, patrimoine.
+- Recette préparée dans docs/RECETTE-WORK-INSTITUTIONNEL-002.md (0d3959f). #151–153 ouverts; #149, #150, #154–156 consultées. DS003-A maintenu ouvert. Contrôles réalisés : couverture des 57 IDs source, unicité et réouverture du classeur. Aucune recette staging exécutée.
+- Reprise : vérifier le catalogue Finance sur le SHA cible, compléter le rapprochement compte par compte et cellule par cellule des modèles officiels, comparer les versions statutaires et manuels, qualifier les dossiers de décision et les preuves métier. Aucune donnée ou transcription privée sur GitHub.
