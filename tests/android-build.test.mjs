@@ -37,6 +37,15 @@ test("le build APK est un artefact de test sans clé de signature de production"
   assert.doesNotMatch(workflow, /signingConfigs\.release|PLAY_STORE|keystore-password/i);
 });
 
+test("le build Android de staging vérifie un identifiant installable séparément", () => {
+  const isolate = workflow.indexOf('config.appId += ".staging"');
+  const generate = workflow.indexOf("npx cap add android");
+  const check = workflow.indexOf("aapt\" dump badging");
+  const upload = workflow.indexOf("name: wat-connect-android-staging-debug-apk");
+  assert.ok(isolate >= 0 && isolate < generate && generate < check && check < upload);
+  assert.match(workflow, /package: name='org\.wafaalturath\.watconnect\.staging'/);
+});
+
 test("la préparation Android embarque la charte graphique facettée de WAT", () => {
   assert.ok(script.includes('"wat-brand.css"'));
   const css = fs.readFileSync("wat-brand.css", "utf8");
