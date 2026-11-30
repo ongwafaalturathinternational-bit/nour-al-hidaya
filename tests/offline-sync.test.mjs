@@ -201,6 +201,45 @@ test("Nour signale un refus du stockage local pour les deux files", async () => 
   assert.ok(messages.every(message => /file de synchronisation/.test(message)));
 });
 
+test("Nour préserve les deux files quand leur lecture échoue avant une mise en file", () => {
+  const queues = vm.runInNewContext(
+    nour.slice(start, nour.indexOf("/* ---------- authentification Firebase", start)) +
+      "\n({enqueueProgress,enqueueLearning})",
+    {
+      localStorage: {
+        getItem: () => { throw Error("lecture temporairement indisponible"); },
+        setItem: () => assert.fail("Une file inaccessible ne doit pas être écrasée"),
+      },
+      console: { error() {} }
+    }
+  );
+  assert.equal(queues.enqueueProgress("learner", "1", 1, 2), false);
+  assert.equal(queues.enqueueLearning("learner", "reflection_1", { value: "test" }), false);
+});
+
+test("une lecture impossible après confirmation conserve la file et ne compte aucun retrait", async () => {
+  const items = [{ lessonId: "1" }, { lessonId: "2" }];
+  const sent = [];
+  const errors = [];
+  let reads = 0;
+  const count = await createFlusher({})({
+    key: "progress:learner",
+    isActive: () => true,
+    read: () => {
+      if (++reads === 3) throw Error("lecture temporairement indisponible");
+      return items;
+    },
+    save: () => assert.fail("La file doit rester intacte"),
+    send: async item => sent.push(item.lessonId),
+    onError: error => errors.push(error.message),
+    onConfirmed: () => assert.fail("Aucun retrait local confirmé")
+  });
+  assert.equal(count, 0);
+  assert.deepEqual(sent, ["1"]);
+  assert.deepEqual(errors, ["lecture temporairement indisponible"]);
+  assert.equal(items.length, 2);
+});
+
 test("un devoir Nour reste en attente jusqu’à la confirmation de son envoi", async () => {
   const stored = new Map();
   const state = { subs: [] };
@@ -338,6 +377,44 @@ test("une lecture distante refusée ne bloque pas l’envoi des files au démarr
   assert.equal(sent.length, 2);
   assert.equal(stored.get("nh_progress_queue_learner"), "[]");
   assert.equal(stored.get("nh_learning_queue_learner"), "[]");
+});
+
+test("DS003-A : le HTML historique réapplique la réflexion locale après récupération du stockage", async () => {
+  const uid = "learner";
+  const latest = { kind: "reflection", itemId: "1", value: "nouveau" };
+  let stored = JSON.stringify([{ recordId: "reflection_1", data: latest }]);
+  let reads = 0;
+  const writes = [];
+  const state = { reflect: {} };
+  const db = {
+    collection() { return this; },
+    doc() { return this; },
+    async get() {
+      return [{ data: () => ({ ...latest, value: "ancien" }) }];
+    },
+    async set(data) { writes.push(data.value); }
+  };
+  const WATFirebase = { ready: true, auth: { currentUser: { emailVerified: true } }, db };
+  const load = vm.runInNewContext(
+    nour.slice(start, nour.indexOf("/* ---------- authentification Firebase", start)) +
+      "\nloadFirebaseLearning",
+    {
+      S: state, window: { WATFirebase }, WATFirebase, navigator: { onLine: true },
+      localStorage: {
+        getItem() {
+          if (++reads === 1) throw Error("lecture temporairement indisponible");
+          return stored;
+        },
+        setItem(_key, value) { stored = value; }
+      },
+      firebase: { firestore: { FieldValue: { serverTimestamp() {} } } },
+      isCurrentFirebaseSession: () => true, firebaseAuthGeneration: 0, console
+    }
+  );
+  assert.equal(await load(uid), true);
+  assert.deepEqual(writes, ["nouveau"]);
+  assert.equal(stored, "[]");
+  assert.equal(state.reflect[uid + ":1"], "nouveau");
 });
 
 test("un chargement de progression lent ne bloque pas la reprise des saisies pédagogiques", async () => {

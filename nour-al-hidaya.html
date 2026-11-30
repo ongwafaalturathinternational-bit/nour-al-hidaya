@@ -1504,22 +1504,28 @@ function flushQueuedWrites({key, isActive, read, save, send, onError, onConfirme
  const flush = async () => {
   if(!isActive())return 0;
   let synced = 0;
-  for(const item of read()){
+  let initial;
+  try {initial=read()} catch(error){onError(error);return 0}
+  for(const item of initial){
    if(!isActive())break;
    const serialized = JSON.stringify(item);
-   if(!read().some(candidate=>JSON.stringify(candidate)===serialized))continue;
+   try {
+    if(!read().some(candidate=>JSON.stringify(candidate)===serialized))continue;
+   } catch(error){onError(error);break}
    try{await send(item)}
    catch(error){if(isActive())onError(error);continue}
    if(!isActive())break;
    // La file peut avoir changé pendant l’écriture. Retirer seulement le contenu confirmé.
+   let remaining;
    try {
-    save(read().filter(candidate=>JSON.stringify(candidate)!==serialized));
+    remaining=read().filter(candidate=>JSON.stringify(candidate)!==serialized);
+    save(remaining);
    } catch(error) {
     onError(error);
     break;
    }
    synced++;
-   onConfirmed?.(item);
+   onConfirmed?.(item,remaining);
   }
   return synced;
  };
@@ -1532,24 +1538,30 @@ function flushQueuedWrites({key, isActive, read, save, send, onError, onConfirme
  pending.then(cleanup,cleanup);
  return pending;
 }
-function readStoredQueue(key, isEntry) {
+function readStoredQueue(key, isEntry, strict=false) {
  try {
-  const items = JSON.parse(localStorage.getItem(key) || "[]");
-  return Array.isArray(items) ? items.filter(item => item && typeof item === "object" && isEntry(item)) : [];
- } catch {
+  const items = JSON.parse(localStorage.getItem(key) ?? "[]");
+  if(!Array.isArray(items))throw Error("Format de file locale invalide");
+  const valid=items.filter(item=>item&&typeof item==="object"&&isEntry(item));
+  if(strict&&valid.length!==items.length)throw Error("Entrée de file locale invalide");
+  return valid;
+ } catch(error) {
+  if(strict)throw error;
   return [];
  }
 }
 const progressQueueKey=uid=>"nh_progress_queue_"+uid;
-function readProgressQueue(uid) {
+function readProgressQueue(uid,strict=false) {
  return readStoredQueue(progressQueueKey(uid), item =>
   (typeof item.lessonId === "string" || Number.isInteger(item.lessonId)) &&
-  Number.isFinite(item.score) && Number.isFinite(item.total)
+  Number.isFinite(item.score) && Number.isFinite(item.total), strict
  );
 }
 function writeProgressQueue(uid,items){try{localStorage.setItem(progressQueueKey(uid),JSON.stringify(items));return true}catch(e){console.error("File locale de progression indisponible",e);return false}}
 function enqueueProgress(uid,lessonId,score,total){
- const items=readProgressQueue(uid).filter(x=>String(x.lessonId)!==String(lessonId));
+ let items;
+ try {items=readProgressQueue(uid,true).filter(x=>String(x.lessonId)!==String(lessonId))}
+ catch(error){console.error("File locale de progression indisponible",error);return false}
  items.push({lessonId:String(lessonId),score:Number(score),total:Number(total)});
  return writeProgressQueue(uid,items);
 }
@@ -1562,7 +1574,7 @@ async function syncPendingProgress(uid,generation=firebaseAuthGeneration){
  return flushQueuedWrites({
   key:progressQueueKey(uid),
   isActive:()=>navigator.onLine&&isCurrentFirebaseSession(uid,generation),
-  read:()=>readProgressQueue(uid),
+  read:()=>readProgressQueue(uid,true),
   save:items=>localStorage.setItem(progressQueueKey(uid),JSON.stringify(items)),
   send:item=>WATFirebase.db.collection("users").doc(uid).collection("progress").doc(String(item.lessonId)).set({
     lessonId:String(item.lessonId),score:Number(item.score),total:Number(item.total),
@@ -1602,10 +1614,10 @@ async function loadFirebaseProgress(uid,generation=firebaseAuthGeneration){
 }
 /* ---------- synchronisation des autres données pédagogiques de l'apprenant ---------- */
 const learningQueueKey=uid=>"nh_learning_queue_"+uid;
-function readLearningQueue(uid) {
+function readLearningQueue(uid,strict=false) {
  return readStoredQueue(learningQueueKey(uid), item =>
   typeof item.recordId === "string" && item.recordId.length > 0 &&
-  item.data !== null && typeof item.data === "object" && !Array.isArray(item.data)
+  item.data !== null && typeof item.data === "object" && !Array.isArray(item.data), strict
  );
 }
 function writeLearningQueue(uid,items){try{localStorage.setItem(learningQueueKey(uid),JSON.stringify(items));return true}catch(e){console.error("File locale pédagogique indisponible",e);return false}}
@@ -1619,7 +1631,9 @@ function applyLearningRecord(uid,data,pending=false){
  }
 }
 function enqueueLearning(uid,recordId,data){
- const items=readLearningQueue(uid).filter(x=>x.recordId!==recordId);
+ let items;
+ try {items=readLearningQueue(uid,true).filter(x=>x.recordId!==recordId)}
+ catch(error){console.error("File locale pédagogique indisponible",error);return false}
  items.push({recordId,data});return writeLearningQueue(uid,items);
 }
 async function queueAndSyncLearning(uid,recordId,data){
@@ -1633,14 +1647,14 @@ async function syncPendingLearning(uid,generation=firebaseAuthGeneration){
  return flushQueuedWrites({
   key:learningQueueKey(uid),
   isActive:()=>navigator.onLine&&isCurrentFirebaseSession(uid,generation),
-  read:()=>readLearningQueue(uid),
+  read:()=>readLearningQueue(uid,true),
   save:items=>localStorage.setItem(learningQueueKey(uid),JSON.stringify(items)),
   send:item=>WATFirebase.db.collection("users").doc(uid).collection("learning").doc(item.recordId).set({
     ...item.data,updatedAt:firebase.firestore.FieldValue.serverTimestamp()
   }),
   onError:error=>console.error("Synchronisation pédagogique :",error),
-  onConfirmed:item=>{
-   if(item.data.kind==="submission"&&!readLearningQueue(uid).some(next=>next.recordId===item.recordId)){
+  onConfirmed:(item,remaining)=>{
+   if(item.data.kind==="submission"&&!remaining.some(next=>next.recordId===item.recordId)){
     applyLearningRecord(uid,item.data);
     render();
    }
