@@ -86,3 +86,7 @@ Les 237 critères privés portent désormais le SHA de référence et un premier
 ## Lot institutionnel 004
 
 Registre privé consolidé sur 237 critères et 57 rubriques. Chaque ligne porte l’origine disponible, l’attendu, la surface au SHA cible quand identifiée et la preuve attendue. Références historiques du cahier global encore à consolider. Dix parcours [I04-01 à I04-10](RECETTE-WORK-INTERMODULES-004.md) couvrent les profils et les principaux liens intermodules. Statut : scénarios spécifiés, recette non exécutée. Les clôtures restent suspendues (#159) et #151–153 ainsi que DS003-A restent ouverts dans la matrice.
+
+## Lot institutionnel 005
+
+Les 237 critères sont conservés. Complément de spécification [gouvernance, clôture et terrain](SPECIFICATIONS-WORK-LOT-005.md); #151–153 et DS003-A restent ouverts. Le contrat de clôture nécessite un visa institutionnel et une recette sur service disponible.
