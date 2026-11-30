@@ -97,3 +97,9 @@ Vérifier les PR ouvertes avant chaque lot. Après l’arbitrage Codex, reporter
 - Classeur privé mis à jour : 237 critères repérés, catalogue Finance, premières lignes d’états SN/SMT et comparaison textuelle des 46 articles avec les deux PDF de formalisation archivés. Les versions de travail et le rapprochement détaillé portail/manuels restent à traiter. Cinq projets de décision préparés en privé.
 - #151, #152, #153 et DS003-A restent ouverts pour la recette. #159 suspend les clôtures; aucune fonctionnalité de clôture réglementaire créditée.
 - Reprise : attester environnement et fichiers pour le candidat, poursuivre le contrôle par compte et ligne de modèle, documenter les pièces d’ouverture et avancer les lots gouvernance, terrain et opérations.
+
+## Lot institutionnel 004
+
+- PR ouvertes relues jusqu’à #162. Contrôle documentaire effectué sur sept surfaces HTML au SHA candidat. Registre privé des 237 critères mis à jour, avec 59 repères OCR à valider sur neuf pages des modèles OHADA, neuf familles de contrôle Finance et sept catégories de pièces d’ouverture. Classeur réouvert et couverture des 57 rubriques vérifiée.
+- Cinq dossiers de décision complétés en privé. Recette neutre intermodules : docs/RECETTE-WORK-INTERMODULES-004.md (669aaac), dix parcours par profil. Recette non exécutée dans l’attente de l’attestation de staging. #151, #152, #153 et DS003-A restent ouverts dans le suivi.
+- Reprise : affiner les correspondances exactes du cahier global, vérifier les repères des états sur les fac-similés, compléter la comparaison des versions et manuels, puis exécuter la recette sur SHA attesté. Continuer sur les trois tranches gouvernance, terrain et opérations documentées. Aucun transfert de document confidentiel ni changement de code.
