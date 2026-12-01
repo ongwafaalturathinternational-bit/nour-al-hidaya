@@ -140,7 +140,11 @@ Les collections sont privées. Le marqueur de vérification doit être attribué
 
 ### Passerelle et circuit de vérification en recette isolée
 
-Sur émulateur, la passerelle relit par défaut les preuves dans la transaction et les lie à l’agent habilité et à l’empreinte de la commande exacte, y compris son identifiant. Le contrôle intervient avant la mutation et avant la restitution d’un reçu existant. L’audit conserve le dossier et sa révision. Une dérogation réservée aux anciens tests techniques permet d’isoler les tests de calcul sur émulateur. Aucun service distant ne peut utiliser cette dérogation. Le paquet standard garde la passerelle désactivée.
+Sur émulateur, la passerelle relit les preuves dans la transaction et les lie à l’agent habilité et à l’empreinte de la commande exacte, y compris son identifiant. Le contrôle intervient avant la mutation et avant la restitution d’un reçu existant. L’audit conserve le dossier et sa révision. Les essais des neuf voies utilisent désormais des dossiers et des politiques exclusivement fictifs. La passerelle n’offre plus de mode HTTP de dérogation. Le paquet standard garde la passerelle désactivée.
+
+Le raccordement préparatoire de l’écran remet au futur fournisseur habilité la collection, l’action, l’identifiant et l’empreinte de la commande. L’écran vérifie l’empreinte et joint uniquement l’identifiant du dossier, sa révision et l’empreinte des pièces. Le fournisseur n’est configuré dans aucun paquet standard. En son absence ou si le dossier correspond à une autre révision, aucune demande de mutation n’est envoyée. La passerelle conserve sa propre vérification institutionnelle.
+
+L’indicateur de recette actif exige que l’environnement et l’identifiant Firebase soient tous deux ceux de staging. En cas de divergence, l’écran bloque la demande avant tout appel et ne réutilise pas l’écriture directe. Les paquets standards gardent leur parcours courant hors de ce mode.
 
 Un identifiant rejoué avec le même contenu et des droits valides restitue le reçu initial. Deux commandes aux champs identiques, dotées d’identifiants et de dossiers distincts, créent deux écritures. La version actuelle du navigateur attend la confirmation de la première réservation avant de permettre une nouvelle saisie identique depuis le même compte et la même origine. La révocation empêche également le rejeu d’un reçu.
 
@@ -154,6 +158,8 @@ Le modèle incrémental suivant doit porter la révision précédente et suivant
 
 Le décompte des comptes à la fin d’un exercice et de ses budgets utilise un comptage Firestore dans la transaction. Le calcul ajuste le résultat avec les états avant et après de la mutation. Les bornes de volume restent applicables. Les montants et les statuts qui nécessitent une validation de détail sont toujours relus sur le registre. Le comptage renvoie un total au service et sa facturation dépend des entrées d’index parcourues. Aucun coût ni débit distant n’a été mesuré. [Agrégations Firestore](https://firebase.google.com/docs/firestore/query-data/aggregation-queries)
 
+La passerelle d’émulateur maintient un agrégat de contrôle par révision pour les soldes des comptes et les recettes en espèces, en nature et les dépenses d’un exercice. À révision et date de calcul identiques, elle applique les différences entre les écritures avant et après, puis compare à un recalcul complet, dans la transaction. Une divergence refuse l’écriture. En l’absence de base exploitable ou au changement de date d’un compte, le recalcul reconstitue la base. Les rapports de reconstruction distinguent la projection du registre et l’agrégat incrémental. Ce lot qualifie la comparaison sur les deux calculs. Le passage à un calcul incrémental seul, son coût et son débit restent à qualifier.
+
 [Transmission Work 007](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/blob/14068ff116f5b1b65c6accb08762aa09bc6a048f/docs/TRANSMISSION-WORK-007.md) · [Avis Work 008](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/blob/0dfdfe6534610fb3c5af78b8e99f16a55bb22e09/docs/AVIS-WORK-CLOTURE-008.md)
 
 ### Procès-verbaux du Secrétariat
@@ -161,3 +167,13 @@ Le décompte des comptes à la fin d’un exercice et de ses budgets utilise un 
 Le modèle de recette lie à une révision l’organe, la convocation, les présents, les procurations, la preuve du quorum, l’ordre du jour, les votes et les pièces GED. Les décisions portent l’élément d’ordre du jour et le responsable d’exécution. Le calcul d’empreinte conserve la révision précédente et invalide les signatures après modification. La preuve du quorum est une référence à une pièce vérifiée par le circuit compétent.
 
 La qualification du PV exige le Secrétaire général auteur et le Président, avec des signatures distinctes, les mandats vérifiés pour l’organe et une politique effective. La proposition et l’exécution d’une décision suivent leurs propres conditions. Les tests utilisent des personnes et actes fictifs. Reste à raccorder les actes source et la GED à un registre habilité en concertation avec Work. [Circuits Work 011](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/blob/73dc627e9d15a16f1f7fbc8498250508f6426634/docs/RECETTE-ET-CIRCUITS-WORK-011.md)
+
+### Vérification des originaux sur émulateur
+
+Le service interne sépare le dépôt, la vérification d’une empreinte et la qualification du PV. Ses règles de recette demandent une habilitation par action et par organe et empêchent le déposant de vérifier sa propre pièce. L’attestation est écrite une fois pour l’identifiant et la version inspectés. La révision du PV contient les références, versions et empreintes de sa convocation, de la preuve du quorum, des procurations, des votes et des pièces GED. Les essais vérifient aussi les actes source de la politique, des mandats, d’une délégation et des signatures.
+
+La qualification relit ces attestations et les mandats en vigueur. Le remplacement d’une pièce ou le retrait d’un pouvoir écarte une nouvelle qualification ou un rejeu de l’ancienne. Les versions et traces déjà émises restent consultables par le futur circuit habilité. Le résultat porte sur le PV et les identifiants des délibérations. L’approbation et l’exécution d’une décision restent des actes distincts. Le service traite des empreintes et références fictives sur émulateur. Le contrôle de l’original binaire, les rôles officiels de vérification, le versement GED et la remise aux destinataires restent à qualifier avec Work.
+
+### Suivi d’une décision sur émulateur
+
+Le suivi accepte une preuve d’exécution seulement si une autorisation distincte, en vigueur, désigne le responsable, la décision et la révision du PV qualifié. L’autorisation et la preuve d’exécution renvoient à deux originaux vérifiés. Le service relit la décision, le PV et leurs références dans la même transaction. Un droit retiré ou une décision devenue caduque bloque une nouvelle saisie. Un rejeu identique restitue la confirmation existante. Le suivi consigne une preuve, sans exécuter l’acte ni attribuer le statut exécutoire à une proposition. Le raccordement à l’organe et au registre habilités reste conditionnel.

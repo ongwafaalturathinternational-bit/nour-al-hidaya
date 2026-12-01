@@ -18,7 +18,7 @@ async function digestMinutes(revision) {
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
-export async function prepareMeetingRevision(draft, previous = null) {
+export async function prepareMeetingRevision(draft, previous = null, originals) {
   if (!draft || ![draft.id, draft.meetingId, draft.authority, draft.authorUid, draft.noticeId, draft.quorumProofId].every(id) ||
       !validFinanceDate(draft.actDate)) return refusal("invalid_meeting");
   if (previous && (previous.id !== draft.id || previous.meetingId !== draft.meetingId || previous.authority !== draft.authority ||
@@ -51,7 +51,8 @@ export async function prepareMeetingRevision(draft, previous = null) {
     decisions: decisions.map(({ id, itemId, voteProofId, responsibleUid, votes }) => ({
       id, itemId, voteProofId, responsibleUid, votes: { for: votes.for, against: votes.against, abstain: votes.abstain }
     })),
-    documents: documents.map(({ id, revision }) => ({ id, revision })).sort((a, b) => compareId(a.id, b.id))
+    documents: documents.map(({ id, revision }) => ({ id, revision })).sort((a, b) => compareId(a.id, b.id)),
+    ...(originals ? { originals } : {})
   };
   return { ok: true, record: { ...revision, evidenceDigest: await digestMinutes(revision) } };
 }

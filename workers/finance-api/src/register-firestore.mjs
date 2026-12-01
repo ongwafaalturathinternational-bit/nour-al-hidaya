@@ -1,4 +1,5 @@
 import { createFinanceLedgerReader, financeRegisterLimits } from "./register-ledger.mjs";
+import { prepareMonetaryProjection } from "./monetary-projections.mjs";
 
 const documentId = value => typeof value === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(value);
 const validYear = value => typeof value === "string" && /^\d{4}$/.test(value);
@@ -59,7 +60,7 @@ function matchesLedgerFilter(data, field, operator, value) {
 // Sans rapprochement ultérieur, une révision modifiée rend la clôture inéligible.
 export function createStagingFinanceRegister({
   app, getFirestore, authorizeMutation = authorizeStaffFinanceMutation, authorizeInstitutionalMutation,
-  prepareMutation, recalculateControl, serverTimestamp
+  prepareMutation, recalculateControl, verifyMonetaryProjections = false, serverTimestamp
 }) {
   if (app?.options?.projectId !== "wat-connect-staging") throw new Error("Projet Finance hors staging.");
   if (typeof authorizeMutation !== "function" || typeof prepareMutation !== "function") {
@@ -158,6 +159,7 @@ export function createStagingFinanceRegister({
       }
       if (scopes.size > financeRegisterLimits.controls) return capacity;
       const controls = [];
+      const monetaryProjections = [];
       for (const scope of scopes) {
         const path = "financeClosureControls/" + scope;
         const control = await readDocument(path);
@@ -218,6 +220,17 @@ export function createStagingFinanceRegister({
           if (ledger.capacityExceeded || projectionOverflow) return capacity;
           if (!projection) return { ok: false, reason: "unverified_control" };
           Object.assign(control.data, projection);
+          if (verifyMonetaryProjections) {
+            const path = "financeMonetaryProjections/" + scope;
+            const baseline = await readDocument(path);
+            const data = prepareMonetaryProjection({
+              kind: scope.slice(0, separator), id: scope.slice(separator + 1), asOfDate,
+              revision: control.data.revision, previousRevision: control.create ? null : control.data.revision - 1,
+              baseline, projection, writes
+            });
+            if (!data) return { ok: false, reason: "aggregate_mismatch" };
+            monetaryProjections.push({ path, data });
+          }
         }
       }
 
@@ -229,6 +242,7 @@ export function createStagingFinanceRegister({
         if (item.create) transaction.create(db.doc(item.path), item.data);
         else transaction.update(db.doc(item.path), item.data);
       }
+      for (const { path, data } of monetaryProjections) transaction.set(db.doc(path), data);
       if (creationReceipt) transaction.create(db.doc(creationReceipt.path), creationReceipt.data);
       if (serverTimestamp) {
         const auditRef = db.collection("financeRegisterAudit").doc();

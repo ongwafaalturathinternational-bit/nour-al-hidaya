@@ -334,7 +334,7 @@ test("le point d’entrée staging qualifie les neuf voies, le rejeu et les sold
   const project = "wat-connect-staging";
   const url = "https://wat-connect-staging.ongwafaalturathinternational.workers.dev/api/finance/register";
   const handler = createStagingFinanceHttp({
-    enabled: true, technicalOnly: true, app: writerApp, getFirestore, serverTimestamp: FieldValue.serverTimestamp,
+    enabled: true, app: writerApp, getFirestore, serverTimestamp: FieldValue.serverTimestamp,
     now: () => new Date("2098-06-10T12:00:00Z"),
     getAuth: () => ({ async verifyIdToken(token, checkRevoked) {
       assert.equal(checkRevoked, true);
@@ -355,10 +355,35 @@ test("le point d’entrée staging qualifie les neuf voies, le rejeu et les sold
     .set(firestore.doc("staffAccess/" + reviewer), { active: true, scopes: ["finance.validate"] }).commit();
 
   const send = async (collection, action, id, payload, expectedVersion, actor = author) => {
+    const input = { collection, action, id, payload, expectedVersion };
+    const actionKey = collection + "." + action;
+    const mutationDigest = await hashInstitutionalCommand(input);
+    const evidenceDigest = "b".repeat(64);
+    const dossierId = actor + "-" + mutationDigest;
+    const policyId = "neuf-voies-" + collection + "-" + action;
+    const adoptionActId = "adoption-" + policyId;
+    const minutesId = "pv-" + policyId;
+    const versioned = (kind, id, fields) => [firestore.doc("financeInstitutional" + kind + "/" + id),
+      { ...fields, id, verificationStatus: "verified" }];
+    // Politique fictive pour isoler la validation des champs des neuf voies.
+    await firestore.batch()
+      .set(...versioned("Policies", policyId, {
+        status: "effective", action: actionKey, revision: 1, adoptionActId,
+        effectiveFrom: year + "-01-01", signatures: [], budget: false,
+        independentControl: false, technicalReview: false, approvalBody: null
+      }))
+      .set(...versioned("Decisions", adoptionActId, {
+        kind: "adopt_policy", subjectId: policyId, subjectRevision: 1, minutesId, authority: "AGO"
+      }))
+      .set(...versioned("Minutes", minutesId, { authority: "AGO", decisionIds: [adoptionActId] }))
+      .set(...versioned("Dossiers", dossierId, {
+        action: actionKey, policyId, revision: 1, actDate: year + "-06-10", evidenceDigest,
+        authorUid: "preparateur-recette", executorUid: actor, mutationDigest, proofIds: { signatures: [] }
+      })).commit();
     const response = await handler(new Request(url, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: "Bearer " + actor, Origin: "https://localhost" },
-      body: JSON.stringify({ collection, action, id, payload, expectedVersion })
+      body: JSON.stringify({ ...input, approval: { dossierId, revision: 1, evidenceDigest } })
     }));
     assert.equal(response.headers.get("Access-Control-Allow-Origin"), "https://localhost");
     return { status: response.status, body: await response.json() };
@@ -437,6 +462,16 @@ test("le point d’entrée staging qualifie les neuf voies, le rejeu et les sold
   assert.equal(projection.totals.budgetCount, 1);
   assert.equal((await firestore.collection("financeRegisterAudit").get()).size, 10);
   assert.equal((await firestore.doc("financePeriods/" + year).get()).exists, false);
+  assert.equal((await get("financeMonetaryProjections", "account_" + cash)).values.balance, 560);
+  const monetary = firestore.doc("financeMonetaryProjections/period_" + year);
+  assert.equal((await monetary.get()).get("mode"), "incremental");
+  await monetary.update({ "values.expenses": 1 });
+  const mismatch = await create("financeBudgets", "budget-ecart-fictif", {
+    name: "Cas de dérive", year: Number(year), amount: 100, category: "autre"
+  });
+  assert.deepEqual(mismatch, { status: 409, body: { ok: false, reason: "aggregate_mismatch" } });
+  assert.equal((await period.get()).get("revision"), 10);
+  assert.equal((await firestore.doc("financeBudgets/budget-ecart-fictif").get()).exists, false);
 });
 
 test("le recalcul refuse le dépassement de volume sans écriture partielle", async t => {
@@ -511,7 +546,7 @@ test("la passerelle exige un acte vérifié et distingue deux créations identiq
   const evidenceDigest = "7".repeat(64);
   const period = firestore.doc("financeClosureControls/period_" + year);
   const handler = createStagingFinanceHttp({
-    enabled: true, app: writerApp, getFirestore, serverTimestamp: FieldValue.serverTimestamp,
+    enabled: true, technicalOnly: true, app: writerApp, getFirestore, serverTimestamp: FieldValue.serverTimestamp,
     now: () => new Date(actDate + "T12:00:00Z"),
     getAuth: () => ({ verifyIdToken: async () => ({ uid, email_verified: true, aud: "wat-connect-staging", iss: issuer }) })
   });
@@ -608,6 +643,9 @@ test("la reconstruction isole les écarts sur la révision exacte sans valider l
     .set(proof, { active: true, scopes: ["finance.control.observe"] })
     .set(register, { status: "actif", openingDate: year + "-01-01", openingBalance: 20 })
     .set(control, state)
+    .set(firestore.doc("financeMonetaryProjections/account_" + id), {
+      kind: "account", id, revision: 4, asOfDate, format: 1, values: { balance: 40 }
+    })
     .set(firestore.doc("financeTransactions/mouvement-reconstruction-fictif"), {
       accountId: id, fiscalYear: year, date: asOfDate,
       type: "recette", amount: 10, status: "validee", paymentMethod: "especes"
@@ -626,6 +664,7 @@ test("la reconstruction isole les écarts sur la révision exacte sans valider l
   assert.equal(result.revision, 4);
   assert.deepEqual(result.differences, ["balance"]);
   assert.deepEqual(result.projection, { asOfDate, balance: 30, futureCount: 0, pendingCount: 0 });
+  assert.deepEqual(result.monetary, { state: "diverged", differences: ["balance"] });
   assert.deepEqual((await control.get()).data(), state);
   const record = await firestore.doc("financeRegisterRebuilds/" + result.reportId).get();
   assert.deepEqual(record.get("differences"), ["balance"]);

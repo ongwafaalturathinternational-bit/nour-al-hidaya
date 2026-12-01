@@ -750,8 +750,11 @@ test("les neuf écritures passent par la passerelle et le reçu suit la créatio
     window: { WAT_FINANCE_REGISTER_STAGING: true },
     user: actor, financeSession: 1,
     WATFirebase: {
-      projectId: "wat-connect-staging", auth,
+      environment: "staging", projectId: "wat-connect-staging", auth,
       db: { collection: assert.fail }
+    },
+    async attachFinanceApproval(command) {
+      return { ...command, approval: { dossierId: "dossier-fictif", revision: 1, evidenceDigest: "a".repeat(64) } };
     },
     async reserveFinanceAttempt(info) {
       const key = JSON.stringify(info);
@@ -774,6 +777,7 @@ test("les neuf écritures passent par la passerelle et le reçu suit la créatio
   assert.equal(nextId, 1);
   assert.deepEqual(sends[0], sends[1]);
   assert.deepEqual(sends[0].payload, { name: data.name });
+  assert.equal(sends[0].approval.dossierId, "dossier-fictif");
   assert.equal(receipt.id, "tentative-1");
   assert.equal(persisted.size, 1);
   await receipt.acknowledge();
@@ -781,4 +785,30 @@ test("les neuf écritures passent par la passerelle et le reçu suit la créatio
   actor.getIdToken = async () => { auth.currentUser = { uid: "nouveau-compte" }; return "jeton"; };
   await assert.rejects(write("financeAccounts", data), /Session Finance expirée/);
   assert.equal(sends.length, 2);
+  auth.currentUser = actor;
+  const unapproved = vm.runInNewContext(source + "\nwriteFinanceRegister", {
+    ...context(), attachFinanceApproval: async () => null
+  });
+  await assert.rejects(unapproved("financeAccounts", data), /Dossier d’approbation Finance requis/);
+  assert.equal(sends.length, 2);
+  const wrongProject = context();
+  wrongProject.WATFirebase.projectId = "wat-connect";
+  const refuse = vm.runInNewContext(source + "\nwriteFinanceRegister", wrongProject);
+  await assert.rejects(refuse("financeAccounts", data), /Projet Firebase hors recette Finance/);
+  assert.equal(sends.length, 2);
+
+  const restored = context();
+  restored.window.WAT_FINANCE_REGISTER_STAGING = false;
+  restored.WATFirebase.projectId = "wat-connect";
+  let directWrites = 0;
+  restored.WATFirebase.db.collection = name => ({
+    add: payload => {
+      assert.equal(name, "financeAccounts");
+      assert.equal(payload, data);
+      directWrites++;
+    }
+  });
+  const legacy = vm.runInNewContext(source + "\nwriteFinanceRegister", restored);
+  await legacy("financeAccounts", data);
+  assert.equal(directWrites, 1);
 });
