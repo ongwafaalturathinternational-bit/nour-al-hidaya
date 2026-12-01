@@ -3,6 +3,7 @@ import test, { after } from "node:test";
 import { createStagingFinanceClosure } from "../workers/finance-api/src/closure-firestore.mjs";
 import { createStagingFinanceRegister } from "../workers/finance-api/src/register-firestore.mjs";
 import { createStagingFinanceHttp } from "../workers/finance-api/src/register-http.mjs";
+import { recalculateFinanceControl } from "../workers/finance-api/src/register-balances.mjs";
 
 assert.match(process.env.FIRESTORE_EMULATOR_HOST ?? "", /^(127\.0\.0\.1|localhost|\[::1\]):\d+$/,
   "Ce test exige un émulateur Firestore local.");
@@ -435,4 +436,65 @@ test("le point d’entrée staging qualifie les neuf voies, le rejeu et les sold
   assert.equal(projection.totals.budgetCount, 1);
   assert.equal((await firestore.collection("financeRegisterAudit").get()).size, 10);
   assert.equal((await firestore.doc("financePeriods/" + year).get()).exists, false);
+});
+
+test("le recalcul refuse le dépassement de volume sans écriture partielle", async t => {
+  const year = "2099";
+  const date = year + "-01-01";
+  const id = "compte-caisse-volume-fictif";
+  const period = firestore.doc("financeClosureControls/period_" + year);
+  const account = firestore.doc("financeClosureControls/account_" + id);
+  await firestore.batch()
+    .set(activation, { registerMutationsEnabled: true, enabled: false })
+    .set(period, { kind: "period", id: year, status: "open", revision: 0, reconciled: false })
+    .set(account, { kind: "account", id, status: "open", revision: 0, reconciled: false })
+    .set(firestore.doc("financeAccounts/" + id), { openingDate: date, status: "actif", openingBalance: 300 })
+    .commit();
+
+  const mutate = createStagingFinanceRegister({
+    app: writerApp, getFirestore, authorizeMutation: () => true,
+    prepareMutation: ({ payload }) => payload,
+    recalculateControl: recalculateFinanceControl,
+    serverTimestamp: FieldValue.serverTimestamp
+  });
+  const record = { fiscalYear: year, accountId: id, date, status: "validee", type: "recette", amount: 2, paymentMethod: "especes" };
+  const collection = "financeTransactions";
+  const entry = key => firestore.doc(collection + "/" + key);
+  const submit = key => mutate({
+    actorUid: "agent-volume-fictif", action: "create", asOfDate: date,
+    mutations: [{ collection, id: key, payload: { ...record, status: "soumise" }, creationHash: "a".repeat(64) }]
+  });
+  const timed = async (label, run) => {
+    const start = performance.now();
+    const result = await run();
+    t.diagnostic(label + " : " + Math.round(performance.now() - start) + " ms");
+    return result;
+  };
+  const seed = async (offset, count) => {
+    const batch = firestore.batch();
+    for (let i = offset; i < offset + count; i++) batch.create(entry("volume-source-" + i), record);
+    await batch.commit();
+  };
+
+  assert.equal((await timed("Finance à vide", () => submit("volume-initial"))).ok, true);
+  await seed(0, 99);
+  assert.equal((await timed("Finance à 100 pièces", () => submit("volume-intermediaire"))).ok, true);
+  await seed(99, 397);
+  const last = await timed("Finance à 498 pièces, deux créations concurrentes", () => Promise.all([
+    submit("volume-parallele-a"), submit("volume-parallele-b")
+  ]));
+  assert.deepEqual(last.map(item => item.ok), [true, true]);
+  assert.equal((await period.get()).get("revision"), 4);
+  assert.equal((await account.get()).get("balance"), 1292);
+  assert.equal((await account.get()).get("pendingCount"), 4);
+
+  const rejected = "volume-depasse-fictif";
+  assert.deepEqual(await timed("Finance à 500 pièces, ajout refusé", () => submit(rejected)),
+    { ok: false, reason: "register_capacity" });
+  assert.equal((await entry(rejected).get()).exists, false);
+  assert.equal((await firestore.doc("financeRegisterReceipts/" + collection + "_" + rejected).get()).exists, false);
+  assert.equal((await firestore.collection("financeRegisterAudit").where("actorUid", "==", "agent-volume-fictif").get()).size, 4);
+  assert.equal((await period.get()).get("revision"), 4);
+  assert.equal((await account.get()).get("revision"), 4);
+  assert.equal((await account.get()).get("reconciled"), false);
 });

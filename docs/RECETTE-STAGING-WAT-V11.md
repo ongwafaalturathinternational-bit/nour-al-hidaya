@@ -124,4 +124,12 @@ En mode transactionnel de recette, la réservation d’un identifiant est écrit
 
 Sur un autre appareil, une autre origine ou après effacement du stockage de site, la réservation n’est pas reprise. Un nouvel acte de même contenu reste possible après confirmation du premier. Aucun formulaire ni jeton n’est conservé dans cette base. Une panne de stockage empêche l’envoi en mode transactionnel. Les règles d’activation et l’isolement de l’émulateur restent applicables.
 
+### Volume des projections Finance
+
+Les lectures identiques sont réutilisées à l’intérieur de la transaction et relues lors d’une nouvelle tentative. Le calcul actuel s’arrête au-delà de 500 lignes par requête ou dans sa projection, de 2 500 lignes lues cumulées pour former une projection ou de 32 contrôles ou mutations. Il s’agit de bornes applicatives de recette. Le refus `register_capacity` laisse la révision, le reçu et l’audit dans leur état précédent. Les requêtes déjà lancées peuvent terminer avant le refus.
+
+Le scénario d’émulateur relève les durées à vide, à 100 pièces et à 498 pièces avec deux créations simultanées. Une fois 500 pièces présentes, la création suivante doit être refusée. Les mesures qualifient le calcul et la contention locale avec données fictives. La recette distante devra distinguer temps de réponse et nombre de lectures, mesurer les latences par percentile, les reprises de transaction et les réponses refusées sous charge, et vérifier les quotas sur le projet cible. Firestore documente une limite de 10 Mio par requête et une durée maximale de transaction de 270 secondes, dont 60 secondes d’inactivité. [Limites Firestore](https://firebase.google.com/docs/firestore/quotas)
+
+Pour des volumes supérieurs, qualifier des agrégats par compte et par exercice mis à jour par mouvements, avec contrôle des révisions et rapprochement périodique sur le registre. Le calcul de contrôle doit relire la même révision avant d’accepter un agrégat et signaler un écart ou un retard. Une projection dépassée ou non rapprochée ne peut autoriser une clôture. Les clôtures restent suspendues.
+
 [Transmission Work 007](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/blob/14068ff116f5b1b65c6accb08762aa09bc6a048f/docs/TRANSMISSION-WORK-007.md) · [Avis Work 008](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/blob/0dfdfe6534610fb3c5af78b8e99f16a55bb22e09/docs/AVIS-WORK-CLOTURE-008.md)
