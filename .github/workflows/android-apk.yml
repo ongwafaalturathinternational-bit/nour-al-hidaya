@@ -8,6 +8,7 @@ on:
       - "nour-al-hidaya.html"
       - "administration.html"
       - "finance.html"
+      - "lib/finance-create-attempts.mjs"
       - "programmes.html"
       - "activites.html"
       - "projets.html"

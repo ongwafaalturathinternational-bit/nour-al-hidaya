@@ -86,14 +86,17 @@ test("le parcours Agenda contrôle la session et remet un calendrier Firestore c
     verifyFirebaseIdToken: async () => ({ uid, emailVerified: true, claims: { auth_time: 10 } }),
     lookupFirebaseAuthUser: async () => ({ uid, disabled: false, emailVerified: true, validSince }),
     createGoogleAccessToken: async () => "oauth-fictif",
-    async fetchDocument(url) {
+    async fetchDocument(url, options) {
       firestoreRequests++;
-      const name = url.slice("https://firestore.googleapis.com/v1/".length);
-      assert.ok(name.startsWith(root));
-      const [collection, id] = name.slice(root.length).split("/");
-      const fields = fixtures[collection]?.[id];
-      assert.ok(fields, name);
-      return Response.json({ name, fields });
+      assert.match(url, /wat-connect-staging\/databases\/\(default\)\/documents:batchGet$/);
+      const body = JSON.parse(options.body);
+      return Response.json(body.documents.map(name => {
+        assert.ok(name.startsWith(root));
+        const [collection, id] = name.slice(root.length).split("/");
+        const fields = fixtures[collection]?.[id];
+        assert.ok(fields, name);
+        return { found: { name, fields } };
+      }).reverse());
     }
   });
   const allowed = await worker.fetch(request, env);
@@ -104,7 +107,7 @@ test("le parcours Agenda contrôle la session et remet un calendrier Firestore c
   uid = "recette-agenda-invite";
   validSince = 11;
   assert.equal((await worker.fetch(request, env)).status, 401);
-  assert.equal(firestoreRequests, 4);
+  assert.equal(firestoreRequests, 2);
 });
 
 test("l’export local plie les longues lignes et omet les données privées", () => {
@@ -257,21 +260,22 @@ test("les lecteurs Agenda limitent l’export aux documents attendus du staging"
     title: { stringValue: "Réunion interne" }
   };
   const readers = createCalendarReaders({
-    async getDocument(collection, id) {
-      assert.match(id, /^[A-Za-z0-9_-]+$/);
-      if (collection === "agendaEvents") return { name: root + collection + "/" + id, fields };
-      assert.equal(collection, "agendaRecipients");
-      const prefix = id === "externe" ? root.replace("wat-connect-staging", "prod") : root;
-      return { name: prefix + collection + "/" + id, fields: { active: { booleanValue: true } } };
+    async getCalendarDocuments(uid, eventId) {
+      assert.match(uid, /^[A-Za-z0-9_-]+$/);
+      const prefix = uid === "externe" ? root.replace("wat-connect-staging", "prod") : root;
+      return [
+        { name: prefix + "agendaRecipients/" + uid, fields: { active: { booleanValue: true } } },
+        { name: root + "agendaEvents/" + eventId, fields }
+      ];
     }
   });
   const result = await loadCalendarExport({
     ...readers, eventId: event.id, authenticatedUser: { uid: "invite", emailVerified: true }
   });
   assert.equal(result, exportCalendarEvent(event));
-  assert.equal(await readers.readRecipient("externe"), null);
-  assert.equal(await readers.readRecipient("autre/profil"), null);
-  assert.equal("title" in await readers.readEvent(event.id), false);
+  assert.equal(await readers.readCalendarSnapshot("externe", event.id), null);
+  assert.equal(await readers.readCalendarSnapshot("autre/profil", event.id), null);
+  assert.equal("title" in (await readers.readCalendarSnapshot("invite", event.id)).event, false);
 });
 
 test("le routeur Agenda délègue uniquement le chemin du calendrier", async () => {
@@ -296,25 +300,44 @@ test("le serveur Agenda lit Firestore uniquement depuis le projet de staging", a
   const request = new Request("https://staging.example/api/agenda/" + event.id + "/calendar.ics");
   const env = { WAT_ENV: "staging", FIREBASE_PROJECT_ID: "wat-connect-staging", WAT_ENABLE_AGENDA_EXPORT: "true" };
   const calls = [];
-  let eventStatus = 404;
+  let upstreamStatus = 200;
+  let responseKind = "absent";
   const worker = createAgendaFirestoreWorker({
     authenticate: async () => ({ uid: "invite", emailVerified: true }),
     getAccessToken: async () => "jeton-fictif",
     async fetchDocument(url, options) {
-      assert.equal(options.method, "GET");
+      assert.equal(options.method, "POST");
       assert.equal(options.redirect, "error");
       assert.equal(options.headers.Authorization, "Bearer jeton-fictif");
       calls.push(url);
-      return url.endsWith(recipientPath)
-        ? Response.json({ name: recipientPath, fields: { active: { booleanValue: true } } })
-        : new Response(null, { status: eventStatus });
+      const body = JSON.parse(options.body);
+      const eventPath = recipientPath.replace("agendaRecipients/invite", "agendaEvents/" + event.id);
+      assert.deepEqual(body.documents, [recipientPath, eventPath]);
+      assert.ok(body.mask.fieldPaths.includes("audience"));
+      assert.equal(body.mask.fieldPaths.includes("title"), false);
+      if (upstreamStatus !== 200) return new Response(null, { status: upstreamStatus });
+      const recipient = { found: {
+        name: recipientPath, fields: { active: { booleanValue: responseKind !== "désactivé" } }
+      } };
+      if (responseKind === "absent") return Response.json([recipient, { missing: eventPath }]);
+      if (responseKind === "dupliqué") return Response.json([recipient, recipient]);
+      return Response.json([recipient, { found: { name: eventPath, fields: {
+        audience: { arrayValue: { values: [{ stringValue: "invite" }] } }, status: { stringValue: event.status },
+        revision: { integerValue: String(event.revision) }, startsAt: { timestampValue: event.startsAt },
+        endsAt: { timestampValue: event.endsAt }, updatedAt: { timestampValue: event.updatedAt }
+      } } }]);
     }
   });
   assert.equal((await worker.fetch(request, { ...env, FIREBASE_PROJECT_ID: "prod" })).status, 404);
   assert.deepEqual(calls, []);
   assert.equal((await worker.fetch(request, env)).status, 404);
-  const base = "https://firestore.googleapis.com/v1/";
-  assert.deepEqual(calls, [base + recipientPath, base + recipientPath.replace("agendaRecipients/invite", "agendaEvents/" + event.id)]);
-  eventStatus = 503;
+  assert.deepEqual(calls, ["https://firestore.googleapis.com/v1/projects/wat-connect-staging/databases/(default)/documents:batchGet"]);
+  for (const kind of ["dupliqué", "désactivé"]) {
+    responseKind = kind;
+    assert.equal((await worker.fetch(request, env)).status, 404);
+  }
+  responseKind = "actif";
+  assert.equal((await worker.fetch(request, env)).status, 200);
+  upstreamStatus = 503;
   assert.equal((await worker.fetch(request, env)).status, 500);
 });

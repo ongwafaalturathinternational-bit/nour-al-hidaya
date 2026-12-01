@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import test, { after } from "node:test";
 import { createStagingFinanceClosure } from "../workers/finance-api/src/closure-firestore.mjs";
 import { createStagingFinanceRegister } from "../workers/finance-api/src/register-firestore.mjs";
-import { createStagingFinanceHttp } from "../workers/finance-api/src/register-http.mjs";
+import { createStagingFinanceHttp, hashInstitutionalCommand } from "../workers/finance-api/src/register-http.mjs";
+import { recalculateFinanceControl } from "../workers/finance-api/src/register-balances.mjs";
+import { createFinanceRebuild } from "../workers/finance-api/src/rebuild-firestore.mjs";
 
 assert.match(process.env.FIRESTORE_EMULATOR_HOST ?? "", /^(127\.0\.0\.1|localhost|\[::1\]):\d+$/,
   "Ce test exige un émulateur Firestore local.");
@@ -332,7 +334,7 @@ test("le point d’entrée staging qualifie les neuf voies, le rejeu et les sold
   const project = "wat-connect-staging";
   const url = "https://wat-connect-staging.ongwafaalturathinternational.workers.dev/api/finance/register";
   const handler = createStagingFinanceHttp({
-    enabled: true, app: writerApp, getFirestore, serverTimestamp: FieldValue.serverTimestamp,
+    enabled: true, technicalOnly: true, app: writerApp, getFirestore, serverTimestamp: FieldValue.serverTimestamp,
     now: () => new Date("2098-06-10T12:00:00Z"),
     getAuth: () => ({ async verifyIdToken(token, checkRevoked) {
       assert.equal(checkRevoked, true);
@@ -368,7 +370,12 @@ test("le point d’entrée staging qualifie les neuf voies, le rejeu et les sold
   };
   const accountData = { name: "Caisse de recette", type: "caisse", openingDate: "2098-01-01", openingBalance: 500, openingReference: "Ouverture fictive" };
   const ok = { status: 200, body: { ok: true } };
-  const create = (collection, id, payload, actor) => send(collection, "create", id, payload, undefined, actor);
+  const create = async (collection, id, payload, actor) => {
+    const result = await send(collection, "create", id, payload, undefined, actor);
+    if (!result.body.ok) return result;
+    assert.deepEqual(result.body.receipt, { id, collection, replayed: false });
+    return { ...result, body: { ok: true } };
+  };
   const cash = "caisse-recette-http";
   const wallet = "portefeuille-recette-http";
   assert.equal((await create("financeAccounts", cash, accountData, "revoked")).status, 401);
@@ -376,7 +383,11 @@ test("le point d’entrée staging qualifie les neuf voies, le rejeu et les sold
   assert.equal((await create("financeAccounts", cash, accountData, "unverified")).status, 403);
   assert.equal((await create("financeAccounts", cash, { ...accountData, openingDate: "2098-02-29" })).status, 400);
   assert.deepEqual(await create("financeAccounts", cash, accountData), ok);
-  assert.deepEqual(await create("financeAccounts", cash, accountData), ok);
+  const recovered = await send("financeAccounts", "create", cash, accountData);
+  assert.deepEqual(recovered, {
+    status: 200, body: { ok: true, receipt: { id: cash, collection: "financeAccounts", replayed: true } }
+  });
+  assert.equal((await send("financeAccounts", "create", cash, accountData, undefined, reviewer)).status, 403);
   assert.equal((await create("financeAccounts", cash, { ...accountData, openingBalance: 700 })).status, 409);
   assert.deepEqual(await create("financeAccounts", wallet, {
     ...accountData, name: "Portefeuille de recette", type: "mobile_money", openingBalance: 200
@@ -426,4 +437,199 @@ test("le point d’entrée staging qualifie les neuf voies, le rejeu et les sold
   assert.equal(projection.totals.budgetCount, 1);
   assert.equal((await firestore.collection("financeRegisterAudit").get()).size, 10);
   assert.equal((await firestore.doc("financePeriods/" + year).get()).exists, false);
+});
+
+test("le recalcul refuse le dépassement de volume sans écriture partielle", async t => {
+  const year = "2099";
+  const date = year + "-01-01";
+  const id = "compte-caisse-volume-fictif";
+  const period = firestore.doc("financeClosureControls/period_" + year);
+  const account = firestore.doc("financeClosureControls/account_" + id);
+  await firestore.batch()
+    .set(activation, { registerMutationsEnabled: true, enabled: false })
+    .set(period, { kind: "period", id: year, status: "open", revision: 0, reconciled: false })
+    .set(account, { kind: "account", id, status: "open", revision: 0, reconciled: false })
+    .set(firestore.doc("financeAccounts/" + id), { openingDate: date, status: "actif", openingBalance: 300 })
+    .commit();
+
+  const mutate = createStagingFinanceRegister({
+    app: writerApp, getFirestore, authorizeMutation: () => true,
+    prepareMutation: ({ payload }) => payload,
+    recalculateControl: recalculateFinanceControl,
+    serverTimestamp: FieldValue.serverTimestamp
+  });
+  const record = { fiscalYear: year, accountId: id, date, status: "validee", type: "recette", amount: 2, paymentMethod: "especes" };
+  const collection = "financeTransactions";
+  const entry = key => firestore.doc(collection + "/" + key);
+  const submit = key => mutate({
+    actorUid: "agent-volume-fictif", action: "create", asOfDate: date,
+    mutations: [{ collection, id: key, payload: { ...record, status: "soumise" }, creationHash: "a".repeat(64) }]
+  });
+  const timed = async (label, run) => {
+    const start = performance.now();
+    const result = await run();
+    t.diagnostic(label + " : " + Math.round(performance.now() - start) + " ms");
+    return result;
+  };
+  const seed = async (offset, count) => {
+    const batch = firestore.batch();
+    for (let i = offset; i < offset + count; i++) batch.create(entry("volume-source-" + i), record);
+    await batch.commit();
+  };
+
+  assert.equal((await timed("Finance à vide", () => submit("volume-initial"))).ok, true);
+  await seed(0, 99);
+  assert.equal((await timed("Finance à 100 pièces", () => submit("volume-intermediaire"))).ok, true);
+  await seed(99, 397);
+  const last = await timed("Finance à 498 pièces, deux créations concurrentes", () => Promise.all([
+    submit("volume-parallele-a"), submit("volume-parallele-b")
+  ]));
+  assert.deepEqual(last.map(item => item.ok), [true, true]);
+  assert.equal((await period.get()).get("revision"), 4);
+  assert.equal((await account.get()).get("balance"), 1292);
+  assert.equal((await account.get()).get("pendingCount"), 4);
+
+  const rejected = "volume-depasse-fictif";
+  assert.deepEqual(await timed("Finance à 500 pièces, ajout refusé", () => submit(rejected)),
+    { ok: false, reason: "register_capacity" });
+  assert.equal((await entry(rejected).get()).exists, false);
+  assert.equal((await firestore.doc("financeRegisterReceipts/" + collection + "_" + rejected).get()).exists, false);
+  assert.equal((await firestore.collection("financeRegisterAudit").where("actorUid", "==", "agent-volume-fictif").get()).size, 4);
+  assert.equal((await period.get()).get("revision"), 4);
+  assert.equal((await account.get()).get("revision"), 4);
+  assert.equal((await account.get()).get("reconciled"), false);
+});
+
+test("la passerelle exige un acte vérifié et distingue deux créations identiques du rejeu", async () => {
+  const year = "2100";
+  const uid = "executeur-institutionnel-fictif";
+  const issuer = "https://securetoken.google.com/wat-connect-staging";
+  const url = "https://wat-connect-staging.ongwafaalturathinternational.workers.dev/api/finance/register";
+  const actDate = year + "-06-10";
+  const collection = "financeAccounts";
+  const action = collection + ".create";
+  const evidenceDigest = "7".repeat(64);
+  const period = firestore.doc("financeClosureControls/period_" + year);
+  const handler = createStagingFinanceHttp({
+    enabled: true, app: writerApp, getFirestore, serverTimestamp: FieldValue.serverTimestamp,
+    now: () => new Date(actDate + "T12:00:00Z"),
+    getAuth: () => ({ verifyIdToken: async () => ({ uid, email_verified: true, aud: "wat-connect-staging", iss: issuer }) })
+  });
+  const batch = firestore.batch()
+    .set(activation, { registerMutationsEnabled: true, enabled: false })
+    .set(period, { kind: "period", id: year, status: "open", reconciled: false, revision: 0 })
+    .set(firestore.doc("staffAccess/" + uid), { active: true, scopes: ["finance.accounts.manage"] });
+  const ref = (kind, id) => firestore.doc("financeInstitutional" + kind + "/" + id);
+  const put = (kind, id, fields) => batch.set(ref(kind, id), { ...fields, id, verificationStatus: "verified" });
+  const decision = (id, kind, subjectId, subjectUid) => {
+    const minutesId = "pv-" + id;
+    put("Decisions", id, { kind, subjectId, subjectRevision: 1, subjectUid, minutesId, authority: "AGO" });
+    put("Minutes", minutesId, { authority: "AGO", decisionIds: [id] });
+  };
+  const policyId = "politique-passerelle-fictive";
+  const adoptionActId = "adoption-passerelle-fictive";
+  put("Policies", policyId, {
+    status: "effective", revision: 1, action, adoptionActId,
+    effectiveFrom: year + "-01-01", signatures: ["presidence", "tresorerie"],
+    budget: false, technicalReview: false, independentControl: false, approvalBody: null
+  });
+  decision(adoptionActId, "adopt_policy", policyId, "organe-fictif");
+  for (const role of ["presidence", "tresorerie"]) {
+    const actorUid = "titulaire-" + role;
+    const mandateId = "mandat-passerelle-" + role;
+    const authorityActId = "acte-" + mandateId;
+    put("Mandates", mandateId, {
+      holderUid: actorUid, function: role, revision: 1, authorityActId, scopes: [action],
+      exclusions: [], recused: false, startsOn: year + "-01-01", endsOn: year + "-12-31"
+    });
+    decision(authorityActId, "grant_mandate", mandateId, actorUid);
+  }
+  const payload = {
+    name: "Caisse fictive", type: "caisse", openingDate: year + "-01-01", openingBalance: 0, openingReference: "Acte fictif"
+  };
+  const command = async id => {
+    const body = { collection, action: "create", id, payload };
+    const dossierId = "dossier-" + id;
+    const signatures = [];
+    for (const role of ["presidence", "tresorerie"]) {
+      const proofId = id + "-" + role;
+      signatures.push(proofId);
+      put("Proofs", proofId, {
+        proofId, function: role, actorUid: "titulaire-" + role, dossierId,
+        mandateId: "mandat-passerelle-" + role, revision: 1, evidenceDigest, kind: "signature", recordedOn: actDate
+      });
+    }
+    put("Dossiers", dossierId, {
+      action, policyId, actDate, evidenceDigest, proofIds: { signatures },
+      authorUid: "preparateur-fictif", executorUid: uid, mutationDigest: await hashInstitutionalCommand(body), revision: 1
+    });
+    return { ...body, approval: { dossierId, revision: 1, evidenceDigest } };
+  };
+  const first = await command("caisse-passerelle-un");
+  const second = await command("caisse-passerelle-deux");
+  await batch.commit();
+  const oldCount = (await firestore.collection(collection).where("openingDate", "<=", year + "-12-31").count().get()).data().count;
+  const send = async input => {
+    const response = await handler(new Request(url, {
+      method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer fictif" }, body: JSON.stringify(input)
+    }));
+    return [response.status, await response.json()];
+  };
+  const denied = [403, { ok: false, reason: "institutional_approval_required" }];
+  assert.deepEqual(await send({ ...first, approval: undefined }), denied);
+  assert.deepEqual(await send({ ...second, approval: first.approval }), denied);
+  assert.deepEqual(await send({ ...first, payload: { ...payload, openingBalance: 10 } }), denied);
+  assert.equal((await period.get()).get("revision"), 0);
+  assert.deepEqual(await send(first), [200, { ok: true, receipt: { collection, id: first.id, replayed: false } }]);
+  assert.deepEqual(await send(first), [200, { ok: true, receipt: { collection, id: first.id, replayed: true } }]);
+  assert.deepEqual(await send(second), [200, { ok: true, receipt: { collection, id: second.id, replayed: false } }]);
+  await ref("Mandates", "mandat-passerelle-tresorerie").update({ revokedOn: actDate });
+  assert.deepEqual(await send(first), denied);
+  assert.equal((await period.get()).get("revision"), 2);
+  assert.equal((await period.get()).get("totals.accountCount"), oldCount + 2);
+  const audits = await firestore.collection("financeRegisterAudit").where("actorUid", "==", uid).get();
+  assert.deepEqual(audits.docs.map(doc => doc.get("approvals")[0].dossierId).sort(),
+    [first.approval.dossierId, second.approval.dossierId].sort());
+});
+
+test("la reconstruction isole les écarts sur la révision exacte sans valider la clôture", async () => {
+  const id = "compte-reconstruction-fictif";
+  const actorUid = "controle-reconstruction-fictif";
+  const year = "2101";
+  const asOfDate = year + "-06-10";
+  const register = firestore.doc("financeAccounts/" + id);
+  const control = firestore.doc("financeClosureControls/account_" + id);
+  const proof = firestore.doc("staffAccess/" + actorUid);
+  const state = {
+    kind: "account", id, status: "open", revision: 4, reconciled: false,
+    asOfDate, balance: 999, pendingCount: 0, futureCount: 0
+  };
+  await firestore.batch()
+    .set(proof, { active: true, scopes: ["finance.control.observe"] })
+    .set(register, { status: "actif", openingDate: year + "-01-01", openingBalance: 20 })
+    .set(control, state)
+    .set(firestore.doc("financeTransactions/mouvement-reconstruction-fictif"), {
+      accountId: id, fiscalYear: year, date: asOfDate,
+      type: "recette", amount: 10, status: "validee", paymentMethod: "especes"
+    }).commit();
+  const rebuild = createFinanceRebuild({
+    app: writerApp, getFirestore, serverTimestamp: FieldValue.serverTimestamp,
+    async authorizeRebuild({ actorUid, readDocument }) {
+      const staff = await readDocument("staffAccess/" + actorUid);
+      return staff?.active === true && staff.scopes.includes("finance.control.observe");
+    }
+  });
+  const request = { actorUid, kind: "account", id, expectedRevision: 4, asOfDate };
+  assert.deepEqual(await rebuild({ ...request, expectedRevision: 3 }), { ok: false, reason: "revision_changed" });
+  const result = await rebuild(request);
+  assert.equal(result.ok, true);
+  assert.equal(result.revision, 4);
+  assert.deepEqual(result.differences, ["balance"]);
+  assert.deepEqual(result.projection, { asOfDate, balance: 30, futureCount: 0, pendingCount: 0 });
+  assert.deepEqual((await control.get()).data(), state);
+  const record = await firestore.doc("financeRegisterRebuilds/" + result.reportId).get();
+  assert.deepEqual(record.get("differences"), ["balance"]);
+  await proof.update({ active: false });
+  assert.deepEqual(await rebuild(request), { ok: false, reason: "permission_denied" });
+  assert.equal((await firestore.collection("financeRegisterRebuilds").where("id", "==", id).get()).size, 1);
 });

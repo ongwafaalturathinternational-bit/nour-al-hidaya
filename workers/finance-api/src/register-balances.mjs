@@ -36,16 +36,16 @@ export async function calculateFinanceAccount({ readLedger, id, account, asOfDat
   };
 }
 
-async function calculatePeriod(readLedger, year) {
-  const rows = await Promise.all([
+async function calculatePeriod(readLedger, countLedger, year) {
+  const [entries, transfers, reconciliations, budgetCount, accountCount] = await Promise.all([
     readLedger("financeTransactions", "fiscalYear", "==", year),
     readLedger("financeTransfers", "fiscalYear", "==", year),
     readLedger("financeReconciliations", "fiscalYear", "==", year),
-    readLedger("financeBudgets", "year", "==", Number(year)),
-    readLedger("financeAccounts", "openingDate", "<=", year + "-12-31")
+    countLedger("financeBudgets", "year", "==", Number(year)),
+    countLedger("financeAccounts", "openingDate", "<=", year + "-12-31")
   ]);
-  if (rows.some(group => !group) || rows.slice(0, 3).some(group => !statusesValid(group))) return null;
-  const [entries, transfers, reconciliations, budgets, accounts] = rows;
+  if ([entries, transfers, reconciliations].some(group => !group || !statusesValid(group)) ||
+      accountCount === null || budgetCount === null) return null;
   const movements = active(entries);
   if (!movements.every(row => postedMovement(row) && row.date.slice(0, 4) === year &&
       ["recette", "depense"].includes(row.type) && !(row.type === "depense" && row.paymentMethod === "nature"))) return null;
@@ -60,14 +60,14 @@ async function calculatePeriod(readLedger, year) {
       validatedTransactionCount: movements.length,
       transferCount: active(transfers).length,
       reconciliationCount: active(reconciliations).length,
-      accountCount: accounts.length,
-      budgetCount: budgets.length
+      accountCount,
+      budgetCount
     }
   };
 }
 
-export async function recalculateFinanceControl({ kind, id, readDocument, readLedger, asOfDate }) {
-  if (kind === "period") return calculatePeriod(readLedger, id);
+export async function recalculateFinanceControl({ kind, id, readDocument, readLedger, countLedger, asOfDate }) {
+  if (kind === "period") return calculatePeriod(readLedger, countLedger, id);
   const account = await readDocument("financeAccounts/" + id);
   return calculateFinanceAccount({ readLedger, id, account, asOfDate });
 }

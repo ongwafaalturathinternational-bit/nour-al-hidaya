@@ -118,4 +118,46 @@ La branche `codex/recette-finance-club-consolidee` s’appuie sur la pile Financ
 
 Les quatre écarts restent ouverts. L’authentification Firebase distante et la vérification de l’isolation effective du projet, des règles déployées et des comptes de test restent reportées jusqu’à l’intervention sur GEMINI-GROUP.
 
+### Reprise d’une création après rechargement
+
+En mode transactionnel de recette, la réservation d’un identifiant est écrite dans IndexedDB avant l’appel. L’empreinte associe le compte de session, la collection et les champs de la commande. Le stockage conserve seulement l’empreinte et l’identifiant opaque. Les onglets de la même origine sérialisent cette réservation. Si la réponse est perdue, ressaisir les mêmes champs depuis le même navigateur et le même compte. Le serveur relit les droits, vérifie l’empreinte et retourne le même reçu avec la mention de rejeu. Ce rejeu ne produit ni nouvelle écriture ni nouvelle révision. Après affichage du reçu, le client libère la réservation de la commande.
+
+Sur un autre appareil, une autre origine ou après effacement du stockage de site, la réservation n’est pas reprise. Un nouvel acte de même contenu reste possible après confirmation du premier. Aucun formulaire ni jeton n’est conservé dans cette base. Une panne de stockage empêche l’envoi en mode transactionnel. Les règles d’activation et l’isolement de l’émulateur restent applicables.
+
+### Volume des projections Finance
+
+Les lectures identiques sont réutilisées à l’intérieur de la transaction et relues lors d’une nouvelle tentative. Le calcul actuel s’arrête au-delà de 500 lignes par requête ou dans sa projection, de 2 500 lignes lues cumulées pour former une projection ou de 32 contrôles ou mutations. Il s’agit de bornes applicatives de recette. Le refus `register_capacity` laisse la révision, le reçu et l’audit dans leur état précédent. Les requêtes déjà lancées peuvent terminer avant le refus.
+
+Le scénario d’émulateur relève les durées à vide, à 100 pièces et à 498 pièces avec deux créations simultanées. Une fois 500 pièces présentes, la création suivante doit être refusée. Les mesures qualifient le calcul et la contention locale avec données fictives. La recette distante devra distinguer temps de réponse et nombre de lectures, mesurer les latences par percentile, les reprises de transaction et les réponses refusées sous charge, et vérifier les quotas sur le projet cible. Firestore documente une limite de 10 Mio par requête et une durée maximale de transaction de 270 secondes, dont 60 secondes d’inactivité. [Limites Firestore](https://firebase.google.com/docs/firestore/quotas)
+
+Pour des volumes supérieurs, qualifier des agrégats par compte et par exercice mis à jour par mouvements, avec contrôle des révisions et rapprochement périodique sur le registre. Le calcul de contrôle doit relire la même révision avant d’accepter un agrégat et signaler un écart ou un retard. Une projection dépassée ou non rapprochée ne peut autoriser une clôture. Les clôtures restent suspendues.
+
+### Lecture des actes institutionnels
+
+Le lecteur préparatoire reçoit la révision et l’empreinte des pièces de l’acte à exécuter, ainsi que la lecture de la transaction appelante. Il recoupe le dossier et sa politique avec les visas, mandats, délégations, versions budgétaires, décisions et procès-verbaux. Une décision doit correspondre à l’acte et à sa révision et figurer au procès-verbal du même organe. L’adoption d’un budget de travail par l’AGO se lit sur la décision de la version applicable. Une politique proposée ou une pièce non vérifiée est refusée. La révocation et les incompatibilités sont réévaluées lors de la lecture.
+
+Les collections sont privées. Le marqueur de vérification doit être attribué par un futur circuit institutionnel habilité et traçable après examen de la pièce originale. Le lecteur n’attribue pas ce marqueur, n’ajoute aucun droit et ne met à jour aucune pièce. Les essais utilisent une carte de documents fictifs et les refus d’accès client de l’émulateur. Reste à qualifier l’autorité de versement des preuves, les sources des actes et la conservation des versions avec Work. Le lecteur n’est raccordé à aucune route activable.
+
+### Passerelle et circuit de vérification en recette isolée
+
+Sur émulateur, la passerelle relit par défaut les preuves dans la transaction et les lie à l’agent habilité et à l’empreinte de la commande exacte, y compris son identifiant. Le contrôle intervient avant la mutation et avant la restitution d’un reçu existant. L’audit conserve le dossier et sa révision. Une dérogation réservée aux anciens tests techniques permet d’isoler les tests de calcul sur émulateur. Aucun service distant ne peut utiliser cette dérogation. Le paquet standard garde la passerelle désactivée.
+
+Un identifiant rejoué avec le même contenu et des droits valides restitue le reçu initial. Deux commandes aux champs identiques, dotées d’identifiants et de dossiers distincts, créent deux écritures. La version actuelle du navigateur attend la confirmation de la première réservation avant de permettre une nouvelle saisie identique depuis le même compte et la même origine. La révocation empêche également le rejeu d’un reçu.
+
+Le circuit à qualifier avec Work commence par le dépôt de l’original et la référence de l’organe ou de l’auteur compétent. Le Secrétariat rapproche mandat, délégation, décision et procès-verbal. La preuve de signature demeure distincte du contrôle indépendant. Pour le budget, conserver la version préparée par le Bureau et la décision d’adoption de cette version par l’AGO. L’organe ou le rôle compétent désigné pour chaque pièce doit vérifier son origine, ses dates et son périmètre avant le versement d’une version vérifiée. Un retrait ou une nouvelle version reste traçable et rend les visas concernés périmés. Aucune habilitation réelle ni écriture de pièces n’est ouverte par ce lot.
+
+### Reconstruction et comparaison des agrégats
+
+L’adaptateur d’émulateur reconstruit le solde ou les totaux depuis le registre et compare la projection au contrôle d’une révision précise. Il conserve un rapport interne avec ses écarts, sa date et sa révision. Le contrôle d’origine garde son statut de rapprochement. Une révision périmée ou un droit retiré ne produit aucun rapport. Le calcul partage le même lecteur transactionnel et ses caches avec le registre. Les tests qualifient les bornes à 500 et 2 500 lignes ainsi que les refus au-delà de 32 périmètres ou mutations. Les mesures de latence antérieures à 500 pièces restent des observations de l’émulateur.
+
+Le modèle incrémental suivant doit porter la révision précédente et suivante sur chaque mouvement agrégé. La reconstruction doit pouvoir comparer le résultat à la même révision depuis le registre et rendre compte des écarts avant tout usage comptable. Un recalcul coûte des lectures même lorsque sa projection est refusée. La réduction de ces lectures et le débit distant restent à mesurer sur les charges autorisées. Aucun mécanisme de reconstruction distante ou de clôture n’est ouvert.
+
+Le décompte des comptes à la fin d’un exercice et de ses budgets utilise un comptage Firestore dans la transaction. Le calcul ajuste le résultat avec les états avant et après de la mutation. Les bornes de volume restent applicables. Les montants et les statuts qui nécessitent une validation de détail sont toujours relus sur le registre. Le comptage renvoie un total au service et sa facturation dépend des entrées d’index parcourues. Aucun coût ni débit distant n’a été mesuré. [Agrégations Firestore](https://firebase.google.com/docs/firestore/query-data/aggregation-queries)
+
 [Transmission Work 007](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/blob/14068ff116f5b1b65c6accb08762aa09bc6a048f/docs/TRANSMISSION-WORK-007.md) · [Avis Work 008](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/blob/0dfdfe6534610fb3c5af78b8e99f16a55bb22e09/docs/AVIS-WORK-CLOTURE-008.md)
+
+### Procès-verbaux du Secrétariat
+
+Le modèle de recette lie à une révision l’organe, la convocation, les présents, les procurations, la preuve du quorum, l’ordre du jour, les votes et les pièces GED. Les décisions portent l’élément d’ordre du jour et le responsable d’exécution. Le calcul d’empreinte conserve la révision précédente et invalide les signatures après modification. La preuve du quorum est une référence à une pièce vérifiée par le circuit compétent.
+
+La qualification du PV exige le Secrétaire général auteur et le Président, avec des signatures distinctes, les mandats vérifiés pour l’organe et une politique effective. La proposition et l’exécution d’une décision suivent leurs propres conditions. Les tests utilisent des personnes et actes fictifs. Reste à raccorder les actes source et la GED à un registre habilité en concertation avec Work. [Circuits Work 011](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/blob/73dc627e9d15a16f1f7fbc8498250508f6426634/docs/RECETTE-ET-CIRCUITS-WORK-011.md)

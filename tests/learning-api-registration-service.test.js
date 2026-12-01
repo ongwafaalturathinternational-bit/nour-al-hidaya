@@ -10,7 +10,9 @@ test("reuses an atomic receipt after a lost response and rejects changed content
     async getDocument(collection,id) {
       const row = batch?.find(write=>write.collection===collection && write.id===id);
       if (!row) throw Error("firestore_document_not_found");
-      return {fields:Object.fromEntries(Object.entries(row.fields).map(([name,value])=>[name,{stringValue:value}]))};
+      return {fields:Object.fromEntries(Object.entries(row.fields).map(([name,value])=>[
+        name, value === null ? {nullValue:null} : {stringValue:value}
+      ]))};
     },
     async commitDocuments(writes) {
       commits++;
@@ -109,16 +111,27 @@ test("agent registration checks both perimeters and uses the server group period
   assert.deepEqual(await invalid.json(), { error: "registration_operation_id_invalid" });
   options.firestore.runRegistrationTransaction = firstTransaction;
 
-  const receipt = writes[1];
+  const [savedEnrollment, receipt] = writes;
   const getDocument = options.firestore.getDocument;
+  let enrollment = { ...savedEnrollment.fields, status: "active" };
   options.firestore.getDocument = function (collection, id) {
     if (collection === receipt.collection && id === receipt.id) return doc(receipt.fields);
+    if (collection === savedEnrollment.collection && id === savedEnrollment.id && enrollment) return doc(enrollment);
     return getDocument.call(this, collection, id);
   };
   writes = undefined;
   const replay = await worker.fetch(routeRequest("agent"));
   assert.equal(replay.status, 200);
   assert.deepEqual(await replay.json(), { enrollmentId, status: "pending" });
+  assert.equal(writes, undefined);
+  enrollment = { ...enrollment, beneficiaryId: "autre-beneficiaire" };
+  const mismatched = await worker.fetch(routeRequest("agent"));
+  assert.equal(mismatched.status, 503);
+  assert.deepEqual(await mismatched.json(), { error: "registration_unavailable" });
+  enrollment = null;
+  const missing = await worker.fetch(routeRequest("agent"));
+  assert.equal(missing.status, 503);
+  assert.deepEqual(await missing.json(), { error: "registration_unavailable" });
   assert.equal(writes, undefined);
   options.firestore.getDocument = getDocument;
 
