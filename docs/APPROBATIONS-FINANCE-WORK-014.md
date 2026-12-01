@@ -25,3 +25,9 @@ Complément au [contrat de recette](AVIS-WORK-CLOTURE-008.md), confronté au rel
 | 9. Changement d’état de budget | Prouver compétence et version pour chaque transition; fermer la version de travail sans créer de clôture de compte ou d’exercice. |
 
 Recette sur données fictives : pour chaque voie, relever autorité, version, résultat et événement d’audit. Tester cinq cas transversaux : auteur et validateur identiques; deux postes portés par une seule personne là où deux signatures sont requises; mandat expiré ou hors périmètre; récusation déclarée; révocation intervenue entre visa et exécution. Vérifier le refus sans mutation et la trace de refus dans chaque cas applicable. Imports, rectifications et clôtures gardent leurs conditions distinctes. #151, #152, #153 et DS003-A restent ouverts.
+
+## Complément Work 015 — preuve des pouvoirs et du budget
+
+Pour les voies 2 et 3, rattacher l’opération et l’autorisation à la version du budget en vigueur et à une preuve de mandat à la date de l’acte. Pour les voies 8 et 9, conserver séparément l’élaboration par le Bureau, l’acte d'adoption de l’AGO et la gestion du cycle applicatif. Toute révision impose de vérifier à nouveau l’autorité et les preuves exigées.
+
+Cas d’acceptation fictifs : budget de travail sans PV → ne peut être présenté comme adopté; autorité en fin de mandat → l’acte réservé reste en attente; délégation hors périmètre → changement d’état refusé; opération sur monnaie électronique → relevé et rapprochement du portefeuille séparés. La présentation SMT reste à faire viser avant toute édition réglementaire. La PR #174 porte l’autorisation technique et la séparation de certains rôles; les pièces, signatures et décisions d’organe restent à qualifier.
