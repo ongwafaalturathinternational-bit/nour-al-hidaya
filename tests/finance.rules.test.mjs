@@ -9,6 +9,26 @@ const env = await initializeTestEnvironment({
 });
 after(async () => env.cleanup());
 
+test("les documents internes de clôture restent réservés au serveur", async () => {
+  const uid = "finance-recette-cloture";
+  await seed(uid, ["finance.read", "finance.validate", "finance.accounts.manage", "finance.periods.manage"]);
+  const db = env.authenticatedContext(uid, { email_verified: true }).firestore();
+  for (const [collection, id] of [
+    ["financeClosureConfig", "activation"],
+    ["financeClosureControls", "period_2025"],
+    ["financeClosureReceipts", "recu-fictif"],
+    ["financeClosureAudit", "audit-fictif"]
+  ]) {
+    await env.withSecurityRulesDisabled(context =>
+      setDoc(doc(context.firestore(), collection, id), { fictif: true }));
+    const internal = doc(db, collection, id);
+    await assertFails(getDoc(internal));
+    await assertFails(setDoc(doc(db, collection, "nouveau-fictif"), { fictif: true }));
+    await assertFails(updateDoc(internal, { fictif: false }));
+    await assertFails(deleteDoc(internal));
+  }
+});
+
 async function seed(uid, scopes, active = true) {
   await env.withSecurityRulesDisabled(async c => setDoc(doc(c.firestore(), "staffAccess", uid), {
     displayName: uid, email: uid + "@example.org", role: "responsable_financier",
