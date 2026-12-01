@@ -77,9 +77,10 @@
     const db = window.firebase.firestore();
     const offlinePages = new Set(["", "index.html", "administration.html", "programmes.html", "activites.html", "projets.html", "club-khuddam.html"]);
     const pageName = window.location.pathname.split("/").pop();
+    const offlineCacheRequested = offlinePages.has(pageName);
     let persistenceEnabled = false;
-    let persistenceStatus = offlinePages.has(pageName) ? "initializing" : "disabled";
-    const persistenceReady = offlinePages.has(pageName)
+    let persistenceStatus = offlineCacheRequested ? "initializing" : "disabled";
+    const persistenceReady = offlineCacheRequested
       ? db.enablePersistence({ synchronizeTabs: true })
           .then(() => { persistenceEnabled = true; persistenceStatus = "enabled"; return true; })
           .catch(error => {
@@ -92,10 +93,12 @@
     let firestoreTerminated = false;
     async function performSignOut() {
       await persistenceReady;
+      if (offlineCacheRequested && !firestoreTerminated) {
+        if (!navigator.onLine) throw new Error("Reconnectez-vous pour synchroniser les modifications en attente et effacer les données locales avant la déconnexion.");
+        await db.waitForPendingWrites();
+      }
       if (persistenceEnabled) {
         if (!firestoreTerminated) {
-          if (!navigator.onLine) throw new Error("Reconnectez-vous pour synchroniser les modifications en attente et effacer les données locales avant la déconnexion.");
-          await db.waitForPendingWrites();
           await db.terminate();
           firestoreTerminated = true;
         }

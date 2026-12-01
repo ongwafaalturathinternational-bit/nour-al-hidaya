@@ -9,6 +9,7 @@ on:
       - 'scripts/prepare-capacitor-web.mjs'
       - 'scripts/check-web-precache.mjs'
       - 'sw.js'
+      - 'firebase-init.js'
       - 'activites.html'
       - 'finance.html'
       - 'lib/finance-create-attempts.mjs'

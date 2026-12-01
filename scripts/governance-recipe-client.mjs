@@ -1,0 +1,66 @@
+const element = id => document.getElementById(id);
+const buttons = [...document.querySelectorAll("button[data-step]")];
+const errors = {
+  original_unverified: "Vérifiez les pièces originales avant de préparer le PV.",
+  minutes_required: "Préparez le procès-verbal.",
+  signature_required: "Les signatures du PV doivent être qualifiées.",
+  decision_not_executable: "L’acte distinct d’autorisation doit être contrôlé avant l’exécution.",
+  step_pending: "Un contrôle est déjà en cours."
+};
+let state;
+
+function render() {
+  if (!state) return;
+  const { meeting, pieces, minutesRevision, qualified, authorized, executed } = state;
+  element("agenda").textContent = meeting.date + " · " + state.subject;
+  element("attendance").textContent = meeting.present + " présents, " + meeting.proxies + " procuration. Vote : " +
+    meeting.votes.for + " pour, " + meeting.votes.against + " contre, " + meeting.votes.abstain + " abstention.";
+  element("pieces").replaceChildren(...pieces.map(piece => {
+    const item = document.createElement("li");
+    item.textContent = piece.label + " · " + (piece.verified ? "Vérifiée" : "À vérifier");
+    return item;
+  }));
+  element("minutes").textContent = minutesRevision
+    ? "Révision " + minutesRevision + (qualified ? " · Signatures qualifiées" : " · Signatures à contrôler")
+    : "À préparer";
+  element("decision").textContent = authorized ? "Autorisation fictive contrôlée" : "Autorisation à contrôler";
+  element("execution").textContent = executed ? "Exécution fictive enregistrée" : "En attente";
+  const unavailable = {
+    pieces: pieces.every(piece => piece.verified),
+    minutes: !pieces.every(piece => piece.verified) || Boolean(minutesRevision),
+    signatures: !minutesRevision || qualified,
+    adoption: !qualified || authorized,
+    execution: !authorized || executed
+  };
+  for (const button of buttons) button.disabled = unavailable[button.dataset.step];
+}
+
+async function request(url, method = "GET") {
+  const response = await fetch(url, { method, cache: "no-store" });
+  const result = await response.json();
+  if (result.state) state = result.state;
+  if (!response.ok) throw new Error(errors[result.reason] ?? "Le contrôle est indisponible.");
+}
+
+element("actions").addEventListener("click", async event => {
+  const button = event.target.closest("button[data-step]");
+  if (!button || button.disabled) return;
+  buttons.forEach(item => { item.disabled = true; });
+  element("status").textContent = "Contrôle en cours…";
+  try {
+    await request("/api/" + button.dataset.step, "POST");
+    element("status").textContent = "Étape confirmée.";
+  } catch (error) {
+    element("status").textContent = error.message;
+  } finally {
+    render();
+  }
+});
+
+try {
+  await request("/api/state");
+  render();
+  element("status").textContent = "Réunion fictive chargée.";
+} catch {
+  element("status").textContent = "Recette locale indisponible.";
+}
