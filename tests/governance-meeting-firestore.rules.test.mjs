@@ -22,8 +22,10 @@ test("un PV qualifié conserve les originaux contrôlés, les mandats et la trac
   const content = new Map();
   let reads = 0;
   let beforeRead;
+  let serverDate = "2026-12-02";
   const service = createStagingMeetingCircuits({
     app, getFirestore, serverTimestamp: FieldValue.serverTimestamp,
+    currentDate: () => serverDate,
     async readOriginalContent(ref) {
       reads += 1;
       assert.equal(ref.authority, authority);
@@ -31,7 +33,8 @@ test("un PV qualifié conserve les originaux contrôlés, les mandats et la trac
       await beforeRead?.();
       return content.get(ref.id + "_" + ref.revision);
     },
-    async authorize({ actorUid, action, authority, readDocument }) {
+    async authorize({ actorUid, action, authority, asOfDate, readDocument }) {
+      assert.equal(asOfDate, serverDate);
       const record = await readDocument("governanceTestRights/" + actorUid);
       return record?.active === true && record.authority === authority && record.actions.includes(action);
     }
@@ -90,6 +93,7 @@ test("un PV qualifié conserve les originaux contrôlés, les mandats et la trac
     for (const [id] of originals.slice(1)) assert.deepEqual(await verify(id), { ok: true, replayed: false });
     assert.deepEqual(await prepare(), { ok: false, reason: "original_unverified" });
     assert.deepEqual(await verify("convocation-originaux"), { ok: true, replayed: false });
+    assert.equal((await doc("governanceOriginalContentChecks", "convocation-originaux_1").get()).get("verifiedOn"), serverDate);
     assert.deepEqual(await verify("quorum-originaux"), { ok: true, replayed: true });
     const prepared = await prepare();
     assert.equal(prepared.ok, true);
@@ -127,7 +131,10 @@ test("un PV qualifié conserve les originaux contrôlés, les mandats et la trac
       });
       signatureIds.push(proofId);
     }
-    const qualify = revision => service.qualifyMinutes({ actorUid: verifier, id: draft.id, revision, asOfDate: "2026-12-02", signatureIds });
+    const qualify = (revision, extra = {}) => service.qualifyMinutes({ actorUid: verifier, id: draft.id, revision, signatureIds, ...extra });
+    serverDate = "2026-02-30";
+    assert.deepEqual(await qualify(1, { asOfDate: "2026-12-02" }), { ok: false, reason: "verification_date_unavailable" });
+    serverDate = "2026-12-02";
     const qualified = await qualify(1);
     assert.deepEqual(qualified.minutes.decisionIds, ["decision-originaux-fictive"]);
     assert.equal(qualified.replayed, false);
@@ -136,7 +143,7 @@ test("un PV qualifié conserve les originaux contrôlés, les mandats et la trac
     const decisionId = "decision-originaux-fictive";
     const executor = "agent-fictif";
     const execution = {
-      actorUid: executor, decisionId, revision: 1, asOfDate: "2026-12-02",
+      actorUid: executor, decisionId, revision: 1,
       proof: { id: "action-origine-fictive", revision: 1, digest: sourceDigest }
     };
     assert.deepEqual(await service.recordDecisionExecution(execution), { ok: false, reason: "decision_not_executable" });
@@ -156,15 +163,22 @@ test("un PV qualifié conserve les originaux contrôlés, les mandats et la trac
     assert.deepEqual(await service.recordDecisionExecution({ ...execution, actorUid: verifier }), { ok: false, reason: "permission_denied" });
     assert.deepEqual(await service.recordDecisionExecution(execution), { ok: false, reason: "execution_unverified" });
     assert.equal((await verify(execution.proof.id)).ok, true);
+    serverDate = "2026-12-21";
+    assert.deepEqual(await service.recordDecisionExecution({ ...execution, asOfDate: "2026-12-02" }), {
+      ok: false, reason: "decision_not_executable"
+    });
+    assert.equal((await doc("governanceDecisionExecutions", decisionId + "_1").get()).exists, false);
+    serverDate = "2026-12-02";
     assert.deepEqual(await service.recordDecisionExecution(execution), { ok: true, replayed: false });
     assert.deepEqual(await service.recordDecisionExecution(execution), { ok: true, replayed: true });
     await authorization.update({ status: "withdrawn" });
     assert.deepEqual(await service.recordDecisionExecution(execution), { ok: false, reason: "decision_not_executable" });
     assert.equal((await doc("governanceDecisionExecutions", decisionId + "_1").get()).get("actorUid"), executor);
+    assert.equal((await doc("governanceDecisionExecutions", decisionId + "_1").get()).get("recordedOn"), serverDate);
 
     const revoked = doc("governanceMandates", "droits-signature-originaux-0");
     await revoked.update({ revokedOn: "2026-12-02" });
-    assert.deepEqual(await qualify(1), { ok: false, reason: "signature_invalid" });
+    assert.deepEqual(await qualify(1, { asOfDate: "2026-12-01" }), { ok: false, reason: "signature_invalid" });
     await revoked.update({ revokedOn: null });
 
     const newContent = Buffer.from("Nouvelle révision d’une pièce fictive.");
