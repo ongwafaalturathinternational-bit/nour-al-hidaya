@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import test from "node:test";
 import { initializeApp, deleteApp } from "firebase-admin/app";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
@@ -13,25 +14,41 @@ test("un PV qualifié conserve les originaux contrôlés, les mandats et la trac
   const secretary = "secretaire-originaux-fictif";
   const president = "president-originaux-fictif";
   const verifier = "verificateur-originaux-fictif";
-  const sourceDigest = "a".repeat(64);
+  const sha256 = bytes => createHash("sha256").update(bytes).digest("hex");
+  const source = Buffer.from("Pièce originale fictive.");
+  const sourceDigest = sha256(source);
   const actDate = "2026-12-01";
   const doc = (collection, name) => db.doc(collection + "/" + name);
+  const content = new Map();
+  let reads = 0;
+  let beforeRead;
+  let serverDate = "2026-12-02";
   const service = createStagingMeetingCircuits({
     app, getFirestore, serverTimestamp: FieldValue.serverTimestamp,
-    async authorize({ actorUid, action, authority, readDocument }) {
+    currentDate: () => serverDate,
+    async readOriginalContent(ref) {
+      reads += 1;
+      assert.equal(ref.authority, authority);
+      assert.equal(ref.meetingId, meetingId);
+      await beforeRead?.();
+      return content.get(ref.id + "_" + ref.revision);
+    },
+    async authorize({ actorUid, action, authority, asOfDate, readDocument }) {
+      assert.equal(asOfDate, serverDate);
       const record = await readDocument("governanceTestRights/" + actorUid);
       return record?.active === true && record.authority === authority && record.actions.includes(action);
     }
   });
-  async function deposit(id, kind, revision = 1, hash = sourceDigest, extra = {}) {
+  async function deposit(id, kind, revision = 1, bytes = source, extra = {}) {
+    content.set(id + "_" + revision, bytes);
     await db.batch()
       .set(doc("governanceOriginalHeads", id), { revision })
       .create(doc("governanceOriginalVersions", id + "_" + revision), {
-        ...extra, id, kind, authority, meetingId, revision, digest: hash, submittedBy: secretary
+        ...extra, id, kind, authority, meetingId, revision, digest: sha256(bytes), submittedBy: secretary
       }).commit();
   }
-  const verify = (id, revision = 1, inspectedDigest = sourceDigest, actorUid = verifier) =>
-    service.verifyOriginal({ actorUid, id, revision, inspectedDigest });
+  const verify = (id, revision = 1, actorUid = verifier) =>
+    service.verifyOriginal({ actorUid, id, revision });
   try {
     await db.batch()
       .set(doc("governanceTestRights", secretary), { active: true, authority, actions: ["prepareMinutes", "verifyOriginal"] })
@@ -44,8 +61,21 @@ test("un PV qualifié conserve les originaux contrôlés, les mandats et la trac
       ["delegation-president-originaux", "delegation"], ["autorite-delegant-originaux", "mandate"]
     ];
     for (const [id, kind] of originals) await deposit(id, kind);
-    assert.deepEqual(await verify("convocation-originaux", 1, sourceDigest, secretary), { ok: false, reason: "permission_denied" });
-    assert.deepEqual(await verify("convocation-originaux", 1, "b".repeat(64)), { ok: false, reason: "original_changed" });
+    assert.deepEqual(await verify("convocation-originaux", 1, secretary), { ok: false, reason: "permission_denied" });
+    assert.equal(reads, 0);
+    content.set("convocation-originaux_1", Buffer.from("Autre contenu"));
+    assert.deepEqual(await service.verifyOriginal({
+      actorUid: verifier, id: "convocation-originaux", revision: 1, inspectedDigest: sourceDigest
+    }), { ok: false, reason: "original_changed" });
+    content.set("convocation-originaux_1", source);
+    const verifierRights = doc("governanceTestRights", verifier);
+    beforeRead = () => verifierRights.update({ active: false });
+    assert.deepEqual(await verify("convocation-originaux"), { ok: false, reason: "permission_denied" });
+    await verifierRights.update({ active: true });
+    beforeRead = () => { throw new Error("Stockage fictif indisponible"); };
+    assert.deepEqual(await verify("convocation-originaux"), { ok: false, reason: "original_unavailable" });
+    beforeRead = undefined;
+    assert.equal((await doc("governanceOriginalContentChecks", "convocation-originaux_1").get()).exists, false);
     const draft = {
       id: "pv-originaux-fictif", meetingId, authority, authorUid: secretary, actDate,
       noticeId: "convocation-originaux", quorumProofId: "quorum-originaux",
@@ -59,7 +89,11 @@ test("un PV qualifié conserve les originaux contrôlés, les mandats et la trac
     const prepare = (expectedRevision = 0, data = draft) =>
       service.prepareMinutes({ actorUid: secretary, draft: data, expectedRevision });
     assert.deepEqual(await prepare(), { ok: false, reason: "original_unverified" });
-    for (const [id] of originals) assert.deepEqual(await verify(id), { ok: true, replayed: false });
+    await doc("governanceOriginalChecks", "convocation-originaux_1").set({ digest: sourceDigest, verifiedBy: verifier });
+    for (const [id] of originals.slice(1)) assert.deepEqual(await verify(id), { ok: true, replayed: false });
+    assert.deepEqual(await prepare(), { ok: false, reason: "original_unverified" });
+    assert.deepEqual(await verify("convocation-originaux"), { ok: true, replayed: false });
+    assert.equal((await doc("governanceOriginalContentChecks", "convocation-originaux_1").get()).get("verifiedOn"), serverDate);
     assert.deepEqual(await verify("quorum-originaux"), { ok: true, replayed: true });
     const prepared = await prepare();
     assert.equal(prepared.ok, true);
@@ -97,7 +131,10 @@ test("un PV qualifié conserve les originaux contrôlés, les mandats et la trac
       });
       signatureIds.push(proofId);
     }
-    const qualify = revision => service.qualifyMinutes({ actorUid: verifier, id: draft.id, revision, asOfDate: "2026-12-02", signatureIds });
+    const qualify = (revision, extra = {}) => service.qualifyMinutes({ actorUid: verifier, id: draft.id, revision, signatureIds, ...extra });
+    serverDate = "2026-02-30";
+    assert.deepEqual(await qualify(1, { asOfDate: "2026-12-02" }), { ok: false, reason: "verification_date_unavailable" });
+    serverDate = "2026-12-02";
     const qualified = await qualify(1);
     assert.deepEqual(qualified.minutes.decisionIds, ["decision-originaux-fictive"]);
     assert.equal(qualified.replayed, false);
@@ -106,12 +143,12 @@ test("un PV qualifié conserve les originaux contrôlés, les mandats et la trac
     const decisionId = "decision-originaux-fictive";
     const executor = "agent-fictif";
     const execution = {
-      actorUid: executor, decisionId, revision: 1, asOfDate: "2026-12-02",
+      actorUid: executor, decisionId, revision: 1,
       proof: { id: "action-origine-fictive", revision: 1, digest: sourceDigest }
     };
     assert.deepEqual(await service.recordDecisionExecution(execution), { ok: false, reason: "decision_not_executable" });
-    await deposit("adoption-origine-fictive", "decision", 1, sourceDigest, { decisionId });
-    await deposit(execution.proof.id, "execution", 1, sourceDigest, { decisionId });
+    await deposit("adoption-origine-fictive", "decision", 1, source, { decisionId });
+    await deposit(execution.proof.id, "execution", 1, source, { decisionId });
     assert.equal((await verify("adoption-origine-fictive")).ok, true);
     const authorization = doc("governanceDecisionAuthorizations", decisionId + "_1");
     await db.batch()
@@ -126,20 +163,30 @@ test("un PV qualifié conserve les originaux contrôlés, les mandats et la trac
     assert.deepEqual(await service.recordDecisionExecution({ ...execution, actorUid: verifier }), { ok: false, reason: "permission_denied" });
     assert.deepEqual(await service.recordDecisionExecution(execution), { ok: false, reason: "execution_unverified" });
     assert.equal((await verify(execution.proof.id)).ok, true);
+    serverDate = "2026-12-21";
+    assert.deepEqual(await service.recordDecisionExecution({ ...execution, asOfDate: "2026-12-02" }), {
+      ok: false, reason: "decision_not_executable"
+    });
+    assert.equal((await doc("governanceDecisionExecutions", decisionId + "_1").get()).exists, false);
+    serverDate = "2026-12-02";
     assert.deepEqual(await service.recordDecisionExecution(execution), { ok: true, replayed: false });
     assert.deepEqual(await service.recordDecisionExecution(execution), { ok: true, replayed: true });
     await authorization.update({ status: "withdrawn" });
     assert.deepEqual(await service.recordDecisionExecution(execution), { ok: false, reason: "decision_not_executable" });
     assert.equal((await doc("governanceDecisionExecutions", decisionId + "_1").get()).get("actorUid"), executor);
+    assert.equal((await doc("governanceDecisionExecutions", decisionId + "_1").get()).get("recordedOn"), serverDate);
 
     const revoked = doc("governanceMandates", "droits-signature-originaux-0");
     await revoked.update({ revokedOn: "2026-12-02" });
-    assert.deepEqual(await qualify(1), { ok: false, reason: "signature_invalid" });
+    assert.deepEqual(await qualify(1, { asOfDate: "2026-12-01" }), { ok: false, reason: "signature_invalid" });
     await revoked.update({ revokedOn: null });
 
-    await deposit("ged-originaux", "document", 2, "b".repeat(64));
+    const newContent = Buffer.from("Nouvelle révision d’une pièce fictive.");
+    beforeRead = () => deposit("ged-originaux", "document", 2, newContent);
+    assert.deepEqual(await verify("ged-originaux"), { ok: false, reason: "original_changed" });
+    beforeRead = undefined;
     assert.deepEqual(await qualify(1), { ok: false, reason: "original_changed" });
-    assert.equal((await verify("ged-originaux", 2, "b".repeat(64))).ok, true);
+    assert.equal((await verify("ged-originaux", 2)).ok, true);
     const revised = await prepare(1, { ...draft, documents: [{ id: "ged-originaux", revision: 2 }] });
     assert.equal(revised.record.previousDigest, prepared.record.evidenceDigest);
     assert.deepEqual(await qualify(2), { ok: false, reason: "signature_invalid" });

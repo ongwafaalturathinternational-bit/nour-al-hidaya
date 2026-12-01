@@ -259,8 +259,8 @@ test("les mutations activités et présences restent liées à la session initia
     assert.match(body, /updatedBy:actor\.uid/);
     assert.match(body, /isCurrentStaffSession\(actor,generation\)/);
   }
-  assert.match(html, /recordedBy:actor\.uid/);
-  assert.match(html, /if\(generation===authGeneration\)\$\("saveAttendance"\)\.disabled=false/);
+  assert.match(html, /recordedBy:\s*actor\.uid/);
+  assert.match(html, /if\s*\(generation\s*===\s*authGeneration\)\s*\$\("saveAttendance"\)\.disabled\s*=\s*false/);
   assert.match(html, /expectedGeneration===authGeneration/);
 });
 

@@ -10,28 +10,45 @@ const originalKinds = new Set([
   "notice", "quorum", "proxy", "vote", "document", "mandate", "delegation", "policy", "signature", "decision", "execution"
 ]);
 
+const originalCheckPath = (name, revision) => "governanceOriginalContentChecks/" + key(name, revision);
+
+function sameOriginal(current, inspected) {
+  return current && current.id === inspected.id && current.revision === inspected.revision &&
+    current.digest === inspected.digest && current.kind === inspected.kind &&
+    current.authority === inspected.authority && current.meetingId === inspected.meetingId &&
+    current.submittedBy === inspected.submittedBy && current.decisionId === inspected.decisionId;
+}
+
 function sameOriginals(current, previous) {
   return Array.isArray(current) && Array.isArray(previous) && current.length === previous.length &&
     current.every((row, i) => row.id === previous[i]?.id && row.revision === previous[i]?.revision && row.digest === previous[i]?.digest);
 }
 
-export function createStagingMeetingCircuits({ app, getFirestore, authorize, serverTimestamp }) {
+export function createStagingMeetingCircuits({
+  app, getFirestore, authorize, serverTimestamp, readOriginalContent, currentDate
+}) {
   if (app?.options?.projectId !== "wat-connect-staging" ||
       !/^(127\.0\.0\.1|localhost|\[::1\]):\d+$/.test(process.env.FIRESTORE_EMULATOR_HOST ?? "")) {
     throw new Error("Circuits du Secrétariat réservés à l’émulateur local.");
   }
-  if (typeof authorize !== "function" || typeof serverTimestamp !== "function") throw new TypeError("Politique de recette requise.");
+  if (typeof authorize !== "function" || typeof serverTimestamp !== "function" ||
+      typeof readOriginalContent !== "function" || typeof currentDate !== "function") {
+    throw new TypeError("Politique, lecteur privé et date serveur de recette requis.");
+  }
   const db = getFirestore(app);
 
   function run(actorUid, handler) {
     if (!id(actorUid)) return Promise.resolve(refusal("permission_denied"));
     return db.runTransaction(async transaction => {
+      const asOfDate = currentDate();
+      if (!validFinanceDate(asOfDate)) return refusal("verification_date_unavailable");
       const reads = new Map();
       const readDocument = path => {
         if (!reads.has(path)) reads.set(path, transaction.get(db.doc(path)).then(row => row.exists ? row.data() : null));
         return reads.get(path);
       };
-      const allowed = (action, authority, meetingId, kind) => authorize({ actorUid, action, authority, meetingId, kind, readDocument });
+      const allowed = (action, authority, meetingId, kind) =>
+        authorize({ actorUid, action, authority, meetingId, kind, asOfDate, readDocument });
       const write = (path, data) => transaction.create(db.doc(path), data);
 
       async function original(name, revision) {
@@ -51,7 +68,7 @@ export function createStagingMeetingCircuits({ app, getFirestore, authorize, ser
         if (!source || source.kind !== kind || source.authority !== authority ||
             (meetingId !== undefined && source.meetingId !== meetingId) ||
             (decisionId !== undefined && source.decisionId !== decisionId)) return null;
-        const receipt = await readDocument("governanceOriginalChecks/" + key(name, source.revision));
+        const receipt = await readDocument(originalCheckPath(name, source.revision));
         return receipt?.digest === source.digest && id(receipt.verifiedBy) && receipt.verifiedBy !== source.submittedBy
           ? { id: name, revision: source.revision, digest: source.digest }
           : null;
@@ -75,23 +92,47 @@ export function createStagingMeetingCircuits({ app, getFirestore, authorize, ser
         return pinned.every(Boolean) ? pinned : null;
       }
 
-      return handler({ readDocument, allowed, write, original, matchesOriginal, bindMeetingOriginals, transaction });
+      return handler({ readDocument, allowed, write, original, matchesOriginal, bindMeetingOriginals, transaction, asOfDate });
     });
   }
 
   return {
-    verifyOriginal({ actorUid, id: name, revision, inspectedDigest }) {
-      if (!version(revision) || !digest(inspectedDigest)) return Promise.resolve(refusal("original_invalid"));
-      return run(actorUid, async ({ readDocument, allowed, write, original }) => {
+    async verifyOriginal({ actorUid, id: name, revision }) {
+      if (!id(name) || !version(revision)) return refusal("original_invalid");
+      const access = await run(actorUid, async ({ original, allowed }) => {
         const source = await original(name, revision);
-        if (!source || source.digest !== inspectedDigest) return refusal("original_changed");
+        if (!source) return refusal("original_changed");
         if (source.submittedBy === actorUid ||
             await allowed("verifyOriginal", source.authority, source.meetingId, source.kind) !== true) return refusal("permission_denied");
-        const path = "governanceOriginalChecks/" + key(name, revision);
+        return { ok: true, source };
+      });
+      if (!access.ok) return access;
+
+      const inspected = access.source;
+      let bytes;
+      try {
+        bytes = await readOriginalContent({
+          id: name, revision, digest: inspected.digest, kind: inspected.kind,
+          authority: inspected.authority, meetingId: inspected.meetingId
+        });
+      } catch {
+        return refusal("original_unavailable");
+      }
+      if (!(bytes instanceof Uint8Array) || bytes.byteLength === 0) return refusal("original_unavailable");
+      const hash = await crypto.subtle.digest("SHA-256", bytes);
+      const actual = Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, "0")).join("");
+      if (actual !== inspected.digest) return refusal("original_changed");
+
+      return run(actorUid, async ({ readDocument, allowed, write, original, asOfDate }) => {
+        const source = await original(name, revision);
+        if (!sameOriginal(source, inspected)) return refusal("original_changed");
+        if (source.submittedBy === actorUid ||
+            await allowed("verifyOriginal", source.authority, source.meetingId, source.kind) !== true) return refusal("permission_denied");
+        const path = originalCheckPath(name, revision);
         const previous = await readDocument(path);
         if (previous) return previous.digest === source.digest && id(previous.verifiedBy) && previous.verifiedBy !== source.submittedBy
           ? { ok: true, replayed: true } : refusal("original_changed");
-        write(path, { digest: source.digest, verifiedBy: actorUid, verifiedAt: serverTimestamp() });
+        write(path, { digest: source.digest, verifiedBy: actorUid, verifiedOn: asOfDate, verifiedAt: serverTimestamp() });
         return { ok: true, replayed: false };
       });
     },
@@ -119,10 +160,10 @@ export function createStagingMeetingCircuits({ app, getFirestore, authorize, ser
       });
     },
 
-    qualifyMinutes({ actorUid, id: name, revision, asOfDate, signatureIds }) {
+    qualifyMinutes({ actorUid, id: name, revision, signatureIds }) {
       if (!id(name) || !version(revision) || !Array.isArray(signatureIds) || signatureIds.length !== 2 ||
           !signatureIds.every(id) || signatureIds[0] === signatureIds[1]) return Promise.resolve(refusal("invalid_meeting"));
-      return run(actorUid, async ({ readDocument, allowed, write, matchesOriginal, bindMeetingOriginals }) => {
+      return run(actorUid, async ({ readDocument, allowed, write, matchesOriginal, bindMeetingOriginals, asOfDate }) => {
         const head = await readDocument("governanceMeetingHeads/" + name);
         const suffix = key(name, revision);
         const record = await readDocument("governanceMeetingVersions/" + suffix);
@@ -171,15 +212,15 @@ export function createStagingMeetingCircuits({ app, getFirestore, authorize, ser
         if (existing) return existing.evidenceDigest === result.minutes.evidenceDigest
           ? { ...result, replayed: true }
           : refusal("revision_conflict");
-        write(path, { ...result.minutes, qualifiedBy: actorUid, qualifiedAt: serverTimestamp(), signatureIds });
+        write(path, { ...result.minutes, qualifiedBy: actorUid, qualifiedOn: asOfDate, qualifiedAt: serverTimestamp(), signatureIds });
         return { ...result, replayed: false };
       });
     },
 
-    recordDecisionExecution({ actorUid, decisionId, revision, asOfDate, proof }) {
-      if (!id(decisionId) || !version(revision) || !validFinanceDate(asOfDate) || !id(proof?.id) ||
+    recordDecisionExecution({ actorUid, decisionId, revision, proof }) {
+      if (!id(decisionId) || !version(revision) || !id(proof?.id) ||
           !version(proof.revision) || !digest(proof.digest)) return Promise.resolve(refusal("execution_invalid"));
-      return run(actorUid, async ({ readDocument, allowed, write, matchesOriginal, bindMeetingOriginals }) => {
+      return run(actorUid, async ({ readDocument, allowed, write, matchesOriginal, bindMeetingOriginals, asOfDate }) => {
         const suffix = key(decisionId, revision);
         const head = await readDocument("governanceDecisionHeads/" + decisionId);
         const decision = await readDocument("governanceDecisionAuthorizations/" + suffix);
@@ -216,7 +257,8 @@ export function createStagingMeetingCircuits({ app, getFirestore, authorize, ser
           ? { ok: true, replayed: true }
           : refusal("execution_conflict");
         write(path, { decisionId, revision, minutesId: decision.minutesId, minutesRevision: decision.minutesRevision,
-          actorUid, proof: { id: proof.id, revision: proof.revision, digest: proof.digest }, recordedAt: serverTimestamp() });
+          actorUid, proof: { id: proof.id, revision: proof.revision, digest: proof.digest },
+          recordedOn: asOfDate, recordedAt: serverTimestamp() });
         return { ok: true, replayed: false };
       });
     }
