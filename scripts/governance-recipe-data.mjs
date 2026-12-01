@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { createStagingMeetingCircuits } from "../workers/governance-api/src/meeting-firestore.mjs";
 import { createStagingMandateRegister } from "../workers/governance-api/src/mandate-register.mjs";
+import { createCorrespondenceRecipe } from "./governance-correspondence-data.mjs";
 
 const actDate = "2026-12-01";
 const currentDate = "2026-12-02";
@@ -41,11 +42,11 @@ export async function createGovernanceRecipe({ app, getFirestore, serverTimestam
     const digest = createHash("sha256").update(bytes).digest("hex");
     return [key, { id, label, kind, bytes, digest }];
   }));
-  const bytesById = new Map(Object.values(originals).map(piece => [piece.id, piece.bytes]));
+  const bytesByVersion = new Map(Object.values(originals).map(piece => [piece.id + "_1", piece.bytes]));
   const circuits = createStagingMeetingCircuits({
     app, getFirestore, serverTimestamp, currentDate: () => currentDate,
     async readOriginalContent({ id, revision }) {
-      return revision === 1 ? bytesById.get(id) : undefined;
+      return bytesByVersion.get(id + "_" + revision);
     },
     async authorize({ actorUid, action, authority: target, meetingId: meeting, readDocument }) {
       if (target !== authority || meeting !== meetingId) return false;
@@ -56,6 +57,7 @@ export async function createGovernanceRecipe({ app, getFirestore, serverTimestam
   const db = getFirestore(app);
   const write = (batch, collection, id, value) => batch.create(db.doc(collection + "/" + id), value);
   const verified = new Set();
+  let documentVersion = 1;
   let minutes;
   let signaturesDeposited = false;
   let decisionDeposited = false;
@@ -77,7 +79,9 @@ export async function createGovernanceRecipe({ app, getFirestore, serverTimestam
   }
 
   async function verify(key) {
-    const result = await circuits.verifyOriginal({ actorUid: roles.verifier, id: originals[key].id, revision: 1 });
+    const result = await circuits.verifyOriginal({
+      actorUid: roles.verifier, id: originals[key].id, revision: key === "document" ? documentVersion : 1
+    });
     if (result.ok) verified.add(key);
     return result;
   }
@@ -93,6 +97,16 @@ export async function createGovernanceRecipe({ app, getFirestore, serverTimestam
     write(initial, "governanceRecipeRights", actor, { authority, actions, active: true });
   }
   await initial.commit();
+
+  const correspondence = await createCorrespondenceRecipe({
+    db, namespace: prefix, authority, meetingId, document: originals.document, actors: roles,
+    circuits, bytesByVersion, serverTimestamp,
+    onReplacement(version) {
+      if (version <= documentVersion) return;
+      documentVersion = version;
+      verified.delete("document");
+    }
+  });
 
   const mandates = createStagingMandateRegister({
     app, getFirestore, namespace: prefix, authority, meetingId, dossierId: name("pv"),
@@ -113,6 +127,7 @@ export async function createGovernanceRecipe({ app, getFirestore, serverTimestam
       meeting: { date: actDate, present: present.length, proxies: represented.length, votes },
       pieces: initialPieces.map(key => ({ label: originals[key].label, verified: verified.has(key) })),
       minutesRevision: minutes?.revision ?? null,
+      minutesObsolete: Boolean(minutes && minutes.documents[0].revision !== documentVersion),
       qualified, authorized, executed
     };
   }
@@ -132,7 +147,7 @@ export async function createGovernanceRecipe({ app, getFirestore, serverTimestam
         noticeId: originals.notice.id, quorumProofId: originals.quorum.id,
         present, represented, agenda: [{ id: name("ordre"), subject }],
         decisions: [{ id: decisionId, itemId: name("ordre"), voteProofId: originals.vote.id, responsibleUid: roles.executor, votes }],
-        documents: [{ id: originals.document.id, revision: 1 }]
+        documents: [{ id: originals.document.id, revision: documentVersion }]
       };
       const result = await circuits.prepareMinutes({ actorUid: roles.secretary, draft, expectedRevision: 0 });
       if (result.ok) minutes = result.record;
@@ -224,6 +239,7 @@ export async function createGovernanceRecipe({ app, getFirestore, serverTimestam
   return {
     state,
     mandates,
+    correspondence,
     async dispatch(step) {
       const result = Object.hasOwn(stages, step) ? await stages[step]() : refuse("unknown_step");
       return { ok: result.ok, ...(result.ok ? {} : { reason: result.reason }), state: state() };
