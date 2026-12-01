@@ -552,6 +552,11 @@ service cloud.firestore {
         );
     }
 
+    function directFinanceRegisterWritesAllowed() {
+      let config = /databases/$(database)/documents/financeClosureConfig/activation;
+      return !exists(config) || get(config).data.get("registerMutationsEnabled", false) != true;
+    }
+
     match /financeAccounts/{accountId} {
       allow read: if staffHasScope("finance.read") || staffHasScope("finance.control.read")
         || staffHasScope("finance.manage")
@@ -559,6 +564,7 @@ service cloud.firestore {
         || staffHasScope("finance.accounts.manage");
 
       allow create: if staffHasScope("finance.accounts.manage")
+        && directFinanceRegisterWritesAllowed()
         && request.resource.data.keys().hasOnly([
           "name", "type", "institution", "reference", "currency", "status", "openingBalance", "openingDate", "openingFiscalYear", "openingReference",
           "createdAt", "createdBy", "updatedAt", "updatedBy"
@@ -602,6 +608,7 @@ service cloud.firestore {
 
       // Une opération est créée comme soumise; elle ne touche jamais le solde avant validation.
       allow create: if staffHasScope("finance.manage")
+        && directFinanceRegisterWritesAllowed()
         && request.resource.data.keys().hasOnly([
           "type", "category", "amount", "date", "counterparty", "paymentMethod",
           "reference", "description", "status", "projectId", "projectName", "evidenceRef", "accountId", "accountName", "fiscalYear",
@@ -677,6 +684,7 @@ service cloud.firestore {
 
       // Les opérations sont immuables après soumission. Seul un validateur distinct peut les traiter.
       allow update: if staffHasScope("finance.validate")
+        && directFinanceRegisterWritesAllowed()
         && request.auth.uid != resource.data.createdBy
         && resource.data.status == "soumise"
         && request.resource.data.type == resource.data.type
@@ -722,6 +730,7 @@ service cloud.firestore {
     match /financeReconciliations/{reconciliationId} {
       allow read: if staffHasScope("finance.read") || staffHasScope("finance.control.read") || staffHasScope("finance.manage") || staffHasScope("finance.validate");
       allow create: if staffHasScope("finance.manage")
+        && directFinanceRegisterWritesAllowed()
         && request.resource.data.keys().hasOnly([
           "accountId", "accountName", "date", "fiscalYear", "statementBalance",
           "systemBalanceSnapshot", "difference", "reference", "note", "status",
@@ -766,6 +775,7 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time
         && request.resource.data.updatedBy == request.auth.uid;
       allow update: if staffHasScope("finance.validate")
+        && directFinanceRegisterWritesAllowed()
         && request.auth.uid != resource.data.createdBy
         && resource.data.status == "soumise"
         && request.resource.data.accountId == resource.data.accountId
@@ -824,6 +834,7 @@ service cloud.firestore {
         || staffHasScope("finance.validate");
 
       allow create: if staffHasScope("finance.manage")
+        && directFinanceRegisterWritesAllowed()
         && request.resource.data.keys().hasOnly([
           "sourceAccountId", "sourceName", "destinationAccountId", "destinationName",
           "amount", "date", "reference", "description", "status", "fiscalYear",
@@ -870,6 +881,7 @@ service cloud.firestore {
         && request.resource.data.updatedBy == request.auth.uid;
 
       allow update: if staffHasScope("finance.validate")
+        && directFinanceRegisterWritesAllowed()
         && request.auth.uid != resource.data.createdBy
         && resource.data.status == "soumise"
         && request.resource.data.sourceAccountId == resource.data.sourceAccountId
@@ -922,6 +934,7 @@ service cloud.firestore {
         || staffHasScope("finance.budgets.manage");
 
       allow create: if staffHasScope("finance.budgets.manage")
+        && directFinanceRegisterWritesAllowed()
         && request.resource.data.keys().hasOnly([
           "name", "year", "amount", "category", "status", "note",
           "projectId", "projectName", "createdAt", "createdBy", "updatedAt", "updatedBy"
@@ -960,6 +973,7 @@ service cloud.firestore {
         && request.resource.data.updatedBy == request.auth.uid;
 
       allow update: if staffHasScope("finance.budgets.manage")
+        && directFinanceRegisterWritesAllowed()
         && resource.data.status == "actif"
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "updatedAt", "updatedBy"])
         && request.resource.data.status == "clos"

@@ -35,6 +35,53 @@ async function seed(uid, scopes, active = true) {
     active, scopes, createdAt: serverTimestamp(), updatedAt: serverTimestamp()
   }));
 }
+
+test("la bascule serveur bloque toutes les écritures directes du registre", async () => {
+  const uid = "api-cutover-finance";
+  const author = "api-cutover-author";
+  await seed(uid, ["finance.manage", "finance.validate", "finance.accounts.manage", "finance.budgets.manage"]);
+  const db = env.authenticatedContext(uid, { email_verified: true }).firestore();
+  const docs = [
+    ["financeAccounts", financeAccount(author), null],
+    ["financeTransactions", transaction(author), { status: "validee", validatedAt: serverTimestamp(), validatedBy: uid }],
+    ["financeTransfers", financeTransfer(author, {
+      sourceAccountId: "cutover-cash", destinationAccountId: "cutover-bank"
+    }), { status: "validee", validatedAt: serverTimestamp(), validatedBy: uid }],
+    ["financeReconciliations", {
+      accountId: "cutover-cash", accountName: "Caisse principale", date: "2026-11-19", fiscalYear: "2026",
+      statementBalance: 100, systemBalanceSnapshot: 100, difference: 0, reference: "RC-1",
+      note: "Recette du raccordement", status: "soumise",
+      createdAt: serverTimestamp(), createdBy: author, updatedAt: serverTimestamp(), updatedBy: author
+    }, { status: "validee", validatedAt: serverTimestamp(), validatedBy: uid }],
+    ["financeBudgets", budget(author), { status: "clos" }]
+  ];
+  const metadata = { createdAt: serverTimestamp(), createdBy: uid, updatedAt: serverTimestamp(), updatedBy: uid };
+  const setActivation = enabled => env.withSecurityRulesDisabled(context =>
+    setDoc(doc(context.firestore(), "financeClosureConfig", "activation"), { registerMutationsEnabled: enabled }));
+  await env.withSecurityRulesDisabled(async context => {
+    const admin = context.firestore();
+    await setDoc(doc(admin, "financeAccounts", "cutover-cash"), financeAccount(author));
+    await setDoc(doc(admin, "financeAccounts", "cutover-bank"), financeAccount(author, { name: "Banque WAT", type: "banque" }));
+    for (const [collection, payload] of docs) await setDoc(doc(admin, collection, "cutover-review"), payload);
+  });
+  await setActivation(true);
+  try {
+    for (const [collection, payload, update] of docs) {
+      await assertFails(setDoc(doc(db, collection, "cutover-create"), { ...payload, ...metadata }));
+      if (update) await assertFails(updateDoc(doc(db, collection, "cutover-review"), {
+        ...update, updatedAt: serverTimestamp(), updatedBy: uid
+      }));
+    }
+  } finally {
+    await setActivation(false);
+  }
+  for (const [collection, payload, update] of docs) {
+    await assertSucceeds(setDoc(doc(db, collection, "cutover-create"), { ...payload, ...metadata }));
+    if (update) await assertSucceeds(updateDoc(doc(db, collection, "cutover-review"), {
+      ...update, updatedAt: serverTimestamp(), updatedBy: uid
+    }));
+  }
+});
 function transaction(uid, extra = {}) {
   return {
     type: "recette", category: "don", amount: 25000, date: "2026-11-19", fiscalYear: "2026",
