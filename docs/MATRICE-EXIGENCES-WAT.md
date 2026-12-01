@@ -231,3 +231,14 @@ Les 237 critères, les 32 entrées, les parcours et les preuves du lot 023 reste
 | Chaîne Finance | Journal et balance fictifs à 24 000 FCFA de chaque côté. Bilan et résultat fictifs cohérents. Écart bancaire fictif de 500 maintenu en instruction. Recalcul intégral conservé et états définitifs suspendus. |
 
 Les 237 critères, 32 références, onze parcours et acquis précédents restent préservés. Les essais documentaires n’attribuent aucun nouveau statut d’acceptation du produit. #151, #152, #153 et DS003-A restent ouverts.
+
+## Lot institutionnel 026
+
+| Domaine | Qualification et preuve |
+| --- | --- |
+| Finance | [FIN-01 à FIN-16](FINANCE-IMPLEMENTATION-WORK-026.md) spécifiés, 15 règles conditionnelles détaillées. Les statuts des 118 couples sont inchangés. Les preuves existantes du registre, de l’approbation et des agrégats sont réutilisées selon leur SHA et environnement. |
+| Dossiers institutionnels | Portée des actes existants relevée dans l’espace privé; seules les pièces complémentaires et les questions de visa sont inscrites. Aucun changement d’état administratif déduit. |
+| Programmes et éditorial | Neuf fiches 2027 et quatorze blocs trilingues candidats. Chiffrages, preuves et validations requises avant engagement ou diffusion. |
+| Recette et transmission | [Index Work 018–026](TRANSMISSION-CODEX-WORK-026.md), conservation de R019, A01–A13, REPRISE, DONNEES, TRANS et T25. Aucune nouvelle recette de produit ni validation institutionnelle déclarée. |
+
+Les 166 passages, 237 critères, 32 références, onze parcours et preuves des lots antérieurs sont préservés. #151, #152, #153 et DS003-A restent ouverts.
