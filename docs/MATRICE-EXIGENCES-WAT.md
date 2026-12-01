@@ -209,3 +209,14 @@ Deux rapprochements SMT au niveau du regroupement HA/note 5 (101 et 102), 28 cor
 | Administration | 12 fiches de formalités et 10 fiches opérationnelles 2027 préparées. | Situation officielle WAT à établir sur pièces et visas. Dates 2027 candidates, sauf échéance statutaire relevée et échéance fiscale sous réserve. |
 
 Les 237 critères, 166 passages, 32 entrées documentaires, onze parcours, huit compléments, quatre contrôles hors connexion, quatre fiches R019 et treize cas A01–A13 sont préservés. Les points ci-dessus n’attribuent aucun nouveau statut d’acceptation produit aux critères permanents. #151, #152, #153 et DS003-A ouverts. Clôtures suspendues.
+
+## Lot institutionnel 024
+
+| Domaine | Qualification | Preuve et limite |
+| --- | --- | --- |
+| Formalités et représentation | Dossiers préparatoires enrichis et règles d’activation TRANS-01 et TRANS-05 spécifiées. | Dossier privé et [critères d’acceptation](TRANSITION-INSTITUTIONNELLE-WORK-024.md). L’activation du portail reste à vérifier. |
+| Finance historique et supports | TRANS-02, TRANS-03 et TRANS-07 spécifiés. | Reconstitution et rapprochement sur justificatifs, sans coordonnées fictives. Recalcul intégral et suspension des clôtures préservés. |
+| Bénévolat et confidentialité | TRANS-04 et TRANS-06 spécifiés. | 8 populations préservées. Qualification des flux et des usages réels à attester avant ouverture concernée. |
+| SYCEBNL | 31 couples supplémentaires vérifiés au niveau des modèles, 22 usages historiques écartés avec justification. | Sur 118 couples, 61 vérifiés, 22 écartés pour leur sens historique, 34 à examiner, 1 en réserve (552 SMT). Aucun montant ni imputation réelle validés. |
+
+Les 237 critères, les 32 entrées, les parcours et les preuves du lot 023 restent acquis. Les cas TRANS-01 à TRANS-07 sont préparés pour le produit. #151, #152, #153 et DS003-A restent ouverts.
