@@ -104,4 +104,18 @@ Chaque portefeuille de monnaie électronique conserve son compte et son rapproch
 
 [Approbations Work 014–015](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/blob/73dc627e9d15a16f1f7fbc8498250508f6426634/docs/APPROBATIONS-FINANCE-WORK-014.md) · [Matrice des exigences](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/blob/73dc627e9d15a16f1f7fbc8498250508f6426634/docs/MATRICE-EXIGENCES-WAT.md)
 
+### Candidat Finance et Club Khuddam
+
+La branche `codex/recette-finance-club-consolidee` s’appuie sur la pile Finance #171, #173 à #176 et reprend le correctif Club de #172. Les modifications de chaque lot restent disponibles sur leurs propres branches. Le scénario de recette distingue les preuves automatisées et les essais à mener sur une installation staging attestée.
+
+| Parcours | Contrôle |
+|---|---|
+| #151 et #152 | Changer de session pendant une lecture ou une action asynchrone. Vérifier le formulaire Club, le détail Finance et l’impression avec deux comptes fictifs. |
+| #153 | Tester les neuf écritures, le refus de version périmée, le rejeu, la concurrence d’onglets et les soldes après rechargement. L’adaptateur HTTP du candidat est réservé à l’émulateur, avec les clôtures suspendues. |
+| DS003-A | Exécuter les scénarios Nour et Agenda concernés avec deux sessions, sortie réseau, retour en ligne et rechargement. Conserver les files locales. |
+| Nour Al-Hidaya | Exécuter les suites d’inscription assistée et de synchronisation disponibles localement. En recette distante, vérifier les profils agent et lecteur, le rejeu d’une inscription, une perte de réponse et la reprise hors ligne. |
+| Web et Android | Comparer le SHA affiché, les empreintes des archives, les pages Finance et Club et le marqueur Firebase. Vérifier l’identifiant Android de staging. L’installation et le changement de session sur téléphone physique constituent un essai séparé. |
+
+Les quatre écarts restent ouverts. L’authentification Firebase distante et la vérification de l’isolation effective du projet, des règles déployées et des comptes de test restent reportées jusqu’à l’intervention sur GEMINI-GROUP.
+
 [Transmission Work 007](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/blob/14068ff116f5b1b65c6accb08762aa09bc6a048f/docs/TRANSMISSION-WORK-007.md) · [Avis Work 008](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/blob/0dfdfe6534610fb3c5af78b8e99f16a55bb22e09/docs/AVIS-WORK-CLOTURE-008.md)

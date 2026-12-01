@@ -733,3 +733,42 @@ test("la transition Finance efface le détail et la fiche avant toute lecture de
   await run({ uid: "autre-compte", emailVerified: true });
   assert.equal(context.financeSession, 2);
 });
+
+test("les neuf écritures passent par la passerelle et un rejeu utilise le même identifiant", async () => {
+  const html = readFileSync(new URL("../finance.html", import.meta.url), "utf8");
+  const pathways = [...html.matchAll(/await writeFinanceRegister\("(finance\w+)"/g)].map(match => match[1]);
+  assert.deepEqual(pathways.sort(), [
+    "financeAccounts", "financeBudgets", "financeBudgets", "financeReconciliations", "financeReconciliations",
+    "financeTransactions", "financeTransactions", "financeTransfers", "financeTransfers"
+  ]);
+  const source = html.slice(html.indexOf("const financeCreateAttempts"), html.indexOf("function dateLabel"));
+  let nextId = 0;
+  const sends = [];
+  const actor = { uid: "agent-fictif", getIdToken: async () => "jeton" };
+  const auth = { currentUser: actor };
+  const context = {
+    window: { WAT_FINANCE_REGISTER_STAGING: true },
+    user: actor, financeSession: 1,
+    WATFirebase: {
+      projectId: "wat-connect-staging", auth,
+      db: { collection: () => ({ doc: () => ({ id: "tentative-" + ++nextId }), add: assert.fail }) }
+    },
+    async fetch(url, options) {
+      assert.match(url, /^https:\/\/wat-connect-staging\..+\/api\/finance\/register$/);
+      assert.equal(options.headers.Authorization, "Bearer jeton");
+      sends.push(JSON.parse(options.body));
+      if (sends.length === 1) throw new Error("réponse perdue");
+      return { ok: true, json: async () => ({ ok: true }) };
+    }
+  };
+  const write = vm.runInNewContext(source + "\nwriteFinanceRegister", context);
+  const data = { name: "Caisse de recette", createdBy: "agent-fictif", status: "actif" };
+  await assert.rejects(write("financeAccounts", data), /réponse perdue/);
+  await write("financeAccounts", data);
+  assert.equal(nextId, 1);
+  assert.deepEqual(sends[0], sends[1]);
+  assert.deepEqual(sends[0].payload, { name: data.name });
+  actor.getIdToken = async () => { auth.currentUser = { uid: "nouveau-compte" }; return "jeton"; };
+  await assert.rejects(write("financeAccounts", data), /Session Finance expirée/);
+  assert.equal(sends.length, 2);
+});

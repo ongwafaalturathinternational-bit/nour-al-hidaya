@@ -50,6 +50,8 @@ function clearPrivateView(){
  currentUser = null;
  $("applicationBox").hidden = true;
  $("verificationBox").hidden = true;
+ $("resend").disabled = false;
+ $("refresh").disabled = false;
  $("emailLabel").textContent = "";
  $("password").value = "";
  $("statusText").textContent = "";
@@ -100,24 +102,25 @@ async function loadAccount(user){
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();const b=$("loginButton"),generation=authGeneration;b.disabled=true;try{const credential=await WATFirebase.auth.signInWithEmailAndPassword($("email").value.trim().toLowerCase(),$("password").value);if(WATFirebase.auth.currentUser?.uid===credential.user.uid)say("Connexion réussie.","success");}catch(err){if(generation!==authGeneration||WATFirebase.auth.currentUser)return;console.error(err);say(err.code==="auth/invalid-credential"?"Adresse e-mail ou mot de passe incorrect.":"Connexion impossible. Vérifiez vos identifiants et votre connexion.","error");}finally{$("password").value="";b.disabled=false;}});
 $("forgot").addEventListener("click",async()=>{const email=$("email").value.trim().toLowerCase();if(!/^\S+@\S+\.\S+$/.test(email)){say("Saisissez d’abord votre adresse e-mail.","error");return;}const generation=authGeneration,uid=WATFirebase.auth.currentUser?.uid||null;try{await WATFirebase.auth.sendPasswordResetEmail(email);if(generation===authGeneration&&(WATFirebase.auth.currentUser?.uid||null)===uid)say("Si cette adresse possède un compte, un lien de réinitialisation a été envoyé.","success");}catch(e){if(generation===authGeneration&&(WATFirebase.auth.currentUser?.uid||null)===uid)say("Impossible d’envoyer le lien pour le moment.","error");}});
 $("resend").addEventListener("click",async()=>{
- const user=currentUser,generation=authGeneration;
- if(!isCurrentSession(user,generation))return;
+ const user=currentUser,generation=authGeneration,button=$("resend");
+ if(!isCurrentSession(user,generation)||user.emailVerified||button.disabled)return;
+ button.disabled=true;
  try{await user.sendEmailVerification();if(isCurrentSession(user,generation))say("Lien de vérification renvoyé.","success");}
  catch(e){if(isCurrentSession(user,generation))say("Impossible de renvoyer le lien. Réessayez plus tard.","error");}
+ finally{if(isCurrentSession(user,generation))button.disabled=false;}
 });
 $("refresh").addEventListener("click",async()=>{
- const user=currentUser,generation=authGeneration;
- if(!user)return;
+ const user=currentUser,generation=authGeneration,button=$("refresh");
+ if(!isCurrentSession(user,generation)||user.emailVerified||button.disabled)return;
+ button.disabled=true;
  try{
   await user.reload();
   if(!isCurrentSession(user,generation))return;
   const refreshed=WATFirebase.auth.currentUser;
-  if(refreshed.emailVerified){
-   await refreshed.getIdToken(true);
-   if(!isCurrentSession(refreshed,generation))return;
-   await loadAccount(refreshed);
-  }else say("L’adresse n’est pas encore marquée comme vérifiée. Ouvrez le lien reçu puis réessayez.","error");
+  if(refreshed.emailVerified)await loadAccount(refreshed);
+  else say("L’adresse n’est pas encore marquée comme vérifiée. Ouvrez le lien reçu puis réessayez.","error");
  }catch(e){if(isCurrentSession(user,generation))say("Actualisation impossible. Réessayez.","error");}
+ finally{if(isCurrentSession(user,generation))button.disabled=false;}
 });
 $("logout").addEventListener("click",async()=>{try{await WATFirebase.signOutSafely();}catch(e){say(e.message||"Déconnexion impossible.","error");}});
 if(window.WATFirebase&&WATFirebase.ready){WATFirebase.auth.onAuthStateChanged(user=>{if(user)loadAccount(user);else showAuth();});}else say("Le service sécurisé est temporairement indisponible.","error");

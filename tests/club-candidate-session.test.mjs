@@ -33,6 +33,81 @@ test("le dossier candidat n'est lu qu'après renouvellement du jeton et revalida
   assert.ok(html.indexOf("if(!isCurrentSession(user,generation))return;", documentRead) > documentRead);
 });
 
+test("l’espace candidat isole le renvoi et l’actualisation entre sessions", async () => {
+  const elements = new Map();
+  const element = id => {
+    if (!elements.has(id)) elements.set(id, {
+      disabled: false,
+      addEventListener(_, handler) { this.handle = handler; }
+    });
+    return elements.get(id);
+  };
+  const order = [];
+  const pending = {};
+  const first = {
+    uid: "candidate-a",
+    sendEmailVerification() {
+      order.push("envoi-a");
+      return new Promise(resolve => { pending.first = resolve; });
+    }
+  };
+  const second = {
+    uid: "candidate-b",
+    sendEmailVerification() {
+      order.push("envoi-b");
+      return new Promise(resolve => { pending.second = resolve; });
+    },
+    reload() {
+      order.push("actualisation");
+      return new Promise(resolve => { pending.reload = resolve; });
+    },
+    async getIdToken(force) {
+      assert.equal(force, true);
+      order.push("jeton");
+    }
+  };
+  const auth = { ready: true, currentUser: first };
+  const context = vm.createContext({
+    document: { getElementById: element },
+    window: {},
+    WATFirebase: {
+      auth,
+      db: { collection: () => ({ doc(uid) {
+        assert.equal(uid, second.uid);
+        order.push("lecture");
+        return { get: async () => ({ exists: false }) };
+      } }) }
+    }
+  });
+  const loadAccount = vm.runInContext(scripts[0] + "\nloadAccount", context);
+  await loadAccount(first);
+  const resend = element("resend");
+  const firstRequest = resend.handle();
+  assert.equal(resend.disabled, true);
+  await resend.handle();
+  auth.currentUser = second;
+  await loadAccount(second);
+  const secondRequest = resend.handle();
+  pending.first();
+  await firstRequest;
+  assert.equal(resend.disabled, true);
+  assert.match(element("message").textContent, /doit être vérifiée/);
+  pending.second();
+  await secondRequest;
+  assert.equal(resend.disabled, false);
+
+  const refresh = element("refresh");
+  const refreshRequest = refresh.handle();
+  assert.equal(refresh.disabled, true);
+  await refresh.handle();
+  second.emailVerified = true;
+  pending.reload();
+  await refreshRequest;
+  await resend.handle();
+  assert.equal(refresh.disabled, false);
+  assert.deepEqual(order, ["envoi-a", "envoi-b", "actualisation", "jeton", "lecture"]);
+});
+
 test("le formulaire public efface les mots de passe lors de chaque transition de session", () => {
   const page = fs.readFileSync(new URL("../club-khuddam-inscription.html", import.meta.url), "utf8");
   const update = page.slice(page.indexOf("async function updateAccount"), page.indexOf("async function checkExisting"));
@@ -42,7 +117,7 @@ test("le formulaire public efface les mots de passe lors de chaque transition de
 });
 
 test("la validation du courriel de réinitialisation accepte les adresses normales", () => {
-  const reset = html.slice(html.indexOf('$("forgot")'), html.indexOf('$("resend")'));
+  const reset = html.slice(html.indexOf('$("forgot").addEventListener'), html.indexOf('$("resend").addEventListener'));
   assert.ok(reset.includes('if(!/^\\S+@\\S+\\.\\S+$/.test(email))'));
   assert.ok(!reset.includes('\\\\S'));
 });
@@ -53,9 +128,9 @@ test("l'espace candidat efface le mot de passe et protège les actions asynchron
   const login = portal.slice(portal.indexOf('$("loginForm")'), portal.indexOf('$("forgot")'));
   assert.match(login, /generation=authGeneration/);
   assert.match(login, /finally\{\$\("password"\)\.value="";/);
-  const resend = portal.slice(portal.indexOf('$("resend")'), portal.indexOf('$("refresh")'));
+  const resend = portal.slice(portal.indexOf('$("resend").addEventListener'), portal.indexOf('$("refresh").addEventListener'));
   assert.match(resend, /isCurrentSession\(user,generation\)/);
-  const reset = portal.slice(portal.indexOf('$("forgot")'), portal.indexOf('$("resend")'));
+  const reset = portal.slice(portal.indexOf('$("forgot").addEventListener'), portal.indexOf('$("resend").addEventListener'));
   assert.match(reset, /generation===authGeneration/);
 });
 
