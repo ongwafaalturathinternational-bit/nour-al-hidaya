@@ -4,6 +4,7 @@ import { createStagingFinanceClosure } from "../workers/finance-api/src/closure-
 import { createStagingFinanceRegister } from "../workers/finance-api/src/register-firestore.mjs";
 import { createStagingFinanceHttp, hashInstitutionalCommand } from "../workers/finance-api/src/register-http.mjs";
 import { recalculateFinanceControl } from "../workers/finance-api/src/register-balances.mjs";
+import { createFinanceRebuild } from "../workers/finance-api/src/rebuild-firestore.mjs";
 
 assert.match(process.env.FIRESTORE_EMULATOR_HOST ?? "", /^(127\.0\.0\.1|localhost|\[::1\]):\d+$/,
   "Ce test exige un émulateur Firestore local.");
@@ -587,4 +588,46 @@ test("la passerelle exige un acte vérifié et distingue deux créations identiq
   const audits = await firestore.collection("financeRegisterAudit").where("actorUid", "==", uid).get();
   assert.deepEqual(audits.docs.map(doc => doc.get("approvals")[0].dossierId).sort(),
     [first.approval.dossierId, second.approval.dossierId].sort());
+});
+
+test("la reconstruction isole les écarts sur la révision exacte sans valider la clôture", async () => {
+  const id = "compte-reconstruction-fictif";
+  const actorUid = "controle-reconstruction-fictif";
+  const year = "2101";
+  const asOfDate = year + "-06-10";
+  const register = firestore.doc("financeAccounts/" + id);
+  const control = firestore.doc("financeClosureControls/account_" + id);
+  const proof = firestore.doc("staffAccess/" + actorUid);
+  const state = {
+    kind: "account", id, status: "open", revision: 4, reconciled: false,
+    asOfDate, balance: 999, pendingCount: 0, futureCount: 0
+  };
+  await firestore.batch()
+    .set(proof, { active: true, scopes: ["finance.control.observe"] })
+    .set(register, { status: "actif", openingDate: year + "-01-01", openingBalance: 20 })
+    .set(control, state)
+    .set(firestore.doc("financeTransactions/mouvement-reconstruction-fictif"), {
+      accountId: id, fiscalYear: year, date: asOfDate,
+      type: "recette", amount: 10, status: "validee", paymentMethod: "especes"
+    }).commit();
+  const rebuild = createFinanceRebuild({
+    app: writerApp, getFirestore, serverTimestamp: FieldValue.serverTimestamp,
+    async authorizeRebuild({ actorUid, readDocument }) {
+      const staff = await readDocument("staffAccess/" + actorUid);
+      return staff?.active === true && staff.scopes.includes("finance.control.observe");
+    }
+  });
+  const request = { actorUid, kind: "account", id, expectedRevision: 4, asOfDate };
+  assert.deepEqual(await rebuild({ ...request, expectedRevision: 3 }), { ok: false, reason: "revision_changed" });
+  const result = await rebuild(request);
+  assert.equal(result.ok, true);
+  assert.equal(result.revision, 4);
+  assert.deepEqual(result.differences, ["balance"]);
+  assert.deepEqual(result.projection, { asOfDate, balance: 30, futureCount: 0, pendingCount: 0 });
+  assert.deepEqual((await control.get()).data(), state);
+  const record = await firestore.doc("financeRegisterRebuilds/" + result.reportId).get();
+  assert.deepEqual(record.get("differences"), ["balance"]);
+  await proof.update({ active: false });
+  assert.deepEqual(await rebuild(request), { ok: false, reason: "permission_denied" });
+  assert.equal((await firestore.collection("financeRegisterRebuilds").where("id", "==", id).get()).size, 1);
 });

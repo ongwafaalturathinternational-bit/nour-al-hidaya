@@ -1,3 +1,5 @@
+import { createFinanceLedgerReader, financeRegisterLimits } from "./register-ledger.mjs";
+
 const documentId = value => typeof value === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(value);
 const validYear = value => typeof value === "string" && /^\d{4}$/.test(value);
 const collections = new Set([
@@ -5,10 +7,6 @@ const collections = new Set([
 ]);
 const actions = new Set(["create", "modify", "validate", "cancel", "import", "rectify"]);
 const reviewers = new Set(["financeTransactions", "financeTransfers", "financeReconciliations"]);
-const maxRowsPerQuery = 500;
-const maxRowsPerCalculation = 2500;
-const maxControls = 32;
-const maxMutations = 32;
 
 // L’UID provient d’une identité vérifiée par l’appelant serveur, jamais du corps HTTP.
 export async function authorizeStaffFinanceMutation({ actorUid, action, collection, id, readDocument }) {
@@ -65,7 +63,7 @@ export function createStagingFinanceRegister({
   const db = getFirestore(app);
 
   return async ({ actorUid, action, mutations, asOfDate }) => {
-    if (Array.isArray(mutations) && mutations.length > maxMutations) {
+    if (Array.isArray(mutations) && mutations.length > financeRegisterLimits.mutations) {
       return { ok: false, reason: "register_capacity" };
     }
     if (!documentId(actorUid) || !actions.has(action) ||
@@ -79,33 +77,9 @@ export function createStagingFinanceRegister({
     const create = ["create", "import", "rectify"].includes(action);
 
     return db.runTransaction(async transaction => {
-      const queried = new Map();
-      const documents = new Map();
-      let rowsRead = 0;
-      let volumeExceeded = false;
+      const ledger = createFinanceLedgerReader(db, transaction);
+      const { readDocument, readLedger } = ledger;
       const capacity = { ok: false, reason: "register_capacity" };
-      const readDocument = path => {
-        if (!documents.has(path)) {
-          documents.set(path, transaction.get(db.doc(path)).then(record => record.exists ? record.data() : null));
-        }
-        return documents.get(path);
-      };
-      const readLedger = async (collection, field, operator, value) => {
-        if (volumeExceeded) return null;
-        const key = JSON.stringify([collection, field, operator, value]);
-        if (!queried.has(key)) {
-          const query = db.collection(collection).where(field, operator, value).limit(maxRowsPerQuery + 1);
-          queried.set(key, transaction.get(query).then(results => {
-            rowsRead += results.size;
-            if (results.size > maxRowsPerQuery || rowsRead > maxRowsPerCalculation) {
-              volumeExceeded = true;
-              return null;
-            }
-            return new Map(results.docs.map(doc => [doc.id, doc.data()]));
-          }));
-        }
-        return queried.get(key);
-      };
       if ((await readDocument("financeClosureConfig/activation"))?.registerMutationsEnabled !== true) {
         return { ok: false, reason: "register_disabled" };
       }
@@ -149,7 +123,7 @@ export function createStagingFinanceRegister({
           if (!source) return { ok: false, reason: "register_conflict" };
         }
         const proposal = await prepareMutation({ ...request, previous, payload, source, rectifiesId });
-        if (volumeExceeded) return capacity;
+        if (ledger.capacityExceeded) return capacity;
         if (!proposal || typeof proposal !== "object" || Array.isArray(proposal) ||
             Object.hasOwn(proposal, "rectifiesId")) return { ok: false, reason: "invalid_mutation" };
         const patch = source ? { ...proposal, rectifiesId } : proposal;
@@ -169,15 +143,15 @@ export function createStagingFinanceRegister({
           .where("year", ">=", firstOpeningYear).limit(1));
         if (!sealed.empty) return { ok: false, reason: "register_closed" };
         const periods = await transaction.get(db.collection("financeClosureControls")
-          .where("kind", "==", "period").limit(maxControls + 1));
-        if (periods.size > maxControls) return capacity;
+          .where("kind", "==", "period").limit(financeRegisterLimits.controls + 1));
+        if (periods.size > financeRegisterLimits.controls) return capacity;
         for (const period of periods.docs) {
           const { id: year } = period.data();
           if (!validYear(year)) return { ok: false, reason: "invalid_scope" };
           if ([...newAccounts.values()].some(openingYear => openingYear <= year)) scopes.add("period_" + year);
         }
       }
-      if (scopes.size > maxControls) return capacity;
+      if (scopes.size > financeRegisterLimits.controls) return capacity;
       const controls = [];
       for (const scope of scopes) {
         const path = "financeClosureControls/" + scope;
@@ -199,6 +173,7 @@ export function createStagingFinanceRegister({
       }
 
       if (recalculateControl) {
+        let projectionOverflow = false;
         const readNextDocument = path => writes.find(write => write.path === path)?.next ?? readDocument(path);
         const readNextLedger = async (collection, field, operator, value) => {
           const snapshot = await readLedger(collection, field, operator, value);
@@ -210,8 +185,8 @@ export function createStagingFinanceRegister({
             const fieldValue = write.next[field];
             if (operator === "==" ? fieldValue === value : fieldValue <= value) rows.set(write.id, write.next);
           }
-          if (rows.size > maxRowsPerQuery) {
-            volumeExceeded = true;
+          if (rows.size > financeRegisterLimits.rowsPerQuery) {
+            projectionOverflow = true;
             return null;
           }
           return [...rows.values()];
@@ -226,7 +201,7 @@ export function createStagingFinanceRegister({
             readLedger: readNextLedger,
             asOfDate
           });
-          if (volumeExceeded) return capacity;
+          if (ledger.capacityExceeded || projectionOverflow) return capacity;
           if (!projection) return { ok: false, reason: "unverified_control" };
           Object.assign(control.data, projection);
         }
