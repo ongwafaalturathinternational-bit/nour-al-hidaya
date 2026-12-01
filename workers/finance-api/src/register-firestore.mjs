@@ -55,7 +55,8 @@ function addScopes(scopes, collection, id, data) {
 // L'appelant serveur vérifie l'identité. prepareMutation applique le schéma et les transitions métier.
 // Sans rapprochement ultérieur, une révision modifiée rend la clôture inéligible.
 export function createStagingFinanceRegister({
-  app, getFirestore, authorizeMutation = authorizeStaffFinanceMutation, prepareMutation, recalculateControl, serverTimestamp
+  app, getFirestore, authorizeMutation = authorizeStaffFinanceMutation, authorizeInstitutionalMutation,
+  prepareMutation, recalculateControl, serverTimestamp
 }) {
   if (app?.options?.projectId !== "wat-connect-staging") throw new Error("Projet Finance hors staging.");
   if (typeof authorizeMutation !== "function" || typeof prepareMutation !== "function") {
@@ -120,6 +121,9 @@ export function createStagingFinanceRegister({
           return rows && [...rows.values()];
         } };
         if (await authorizeMutation(request) !== true) return { ok: false, reason: "permission_denied" };
+        if (authorizeInstitutionalMutation && await authorizeInstitutionalMutation({
+          ...request, approval: item.approval, mutationDigest: item.mutationDigest, asOfDate
+        }) !== true) return { ok: false, reason: "institutional_approval_required" };
         const previous = await readDocument(path);
         if (action === "create" && typeof item.creationHash === "string" && /^[a-f0-9]{64}$/.test(item.creationHash)) {
           const receiptPath = "financeRegisterReceipts/" + collection + "_" + id;
@@ -242,7 +246,10 @@ export function createStagingFinanceRegister({
         transaction.create(auditRef, {
           action, actorUid, recordedAt: serverTimestamp(),
           documents: writes.map(({ path, next }) => ({ path, status: next.status })),
-          revisions: controls.map(({ path, data }) => ({ path, revision: data.revision }))
+          revisions: controls.map(({ path, data }) => ({ path, revision: data.revision })),
+          ...(authorizeInstitutionalMutation ? {
+            approvals: mutations.map(({ approval }) => ({ dossierId: approval.dossierId, revision: approval.revision }))
+          } : {})
         });
       }
       return creationReceipt

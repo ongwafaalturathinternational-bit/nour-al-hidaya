@@ -15,7 +15,7 @@ const refuse = reason => ({ ok: false, reason });
 
 // L'appelant fournit la lecture de sa transaction et la révision qu'il s'apprête à exécuter.
 // Les enregistrements vérifiés doivent provenir d'un circuit habilité de validation des pièces.
-export async function readInstitutionalApproval({ dossierId, action, revision, evidenceDigest, asOfDate, readDocument }) {
+export async function readInstitutionalApproval({ dossierId, action, revision, evidenceDigest, asOfDate, readDocument, binding }) {
   const reads = new Map();
   const read = async (kind, id) => {
     if (!validId(id)) return null;
@@ -27,6 +27,9 @@ export async function readInstitutionalApproval({ dossierId, action, revision, e
   const dossier = await read("dossier", dossierId);
   if (!dossier || dossier.action !== action || !Number.isSafeInteger(revision) ||
       dossier.revision !== revision || dossier.evidenceDigest !== evidenceDigest) return refuse("dossier_unverified");
+  if (binding && (dossier.executorUid !== binding.actorUid || dossier.mutationDigest !== binding.mutationDigest)) {
+    return refuse("dossier_unverified");
+  }
 
   const decisionWithMinutes = async (id, kind, subjectId, subjectRevision) => {
     const decision = await read("decision", id);

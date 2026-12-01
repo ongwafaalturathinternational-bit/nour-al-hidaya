@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test, { after } from "node:test";
 import { createStagingFinanceClosure } from "../workers/finance-api/src/closure-firestore.mjs";
 import { createStagingFinanceRegister } from "../workers/finance-api/src/register-firestore.mjs";
-import { createStagingFinanceHttp } from "../workers/finance-api/src/register-http.mjs";
+import { createStagingFinanceHttp, hashInstitutionalCommand } from "../workers/finance-api/src/register-http.mjs";
 import { recalculateFinanceControl } from "../workers/finance-api/src/register-balances.mjs";
 
 assert.match(process.env.FIRESTORE_EMULATOR_HOST ?? "", /^(127\.0\.0\.1|localhost|\[::1\]):\d+$/,
@@ -333,7 +333,7 @@ test("le point d’entrée staging qualifie les neuf voies, le rejeu et les sold
   const project = "wat-connect-staging";
   const url = "https://wat-connect-staging.ongwafaalturathinternational.workers.dev/api/finance/register";
   const handler = createStagingFinanceHttp({
-    enabled: true, app: writerApp, getFirestore, serverTimestamp: FieldValue.serverTimestamp,
+    enabled: true, technicalOnly: true, app: writerApp, getFirestore, serverTimestamp: FieldValue.serverTimestamp,
     now: () => new Date("2098-06-10T12:00:00Z"),
     getAuth: () => ({ async verifyIdToken(token, checkRevoked) {
       assert.equal(checkRevoked, true);
@@ -497,4 +497,94 @@ test("le recalcul refuse le dépassement de volume sans écriture partielle", as
   assert.equal((await period.get()).get("revision"), 4);
   assert.equal((await account.get()).get("revision"), 4);
   assert.equal((await account.get()).get("reconciled"), false);
+});
+
+test("la passerelle exige un acte vérifié et distingue deux créations identiques du rejeu", async () => {
+  const year = "2100";
+  const uid = "executeur-institutionnel-fictif";
+  const issuer = "https://securetoken.google.com/wat-connect-staging";
+  const url = "https://wat-connect-staging.ongwafaalturathinternational.workers.dev/api/finance/register";
+  const actDate = year + "-06-10";
+  const collection = "financeAccounts";
+  const action = collection + ".create";
+  const evidenceDigest = "7".repeat(64);
+  const period = firestore.doc("financeClosureControls/period_" + year);
+  const handler = createStagingFinanceHttp({
+    enabled: true, app: writerApp, getFirestore, serverTimestamp: FieldValue.serverTimestamp,
+    now: () => new Date(actDate + "T12:00:00Z"),
+    getAuth: () => ({ verifyIdToken: async () => ({ uid, email_verified: true, aud: "wat-connect-staging", iss: issuer }) })
+  });
+  const batch = firestore.batch()
+    .set(activation, { registerMutationsEnabled: true, enabled: false })
+    .set(period, { kind: "period", id: year, status: "open", reconciled: false, revision: 0 })
+    .set(firestore.doc("staffAccess/" + uid), { active: true, scopes: ["finance.accounts.manage"] });
+  const ref = (kind, id) => firestore.doc("financeInstitutional" + kind + "/" + id);
+  const put = (kind, id, fields) => batch.set(ref(kind, id), { ...fields, id, verificationStatus: "verified" });
+  const decision = (id, kind, subjectId, subjectUid) => {
+    const minutesId = "pv-" + id;
+    put("Decisions", id, { kind, subjectId, subjectRevision: 1, subjectUid, minutesId, authority: "AGO" });
+    put("Minutes", minutesId, { authority: "AGO", decisionIds: [id] });
+  };
+  const policyId = "politique-passerelle-fictive";
+  const adoptionActId = "adoption-passerelle-fictive";
+  put("Policies", policyId, {
+    status: "effective", revision: 1, action, adoptionActId,
+    effectiveFrom: year + "-01-01", signatures: ["presidence", "tresorerie"],
+    budget: false, technicalReview: false, independentControl: false, approvalBody: null
+  });
+  decision(adoptionActId, "adopt_policy", policyId, "organe-fictif");
+  for (const role of ["presidence", "tresorerie"]) {
+    const actorUid = "titulaire-" + role;
+    const mandateId = "mandat-passerelle-" + role;
+    const authorityActId = "acte-" + mandateId;
+    put("Mandates", mandateId, {
+      holderUid: actorUid, function: role, revision: 1, authorityActId, scopes: [action],
+      exclusions: [], recused: false, startsOn: year + "-01-01", endsOn: year + "-12-31"
+    });
+    decision(authorityActId, "grant_mandate", mandateId, actorUid);
+  }
+  const payload = {
+    name: "Caisse fictive", type: "caisse", openingDate: year + "-01-01", openingBalance: 0, openingReference: "Acte fictif"
+  };
+  const command = async id => {
+    const body = { collection, action: "create", id, payload };
+    const dossierId = "dossier-" + id;
+    const signatures = [];
+    for (const role of ["presidence", "tresorerie"]) {
+      const proofId = id + "-" + role;
+      signatures.push(proofId);
+      put("Proofs", proofId, {
+        proofId, function: role, actorUid: "titulaire-" + role, dossierId,
+        mandateId: "mandat-passerelle-" + role, revision: 1, evidenceDigest, kind: "signature", recordedOn: actDate
+      });
+    }
+    put("Dossiers", dossierId, {
+      action, policyId, actDate, evidenceDigest, proofIds: { signatures },
+      authorUid: "preparateur-fictif", executorUid: uid, mutationDigest: await hashInstitutionalCommand(body), revision: 1
+    });
+    return { ...body, approval: { dossierId, revision: 1, evidenceDigest } };
+  };
+  const first = await command("caisse-passerelle-un");
+  const second = await command("caisse-passerelle-deux");
+  await batch.commit();
+  const send = async input => {
+    const response = await handler(new Request(url, {
+      method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer fictif" }, body: JSON.stringify(input)
+    }));
+    return [response.status, await response.json()];
+  };
+  const denied = [403, { ok: false, reason: "institutional_approval_required" }];
+  assert.deepEqual(await send({ ...first, approval: undefined }), denied);
+  assert.deepEqual(await send({ ...second, approval: first.approval }), denied);
+  assert.deepEqual(await send({ ...first, payload: { ...payload, openingBalance: 10 } }), denied);
+  assert.equal((await period.get()).get("revision"), 0);
+  assert.deepEqual(await send(first), [200, { ok: true, receipt: { collection, id: first.id, replayed: false } }]);
+  assert.deepEqual(await send(first), [200, { ok: true, receipt: { collection, id: first.id, replayed: true } }]);
+  assert.deepEqual(await send(second), [200, { ok: true, receipt: { collection, id: second.id, replayed: false } }]);
+  await ref("Mandates", "mandat-passerelle-tresorerie").update({ revokedOn: actDate });
+  assert.deepEqual(await send(first), denied);
+  assert.equal((await period.get()).get("revision"), 2);
+  const audits = await firestore.collection("financeRegisterAudit").where("actorUid", "==", uid).get();
+  assert.deepEqual(audits.docs.map(doc => doc.get("approvals")[0].dossierId).sort(),
+    [first.approval.dossierId, second.approval.dossierId].sort());
 });
