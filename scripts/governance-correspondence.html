@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Recette WAT Connect — Courrier et GED</title>
+  <script type="module" src="/courrier.mjs"></script>
+</head>
+<body>
+  <main>
+    <h1>Courrier et GED</h1>
+    <p>Recette locale. Utilisez exclusivement des pièces et références fictives.</p>
+    <a href="/">Revenir à la réunion fictive</a>
+    <p><label for="profile">Profil de recette</label>
+      <select id="profile"><option value="secretary">Secrétariat</option><option value="verifier">Contrôle indépendant</option>
+        <option value="external">Lecteur hors périmètre</option></select></p>
+    <p id="status" role="status"></p>
+    <section id="file" hidden aria-labelledby="title">
+      <h2 id="title">Pièce du dossier de réunion</h2>
+      <p id="summary"></p>
+      <p id="proof"></p>
+      <p id="actions"></p>
+      <h3>Versions conservées</h3>
+      <ul id="versions"></ul>
+      <form id="replacement" hidden>
+        <fieldset>
+          <legend>Déposer une version de remplacement</legend>
+          <p><label>Confidentialité
+            <select name="classification"><option value="interne">Interne</option><option value="restreint">Restreint</option></select>
+          </label></p>
+          <p><label>Contenu fictif <textarea name="content" maxlength="512" required></textarea></label></p>
+          <button type="submit">Déposer la version</button>
+        </fieldset>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

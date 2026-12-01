@@ -2,11 +2,12 @@ import { validFinanceDate } from "./register-validation.mjs";
 
 const identifier = value => typeof value === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(value);
 
-function mandateCovers(mandate, proof, dossier, date) {
+export function mandateCovers(mandate, proof, dossier, date) {
   if (mandate?.holderUid !== proof.actorUid || mandate.function !== proof.function ||
       !identifier(mandate.authorityActId) || !validFinanceDate(mandate.startsOn) || !validFinanceDate(mandate.endsOn) ||
       !Array.isArray(mandate.scopes) || !mandate.scopes.includes(dossier.action) ||
       !Array.isArray(mandate.exclusions) || mandate.exclusions.includes(dossier.action) || mandate.recused !== false ||
+      (mandate.recusedDossiers != null && (!Array.isArray(mandate.recusedDossiers) || mandate.recusedDossiers.includes(dossier.id))) ||
       (mandate.revokedOn != null && (!validFinanceDate(mandate.revokedOn) || mandate.revokedOn <= date))) return false;
   if (mandate.delegation != null) {
     const delegate = mandate.delegation;

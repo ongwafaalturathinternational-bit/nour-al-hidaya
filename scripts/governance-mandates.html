@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Recette WAT Connect — Mandats et délégations</title>
+  <script type="module" src="/mandats.mjs"></script>
+</head>
+<body>
+  <main>
+    <h1>Mandats et délégations</h1>
+    <p>Recette locale avec profils, actes et pouvoirs fictifs.</p>
+    <a href="/">Réunion et contrôle indépendant des pièces</a>
+    <p>
+      <label for="profile">Profil de recette</label>
+      <select id="profile">
+        <option value="secretary">Secrétariat</option>
+        <option value="authority">Autorité fictive</option>
+        <option value="administrator">Administration</option>
+        <option value="holder">Titulaire présidence</option>
+        <option value="external">Lecteur hors périmètre</option>
+      </select>
+    </p>
+    <p role="status" id="status"></p>
+    <form id="prepare" hidden>
+      <fieldset>
+        <legend>Préparer un dossier</legend>
+        <p><label>Titulaire <select name="holder"><option value="president">Présidence fictive</option><option value="secretary">Secrétariat fictif</option></select></label></p>
+        <p><label>Type de pouvoir <select name="type"><option value="direct">Mandat</option><option value="delegated">Délégation</option></select></label></p>
+        <p><label>Début <input name="startsOn" type="date" value="2026-12-01" required></label></p>
+        <p><label>Fin <input name="endsOn" type="date" value="2026-12-20" required></label></p>
+        <p><label>Périmètre <select name="scope"><option value="meeting.minutes.sign">Signature du PV</option><option value="meeting.notice.issue">Émission de convocation</option></select></label></p>
+        <p><label>Exclusion <select name="exclusion"><option value="">Aucune</option><option value="meeting.minutes.sign">Signature du PV</option><option value="meeting.notice.issue">Émission de convocation</option></select></label></p>
+        <button type="submit">Enregistrer en brouillon</button>
+      </fieldset>
+    </form>
+    <p><label for="filter">Filtrer les dossiers</label> <select id="filter">
+      <option value="">Tous les états</option><option value="active">Actifs</option><option value="due">À échéance</option>
+      <option value="revoked">Révoqués</option><option value="expired">Expirés</option>
+      <option value="draft">Brouillons</option><option value="reviewed">Instruits</option>
+    </select></p>
+    <ul id="dossiers" aria-label="Dossiers de mandat"></ul>
+    <p><button type="button" id="refresh">Actualiser les dossiers</button></p>
+  </main>
+</body>
+</html>

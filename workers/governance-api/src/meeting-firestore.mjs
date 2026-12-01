@@ -24,6 +24,29 @@ function sameOriginals(current, previous) {
     current.every((row, i) => row.id === previous[i]?.id && row.revision === previous[i]?.revision && row.digest === previous[i]?.digest);
 }
 
+async function readCurrentOriginal(readDocument, name, revision) {
+  if (!id(name) || (revision !== undefined && !version(revision))) return null;
+  const head = await readDocument("governanceOriginalHeads/" + name);
+  if (!version(head?.revision) || (revision !== undefined && head.revision !== revision)) return null;
+  const suffix = key(name, head.revision);
+  const source = await readDocument("governanceOriginalVersions/" + suffix);
+  if (source?.id !== name || source.revision !== head.revision || !originalKinds.has(source.kind) ||
+      !id(source.authority) || !id(source.meetingId) || !id(source.submittedBy) || !digest(source.digest)) return null;
+  if (await readDocument("governanceOriginalWithdrawals/" + suffix)) return null;
+  return source;
+}
+
+export async function readVerifiedGovernanceOriginal(readDocument, name, { kind, authority, meetingId, revision, decisionId }) {
+  const source = await readCurrentOriginal(readDocument, name, revision);
+  if (!source || source.kind !== kind || source.authority !== authority ||
+      (meetingId !== undefined && source.meetingId !== meetingId) ||
+      (decisionId !== undefined && source.decisionId !== decisionId)) return null;
+  const receipt = await readDocument(originalCheckPath(name, source.revision));
+  return receipt?.digest === source.digest && id(receipt.verifiedBy) && receipt.verifiedBy !== source.submittedBy
+    ? { id: name, revision: source.revision, digest: source.digest }
+    : null;
+}
+
 export function createStagingMeetingCircuits({
   app, getFirestore, authorize, serverTimestamp, readOriginalContent, currentDate
 }) {
@@ -51,28 +74,8 @@ export function createStagingMeetingCircuits({
         authorize({ actorUid, action, authority, meetingId, kind, asOfDate, readDocument });
       const write = (path, data) => transaction.create(db.doc(path), data);
 
-      async function original(name, revision) {
-        if (!id(name) || (revision !== undefined && !version(revision))) return null;
-        const head = await readDocument("governanceOriginalHeads/" + name);
-        if (!version(head?.revision) || (revision !== undefined && head.revision !== revision)) return null;
-        const suffix = key(name, head.revision);
-        const source = await readDocument("governanceOriginalVersions/" + suffix);
-        if (source?.id !== name || source.revision !== head.revision || !originalKinds.has(source.kind) ||
-            !id(source.authority) || !id(source.meetingId) || !id(source.submittedBy) || !digest(source.digest)) return null;
-        if (await readDocument("governanceOriginalWithdrawals/" + suffix)) return null;
-        return source;
-      }
-
-      async function checked(name, { kind, authority, meetingId, revision, decisionId } = {}) {
-        const source = await original(name, revision);
-        if (!source || source.kind !== kind || source.authority !== authority ||
-            (meetingId !== undefined && source.meetingId !== meetingId) ||
-            (decisionId !== undefined && source.decisionId !== decisionId)) return null;
-        const receipt = await readDocument(originalCheckPath(name, source.revision));
-        return receipt?.digest === source.digest && id(receipt.verifiedBy) && receipt.verifiedBy !== source.submittedBy
-          ? { id: name, revision: source.revision, digest: source.digest }
-          : null;
-      }
+      const original = (name, revision) => readCurrentOriginal(readDocument, name, revision);
+      const checked = (name, scope) => readVerifiedGovernanceOriginal(readDocument, name, scope);
 
       async function matchesOriginal({ name, revision, expectedDigest, ...scope }) {
         if (!version(revision) || !digest(expectedDigest)) return false;

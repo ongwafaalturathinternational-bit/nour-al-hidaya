@@ -16,6 +16,37 @@ function compareProjection(control, projection) {
   return differences;
 }
 
+function compareValue(expected, observed, reason) {
+  if (reason) return { expected, observed: null, difference: null, reason };
+  if (!Number.isSafeInteger(observed)) return { expected, observed: null, difference: null, reason: "value_unavailable" };
+  return { expected, observed, difference: (BigInt(observed) - BigInt(expected)).toString(),
+    reason: observed === expected ? "matches" : "value_mismatch" };
+}
+
+function describeDiscrepancies({ kind, id, asOfDate, control, baseline, projection, monetary, supportType }) {
+  const rows = Object.entries(projection)
+    .filter(([, value]) => Number.isSafeInteger(value))
+    .map(([field, expected]) => ({ field, expected, controlValue: control[field], monetaryValue: baseline?.values?.[field] }));
+  for (const [field, expected] of Object.entries(projection.totals ?? {})) {
+    if (Number.isSafeInteger(expected)) {
+      rows.push({ field: "totals." + field, expected, controlValue: control.totals?.[field], monetaryValue: baseline?.values?.[field] });
+    }
+  }
+  const monetaryFields = new Set(kind === "account" ? ["balance"] : ["totals.receiptsCash", "totals.receiptsInKind", "totals.expenses"]);
+  const controlReason = kind === "account" && control.asOfDate !== asOfDate ? "date_mismatch" : null;
+  const monetaryReason = ["missing", "stale"].includes(monetary.state) ? "projection_" + monetary.state : null;
+  return {
+    kind, supportId: kind === "account" ? id : null, supportType: supportType ?? null,
+    period: kind === "account" ? asOfDate.slice(0, 4) : id, asOfDate, revision: control.revision,
+    sources: { control: kind + "_" + id, projection: kind + "_" + id },
+    rows: rows.map(({ field, expected, controlValue, monetaryValue }) => ({
+      field, unit: monetaryFields.has(field) ? "XOF" : "count",
+      control: compareValue(expected, controlValue, controlReason),
+      incremental: compareValue(expected, monetaryValue, monetaryFields.has(field) ? monetaryReason : "not_covered")
+    }))
+  };
+}
+
 // Cet outil de recette produit un rapport. Il ne rend jamais un contrôle apte à clôturer.
 export function createFinanceRebuild({ app, getFirestore, authorizeRebuild, serverTimestamp }) {
   if (app?.options?.projectId !== "wat-connect-staging" ||
@@ -51,7 +82,10 @@ export function createFinanceRebuild({ app, getFirestore, authorizeRebuild, serv
       const differences = compareProjection(control, projection);
       const baseline = await readDocument("financeMonetaryProjections/" + kind + "_" + id);
       const monetary = inspectMonetaryProjection({ baseline, kind, id, asOfDate, revision: expectedRevision, projection });
-      const report = { kind, id, revision: expectedRevision, asOfDate, differences, projection, monetary };
+      const account = kind === "account" ? await readDocument("financeAccounts/" + id) : null;
+      const supportType = ["caisse", "banque", "mobile_money"].includes(account?.type) ? account.type : null;
+      const comparison = describeDiscrepancies({ kind, id, asOfDate, control, baseline, projection, monetary, supportType });
+      const report = { kind, id, revision: expectedRevision, asOfDate, differences, projection, monetary, comparison };
       const reportRef = db.collection("financeRegisterRebuilds").doc();
       transaction.create(reportRef, { ...report, actorUid, recordedAt: serverTimestamp() });
       return { ok: true, reportId: reportRef.id, ...report };

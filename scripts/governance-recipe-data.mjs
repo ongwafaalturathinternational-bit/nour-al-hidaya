@@ -1,5 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { createStagingMeetingCircuits } from "../workers/governance-api/src/meeting-firestore.mjs";
+import { createStagingMandateRegister } from "../workers/governance-api/src/mandate-register.mjs";
+import { createCorrespondenceRecipe } from "./governance-correspondence-data.mjs";
 
 const actDate = "2026-12-01";
 const currentDate = "2026-12-02";
@@ -34,17 +36,20 @@ export async function createGovernanceRecipe({ app, getFirestore, serverTimestam
     adoption: ["decision", "Acte d’adoption fictif et distinct du PV"],
     execution: ["execution", "Justificatif d’exécution fictif"]
   };
-  const originals = Object.fromEntries(Object.entries(pieceDefinitions).map(([key, [kind, label]]) => {
-    const id = name("piece-" + key);
+  function makeOriginal(key, minutesRevision) {
+    const [kind, label] = pieceDefinitions[key];
+    const id = name("piece-" + key + (minutesRevision ? "-pv-" + minutesRevision : ""));
     const bytes = Buffer.from("Donnée fictive de recette\n" + id + "\n" + label);
     const digest = createHash("sha256").update(bytes).digest("hex");
-    return [key, { id, label, kind, bytes, digest }];
-  }));
-  const bytesById = new Map(Object.values(originals).map(piece => [piece.id, piece.bytes]));
+    return { id, label, kind, bytes, digest };
+  }
+  const initialPieces = ["notice", "quorum", "proxy", "vote", "document", "policy", "president", "secretary", "delegation", "issuer"];
+  const originals = Object.fromEntries(initialPieces.map(key => [key, makeOriginal(key)]));
+  const bytesByVersion = new Map();
   const circuits = createStagingMeetingCircuits({
     app, getFirestore, serverTimestamp, currentDate: () => currentDate,
     async readOriginalContent({ id, revision }) {
-      return revision === 1 ? bytesById.get(id) : undefined;
+      return bytesByVersion.get(id + "_" + revision);
     },
     async authorize({ actorUid, action, authority: target, meetingId: meeting, readDocument }) {
       if (target !== authority || meeting !== meetingId) return false;
@@ -55,9 +60,11 @@ export async function createGovernanceRecipe({ app, getFirestore, serverTimestam
   const db = getFirestore(app);
   const write = (batch, collection, id, value) => batch.create(db.doc(collection + "/" + id), value);
   const verified = new Set();
+  let documentVersion = 1;
   let minutes;
-  let signaturesDeposited = false;
-  let decisionDeposited = false;
+  let signaturesDeposited = 0;
+  let decisionDeposited = 0;
+  let signingFixturesReady = false;
   let qualified = false;
   let authorized = false;
   let executed = false;
@@ -66,8 +73,8 @@ export async function createGovernanceRecipe({ app, getFirestore, serverTimestam
   const votes = { for: 2, against: 0, abstain: 1 };
   const subject = "Organisation d’une activité d’appui fictive";
 
-  function deposit(batch, key) {
-    const { id, kind, digest } = originals[key];
+  function deposit(batch, { id, kind, digest, bytes }) {
+    bytesByVersion.set(id + "_1", bytes);
     write(batch, "governanceOriginalHeads", id, { revision: 1 });
     write(batch, "governanceOriginalVersions", id + "_1", {
       id, kind, digest, authority, meetingId, revision: 1, submittedBy: roles.secretary,
@@ -75,15 +82,17 @@ export async function createGovernanceRecipe({ app, getFirestore, serverTimestam
     });
   }
 
+  const verifyOriginal = (id, revision) => circuits.verifyOriginal({ actorUid: roles.verifier, id, revision });
   async function verify(key) {
-    const result = await circuits.verifyOriginal({ actorUid: roles.verifier, id: originals[key].id, revision: 1 });
+    const revision = key === "document" ? documentVersion : 1;
+    const result = await verifyOriginal(originals[key].id, revision);
+    if (key === "document" && revision !== documentVersion) return refuse("original_changed");
     if (result.ok) verified.add(key);
     return result;
   }
 
-  const initialPieces = ["notice", "quorum", "proxy", "vote", "document", "policy", "president", "secretary", "delegation", "issuer"];
   const initial = db.batch();
-  for (const key of initialPieces) deposit(initial, key);
+  for (const key of initialPieces) deposit(initial, originals[key]);
   for (const [actor, actions] of [
     [roles.secretary, ["prepareMinutes"]],
     [roles.verifier, ["verifyOriginal", "qualifyMinutes"]],
@@ -93,12 +102,41 @@ export async function createGovernanceRecipe({ app, getFirestore, serverTimestam
   }
   await initial.commit();
 
+  const correspondence = await createCorrespondenceRecipe({
+    db, namespace: prefix, authority, meetingId, document: originals.document, actors: roles,
+    circuits, bytesByVersion, serverTimestamp,
+    onReplacement(version) {
+      if (version <= documentVersion) return;
+      documentVersion = version;
+      verified.delete("document");
+    },
+    onVerification(version) {
+      if (version === documentVersion) verified.add("document");
+    }
+  });
+
+  const mandates = createStagingMandateRegister({
+    app, getFirestore, namespace: prefix, authority, meetingId, dossierId: name("pv"),
+    currentDate: () => currentDate, serverTimestamp,
+    holders: {
+      president: { uid: roles.president, role: "presidence", label: "Présidence fictive" },
+      secretary: { uid: roles.secretary, role: "secretariat_general", label: "Secrétariat fictif" },
+      issuer: { uid: name("delegant"), role: "delegant", label: "Délégant fictif" }
+    },
+    acts: Object.fromEntries(["president", "secretary", "delegation", "issuer"].map(key => [key, originals[key].id])),
+    scopes: [signAction, "meeting.notice.issue"],
+    limits: { startsOn: "2026-01-01", endsOn: "2026-12-31", delegatedScope: signAction }
+  });
+
+  const minutesObsolete = () => Boolean(minutes && minutes.documents[0].revision !== documentVersion);
+
   function state() {
     return {
       subject,
       meeting: { date: actDate, present: present.length, proxies: represented.length, votes },
       pieces: initialPieces.map(key => ({ label: originals[key].label, verified: verified.has(key) })),
       minutesRevision: minutes?.revision ?? null,
+      minutesObsolete: minutesObsolete(),
       qualified, authorized, executed
     };
   }
@@ -112,32 +150,41 @@ export async function createGovernanceRecipe({ app, getFirestore, serverTimestam
       return { ok: true };
     },
     async minutes() {
-      if (minutes) return { ok: true, replayed: true };
+      if (minutes && !minutesObsolete()) return { ok: true, replayed: true };
       const draft = {
         id: name("pv"), meetingId, authority, authorUid: roles.secretary, actDate,
         noticeId: originals.notice.id, quorumProofId: originals.quorum.id,
         present, represented, agenda: [{ id: name("ordre"), subject }],
         decisions: [{ id: decisionId, itemId: name("ordre"), voteProofId: originals.vote.id, responsibleUid: roles.executor, votes }],
-        documents: [{ id: originals.document.id, revision: 1 }]
+        documents: [{ id: originals.document.id, revision: documentVersion }]
       };
-      const result = await circuits.prepareMinutes({ actorUid: roles.secretary, draft, expectedRevision: 0 });
-      if (result.ok) minutes = result.record;
+      const result = await circuits.prepareMinutes({
+        actorUid: roles.secretary, draft, expectedRevision: minutes?.revision ?? 0
+      });
+      if (result.ok) {
+        minutes = result.record;
+        qualified = false;
+        authorized = false;
+        executed = false;
+      }
       return result;
     },
     async signatures() {
       if (!minutes) return refuse("minutes_required");
+      if (minutesObsolete()) return refuse("minutes_changed");
       const batch = db.batch();
       const signatureIds = [];
-      const signatureKeys = ["signaturePresident", "signatureSecretary"];
-      if (!signaturesDeposited) {
+      const signatureData = [
+        ["president", "presidence", makeOriginal("signaturePresident", minutes.revision)],
+        ["secretary", "secretariat_general", makeOriginal("signatureSecretary", minutes.revision)]
+      ];
+      if (!signingFixturesReady) {
         write(batch, "governanceMeetingPolicies", authority, {
           status: "effective", adoptionActId: originals.policy.id, adoptionActRevision: 1, adoptionActDigest: originals.policy.digest,
           effectiveFrom: "2026-01-01", approvalBody: null, signatures: ["presidence", "secretariat_general"], budget: false,
           independentControl: false, technicalReview: false, action: signAction
         });
-        for (const [actor, role, key] of [
-          ["president", "presidence", "signaturePresident"], ["secretary", "secretariat_general", "signatureSecretary"]
-        ]) {
+        for (const [actor, role] of signatureData) {
           const mandateId = name("pouvoir-" + actor);
           const start = "2026-01-01";
           const end = "2026-12-31";
@@ -152,8 +199,12 @@ export async function createGovernanceRecipe({ app, getFirestore, serverTimestam
             issuerUid: name("delegant"), scopes: [signAction], startsOn: start, endsOn: end
           };
           write(batch, "governanceMandates", mandateId, mandate);
-          deposit(batch, key);
-          const piece = originals[key];
+        }
+      }
+      if (signaturesDeposited !== minutes.revision) {
+        for (const [actor, role, piece] of signatureData) {
+          const mandateId = name("pouvoir-" + actor);
+          deposit(batch, piece);
           write(batch, "governanceMeetingSignatures", piece.id, {
             proofId: piece.id, originalId: piece.id, originalRevision: 1, originalDigest: piece.digest,
             kind: "signature", function: role, actorUid: roles[actor], mandateId, dossierId: minutes.id,
@@ -161,12 +212,13 @@ export async function createGovernanceRecipe({ app, getFirestore, serverTimestam
           });
         }
         await batch.commit();
-        signaturesDeposited = true;
+        signingFixturesReady = true;
+        signaturesDeposited = minutes.revision;
       }
-      for (const key of signatureKeys) {
-        const result = await verify(key);
+      for (const [, , piece] of signatureData) {
+        const result = await verifyOriginal(piece.id, 1);
         if (!result.ok) return result;
-        signatureIds.push(originals[key].id);
+        signatureIds.push(piece.id);
       }
       const result = await circuits.qualifyMinutes({
         actorUid: roles.verifier, id: minutes.id, revision: minutes.revision, signatureIds
@@ -175,33 +227,36 @@ export async function createGovernanceRecipe({ app, getFirestore, serverTimestam
       return result;
     },
     async adoption() {
+      if (minutesObsolete()) return refuse("minutes_changed");
       if (!qualified) return refuse("signature_required");
       if (authorized) return { ok: true, replayed: true };
-      if (!decisionDeposited) {
+      const adoption = makeOriginal("adoption", minutes.revision);
+      if (decisionDeposited !== minutes.revision) {
         const batch = db.batch();
-        deposit(batch, "adoption");
-        deposit(batch, "execution");
-        write(batch, "governanceDecisionHeads", decisionId, { revision: 1 });
-        write(batch, "governanceDecisionAuthorizations", decisionId + "_1", {
-          id: decisionId, authority, meetingId, revision: 1, status: "executable", responsibleUid: roles.executor,
+        deposit(batch, adoption);
+        deposit(batch, makeOriginal("execution", minutes.revision));
+        batch.set(db.doc("governanceDecisionHeads/" + decisionId), { revision: minutes.revision });
+        write(batch, "governanceDecisionAuthorizations", decisionId + "_" + minutes.revision, {
+          id: decisionId, authority, meetingId, revision: minutes.revision, status: "executable", responsibleUid: roles.executor,
           minutesId: minutes.id, minutesRevision: minutes.revision, minutesDigest: minutes.evidenceDigest,
-          adoptionId: originals.adoption.id, adoptionRevision: 1, adoptionDigest: originals.adoption.digest,
+          adoptionId: adoption.id, adoptionRevision: 1, adoptionDigest: adoption.digest,
           effectiveOn: currentDate, expiresOn: "2026-12-20"
         });
         await batch.commit();
-        decisionDeposited = true;
+        decisionDeposited = minutes.revision;
       }
-      const result = await verify("adoption");
+      const result = await verifyOriginal(adoption.id, 1);
       authorized = result.ok;
       return result;
     },
     async execution() {
       if (!authorized) return refuse("decision_not_executable");
-      const checked = await verify("execution");
+      const execution = makeOriginal("execution", minutes.revision);
+      const checked = await verifyOriginal(execution.id, 1);
       if (!checked.ok) return checked;
       const result = await circuits.recordDecisionExecution({
-        actorUid: roles.executor, decisionId, revision: 1,
-        proof: { id: originals.execution.id, revision: 1, digest: originals.execution.digest }
+        actorUid: roles.executor, decisionId, revision: minutes.revision,
+        proof: { id: execution.id, revision: 1, digest: execution.digest }
       });
       executed = result.ok;
       return result;
@@ -209,6 +264,8 @@ export async function createGovernanceRecipe({ app, getFirestore, serverTimestam
   };
   return {
     state,
+    mandates,
+    correspondence,
     async dispatch(step) {
       const result = Object.hasOwn(stages, step) ? await stages[step]() : refuse("unknown_step");
       return { ok: result.ok, ...(result.ok ? {} : { reason: result.reason }), state: state() };

@@ -6,6 +6,7 @@ on:
       - '.github/workflows/agenda-staging-package.yml'
       - 'wrangler.agenda.staging.json'
       - 'workers/agenda-api/**'
+      - 'workers/governance-api/**'
       - 'workers/learning-api/**'
       - 'lib/wat-calendar.mjs'
       - 'lib/wat-reminders.mjs'
