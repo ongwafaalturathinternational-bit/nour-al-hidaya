@@ -242,3 +242,15 @@ Les 237 critères, 32 références, onze parcours et acquis précédents restent
 | Recette et transmission | [Index Work 018–026](TRANSMISSION-CODEX-WORK-026.md), conservation de R019, A01–A13, REPRISE, DONNEES, TRANS et T25. Aucune nouvelle recette de produit ni validation institutionnelle déclarée. |
 
 Les 166 passages, 237 critères, 32 références, onze parcours et preuves des lots antérieurs sont préservés. #151, #152, #153 et DS003-A restent ouverts.
+
+## Lot institutionnel 027
+
+| Domaine | Qualification et preuve |
+| --- | --- |
+| Programmes | Plan d’action candidat regroupant les neuf fiches; préparation Ramadan avec conditions de passage et calendrier relatif. Budget sur 27 postes × trois scénarios, chiffrages et financements à documenter. |
+| Partenariats | Cadre candidat pour huit catégories de ressources et quatre modèles éditables trilingues, sans sollicitation. |
+| Finance | [Sept jeux fictifs recalculés](fixtures/finance-work-027.json), FIN-01–16 et qualifications des 118 couples préservés. Recalcul intégral, écart fictif de 500 en instruction et clôtures suspendues. |
+| Vitrine | 14 triplets relus; dix rubriques éditoriales candidates. Visa des textes, preuves et données avant publication. |
+| Reprise | [Ordre en six livraisons](REPRISE-CODEX-WORK-027.md), relié à la transmission Work 018–026. Aucun nouvel essai produit. |
+
+Les 166 passages, 237 critères, 32 références, parcours et simulations antérieures sont préservés. #151, #152, #153 et DS003-A restent ouverts.
