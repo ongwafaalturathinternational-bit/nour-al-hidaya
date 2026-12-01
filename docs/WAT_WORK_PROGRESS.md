@@ -107,3 +107,7 @@ Vérifier les PR ouvertes avant chaque lot. Après l’arbitrage Codex, reporter
 ## Lot institutionnel 005
 
 PR ouvertes revues jusqu’à #166. Au SHA #164, CI Cloudflare preview 46498066257, Firestore 46498066202 et Android 46498066280 réussies. Déploiement staging et recette métier non attestés. Spécifications neutres dans docs/SPECIFICATIONS-WORK-LOT-005.md (26878a2). En privé : huit groupes de compétences et 32 lignes vérifiées visuellement sur deux pages SMT, dont des omissions/corrections OCR. Reste : vérification visuelle des autres pages, imputation par compte, sources exactes du cahier global, comparaison complète des manuels et preuves fonctionnelles. Cinq projets restent inchangés et en instruction.
+
+## Lot 005 — complément du 1er décembre
+
+Le cahier global v1.0 et la directive consolidée ont été rapprochés du classeur privé au niveau des 57 rubriques, avec report sur les 237 critères. Le contrôle clause par clause reste à effectuer. Les neuf pages correspondant à l’index des 59 repères OCR ont été consultées visuellement; trois entrées sont des en-têtes ou une note, et les corrections de lecture sont consignées en privé. Les rapprochements d’imputation et la comparaison détaillée des manuels restent ouverts. Voir [le dossier fonctionnel Work](SPECIFICATIONS-WORK-LOT-005.md) pour la clôture, les habilitations et la recette terrain. #151, #152, #153 et DS003-A restent ouverts. Aucun déploiement ni essai distant exécuté par Work.
