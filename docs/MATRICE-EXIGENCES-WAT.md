@@ -94,3 +94,7 @@ Les 237 critères sont conservés. Complément de spécification [gouvernance, c
 ## Lot 005 — complément du 1er décembre
 
 Le cahier global v1.0 et la directive consolidée ont été rapprochés du classeur privé au niveau des 57 rubriques, avec report sur les 237 critères. Le contrôle clause par clause reste à effectuer. Les neuf pages correspondant à l’index des 59 repères OCR ont été consultées visuellement; trois entrées sont des en-têtes ou une note, et les corrections de lecture sont consignées en privé. Les rapprochements d’imputation et la comparaison détaillée des manuels restent ouverts. Voir [le dossier fonctionnel Work](SPECIFICATIONS-WORK-LOT-005.md) pour la clôture, les habilitations et la recette terrain. #151, #152, #153 et DS003-A restent ouverts. Aucun déploiement ni essai distant exécuté par Work.
+
+## Lot institutionnel 006
+
+Référence conditionnelle de recette actualisée au SHA 1e919559a736ac6f18ca225d261e7800052ef149. [Dossiers d’implémentation et cas d’isolation](TRANSMISSION-WORK-006.md). #151, #152, #153 et DS003-A restent ouverts.
