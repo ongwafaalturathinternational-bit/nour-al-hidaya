@@ -108,3 +108,7 @@ Référence conditionnelle de recette actualisée au SHA 1e919559a736ac6f18ca225
 ## Lot institutionnel 008
 
 [Avis sur la clôture](AVIS-WORK-CLOTURE-008.md) : six points de contrôle examinés et quatre scénarios supplémentaires spécifiés (C08-01–04). FIN-01, FIN-02, FIN-06 et FIN-07 : preuve fonctionnelle et avis professionnel manquants. #167 : module de décision avec CI Firestore réussie. #168 : modèle transaction/reçu, raccordement distant non attesté. Clôture suspendue. Les autres critères conservent leurs états antérieurs. #151, #152, #153 et DS003-A restent ouverts.
+
+## Lot institutionnel 009
+
+Les 237 critères et statuts sont préservés. Rapprochement privé documenté : 46 articles associés aux manuels applicables, six manuels complétés et 46 lignes historiques qualifiées pour une décision de migration proposée. Le visa des imputations et le raccord aux lignes SN/SMT restent ouverts. #151, #152, #153 et DS003-A restent ouverts.
