@@ -1,7 +1,7 @@
 import { createLearningWorker } from "../workers/learning-api/src/index.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { persistVerifiedRegistration, submitAgentRegistration } from "../workers/learning-api/src/registration-service.js";
+import { persistVerifiedRegistration, submitAgentRegistration, submitAssistedIntake } from "../workers/learning-api/src/registration-service.js";
 
 test("reuses an atomic receipt after a lost response and rejects changed content", async () => {
   const key = await crypto.subtle.generateKey({name:"HMAC",hash:"SHA-256"},false,["sign"]);
@@ -31,6 +31,85 @@ test("reuses an atomic receipt after a lost response and rejects changed content
   assert.deepEqual(await persistVerifiedRegistration(input),result);
   assert.equal((await persistVerifiedRegistration({...input,enrollment:{...input.enrollment,programId:"other"}})).status,409);
   assert.equal(commits,1);
+});
+
+test("assisted intake needs no beneficiary account and replays the same private dossier after interruption", async () => {
+  const encode = value => value === null ? { nullValue: null }
+    : typeof value === "string" ? { stringValue: value }
+    : typeof value === "boolean" ? { booleanValue: value }
+    : Array.isArray(value) ? { arrayValue: { values: value.map(encode) } }
+    : typeof value === "number" ? { integerValue: String(value) }
+    : { mapValue: { fields: Object.fromEntries(Object.entries(value).map(([key, item]) => [key, encode(item)])) } };
+  const document = value => encode(value).mapValue;
+  const store = new Map();
+  const commits = [];
+  const scopes = ["learning.beneficiaries.create"];
+  const assignment = { assignmentId: "affectation-fictive", active: true, scopeGrants: scopes,
+    validFrom: null, validUntil: null, groupIds: ["groupe-fictif"], programIds: ["programme"], structureIds: ["site"] };
+  let authorizedGroups = assignment.groupIds;
+  let validConsent = false;
+  let actor = "agent-fictif";
+  const config = { environment: "staging", firebaseProjectId: "wat-connect-staging" };
+  const options = {
+    assistedIntakeEnabled: true,
+    registrationKey: await crypto.subtle.generateKey({ name: "HMAC", hash: "SHA-256" }, false, ["sign"]),
+    authorizeStaff: async () => ({ ok: true, principal: { uid: actor } }),
+    resolveGroup: async (_, groupId) => ({ groupId, programId: "programme", structureId: "site",
+      siteId: null, periodId: "periode" }),
+    async resolveIntakeConsent({ reference, groupId, actorUid }) {
+      assert.equal(groupId, "groupe-fictif");
+      assert.equal(actorUid, actor);
+      return validConsent ? { verified: true, reference, revision: 2 } : null;
+    },
+    firestore: {
+      runRegistrationTransaction(callback) { return callback(this); },
+      async getDocument(collection, id) {
+        if (collection === "learningStaffAssignments") return document({ active: true, assignments: [
+          { ...assignment, groupIds: authorizedGroups }
+        ] });
+        const record = store.get(collection + "/" + id);
+        if (!record) throw new Error("firestore_document_not_found");
+        return document(record);
+      },
+      async commitDocuments(batch) {
+        commits.push(batch);
+        for (const row of batch) store.set(row.collection + "/" + row.id, row.fields);
+        if (commits.length === 1) throw Error("confirmation perdue");
+      }
+    }
+  };
+  const request = new Request("https://example.invalid/intake");
+  const input = { displayName: "Bénéficiaire fictif", groupId: "groupe-fictif", consentRef: "consentement-fictif",
+    operationId: "a87160d1-1f0a-4d4c-92b0-63e79f5322bc" };
+  const submit = (data = input, environment = config) => submitAssistedIntake(request, environment, data, options);
+  assert.equal((await submit(input, { ...config, environment: "production" })).status, 503);
+  assert.equal((await submit({ ...input, email: "exemple@example.invalid" })).status, 400);
+  assert.equal((await submit()).error, "registration_consent_unverified");
+  assert.equal(commits.length, 0);
+  validConsent = true;
+  const first = await submit();
+  assert.equal(first.status, "pending");
+  assert.deepEqual(Object.keys(first).sort(), ["enrollmentId", "ok", "status"]);
+  assert.deepEqual(await submit(), first);
+  assert.equal(commits.length, 1);
+  const [minimal, confidential, enrollment, receipt, audit] = commits[0];
+  assert.equal(minimal.collection, "learningBeneficiaries");
+  assert.deepEqual(minimal.fields, { status: "active" });
+  assert.equal(confidential.collection, "learningBeneficiaryPrivate");
+  assert.equal(confidential.fields.displayName, input.displayName);
+  assert.equal(confidential.fields.consentProofRevision, 2);
+  assert.equal(enrollment.fields.beneficiaryId, confidential.id);
+  assert.equal(receipt.fields.enrollmentId, first.enrollmentId);
+  assert.doesNotMatch(JSON.stringify([minimal, enrollment, receipt, audit]), /Bénéficiaire fictif|consentement-fictif/);
+  assert.equal((await submit({ ...input, displayName: "Autre personne fictive" })).status, 409);
+  authorizedGroups = ["groupe-different"];
+  assert.equal((await submit()).status, 403);
+  authorizedGroups = assignment.groupIds;
+  actor = "autre-agent-fictif";
+  const distinct = await submit();
+  assert.equal(distinct.ok, true);
+  assert.notEqual(distinct.enrollmentId, first.enrollmentId);
+  assert.equal(commits.length, 2);
 });
 
 test("agent registration checks both perimeters and uses the server group period", async () => {

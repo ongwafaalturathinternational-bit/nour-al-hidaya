@@ -1,4 +1,5 @@
 import { createGoogleAccessToken } from "./google-auth.js";
+import { validateLearningEnrollment } from "./learning-schema.js";
 
 const API_ROOT = "https://firestore.googleapis.com/v1";
 const READ_ONLY_COLLECTIONS = new Set(["programs", "learningStructures", "learningSites"]);
@@ -182,13 +183,44 @@ export function createFirestoreRestClient(config, options = {}) {
       const registration = writes.some(write =>
         write?.collection === "learningEnrollments" || write?.collection === "learningRegistrationReceipts");
       if (transaction && !registration) throw new Error("firestore_transaction_target_invalid");
+      const intake = registration && writes.some(write => write?.collection === "learningBeneficiaries" ||
+        write?.collection === "learningBeneficiaryPrivate");
       const allowed = registration
-        ? ["learningEnrollments", "learningRegistrationReceipts", "learningAuditLogs"]
+        ? ["learningEnrollments", "learningRegistrationReceipts", "learningAuditLogs",
+          ...(intake ? ["learningBeneficiaries", "learningBeneficiaryPrivate"] : [])]
         : ["learningStaffAssignments", "learningAssignmentReceipts", "learningAuditLogs"];
       if (registration && (writes.length !== allowed.length ||
           allowed.some(collection => !writes.some(write => write?.collection === collection)) ||
           writes.some(write => write?.operation !== "create"))) {
         throw new Error("firestore_registration_commit_invalid");
+      }
+      if (intake) {
+        const byCollection = Object.fromEntries(writes.map(item => [item.collection, item]));
+        const publicRecord = byCollection.learningBeneficiaries;
+        const privateRecord = byCollection.learningBeneficiaryPrivate;
+        const enrollment = byCollection.learningEnrollments;
+        const receipt = byCollection.learningRegistrationReceipts;
+        const audit = byCollection.learningAuditLogs;
+        const hasOnly = (entry, fields) => entry.fields && Object.keys(entry.fields).every(key => fields.includes(key));
+        if (!transaction || publicRecord.id !== privateRecord.id || enrollment.fields?.beneficiaryId !== publicRecord.id ||
+            privateRecord.fields?.beneficiaryId !== publicRecord.id || receipt.fields?.enrollmentId !== enrollment.id ||
+            audit.fields?.targetId !== enrollment.id || audit.fields?.action !== "registration.submit" ||
+            !/^[A-Za-z0-9_-]{1,128}$/.test(audit.fields.actorUid ?? "") ||
+            !(audit.fields.occurredAt instanceof Date) ||
+            !/^[a-f0-9]{64}$/.test(receipt.fields?.fingerprint ?? "") ||
+            enrollment.fields?.status !== "pending" || !validateLearningEnrollment(enrollment.fields).ok ||
+            publicRecord.fields?.status !== "active" || privateRecord.fields?.status !== "active" ||
+            !hasOnly(publicRecord, ["status"]) ||
+            !hasOnly(privateRecord, ["status", "beneficiaryId", "displayName", "consentProofId", "consentProofRevision"]) ||
+            !hasOnly(enrollment, ["beneficiaryId", "programId", "structureId", "periodId", "siteId", "groupId", "status"]) ||
+            !hasOnly(receipt, ["enrollmentId", "fingerprint"]) ||
+            !hasOnly(audit, ["action", "targetId", "occurredAt", "actorUid"]) ||
+            typeof privateRecord.fields.displayName !== "string" || !privateRecord.fields.displayName.trim() ||
+            privateRecord.fields.displayName.length > 120 ||
+            !/^[A-Za-z0-9_-]{1,128}$/.test(privateRecord.fields.consentProofId ?? "") ||
+            !Number.isSafeInteger(privateRecord.fields.consentProofRevision) || privateRecord.fields.consentProofRevision < 1) {
+          throw new Error("firestore_intake_commit_invalid");
+        }
       }
       const targets = new Set();
       const normalized = writes.map((write) => {

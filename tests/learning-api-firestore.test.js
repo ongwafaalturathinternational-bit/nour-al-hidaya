@@ -276,3 +276,42 @@ test("idempotency receipts are append-only and cannot be updated", async () => {
   ]), /receipt_append_only/);
   assert.equal(calls, 0);
 });
+
+test("assisted intake writes are transaction-only, linked and separate the private fields", async () => {
+  let committed;
+  const client = createFirestoreRestClient(config, {
+    getAccessToken: async () => token,
+    fetch: async (url, init) => {
+      if (url.endsWith(":beginTransaction")) return Response.json({ transaction: "fictitious-transaction" });
+      if (url.endsWith(":rollback")) return Response.json({});
+      assert.ok(url.endsWith(":commit"));
+      committed = JSON.parse(init.body);
+      return Response.json({});
+    }
+  });
+  const create = (collection, id, fields) => ({ operation: "create", collection, id, fields, precondition: { exists: false } });
+  const writes = [
+    create("learningBeneficiaries", "beneficiary", { status: "active" }),
+    create("learningBeneficiaryPrivate", "beneficiary", {
+      beneficiaryId: "beneficiary", status: "active", displayName: "Fictitious learner", consentProofId: "consent", consentProofRevision: 2
+    }),
+    create("learningEnrollments", "enrollment", { beneficiaryId: "beneficiary", status: "pending",
+      programId: "program", structureId: "structure", groupId: "group", periodId: "period" }),
+    create("learningRegistrationReceipts", "receipt", { enrollmentId: "enrollment", fingerprint: "a".repeat(64) }),
+    create("learningAuditLogs", "event", { targetId: "enrollment", action: "registration.submit",
+      actorUid: "agent", occurredAt: new Date("2026-12-02T12:00:00Z") })
+  ];
+  await assert.rejects(client.commitDocuments(writes), /intake_commit_invalid/);
+  await client.runRegistrationTransaction(async tx => {
+    await assert.rejects(tx.commitDocuments([{ ...writes[0], fields: { status: "active", displayName: "Fictitious learner" } },
+      ...writes.slice(1)]), /intake_commit_invalid/);
+    await assert.rejects(tx.commitDocuments([...writes.slice(0, 2), { ...writes[2], fields: { ...writes[2].fields, beneficiaryId: "other" } },
+      ...writes.slice(3)]), /intake_commit_invalid/);
+    assert.equal(committed, undefined);
+    await tx.commitDocuments(writes);
+    return { ok: true };
+  });
+  assert.equal(committed.transaction, "fictitious-transaction");
+  assert.equal(committed.writes.length, 5);
+  assert.ok(committed.writes.every(write => write.currentDocument.exists === false));
+});
