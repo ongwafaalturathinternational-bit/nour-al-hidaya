@@ -51,11 +51,14 @@ const financeServerDerived = new Set([
   "destinationName", "systemBalanceSnapshot", "difference", "createdAt", "createdBy", "updatedAt", "updatedBy"
 ]);
 async function writeFinanceRegister(collection, data, previous) {
-  if (window.WAT_FINANCE_REGISTER_STAGING !== true || WATFirebase.projectId !== "wat-connect-staging") {
+  if (window.WAT_FINANCE_REGISTER_STAGING !== true) {
     const register = WATFirebase.db.collection(collection);
     if (previous) await register.doc(previous.id).update(data);
     else await register.add(data);
     return;
+  }
+  if (WATFirebase.environment !== "staging" || WATFirebase.projectId !== "wat-connect-staging") {
+    throw new Error("Projet Firebase hors recette Finance.");
   }
   const actor = user;
   const session = financeSession;
