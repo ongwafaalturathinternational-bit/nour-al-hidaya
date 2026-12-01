@@ -11,6 +11,7 @@ on:
       - 'sw.js'
       - 'finance.html'
       - 'lib/finance-create-attempts.mjs'
+      - 'lib/finance-approval.mjs'
       - 'club-khuddam-espace.html'
       - 'package.json'
 

@@ -140,7 +140,9 @@ Les collections sont privées. Le marqueur de vérification doit être attribué
 
 ### Passerelle et circuit de vérification en recette isolée
 
-Sur émulateur, la passerelle relit par défaut les preuves dans la transaction et les lie à l’agent habilité et à l’empreinte de la commande exacte, y compris son identifiant. Le contrôle intervient avant la mutation et avant la restitution d’un reçu existant. L’audit conserve le dossier et sa révision. Une dérogation réservée aux anciens tests techniques permet d’isoler les tests de calcul sur émulateur. Aucun service distant ne peut utiliser cette dérogation. Le paquet standard garde la passerelle désactivée.
+Sur émulateur, la passerelle relit les preuves dans la transaction et les lie à l’agent habilité et à l’empreinte de la commande exacte, y compris son identifiant. Le contrôle intervient avant la mutation et avant la restitution d’un reçu existant. L’audit conserve le dossier et sa révision. Les essais des neuf voies utilisent désormais des dossiers et des politiques exclusivement fictifs. La passerelle n’offre plus de mode HTTP de dérogation. Le paquet standard garde la passerelle désactivée.
+
+Le raccordement préparatoire de l’écran remet au futur fournisseur habilité la collection, l’action, l’identifiant et l’empreinte de la commande. L’écran vérifie l’empreinte et joint uniquement l’identifiant du dossier, sa révision et l’empreinte des pièces. Le fournisseur n’est configuré dans aucun paquet standard. En son absence ou si le dossier correspond à une autre révision, aucune demande de mutation n’est envoyée. La passerelle conserve sa propre vérification institutionnelle.
 
 Un identifiant rejoué avec le même contenu et des droits valides restitue le reçu initial. Deux commandes aux champs identiques, dotées d’identifiants et de dossiers distincts, créent deux écritures. La version actuelle du navigateur attend la confirmation de la première réservation avant de permettre une nouvelle saisie identique depuis le même compte et la même origine. La révocation empêche également le rejeu d’un reçu.
 
