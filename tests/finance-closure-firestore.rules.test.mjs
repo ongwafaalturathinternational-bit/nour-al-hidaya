@@ -235,3 +235,52 @@ test("les mutations du registre incrémentent ensemble les révisions touchées"
     { ok: false, reason: "permission_denied" });
   assert.deepEqual(await revisions(), [4, 4, 5, 4]);
 });
+
+test("les mutations concurrentes et la clôture partagent la même révision Firestore", async () => {
+  const actorUid = "agent-fictif";
+  const year = "2090";
+  const control = firestore.doc("financeClosureControls/period_" + year);
+  const period = firestore.doc("financePeriods/" + year);
+  const operationId = "concurrence-registre-cloture";
+  const receipt = firestore.doc("financeClosureReceipts/" + operationId);
+  const totals = {
+    receiptsCash: 0, receiptsInKind: 0, expenses: 0, validatedTransactionCount: 0,
+    transferCount: 0, reconciliationCount: 0, accountCount: 0, budgetCount: 0
+  };
+  await firestore.batch()
+    .set(activation, { enabled: true, registerMigrationComplete: true, registerMutationsEnabled: true })
+    .set(authorization, { active: true, targets: ["period_" + year] })
+    .set(control, { kind: "period", id: year, status: "open", revision: 0, reconciled: true, pendingCount: 0, totals })
+    .delete(period).delete(receipt).delete(firestore.doc("financeClosureAudit/" + operationId)).commit();
+  const mutate = createStagingFinanceRegister({
+    app: writerApp, getFirestore, authorizeMutation: () => true, prepareMutation: ({ payload }) => payload
+  });
+  const submit = id => mutate({
+    actorUid, action: "create", mutations: [{
+      collection: "financeTransactions", id,
+      payload: { fiscalYear: year, date: year + "-07-01", status: "soumise" }
+    }]
+  });
+  const accepted = ["recette-course-01", "recette-course-02"];
+  assert.deepEqual(await Promise.all(accepted.map(submit)), [{ ok: true }, { ok: true }]);
+  assert.equal((await control.get()).get("revision"), 2);
+
+  // Simule le rapprochement de ces deux pièces fictives avant de lancer la course.
+  const reconciliation = firestore.batch();
+  for (const id of accepted) reconciliation.update(firestore.doc("financeTransactions/" + id), { status: "rejetee" });
+  await reconciliation.update(control, { reconciled: true, revision: 3 }).commit();
+  const id = "recette-course-03";
+  const [writeResult, closeResult] = await Promise.all([
+    submit(id),
+    close({ actorUid, command: { kind: "period", id: year, operationId, expectedRevision: 3 }, businessDate: "2091-01-02" })
+  ]);
+  assert.notEqual(writeResult.ok, closeResult.ok);
+  const [written, sealed, savedReceipt, final] = await firestore.getAll(
+    firestore.doc("financeTransactions/" + id), period, receipt, control
+  );
+  assert.equal(written.exists, writeResult.ok);
+  assert.equal(sealed.exists, closeResult.ok);
+  assert.equal(savedReceipt.exists, closeResult.ok);
+  assert.equal(final.get("revision"), 4);
+  assert.equal(final.get("status"), closeResult.ok ? "closed" : "open");
+});
