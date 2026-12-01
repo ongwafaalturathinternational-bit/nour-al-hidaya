@@ -1,0 +1,217 @@
+import { createHash, randomUUID } from "node:crypto";
+import { createStagingMeetingCircuits } from "../workers/governance-api/src/meeting-firestore.mjs";
+
+const actDate = "2026-12-01";
+const currentDate = "2026-12-02";
+const signAction = "meeting.minutes.sign";
+const refuse = reason => ({ ok: false, reason });
+
+export async function createGovernanceRecipe({ app, getFirestore, serverTimestamp }) {
+  const prefix = "recette-" + randomUUID();
+  const name = part => prefix + "-" + part;
+  const authority = name("assemblee");
+  const meetingId = name("reunion");
+  const decisionId = name("decision");
+  const roles = {
+    secretary: name("secretaire"),
+    president: name("president"),
+    verifier: name("controleur"),
+    executor: name("responsable")
+  };
+  const pieceDefinitions = {
+    notice: ["notice", "Convocation"],
+    quorum: ["quorum", "Feuille de présences et constat de quorum"],
+    proxy: ["proxy", "Procuration"],
+    vote: ["vote", "Résultat du vote"],
+    document: ["document", "Pièce GED référencée au registre du courrier"],
+    policy: ["policy", "Cadre de signature simulé"],
+    president: ["mandate", "Mandat de la présidence"],
+    secretary: ["mandate", "Mandat du secrétariat"],
+    delegation: ["delegation", "Délégation limitée à la signature"],
+    issuer: ["mandate", "Mandat du délégant"],
+    signaturePresident: ["signature", "Signature fictive de la présidence"],
+    signatureSecretary: ["signature", "Signature fictive du secrétariat"],
+    adoption: ["decision", "Acte d’adoption fictif et distinct du PV"],
+    execution: ["execution", "Justificatif d’exécution fictif"]
+  };
+  const originals = Object.fromEntries(Object.entries(pieceDefinitions).map(([key, [kind, label]]) => {
+    const id = name("piece-" + key);
+    const bytes = Buffer.from("Donnée fictive de recette\n" + id + "\n" + label);
+    const digest = createHash("sha256").update(bytes).digest("hex");
+    return [key, { id, label, kind, bytes, digest }];
+  }));
+  const bytesById = new Map(Object.values(originals).map(piece => [piece.id, piece.bytes]));
+  const circuits = createStagingMeetingCircuits({
+    app, getFirestore, serverTimestamp, currentDate: () => currentDate,
+    async readOriginalContent({ id, revision }) {
+      return revision === 1 ? bytesById.get(id) : undefined;
+    },
+    async authorize({ actorUid, action, authority: target, meetingId: meeting, readDocument }) {
+      if (target !== authority || meeting !== meetingId) return false;
+      const rights = await readDocument("governanceRecipeRights/" + actorUid);
+      return rights?.active === true && rights.authority === authority && rights.actions.includes(action);
+    }
+  });
+  const db = getFirestore(app);
+  const write = (batch, collection, id, value) => batch.create(db.doc(collection + "/" + id), value);
+  const verified = new Set();
+  let minutes;
+  let signaturesDeposited = false;
+  let decisionDeposited = false;
+  let qualified = false;
+  let authorized = false;
+  let executed = false;
+  const present = [roles.president, roles.secretary];
+  const represented = [{ memberUid: name("membre"), representativeUid: roles.president, proxyProofId: originals.proxy.id }];
+  const votes = { for: 2, against: 0, abstain: 1 };
+  const subject = "Organisation d’une activité d’appui fictive";
+
+  function deposit(batch, key) {
+    const { id, kind, digest } = originals[key];
+    write(batch, "governanceOriginalHeads", id, { revision: 1 });
+    write(batch, "governanceOriginalVersions", id + "_1", {
+      id, kind, digest, authority, meetingId, revision: 1, submittedBy: roles.secretary,
+      ...(kind === "decision" || kind === "execution" ? { decisionId } : {})
+    });
+  }
+
+  async function verify(key) {
+    const result = await circuits.verifyOriginal({ actorUid: roles.verifier, id: originals[key].id, revision: 1 });
+    if (result.ok) verified.add(key);
+    return result;
+  }
+
+  const initialPieces = ["notice", "quorum", "proxy", "vote", "document", "policy", "president", "secretary", "delegation", "issuer"];
+  const initial = db.batch();
+  for (const key of initialPieces) deposit(initial, key);
+  for (const [actor, actions] of [
+    [roles.secretary, ["prepareMinutes"]],
+    [roles.verifier, ["verifyOriginal", "qualifyMinutes"]],
+    [roles.executor, ["recordDecisionExecution"]]
+  ]) {
+    write(initial, "governanceRecipeRights", actor, { authority, actions, active: true });
+  }
+  await initial.commit();
+
+  function state() {
+    return {
+      subject,
+      meeting: { date: actDate, present: present.length, proxies: represented.length, votes },
+      pieces: initialPieces.map(key => ({ label: originals[key].label, verified: verified.has(key) })),
+      minutesRevision: minutes?.revision ?? null,
+      qualified, authorized, executed
+    };
+  }
+
+  const stages = {
+    async pieces() {
+      for (const key of initialPieces) {
+        const result = await verify(key);
+        if (!result.ok) return result;
+      }
+      return { ok: true };
+    },
+    async minutes() {
+      if (minutes) return { ok: true, replayed: true };
+      const draft = {
+        id: name("pv"), meetingId, authority, authorUid: roles.secretary, actDate,
+        noticeId: originals.notice.id, quorumProofId: originals.quorum.id,
+        present, represented, agenda: [{ id: name("ordre"), subject }],
+        decisions: [{ id: decisionId, itemId: name("ordre"), voteProofId: originals.vote.id, responsibleUid: roles.executor, votes }],
+        documents: [{ id: originals.document.id, revision: 1 }]
+      };
+      const result = await circuits.prepareMinutes({ actorUid: roles.secretary, draft, expectedRevision: 0 });
+      if (result.ok) minutes = result.record;
+      return result;
+    },
+    async signatures() {
+      if (!minutes) return refuse("minutes_required");
+      const batch = db.batch();
+      const signatureIds = [];
+      const signatureKeys = ["signaturePresident", "signatureSecretary"];
+      if (!signaturesDeposited) {
+        write(batch, "governanceMeetingPolicies", authority, {
+          status: "effective", adoptionActId: originals.policy.id, adoptionActRevision: 1, adoptionActDigest: originals.policy.digest,
+          effectiveFrom: "2026-01-01", approvalBody: null, signatures: ["presidence", "secretariat_general"], budget: false,
+          independentControl: false, technicalReview: false, action: signAction
+        });
+        for (const [actor, role, key] of [
+          ["president", "presidence", "signaturePresident"], ["secretary", "secretariat_general", "signatureSecretary"]
+        ]) {
+          const mandateId = name("pouvoir-" + actor);
+          const start = "2026-01-01";
+          const end = "2026-12-31";
+          const mandate = {
+            holderUid: roles[actor], function: role, authorityActId: originals[actor].id, authorityActRevision: 1,
+            authorityActDigest: originals[actor].digest, startsOn: start, endsOn: end, scopes: [signAction],
+            authorities: [authority], exclusions: [], recused: false, verificationStatus: "verified"
+          };
+          if (actor === "president") mandate.delegation = {
+            actId: originals.delegation.id, actRevision: 1, actDigest: originals.delegation.digest,
+            issuerAuthorityActId: originals.issuer.id, issuerAuthorityActRevision: 1, issuerAuthorityActDigest: originals.issuer.digest,
+            issuerUid: name("delegant"), scopes: [signAction], startsOn: start, endsOn: end
+          };
+          write(batch, "governanceMandates", mandateId, mandate);
+          deposit(batch, key);
+          const piece = originals[key];
+          write(batch, "governanceMeetingSignatures", piece.id, {
+            proofId: piece.id, originalId: piece.id, originalRevision: 1, originalDigest: piece.digest,
+            kind: "signature", function: role, actorUid: roles[actor], mandateId, dossierId: minutes.id,
+            revision: minutes.revision, evidenceDigest: minutes.evidenceDigest, recordedOn: actDate
+          });
+        }
+        await batch.commit();
+        signaturesDeposited = true;
+      }
+      for (const key of signatureKeys) {
+        const result = await verify(key);
+        if (!result.ok) return result;
+        signatureIds.push(originals[key].id);
+      }
+      const result = await circuits.qualifyMinutes({
+        actorUid: roles.verifier, id: minutes.id, revision: minutes.revision, signatureIds
+      });
+      qualified = result.ok;
+      return result;
+    },
+    async adoption() {
+      if (!qualified) return refuse("signature_required");
+      if (authorized) return { ok: true, replayed: true };
+      if (!decisionDeposited) {
+        const batch = db.batch();
+        deposit(batch, "adoption");
+        deposit(batch, "execution");
+        write(batch, "governanceDecisionHeads", decisionId, { revision: 1 });
+        write(batch, "governanceDecisionAuthorizations", decisionId + "_1", {
+          id: decisionId, authority, meetingId, revision: 1, status: "executable", responsibleUid: roles.executor,
+          minutesId: minutes.id, minutesRevision: minutes.revision, minutesDigest: minutes.evidenceDigest,
+          adoptionId: originals.adoption.id, adoptionRevision: 1, adoptionDigest: originals.adoption.digest,
+          effectiveOn: currentDate, expiresOn: "2026-12-20"
+        });
+        await batch.commit();
+        decisionDeposited = true;
+      }
+      const result = await verify("adoption");
+      authorized = result.ok;
+      return result;
+    },
+    async execution() {
+      if (!authorized) return refuse("decision_not_executable");
+      const checked = await verify("execution");
+      if (!checked.ok) return checked;
+      const result = await circuits.recordDecisionExecution({
+        actorUid: roles.executor, decisionId, revision: 1,
+        proof: { id: originals.execution.id, revision: 1, digest: originals.execution.digest }
+      });
+      executed = result.ok;
+      return result;
+    }
+  };
+  return {
+    state,
+    async dispatch(step) {
+      const result = Object.hasOwn(stages, step) ? await stages[step]() : refuse("unknown_step");
+      return { ok: result.ok, ...(result.ok ? {} : { reason: result.reason }), state: state() };
+    }
+  };
+}
