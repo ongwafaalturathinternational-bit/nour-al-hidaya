@@ -42,7 +42,7 @@ test("l'affectation projet est réservée aux bénévoles actifs et aux gestionn
 test("les présences sont centralisées et reliées à une activité", () => {
   assert.match(activities, /collection\(\"attendance\"\)\.where\(\"activityId\",\s*\"==\",\s*id\)/);
   assert.match(activities, /collection\(\"attendance\"\)\.add\(data\)/);
-  assert.match(activities, /participantRef,participantLabel,participantType/);
+  assert.match(activities, /participantRef,\s*participantLabel,\s*participantType/);
   assert.match(rules, /match \/attendance\/\{recordId\}/);
   assert.match(rules, /exists\(\/databases\/\$\(database\)\/documents\/activities\/\$\(request\.resource\.data\.activityId\)\)/);
   assert.match(rules, /request\.resource\.data\.status in \[\"present\", \"absent\", \"excuse\"\]/);
