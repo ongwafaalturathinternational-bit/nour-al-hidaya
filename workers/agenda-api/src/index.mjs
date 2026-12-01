@@ -14,8 +14,8 @@ export function createAgendaWorker({ calendar } = {}) {
           env.FIREBASE_PROJECT_ID === "wat-connect-staging" &&
           env.WAT_ENABLE_AGENDA_EXPORT === "true" &&
           typeof calendar?.authenticate === "function" &&
-          typeof calendar.readRecipient === "function" &&
-          typeof calendar.readEvent === "function") {
+          (typeof calendar.readCalendarSnapshot === "function" ||
+            (typeof calendar.readRecipient === "function" && typeof calendar.readEvent === "function"))) {
         const response = routeCalendarExport(request, calendar);
         if (response) return response;
       }
