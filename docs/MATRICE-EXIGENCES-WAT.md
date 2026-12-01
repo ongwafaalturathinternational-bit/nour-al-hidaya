@@ -190,3 +190,11 @@ Treize anomalies injectées dans neuf registres à partir de la copie du lot 020
 Finance fictive : cinq écritures additionnelles de correction/rejeu d’annulation, total journal et balance de 266 000 de chaque côté, écart de banque 500 laissé en instruction. Une correspondance SN supplémentaire (19/DC), 26 cumulées au niveau des modèles. 552 SMT, valorisation des remises et imputations restent à viser. Aucune clôture ni état définitif.
 
 [Référentiel et contrôles 021](CONTROLES-ET-DONNEES-WORK-021.md) : sept familles et cas d’acceptation liés aux parcours. Aucun essai portail ou distant exécuté; aucune PR après #214 au relevé. Les 166 passages, 237 critères, 32 entrées, onze parcours, huit compléments, quatre contrôles hors ligne, quatre fiches R019, six décisions et le kit v1.0 sont préservés. #151, #152, #153 et DS003-A ouverts. ff09942 confidentiel. Reprise sur essais attestés, visa des procédures et cartographie restante.
+
+## Lot institutionnel 022
+
+Plan administratif sans portail : sept volets, préparatifs distincts des actes officiels, mesures transitoires sur registres, responsabilités et conditions de reprise. Registre privé : douze fiches d’obligations ou de qualification et seize lignes de calendrier 2027, dont dates statutaires, échéance fiscale sous réserve et fenêtres proposées. Dossier consolidé des six décisions, pièces et autorités. Aucun événement programmé ni acte adopté.
+
+Deux rapprochements SMT au niveau du regroupement HA/note 5 (101 et 102), 28 correspondances cumulées. Réserve 552 et valorisation des distributions maintenues. Écart bancaire fictif de 500 en instruction, sans écriture artificielle. Clôtures suspendues.
+
+[Reprise numérique](TRANSITION-DONNEES-WORK-022.md) : sept familles, contrôles avant et après, exceptions, visas, rapprochement et retour arrière; aucun import réel. Aucune nouvelle PR après #214 dans le relevé. 237 critères, 32 entrées, onze parcours, huit compléments, quatre contrôles hors ligne, quatre fiches R019 et treize cas A01–A13 conservés. #151, #152, #153 et DS003-A ouverts; ff09942 confidentiel. Reprise sur confirmation des pièces institutionnelles, qualification DGI/APDP/CNSS selon activité et recette fictive de la reprise.
