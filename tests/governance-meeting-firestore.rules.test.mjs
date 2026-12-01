@@ -23,11 +23,11 @@ test("un PV qualifié conserve les originaux contrôlés, les mandats et la trac
       return record?.active === true && record.authority === authority && record.actions.includes(action);
     }
   });
-  async function deposit(id, kind, revision = 1, hash = sourceDigest) {
+  async function deposit(id, kind, revision = 1, hash = sourceDigest, extra = {}) {
     await db.batch()
       .set(doc("governanceOriginalHeads", id), { revision })
       .create(doc("governanceOriginalVersions", id + "_" + revision), {
-        id, kind, authority, meetingId, revision, digest: hash, submittedBy: secretary
+        ...extra, id, kind, authority, meetingId, revision, digest: hash, submittedBy: secretary
       }).commit();
   }
   const verify = (id, revision = 1, inspectedDigest = sourceDigest, actorUid = verifier) =>
@@ -102,6 +102,36 @@ test("un PV qualifié conserve les originaux contrôlés, les mandats et la trac
     assert.deepEqual(qualified.minutes.decisionIds, ["decision-originaux-fictive"]);
     assert.equal(qualified.replayed, false);
     assert.equal((await qualify(1)).replayed, true);
+
+    const decisionId = "decision-originaux-fictive";
+    const executor = "agent-fictif";
+    const execution = {
+      actorUid: executor, decisionId, revision: 1, asOfDate: "2026-12-02",
+      proof: { id: "action-origine-fictive", revision: 1, digest: sourceDigest }
+    };
+    assert.deepEqual(await service.recordDecisionExecution(execution), { ok: false, reason: "decision_not_executable" });
+    await deposit("adoption-origine-fictive", "decision", 1, sourceDigest, { decisionId });
+    await deposit(execution.proof.id, "execution", 1, sourceDigest, { decisionId });
+    assert.equal((await verify("adoption-origine-fictive")).ok, true);
+    const authorization = doc("governanceDecisionAuthorizations", decisionId + "_1");
+    await db.batch()
+      .set(doc("governanceDecisionHeads", decisionId), { revision: 1 })
+      .set(doc("governanceTestRights", executor), { active: true, authority, actions: ["recordDecisionExecution"] })
+      .set(authorization, {
+        id: decisionId, authority, meetingId, revision: 1, status: "executable", responsibleUid: executor,
+        minutesId: draft.id, minutesRevision: 1, minutesDigest: prepared.record.evidenceDigest,
+        adoptionId: "adoption-origine-fictive", adoptionRevision: 1, adoptionDigest: sourceDigest,
+        effectiveOn: "2026-12-02", expiresOn: "2026-12-20"
+      }).commit();
+    assert.deepEqual(await service.recordDecisionExecution({ ...execution, actorUid: verifier }), { ok: false, reason: "permission_denied" });
+    assert.deepEqual(await service.recordDecisionExecution(execution), { ok: false, reason: "execution_unverified" });
+    assert.equal((await verify(execution.proof.id)).ok, true);
+    assert.deepEqual(await service.recordDecisionExecution(execution), { ok: true, replayed: false });
+    assert.deepEqual(await service.recordDecisionExecution(execution), { ok: true, replayed: true });
+    await authorization.update({ status: "withdrawn" });
+    assert.deepEqual(await service.recordDecisionExecution(execution), { ok: false, reason: "decision_not_executable" });
+    assert.equal((await doc("governanceDecisionExecutions", decisionId + "_1").get()).get("actorUid"), executor);
+
     const revoked = doc("governanceMandates", "droits-signature-originaux-0");
     await revoked.update({ revokedOn: "2026-12-02" });
     assert.deepEqual(await qualify(1), { ok: false, reason: "signature_invalid" });
