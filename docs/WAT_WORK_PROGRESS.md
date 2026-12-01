@@ -115,3 +115,9 @@ Le cahier global v1.0 et la directive consolidée ont été rapprochés du class
 ## Lot institutionnel 006
 
 Contrôles CI du nouveau SHA vérifiés. Deux livrables privés : modèles financiers avec plan de travail et trame pour le professionnel; procédures et fiches opérationnelles. Réouverture des fichiers et calculs fictifs de rapprochement et d’écart budgétaire vérifiés indépendamment des formules Excel. Recette Android et Firebase préparée, non exécutée. Reprise : imputation ligne par ligne du SN/SMT, qualification des comptes, comparaison clause par clause et contrôle complet des manuels. Staging distant non attesté.
+
+## Lot institutionnel 007
+
+[Transmission 007](TRANSMISSION-WORK-007.md) : six rapprochements prioritaires textes/manuels et sept lots fonctionnels ordonnés. En privé : matrice des 237 critères avec six dimensions de preuve et dossier unique d’avis comptable. Modèle Finance recalculé hors staging avec données fictives, résultats vérifiés pour journal, balance, rapprochement et budget. #166 reste le candidat conditionnel; les PR ouvertes consultées n’identifient pas de remplaçant. #151, #152, #153 et DS003-A restent ouverts.
+
+À poursuivre : relier les clauses restantes aux 46 articles et aux manuels après les six écarts documentés, relever les 46 lignes comptables historiques une par une et compléter les lignes SN/SMT avec comptes, pièces et règles. Les exercices et ressources réalisés, inventaire et soldes rapprochés, mandats et PV à jour conditionnent l’avis professionnel et l’adoption. La recette complète des 237 critères requiert des preuves par scénario, dont les essais distants attendent un SHA déployé attesté. Aucune validation déduite de la CI ni modification applicative.
