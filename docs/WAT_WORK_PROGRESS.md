@@ -170,3 +170,9 @@ Quatre nouvelles correspondances vérifiées au niveau du modèle (7041, 521, 68
 - 27 nouveaux passages comparés aux textes, aux manuels et aux preuves statiques ou spécifications, soit 64 contrôlés, 102 à traiter. Trois projets v0.6 avec 22 précisions et dossier de validation complété. Original et versions précédentes conservés en privé.
 - Cinq nouvelles correspondances confirmées au niveau du modèle SN, dont 552 vers BW / note 13 avec JO p. 369. Présentation SMT du 552 réservée; rapprochement par portefeuille et validation professionnelle avant édition. 13 correspondances vérifiées cumulées.
 - PR ouvertes relues jusqu’à #174. Compléments d’approbation consignés dans docs/APPROBATIONS-FINANCE-WORK-014.md. Aucune preuve d’adoption ni recette distante. #151, #152, #153 et DS003-A restent ouverts et clôtures suspendues. Reprendre sur les 102 passages et sur la cartographie SN/SMT.
+
+## Lot institutionnel 016
+
+29 passages nouveaux confrontés (93 sur 166; 73 restent), 19 précisions en trois projets de manuel v0.7 et dossier de validation complété. Trois correspondances SN supplémentaires au niveau des modèles, 16 cumulées. La présentation SMT du compte 552 reste réservée, rapprochement séparé préservé. Les 237 critères, 32 entrées documentaires et onze parcours sont conservés.
+
+[Transmission Work 016](TRANSMISSION-WORK-016.md) : 27 PR #175–201 revues par fichiers et différences sélectionnées, quatre CI #197 vérifiées au même SHA, six circuits de Secrétariat/GED et huit compléments de recette. Aucun nouvel essai distant exécuté. #201 ajoute #199 et #200; la présence de #198 dans un futur candidat reste à établir. ff09942 n’a pas été consulté ni publié. #151, #152, #153 et DS003-A restent ouverts. Clôtures suspendues. Reprendre sur les 73 passages, les correspondances SN/SMT et les preuves d’exécution à obtenir.
