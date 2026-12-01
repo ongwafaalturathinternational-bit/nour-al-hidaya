@@ -144,3 +144,7 @@ GitHub : #172 vérifie le changement de session du candidat; #173 apporte la pre
 Quatre nouvelles correspondances vérifiées au niveau du modèle (7041, 521, 6813, 4011), huit vérifications cumulées en comptant les lignes déjà consignées. 552 : regroupement SN et présentation SMT à faire viser. Cartographie exhaustive à poursuivre.
 
 [Règles proposées et critères des neuf voies d’écriture](APPROBATIONS-FINANCE-WORK-014.md). PR ouvertes vérifiées jusqu’à #174. Cinq contrôles transversaux préparés; aucun essai distant exécuté ni visa acquis. #151, #152, #153 et DS003-A restent ouverts. Clôtures suspendues.
+
+## Lot institutionnel 015
+
+64 sur 166 passages confrontés, dont 27 nouveaux. Les 237 critères, 32 entrées documentaires et onze parcours sont conservés. [Complément approbations](APPROBATIONS-FINANCE-WORK-014.md) : preuves du mandat, version du budget et séparation entre préparation, adoption et changement d’état. #151, #152, #153 et DS003-A restent ouverts. Aucune recette distante ajoutée.
