@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { evaluateFinanceClosure } from "../lib/finance-closure.mjs";
+import { evaluateFinanceClosure, executeFinanceClosure } from "../lib/finance-closure.mjs";
 
 const businessDate = "2026-12-01";
 const account = { kind: "account", id: "caisse-test", expectedRevision: 4 };
@@ -46,4 +46,60 @@ test("l’instantané annuel utilise les totaux relus et recalcule le net", () =
   assert.equal(evaluateFinanceClosure({
     command, control: { ...control, totals: { ...totals, expenses: Number.MAX_SAFE_INTEGER + 1 } }, businessDate
   }).reason, "unverified_control");
+});
+
+test("le reçu empêche le double enregistrement et exige toujours les droits courants", async () => {
+  let authorized = true;
+  let receipt = null;
+  let writes = 0;
+  let controlReads = 0;
+  let receiptReads = 0;
+  const input = {
+    command: { ...account, operationId: "cloture-fictive-a" },
+    actorUid: "comptable-fictif",
+    businessDate,
+    runTransaction: action => action({
+      canClose: async () => authorized,
+      readReceipt: async () => { receiptReads++; return receipt; },
+      readControl: async () => { controlReads++; return accountControl; },
+      createClosure: async record => { writes++; receipt = record; }
+    })
+  };
+  const first = await executeFinanceClosure(input);
+  assert.equal(first.ok, true);
+  assert.deepEqual(await executeFinanceClosure(input), first);
+  assert.equal((await executeFinanceClosure({ ...input, command: { ...input.command, expectedRevision: 5 } })).reason, "operation_conflict");
+  assert.equal((await executeFinanceClosure({ ...input, actorUid: "autre-comptable" })).reason, "operation_conflict");
+  assert.equal(writes, 1);
+  assert.equal(controlReads, 1);
+  assert.equal(receiptReads, 4);
+  authorized = false;
+  assert.deepEqual(await executeFinanceClosure(input), { ok: false, reason: "permission_denied" });
+  assert.equal(receiptReads, 4);
+});
+
+test("une reprise de transaction relit la révision après une écriture concurrente", async () => {
+  let proposed = 0;
+  const result = await executeFinanceClosure({
+    command: { ...account, operationId: "cloture-fictive-b" },
+    actorUid: "comptable-fictif",
+    businessDate,
+    async runTransaction(action) {
+      const transaction = {
+        canClose: async () => true,
+        readReceipt: async () => null,
+        readControl: async () => accountControl,
+        createClosure: async () => { proposed++; }
+      };
+      // La première tentative est abandonnée par l'adaptateur après conflit.
+      await action(transaction);
+      return action({
+        ...transaction,
+        readControl: async () => ({ ...accountControl, revision: 5 }),
+        createClosure: async () => assert.fail("Une révision périmée ne peut pas être clôturée")
+      });
+    }
+  });
+  assert.equal(proposed, 1);
+  assert.deepEqual(result, { ok: false, reason: "revision_changed" });
 });
