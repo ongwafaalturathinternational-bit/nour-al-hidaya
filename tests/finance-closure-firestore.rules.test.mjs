@@ -8,7 +8,9 @@ const { initializeApp, deleteApp } = await import("firebase-admin/app");
 const { getFirestore, FieldValue } = await import("firebase-admin/firestore");
 const app = initializeApp({ projectId: "wat-connect-staging" }, "finance-closure-emulator");
 const firestore = getFirestore(app);
-after(async () => deleteApp(app));
+const writerApp = initializeApp({ projectId: "wat-connect-staging" }, "finance-register-writer-emulator");
+const writer = getFirestore(writerApp);
+after(async () => Promise.all([deleteApp(app), deleteApp(writerApp)]));
 
 const activation = firestore.doc("financeClosureConfig/activation");
 const authorization = firestore.doc("financeClosureTestRights/agent-fictif");
@@ -107,4 +109,35 @@ test("un exercice historique reste immuable et une nouvelle clôture dérive du 
   assert.deepEqual((await period.get()).get("snapshot"), { ...totals, netCash: 70 });
   assert.equal((await period.get()).get("closedBy"), request.actorUid);
   assert.equal((await audit.get()).exists, true);
+});
+
+test("une écriture concurrente invalide la révision et bloque la clôture de l’exercice", async () => {
+  const id = "2023";
+  const controlPath = "financeClosureControls/period_" + id;
+  const control = firestore.doc(controlPath);
+  const operationId = "exercice-fictif-2023";
+  await firestore.batch()
+    .set(activation, { enabled: true, registerMigrationComplete: true })
+    .set(authorization, { active: true, targets: ["period_" + id] })
+    .set(control, { kind: "period", id, status: "open", revision: 11, pendingCount: 0, reconciled: true })
+    .delete(firestore.doc("financePeriods/" + id))
+    .delete(firestore.doc("financeClosureReceipts/" + operationId))
+    .delete(firestore.doc("financeClosureAudit/" + operationId)).commit();
+  const reviewedRevision = (await control.get()).get("revision");
+  // La future migration devra effectuer cette même mise à jour avec chaque écriture du registre.
+  await writer.batch()
+    .set(writer.doc("financeTransactions/recette-concurrence-2023"), {
+      fiscalYear: id, status: "soumise", amount: 100
+    })
+    .update(writer.doc(controlPath), { revision: reviewedRevision + 1, pendingCount: 1 }).commit();
+
+  const command = { kind: "period", id, operationId, expectedRevision: reviewedRevision };
+  const request = { command, actorUid: "agent-fictif", businessDate: "2026-12-01" };
+  assert.deepEqual(await close(request), { ok: false, reason: "revision_changed" });
+  assert.deepEqual(await close({ ...request, command: { ...command, expectedRevision: reviewedRevision + 1 } }),
+    { ok: false, reason: "pending_entries" });
+  assert.equal((await firestore.doc("financePeriods/" + id).get()).exists, false);
+  assert.equal((await firestore.doc("financeClosureReceipts/" + operationId).get()).exists, false);
+  assert.equal((await firestore.doc("financeClosureAudit/" + operationId).get()).exists, false);
+  assert.equal((await control.get()).get("status"), "open");
 });
