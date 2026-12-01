@@ -11,7 +11,7 @@ const actions = {
 };
 
 export async function createCorrespondenceRecipe({
-  db, namespace, authority, meetingId, document, actors, circuits, bytesByVersion, serverTimestamp, onReplacement
+  db, namespace, authority, meetingId, document, actors, circuits, bytesByVersion, serverTimestamp, onReplacement, onVerification
 }) {
   const root = "governanceCorrespondenceRecipes/" + namespace;
   const ref = db.doc(root);
@@ -94,6 +94,7 @@ export async function createCorrespondenceRecipe({
         bytesByVersion.set(document.id + "_" + result.dossier.version, bytes);
         onReplacement(result.dossier.version);
       }
+      if (result.ok && operation === "verify") onVerification(result.dossier.version);
       return result;
     }
   };

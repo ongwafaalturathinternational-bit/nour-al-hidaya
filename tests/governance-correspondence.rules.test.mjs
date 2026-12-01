@@ -37,6 +37,7 @@ test("le courrier réserve les pièces à son périmètre et le remplacement inv
     assert.deepEqual((await call("secretary")).versions, [{ status: "archived", classification: "interne", version: 1 }]);
     assert.equal(recipe.state().minutesObsolete, true);
     assert.equal((await recipe.dispatch("execution")).reason, "minutes_changed");
+    assert.equal((await recipe.dispatch("minutes")).reason, "original_unverified");
     assert.equal((await act("secretary", "assign", 4)).reason, "revision_conflict");
     assert.equal((await act("secretary", "assign", 5)).dossier.status, "assigned");
     assert.equal((await act("verifier", "return", 6)).dossier.status, "returned");
@@ -49,6 +50,24 @@ test("le courrier réserve les pièces à son périmètre et le remplacement inv
     assert.equal((await recipe.dispatch("execution")).reason, "minutes_changed");
     const privateView = JSON.stringify(await call("verifier"));
     assert.doesNotMatch(privateView, /digest|Pièce fictive de remplacement|submittedBy/);
+    const revised = await recipe.dispatch("minutes");
+    assert.equal(revised.state.minutesRevision, 2);
+    assert.equal(revised.state.minutesObsolete, false);
+    assert.equal(revised.state.qualified, false);
+    assert.equal(revised.state.authorized, false);
+    assert.equal((await recipe.dispatch("adoption")).reason, "signature_required");
+    assert.equal((await recipe.dispatch("execution")).reason, "decision_not_executable");
+    assert.equal((await recipe.dispatch("signatures")).state.qualified, true);
+    assert.equal((await recipe.dispatch("execution")).reason, "decision_not_executable");
+    assert.equal((await recipe.dispatch("adoption")).state.authorized, true);
+    assert.equal((await recipe.dispatch("execution")).state.executed, true);
+    const db = getFirestore(app);
+    const signed = (await db.collection("governanceQualifiedMinutes").get()).docs.map(doc => doc.data());
+    const revisedMinutes = signed.find(record => record.revision === 2);
+    const originalMinutes = signed.find(record => record.id === revisedMinutes.id && record.revision === 1);
+    assert.ok(originalMinutes);
+    assert.notEqual(originalMinutes.evidenceDigest, revisedMinutes.evidenceDigest);
+    assert.equal(originalMinutes.signatureIds.some(id => revisedMinutes.signatureIds.includes(id)), false);
   } finally {
     await server?.close();
     await deleteApp(app);
