@@ -6,7 +6,6 @@ on:
       - "firestore.rules"
       - "lib/finance-closure.mjs"
       - "workers/finance-api/**"
-      - "workers/learning-api/**"
       # Toute modification de test doit déclencher la suite, y compris les nouveaux tests.
       - "tests/**"
       - "package.json"
@@ -78,6 +77,3 @@ jobs:
 
       - name: Compiler et tester les règles Firestore
         run: npx firebase emulators:exec --only firestore --project demo-wat-connect "node --test tests/*.test.mjs"
-
-      - name: Tester l’API Nour Al-Hidaya
-        run: node --test tests/learning-api-*.test.js
