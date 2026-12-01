@@ -17,7 +17,9 @@ test("les documents internes de clôture restent réservés au serveur", async (
     ["financeClosureConfig", "activation"],
     ["financeClosureControls", "period_2025"],
     ["financeClosureReceipts", "recu-fictif"],
-    ["financeClosureAudit", "audit-fictif"]
+    ["financeClosureAudit", "audit-fictif"],
+    ["financeRegisterReceipts", "recu-registre-fictif"],
+    ["financeRegisterAudit", "audit-registre-fictif"]
   ]) {
     await env.withSecurityRulesDisabled(context =>
       setDoc(doc(context.firestore(), collection, id), { fictif: true }));

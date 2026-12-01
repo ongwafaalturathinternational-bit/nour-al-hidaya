@@ -51,7 +51,7 @@ function addScopes(scopes, collection, id, data) {
 // L'appelant serveur vérifie l'identité. prepareMutation applique le schéma et les transitions métier.
 // Sans rapprochement ultérieur, une révision modifiée rend la clôture inéligible.
 export function createStagingFinanceRegister({
-  app, getFirestore, authorizeMutation = authorizeStaffFinanceMutation, prepareMutation
+  app, getFirestore, authorizeMutation = authorizeStaffFinanceMutation, prepareMutation, recalculateControl, serverTimestamp
 }) {
   if (app?.options?.projectId !== "wat-connect-staging") throw new Error("Projet Finance hors staging.");
   if (typeof authorizeMutation !== "function" || typeof prepareMutation !== "function") {
@@ -59,7 +59,7 @@ export function createStagingFinanceRegister({
   }
   const db = getFirestore(app);
 
-  return async ({ actorUid, action, mutations }) => {
+  return async ({ actorUid, action, mutations, asOfDate }) => {
     if (!documentId(actorUid) || !actions.has(action) ||
         !Array.isArray(mutations) || !mutations.length ||
         (!["import", "rectify"].includes(action) && mutations.length !== 1) ||
@@ -71,9 +71,19 @@ export function createStagingFinanceRegister({
     const create = ["create", "import", "rectify"].includes(action);
 
     return db.runTransaction(async transaction => {
+      const queried = new Map();
       const readDocument = async path => {
         const record = await transaction.get(db.doc(path));
         return record.exists ? record.data() : null;
+      };
+      const readLedger = async (collection, field, operator, value) => {
+        const key = JSON.stringify([collection, field, operator, value]);
+        if (!queried.has(key)) {
+          const query = db.collection(collection).where(field, operator, value).limit(501);
+          queried.set(key, transaction.get(query).then(results =>
+            results.size > 500 ? null : new Map(results.docs.map(doc => [doc.id, doc.data()]))));
+        }
+        return queried.get(key);
       };
       if ((await readDocument("financeClosureConfig/activation"))?.registerMutationsEnabled !== true) {
         return { ok: false, reason: "register_disabled" };
@@ -81,13 +91,30 @@ export function createStagingFinanceRegister({
       const scopes = new Set();
       const writes = [];
       const newAccounts = new Map();
+      let creationReceipt;
       for (const item of mutations) {
         const { collection, id, payload, rectifiesId } = item;
         const path = collection + "/" + id;
-        const request = { actorUid, action, collection, id, readDocument };
+        const request = { actorUid, action, collection, id, readDocument, readLedger: async (...query) => {
+          const rows = await readLedger(...query);
+          return rows && [...rows.values()];
+        } };
         if (await authorizeMutation(request) !== true) return { ok: false, reason: "permission_denied" };
         const previous = await readDocument(path);
+        if (action === "create" && typeof item.creationHash === "string" && /^[a-f0-9]{64}$/.test(item.creationHash)) {
+          const receiptPath = "financeRegisterReceipts/" + collection + "_" + id;
+          const receipt = await readDocument(receiptPath);
+          if (receipt) {
+            return previous !== null && receipt.actorUid === actorUid && receipt.hash === item.creationHash
+              ? { ok: true } : { ok: false, reason: "register_conflict" };
+          }
+          creationReceipt = { path: receiptPath, data: { actorUid, hash: item.creationHash } };
+        }
         if (create ? previous !== null : previous === null) return { ok: false, reason: "register_conflict" };
+        if (item.expectedVersion && (previous?.updatedAt?.seconds !== item.expectedVersion.seconds ||
+            previous?.updatedAt?.nanoseconds !== item.expectedVersion.nanoseconds)) {
+          return { ok: false, reason: "revision_changed" };
+        }
         let source = null;
         if (action === "rectify") {
           if (collection === "financeAccounts" || !documentId(rectifiesId) || rectifiesId === id) {
@@ -107,7 +134,7 @@ export function createStagingFinanceRegister({
           if (!create) return { ok: false, reason: "invalid_mutation" };
           newAccounts.set("account_" + id, next.openingFiscalYear);
         }
-        writes.push({ path, patch });
+        writes.push({ path, collection, id, patch, next });
       }
 
       if (newAccounts.size) {
@@ -142,6 +169,35 @@ export function createStagingFinanceRegister({
         }
       }
 
+      if (recalculateControl) {
+        const readNextDocument = path => writes.find(write => write.path === path)?.next ?? readDocument(path);
+        const readNextLedger = async (collection, field, operator, value) => {
+          const snapshot = await readLedger(collection, field, operator, value);
+          if (!snapshot) return null;
+          const rows = new Map(snapshot);
+          for (const write of writes) {
+            if (write.collection !== collection) continue;
+            rows.delete(write.id);
+            const fieldValue = write.next[field];
+            if (operator === "==" ? fieldValue === value : fieldValue <= value) rows.set(write.id, write.next);
+          }
+          return rows.size <= 500 ? [...rows.values()] : null;
+        };
+        for (const control of controls) {
+          const scope = control.path.split("/")[1];
+          const separator = scope.indexOf("_");
+          const projection = await recalculateControl({
+            kind: scope.slice(0, separator),
+            id: scope.slice(separator + 1),
+            readDocument: readNextDocument,
+            readLedger: readNextLedger,
+            asOfDate
+          });
+          if (!projection) return { ok: false, reason: "unverified_control" };
+          Object.assign(control.data, projection);
+        }
+      }
+
       for (const { path, patch } of writes) {
         if (create) transaction.create(db.doc(path), patch);
         else transaction.update(db.doc(path), patch);
@@ -149,6 +205,15 @@ export function createStagingFinanceRegister({
       for (const item of controls) {
         if (item.create) transaction.create(db.doc(item.path), item.data);
         else transaction.update(db.doc(item.path), item.data);
+      }
+      if (creationReceipt) transaction.create(db.doc(creationReceipt.path), creationReceipt.data);
+      if (serverTimestamp) {
+        const auditRef = db.collection("financeRegisterAudit").doc();
+        transaction.create(auditRef, {
+          action, actorUid, recordedAt: serverTimestamp(),
+          documents: writes.map(({ path, next }) => ({ path, status: next.status })),
+          revisions: controls.map(({ path, data }) => ({ path, revision: data.revision }))
+        });
       }
       return { ok: true };
     });

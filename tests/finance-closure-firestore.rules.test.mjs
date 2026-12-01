@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test, { after } from "node:test";
 import { createStagingFinanceClosure } from "../workers/finance-api/src/closure-firestore.mjs";
 import { createStagingFinanceRegister } from "../workers/finance-api/src/register-firestore.mjs";
+import { createStagingFinanceHttp } from "../workers/finance-api/src/register-http.mjs";
 
 assert.match(process.env.FIRESTORE_EMULATOR_HOST ?? "", /^(127\.0\.0\.1|localhost|\[::1\]):\d+$/,
   "Ce test exige un émulateur Firestore local.");
@@ -322,4 +323,107 @@ test("le registre relit les droits d’équipe et refuse l’autovalidation ou u
   assert.deepEqual(await apply("cancel", otherId, { status: "rejetee" }), refused);
   assert.equal((await item(otherId).get()).get("status"), "validee");
   assert.equal((await control.get()).get("revision"), 1);
+});
+
+test("le point d’entrée staging qualifie les neuf voies, le rejeu et les soldes", async () => {
+  const year = "2098";
+  const author = "auteur-recette-http";
+  const reviewer = "valideur-recette-http";
+  const project = "wat-connect-staging";
+  const url = "https://wat-connect-staging.ongwafaalturathinternational.workers.dev/api/finance/register";
+  const handler = createStagingFinanceHttp({
+    enabled: true, app: writerApp, getFirestore, serverTimestamp: FieldValue.serverTimestamp,
+    now: () => new Date("2098-06-10T12:00:00Z"),
+    getAuth: () => ({ async verifyIdToken(token, checkRevoked) {
+      assert.equal(checkRevoked, true);
+      if (token === "revoked") throw new Error("jeton révoqué");
+      return {
+        uid: token, email_verified: token !== "unverified",
+        aud: token === "wrong-project" ? "wat-connect" : project,
+        iss: "https://securetoken.google.com/" + project
+      };
+    } })
+  });
+  const period = firestore.doc("financeClosureControls/period_" + year);
+  await firestore.batch().set(activation, { registerMutationsEnabled: true, enabled: false })
+    .set(period, { kind: "period", id: year, status: "open", revision: 0, reconciled: false })
+    .set(firestore.doc("staffAccess/" + author), {
+      active: true, scopes: ["finance.manage", "finance.accounts.manage", "finance.budgets.manage", "finance.validate"]
+    })
+    .set(firestore.doc("staffAccess/" + reviewer), { active: true, scopes: ["finance.validate"] }).commit();
+
+  const send = async (collection, action, id, payload, expectedVersion, actor = author) => {
+    const response = await handler(new Request(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + actor, Origin: "https://localhost" },
+      body: JSON.stringify({ collection, action, id, payload, expectedVersion })
+    }));
+    assert.equal(response.headers.get("Access-Control-Allow-Origin"), "https://localhost");
+    return { status: response.status, body: await response.json() };
+  };
+  const get = async (collection, id) => (await firestore.doc(collection + "/" + id).get()).data();
+  const version = async (collection, id) => {
+    const { seconds, nanoseconds } = (await get(collection, id)).updatedAt;
+    return { seconds, nanoseconds };
+  };
+  const accountData = { name: "Caisse de recette", type: "caisse", openingDate: "2098-01-01", openingBalance: 500, openingReference: "Ouverture fictive" };
+  const ok = { status: 200, body: { ok: true } };
+  const create = (collection, id, payload, actor) => send(collection, "create", id, payload, undefined, actor);
+  const cash = "caisse-recette-http";
+  const wallet = "portefeuille-recette-http";
+  assert.equal((await create("financeAccounts", cash, accountData, "revoked")).status, 401);
+  assert.equal((await create("financeAccounts", cash, accountData, "wrong-project")).status, 403);
+  assert.equal((await create("financeAccounts", cash, accountData, "unverified")).status, 403);
+  assert.equal((await create("financeAccounts", cash, { ...accountData, openingDate: "2098-02-29" })).status, 400);
+  assert.deepEqual(await create("financeAccounts", cash, accountData), ok);
+  assert.deepEqual(await create("financeAccounts", cash, accountData), ok);
+  assert.equal((await create("financeAccounts", cash, { ...accountData, openingBalance: 700 })).status, 409);
+  assert.deepEqual(await create("financeAccounts", wallet, {
+    ...accountData, name: "Portefeuille de recette", type: "mobile_money", openingBalance: 200
+  }), ok);
+  assert.equal((await period.get()).get("revision"), 2);
+
+  const date = "2098-06-01";
+  const transaction = {
+    type: "recette", category: "don", amount: 100, date, counterparty: "", reference: "",
+    paymentMethod: "especes", accountId: cash, description: "Recette fictive"
+  };
+  const operation = "operation-recette-http";
+  assert.equal((await create("financeTransactions", operation, { ...transaction, createdBy: reviewer })).status, 400);
+  assert.equal((await create("financeTransactions", operation, { ...transaction, accountId: wallet })).status, 400);
+  assert.deepEqual(await create("financeTransactions", operation, transaction), ok);
+  const observed = await version("financeTransactions", operation);
+  assert.equal((await send("financeTransactions", "validate", operation, {}, observed)).status, 403);
+  assert.equal((await send("financeTransactions", "validate", operation, {}, { ...observed, seconds: observed.seconds + 1 }, reviewer)).status, 409);
+  assert.deepEqual(await send("financeTransactions", "validate", operation, {}, observed, reviewer), ok);
+  const transfer = "transfert-recette-http";
+  assert.deepEqual(await create("financeTransfers", transfer, {
+    sourceAccountId: cash, destinationAccountId: wallet, amount: 40, date, reference: "", description: "Virement fictif"
+  }), ok);
+  assert.deepEqual(await send("financeTransfers", "validate", transfer, {}, await version("financeTransfers", transfer), reviewer), ok);
+  assert.equal((await get("financeClosureControls", "account_" + cash)).balance, 560);
+  assert.equal((await get("financeClosureControls", "account_" + wallet)).balance, 240);
+
+  const reconciliation = "rapprochement-recette-http";
+  assert.deepEqual(await create("financeReconciliations", reconciliation, {
+    accountId: cash, date, statementBalance: 565, note: "Écart fictif documenté", reference: "Relevé fictif"
+  }), ok);
+  const comparison = await get("financeReconciliations", reconciliation);
+  assert.deepEqual([comparison.systemBalanceSnapshot, comparison.difference], [560, 5]);
+  assert.deepEqual(await send("financeReconciliations", "validate", reconciliation, {},
+    await version("financeReconciliations", reconciliation), reviewer), ok);
+
+  const budget = "budget-recette-http";
+  assert.deepEqual(await create("financeBudgets", budget, { name: "Budget de travail", year: Number(year), amount: 1000, category: "autre" }), ok);
+  assert.equal((await send("financeBudgets", "modify", budget, { amount: 1 }, await version("financeBudgets", budget))).status, 400);
+  assert.deepEqual(await send("financeBudgets", "modify", budget, {}, await version("financeBudgets", budget)), ok);
+  const projection = (await period.get()).data();
+  assert.equal(projection.revision, 10);
+  assert.equal(projection.reconciled, false);
+  assert.equal(projection.totals.receiptsCash, 100);
+  assert.equal(projection.totals.transferCount, 1);
+  assert.equal(projection.totals.reconciliationCount, 1);
+  assert.equal(projection.totals.budgetCount, 1);
+  assert.equal((await firestore.collection("financeRegisterAudit").get()).size, 10);
+  assert.equal((await firestore.doc("financePeriods/" + year).get()).exists, false);
 });

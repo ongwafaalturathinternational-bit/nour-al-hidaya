@@ -47,7 +47,10 @@ if (process["env"].WAT_FIREBASE_ENV === "staging") {
   if (!/^[a-f0-9]{40}$/.test(revision)) throw new Error("SHA de recette invalide.");
   const firebaseInit = path.join(output, "firebase-init.js");
   const source = await fs.readFile(firebaseInit, "utf8");
-  await fs.writeFile(firebaseInit, 'window.WAT_FIREBASE_ENV = "staging";\n' + source);
+  const financeFlag = process["env"].WAT_FINANCE_REGISTER_STAGING === "true"
+    ? "window.WAT_FINANCE_REGISTER_STAGING = true;\n"
+    : "";
+  await fs.writeFile(firebaseInit, 'window.WAT_FIREBASE_ENV = "staging";\n' + financeFlag + source);
   const portal = path.join(output, "index.html");
   const portalSource = await fs.readFile(portal, "utf8");
   if (!portalSource.includes("</footer>")) throw new Error("Pied de page de recette introuvable.");
