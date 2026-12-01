@@ -70,19 +70,22 @@ test("le paquet conjoint contient la page Finance proposée au contrôleur", () 
 
 test("le raccourci Nour suit le profil accepté par le parcours apprenant", () => {
   const portal = read("../index.html");
-  const source = portal.match(/^function show\(user,profile,staff,application\).*?^}/ms)?.[0];
+  const source = portal.match(/^function show\(user,profile,staff,application\)[\s\S]*?(?=^async function access\()/m)?.[0];
   assert.ok(source);
   assert.match(read("../nour-al-hidaya.html"), /snap\.data\(\)\.role!=="apprenant"/);
   const elements = { modules: { replaceChildren() {} } };
   const links = [];
   const show = vm.runInNewContext(source + "\nshow", {
     roles: {},
+    WATFirebase: { environment: "staging", projectId: "wat-connect-staging" },
+    window: { WAT_ENABLE_INSTITUTIONAL_READ: true },
     $: id => elements[id] ??= {},
     addModule: (...args) => links.push(args.at(-1))
   });
   show({}, {}, { scopes: ["learning.beneficiaries.create", "finance.control.read"] }, null);
   assert.equal(elements.welcome.textContent, "Bienvenue, membre WAT");
   assert.ok(links.includes("finance.html"));
+  assert.ok(links.includes("institutionnel.html"));
   assert.ok(!links.includes("nour-al-hidaya.html"));
   links.length = 0;
   show({}, { role: "apprenant" }, { scopes: [] }, null);
