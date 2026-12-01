@@ -719,6 +719,7 @@ test("la transition Finance efface le détail et la fiche avant toute lecture de
   const context = {
     $: id => elements[id],
     financeSession: 1,
+    financeCreateAttempts: new Map(),
     say() {},
     WATFirebase: { db: { collection() {
       assert.equal(elements.transactionDialog.open, false);
