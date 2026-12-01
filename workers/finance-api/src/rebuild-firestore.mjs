@@ -39,11 +39,16 @@ function describeDiscrepancies({ kind, id, asOfDate, control, baseline, projecti
     kind, supportId: kind === "account" ? id : null, supportType: supportType ?? null,
     period: kind === "account" ? asOfDate.slice(0, 4) : id, asOfDate, revision: control.revision,
     sources: { control: kind + "_" + id, projection: kind + "_" + id },
-    rows: rows.map(({ field, expected, controlValue, monetaryValue }) => ({
-      field, unit: monetaryFields.has(field) ? "XOF" : "count",
-      control: compareValue(expected, controlValue, controlReason),
-      incremental: compareValue(expected, monetaryValue, monetaryFields.has(field) ? monetaryReason : "not_covered")
-    }))
+    rows: rows.map(({ field, expected, controlValue, monetaryValue }) => {
+      const amount = monetaryFields.has(field);
+      const count = baseline?.counts?.format === 1 ? baseline.counts.values?.[field.replace(/^totals\./, "")] : undefined;
+      return {
+        field, unit: amount ? "XOF" : "count",
+        control: compareValue(expected, controlValue, controlReason),
+        incremental: amount ? compareValue(expected, monetaryValue, monetaryReason) :
+          compareValue(expected, count, monetaryReason ?? (baseline?.counts?.format === 1 ? null : "not_covered"))
+      };
+    })
   };
 }
 
