@@ -198,3 +198,14 @@ Plan administratif sans portail : sept volets, préparatifs distincts des actes 
 Deux rapprochements SMT au niveau du regroupement HA/note 5 (101 et 102), 28 correspondances cumulées. Réserve 552 et valorisation des distributions maintenues. Écart bancaire fictif de 500 en instruction, sans écriture artificielle. Clôtures suspendues.
 
 [Reprise numérique](TRANSITION-DONNEES-WORK-022.md) : sept familles, contrôles avant et après, exceptions, visas, rapprochement et retour arrière; aucun import réel. Aucune nouvelle PR après #214 dans le relevé. 237 critères, 32 entrées, onze parcours, huit compléments, quatre contrôles hors ligne, quatre fiches R019 et treize cas A01–A13 conservés. #151, #152, #153 et DS003-A ouverts; ff09942 confidentiel. Reprise sur confirmation des pièces institutionnelles, qualification DGI/APDP/CNSS selon activité et recette fictive de la reprise.
+
+## Lot institutionnel 023
+
+| Domaine | Qualification | Preuve et limite |
+| --- | --- | --- |
+| Reprise et parcours intermodules | 10 cas testés en simulation documentaire. Critères REPRISE-01 à 04 spécifiés pour Codex. | [Résultats et acceptation](RECETTE-REPRISE-WORK-023.md). 9 exceptions attendues, rejeu sans création, restauration exacte. Produit et staging à vérifier. |
+| Protection et inclusion | DONNEES-01 à 03 spécifiés. 8 populations documentées, projets de notice et registre. | Formalités APDP, bases, durées et flux réels à qualifier. Parcours assisté préservé. |
+| Finance et contrôles | SMT 103 → HA/note 5 et 13 → HB vérifiés au niveau des modèles. | 30 correspondances cumulées; périmètre borné de 118 couples code ou famille et régime, dont 87 à examiner ou écarter et 1 en réserve professionnelle. Pas de validation d’imputation réelle. |
+| Administration | 12 fiches de formalités et 10 fiches opérationnelles 2027 préparées. | Situation officielle WAT à établir sur pièces et visas. Dates 2027 candidates, sauf échéance statutaire relevée et échéance fiscale sous réserve. |
+
+Les 237 critères, 166 passages, 32 entrées documentaires, onze parcours, huit compléments, quatre contrôles hors connexion, quatre fiches R019 et treize cas A01–A13 sont préservés. Les points ci-dessus n’attribuent aucun nouveau statut d’acceptation produit aux critères permanents. #151, #152, #153 et DS003-A ouverts. Clôtures suspendues.
