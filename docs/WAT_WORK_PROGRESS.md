@@ -164,3 +164,9 @@ GitHub : #172 vérifie le changement de session du candidat; #173 apporte la pre
 Quatre nouvelles correspondances vérifiées au niveau du modèle (7041, 521, 6813, 4011), huit vérifications cumulées en comptant les lignes déjà consignées. 552 : regroupement SN et présentation SMT à faire viser. Cartographie exhaustive à poursuivre.
 
 [Règles proposées et critères des neuf voies d’écriture](APPROBATIONS-FINANCE-WORK-014.md). PR ouvertes vérifiées jusqu’à #174. Cinq contrôles transversaux préparés; aucun essai distant exécuté ni visa acquis. #151, #152, #153 et DS003-A restent ouverts. Clôtures suspendues.
+
+## Lot institutionnel 015
+
+- 27 nouveaux passages comparés aux textes, aux manuels et aux preuves statiques ou spécifications, soit 64 contrôlés, 102 à traiter. Trois projets v0.6 avec 22 précisions et dossier de validation complété. Original et versions précédentes conservés en privé.
+- Cinq nouvelles correspondances confirmées au niveau du modèle SN, dont 552 vers BW / note 13 avec JO p. 369. Présentation SMT du 552 réservée; rapprochement par portefeuille et validation professionnelle avant édition. 13 correspondances vérifiées cumulées.
+- PR ouvertes relues jusqu’à #174. Compléments d’approbation consignés dans docs/APPROBATIONS-FINANCE-WORK-014.md. Aucune preuve d’adoption ni recette distante. #151, #152, #153 et DS003-A restent ouverts et clôtures suspendues. Reprendre sur les 102 passages et sur la cartographie SN/SMT.
