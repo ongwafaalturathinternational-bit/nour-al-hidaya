@@ -5,6 +5,7 @@ const errors = {
   minutes_required: "Préparez le procès-verbal.",
   signature_required: "Les signatures du PV doivent être qualifiées.",
   decision_not_executable: "L’acte distinct d’autorisation doit être contrôlé avant l’exécution.",
+  minutes_changed: "La pièce a changé. Préparez une nouvelle révision du procès-verbal.",
   step_pending: "Un contrôle est déjà en cours."
 };
 let state;
@@ -29,12 +30,16 @@ function render() {
   element("execution").textContent = executed ? "Exécution fictive enregistrée" : "En attente";
   const unavailable = {
     pieces: pieces.every(piece => piece.verified),
-    minutes: !pieces.every(piece => piece.verified) || Boolean(minutesRevision),
+    minutes: !pieces.every(piece => piece.verified) || Boolean(minutesRevision && !minutesObsolete),
     signatures: !minutesRevision || qualified || minutesObsolete,
     adoption: !qualified || authorized || minutesObsolete,
     execution: !authorized || executed || minutesObsolete
   };
-  for (const button of buttons) button.disabled = unavailable[button.dataset.step];
+  for (const button of buttons) {
+    button.disabled = unavailable[button.dataset.step];
+    if (button.dataset.step === "minutes") button.textContent = minutesObsolete
+      ? "Préparer une nouvelle révision du procès-verbal" : "Préparer le procès-verbal";
+  }
 }
 
 async function request(url, method = "GET") {
