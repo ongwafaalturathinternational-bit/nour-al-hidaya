@@ -204,3 +204,11 @@ Sept simulations documentaires fictives : un dossier administratif et six progra
 Exercice Finance contrôlé : journal, grand livre et balance à 252 000 de chaque côté; 98 000 de trésorerie fictive rapprochée par support. Deux correspondances SN supplémentaires (11/CF, 12/CG), 25 cumulées. Réserve SMT 552 et valorisation des stocks/remises maintenues. Aucun état définitif ni clôture.
 
 [Transmission et données R019](SIMULATIONS-ET-EXIGENCES-WORK-020.md) : cinq exigences d’interface, les quatre fiches enrichies et aucune exécution portail. 166 passages, 237 critères, 32 entrées, onze parcours, huit compléments et quatre contrôles hors connexion conservés. Aucune PR après #214 dans le relevé. #151, #152, #153 et DS003-A ouverts. ff09942 confidentiel. Aucune modification de code. Reprise sur validation des procédures, cartographie SN/SMT et preuves de recette.
+
+## Lot institutionnel 021
+
+Treize anomalies injectées dans neuf registres à partir de la copie du lot 020; treize détectées par les règles de simulation documentaire. Six modèles Word restants renseignés et trois précisions de champs proposées. Six fiches de prise de fonction et règles de série préparées; conservation réglementaire à qualifier, aucune durée inventée.
+
+Finance fictive : cinq écritures additionnelles de correction/rejeu d’annulation, total journal et balance de 266 000 de chaque côté, écart de banque 500 laissé en instruction. Une correspondance SN supplémentaire (19/DC), 26 cumulées au niveau des modèles. 552 SMT, valorisation des remises et imputations restent à viser. Aucune clôture ni état définitif.
+
+[Référentiel et contrôles 021](CONTROLES-ET-DONNEES-WORK-021.md) : sept familles et cas d’acceptation liés aux parcours. Aucun essai portail ou distant exécuté; aucune PR après #214 au relevé. Les 166 passages, 237 critères, 32 entrées, onze parcours, huit compléments, quatre contrôles hors ligne, quatre fiches R019, six décisions et le kit v1.0 sont préservés. #151, #152, #153 et DS003-A ouverts. ff09942 confidentiel. Reprise sur essais attestés, visa des procédures et cartographie restante.
