@@ -290,18 +290,88 @@ test("les présences gardent l’identifiant du document retourné par Firestore
   await load();
 });
 
-test("les formulaires Activités et Présences bloquent les doubles soumissions et réinitialisent les boutons", () => {
+test("le formulaire Activités bloque les doubles soumissions et les boutons suivent la session", () => {
   const page = readFileSync(new URL("../activites.html", import.meta.url), "utf8");
   const reset = page.slice(page.indexOf("function clearPrivateView"), page.indexOf("async function init(account)"));
   assert.match(reset, /\$\("saveActivity"\)\.disabled=false/);
   assert.match(reset, /\$\("saveAttendance"\)\.disabled=true/);
-  for (const [form, button] of [["activityForm", "saveActivity"], ["attendanceForm", "saveAttendance"]]) {
-    const start = page.indexOf('$("' + form + '").addEventListener("submit"');
-    const handler = page.slice(start, page.indexOf("\n", start));
-    const guard = handler.indexOf('if($("' + button + '").disabled)return');
-    const disable = handler.indexOf('$("' + button + '").disabled=true');
-    assert.ok(start >= 0 && guard >= 0 && disable > guard);
-    assert.ok(handler.indexOf("await WATFirebase.db.collection") > disable);
+  const start = page.indexOf('$("activityForm").addEventListener("submit"');
+  const handler = page.slice(start, page.indexOf("\n", start));
+  const guard = handler.indexOf('if($("saveActivity").disabled)return');
+  const disable = handler.indexOf('$("saveActivity").disabled=true');
+  assert.ok(start >= 0 && guard >= 0 && disable > guard);
+  assert.ok(handler.indexOf("await WATFirebase.db.collection") > disable);
+});
+
+test("une confirmation de présence conserve la saisie suivante et distingue un échec de rechargement", async () => {
+  const page = readFileSync(new URL("../activites.html", import.meta.url), "utf8");
+  const start = page.indexOf('$("attendanceForm").addEventListener("submit"');
+  const end = page.indexOf('$("attendanceSearch").addEventListener', start);
+  assert.ok(start >= 0 && end > start);
+  const handlers = page.slice(start, end);
+  for (const scenario of ["edit", "activity-change", "refresh-error", "untouched"]) {
+    const listeners = new Map();
+    const values = {
+      selectedActivity: "A", participantLabel: "Participant initial", participantRef: "P1",
+      participantType: "benevole", attendanceStatus: "present"
+    };
+    let resets = 0;
+    const fields = Object.fromEntries(Object.entries(values).map(([id, value]) => [id, { value }]));
+    for (const id of ["attendanceForm", "selectedActivity"]) {
+      fields[id] ??= {};
+      fields[id].addEventListener = (event, listener) => listeners.set(id + ":" + event, listener);
+    }
+    fields.attendanceForm.reset = () => { resets += 1; };
+    fields.saveAttendance = { disabled: false };
+    const saved = [];
+    const messages = [];
+    const loads = [];
+    let confirm;
+    const result = new Promise(resolve => { confirm = resolve; });
+    const db = {
+      collection(name) {
+        assert.equal(name, "attendance");
+        return { add(data) {
+          saved.push([data.activityId, data.participantRef]);
+          return result;
+        } };
+      }
+    };
+    vm.runInNewContext(`
+      const user = { uid: "agent" }, authGeneration = 1, canAttendanceManage = true;
+      let attendanceDraftGeneration = 0;
+      const isCurrentStaffSession = () => true;
+      const WATFirebase = { db };
+      const firebase = { firestore: { FieldValue: { serverTimestamp: () => "test" } } };
+      ${handlers}
+    `, {
+      db, $: id => fields[id], console: { error() {} },
+      say: message => messages.push(message),
+      async loadAttendance() {
+        loads.push(fields.selectedActivity.value);
+        if (scenario === "refresh-error") throw new Error("Lecture indisponible");
+      }
+    });
+    const submit = listeners.get("attendanceForm:submit");
+    const event = { preventDefault() {} };
+    const pending = submit(event);
+    assert.equal(fields.saveAttendance.disabled, true);
+    await submit(event);
+    assert.deepEqual(saved, [["A", "P1"]]);
+    if (scenario === "edit") {
+      fields.participantRef.value = "P2";
+      listeners.get("attendanceForm:input")();
+    } else if (scenario === "activity-change") {
+      fields.selectedActivity.value = "B";
+      listeners.get("selectedActivity:change")();
+    }
+    confirm();
+    await pending;
+    assert.equal(fields.saveAttendance.disabled, false);
+    assert.equal(resets, ["edit", "activity-change"].includes(scenario) ? 0 : 1);
+    assert.deepEqual(loads, [scenario === "activity-change" ? "B" : "A"]);
+    assert.match(messages.at(-1), /^Présence enregistrée\./);
+    if (scenario === "refresh-error") assert.match(messages.at(-1), /Impossible de recharger/);
   }
 });
 
