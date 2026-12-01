@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { evaluateInstitutionalApproval } from "../workers/finance-api/src/institutional-approval.mjs";
+import { readInstitutionalApproval } from "../workers/finance-api/src/institutional-records.mjs";
 
 function fixture() {
   const dossier = {
@@ -87,4 +88,73 @@ test("l’auteur, le contrôleur incompatible et le signataire double sont refus
   second.actorUid = twin.proofs.signatures[0].actorUid;
   twin.mandates.get(second.mandateId).holderUid = second.actorUid;
   assert.equal(evaluateInstitutionalApproval(twin).reason, "signature_invalid");
+});
+
+test("le lecteur doit retrouver les pièces vérifiées de la même révision", async () => {
+  const { dossier, policy, budget, mandates, asOfDate, proofs } = fixture();
+  const db = new Map();
+  const save = (collection, id, document) => db.set("financeInstitutional" + collection + "/" + id,
+    { id, verificationStatus: "verified", ...document });
+  const decision = (id, kind, subjectId, subjectRevision, extra = {}) => {
+    const minutesId = extra.minutesId ?? "pv-" + id;
+    save("Decisions", id, {
+      kind, subjectId, subjectRevision, minutesId, authority: "AGO", recordedOn: "2026-01-01", ...extra
+    });
+    save("Minutes", minutesId, { authority: "AGO", decisionIds: [id] });
+  };
+  save("Dossiers", dossier.id, {
+    ...dossier, policyId: "policy-fictive", proofIds: {
+      signatures: proofs.signatures.map(proof => proof.proofId),
+      technicalReview: proofs.technicalReview.proofId,
+      independentControl: proofs.independentControl.proofId,
+      institutionalApproval: proofs.institutionalApproval.proofId
+    }
+  });
+  save("Policies", "policy-fictive", { ...policy, revision: 2 });
+  decision(policy.adoptionActId, "adopt_policy", "policy-fictive", 2);
+  save("BudgetVersions", dossier.budgetVersionId, { ...budget, revision: 3, adoptionActId: "adoption-budget" });
+  decision("adoption-budget", "adopt_budget", dossier.budgetVersionId, 3);
+  for (const [mandateId, mandate] of mandates) {
+    save("Mandates", mandateId, { ...mandate, revision: 1 });
+    decision(mandate.authorityActId, "grant_mandate", mandateId, 1, { subjectUid: mandate.holderUid });
+  }
+  for (const proof of [...proofs.signatures, proofs.technicalReview, proofs.independentControl]) {
+    save("Proofs", proof.proofId, proof);
+  }
+  save("Proofs", proofs.institutionalApproval.proofId, { ...proofs.institutionalApproval, decisionId: "decision-dossier" });
+  decision("decision-dossier", "approve_dossier", dossier.id, dossier.revision, {
+    evidenceDigest: dossier.evidenceDigest, minutesId: proofs.institutionalApproval.minutesId
+  });
+  const input = {
+    dossierId: dossier.id, action: dossier.action, revision: dossier.revision, evidenceDigest: dossier.evidenceDigest,
+    asOfDate, readDocument: path => db.get(path)
+  };
+  assert.deepEqual(await readInstitutionalApproval(input), { ok: true });
+  assert.equal((await readInstitutionalApproval({ ...input, revision: 5 })).reason, "dossier_unverified");
+
+  const adopted = db.get("financeInstitutionalDecisions/adoption-budget");
+  adopted.subjectRevision = 2;
+  assert.equal((await readInstitutionalApproval(input)).reason, "budget_adoption_missing");
+  adopted.subjectRevision = 3;
+  const pv = db.get("financeInstitutionalMinutes/pv-adoption-budget");
+  pv.verificationStatus = "draft";
+  assert.equal((await readInstitutionalApproval(input)).reason, "budget_adoption_missing");
+  pv.verificationStatus = "verified";
+
+  const revocable = db.get("financeInstitutionalMandates/mandat-signataire-t");
+  revocable.delegation = {
+    actId: "delegation-fictive", issuerAuthorityActId: "organe-delegant", issuerUid: "delegant",
+    startsOn: dossier.actDate, endsOn: asOfDate, scopes: [dossier.action]
+  };
+  decision("delegation-fictive", "delegate_mandate", "mandat-signataire-t", 1, { issuerUid: "delegant" });
+  decision("organe-delegant", "grant_mandate", "mandat-delegant", 1, { subjectUid: "autre-personne" });
+  assert.equal((await readInstitutionalApproval(input)).reason, "signature_invalid");
+  db.get("financeInstitutionalDecisions/organe-delegant").subjectUid = "delegant";
+  assert.deepEqual(await readInstitutionalApproval(input), { ok: true });
+  revocable.revokedOn = asOfDate;
+  assert.equal((await readInstitutionalApproval(input)).reason, "signature_invalid");
+  delete revocable.revokedOn;
+  const rule = db.get("financeInstitutionalPolicies/policy-fictive");
+  rule.status = "proposed";
+  assert.equal((await readInstitutionalApproval(input)).reason, "policy_pending");
 });
