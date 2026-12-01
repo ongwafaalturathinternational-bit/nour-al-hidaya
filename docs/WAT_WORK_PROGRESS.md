@@ -237,3 +237,11 @@ Deux rapprochements SMT au niveau du regroupement HA/note 5 (101 et 102), 28 cor
 - Cartographie SYCEBNL sur 118 couples : 31 nouvelles correspondances, 22 usages historiques écartés du mapping direct, 61 correspondances cumulées, 34 couples à examiner, 1 réserve professionnelle pour 552 SMT. Recalcul intégral et écart fictif de 500 FCFA maintenus. Clôtures et états réglementaires définitifs suspendus.
 - [Sept règles et critères préparés pour Codex](TRANSITION-INSTITUTIONNELLE-WORK-024.md). Aucun essai produit exécuté. Les dix simulations, neuf exceptions et preuves de retour arrière du lot 023 sont préservées.
 - Reprise : examiner les 34 couples restants et qualifier les dossiers présentant plusieurs lignes selon le sous-compte et le sens. Instruire les preuves privées des mandats, de la reconstitution et des flux. #151, #152, #153 et DS003-A ouverts. Le document ff09942 demeure privé.
+
+## Lot institutionnel 025
+
+- Point de départ : PR #50 en brouillon au commit 098e224. Aucune contribution postérieure à #214 relevée.
+- Revue privée : cinq transmissions examinées, quatre documents distincts. Registre, addendum aux formalités, relance et six dossiers d’instruction actualisés. Les preuves, montants réels, signatures et identités restent privés. Aucune soumission ni activation.
+- 34 couples comptables résiduels examinés. Nouveaux résultats : 10 vérifications, 15 conditionnelles, 6 nouveaux visas professionnels et 3 sans ligne directe. Au total sur 118 : 71 vérifiés, 22 usages historiques écartés, 15 conditionnels, 7 sous réserve et 3 sans ligne directe. Aucune décision sur l’imputation réelle ou le régime de WAT.
+- [Huit simulations fictives exécutées et règles consolidées](RECETTE-TRANSITOIRE-WORK-025.md). Chaîne fictive journal, grand livre, balance, rapprochements et états de travail comparée. Rapprochements banque, caisse et remise recalculés; écart fictif de 500 en instruction. Clôtures et états réglementaires définitifs suspendus. Aucun essai portail ou staging exécuté.
+- Reprise : poursuivre les visas comptables et la reconstitution sur pièces, confirmer les justificatifs de formalités, exécuter les contrôles du portail sur environnement attesté. Préserver les 166 passages, 237 critères, 32 références, onze parcours, preuves antérieures et confidentialité. #151, #152, #153 et DS003-A ouverts.
