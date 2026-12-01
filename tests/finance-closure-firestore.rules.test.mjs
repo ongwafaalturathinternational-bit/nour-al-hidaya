@@ -334,7 +334,7 @@ test("le point d’entrée staging qualifie les neuf voies, le rejeu et les sold
   const project = "wat-connect-staging";
   const url = "https://wat-connect-staging.ongwafaalturathinternational.workers.dev/api/finance/register";
   const handler = createStagingFinanceHttp({
-    enabled: true, technicalOnly: true, app: writerApp, getFirestore, serverTimestamp: FieldValue.serverTimestamp,
+    enabled: true, app: writerApp, getFirestore, serverTimestamp: FieldValue.serverTimestamp,
     now: () => new Date("2098-06-10T12:00:00Z"),
     getAuth: () => ({ async verifyIdToken(token, checkRevoked) {
       assert.equal(checkRevoked, true);
@@ -355,10 +355,35 @@ test("le point d’entrée staging qualifie les neuf voies, le rejeu et les sold
     .set(firestore.doc("staffAccess/" + reviewer), { active: true, scopes: ["finance.validate"] }).commit();
 
   const send = async (collection, action, id, payload, expectedVersion, actor = author) => {
+    const input = { collection, action, id, payload, expectedVersion };
+    const actionKey = collection + "." + action;
+    const mutationDigest = await hashInstitutionalCommand(input);
+    const evidenceDigest = "b".repeat(64);
+    const dossierId = actor + "-" + mutationDigest;
+    const policyId = "neuf-voies-" + collection + "-" + action;
+    const adoptionActId = "adoption-" + policyId;
+    const minutesId = "pv-" + policyId;
+    const versioned = (kind, id, fields) => [firestore.doc("financeInstitutional" + kind + "/" + id),
+      { ...fields, id, verificationStatus: "verified" }];
+    // Politique fictive pour isoler la validation des champs des neuf voies.
+    await firestore.batch()
+      .set(...versioned("Policies", policyId, {
+        status: "effective", action: actionKey, revision: 1, adoptionActId,
+        effectiveFrom: year + "-01-01", signatures: [], budget: false,
+        independentControl: false, technicalReview: false, approvalBody: null
+      }))
+      .set(...versioned("Decisions", adoptionActId, {
+        kind: "adopt_policy", subjectId: policyId, subjectRevision: 1, minutesId, authority: "AGO"
+      }))
+      .set(...versioned("Minutes", minutesId, { authority: "AGO", decisionIds: [adoptionActId] }))
+      .set(...versioned("Dossiers", dossierId, {
+        action: actionKey, policyId, revision: 1, actDate: year + "-06-10", evidenceDigest,
+        authorUid: "preparateur-recette", executorUid: actor, mutationDigest, proofIds: { signatures: [] }
+      })).commit();
     const response = await handler(new Request(url, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: "Bearer " + actor, Origin: "https://localhost" },
-      body: JSON.stringify({ collection, action, id, payload, expectedVersion })
+      body: JSON.stringify({ ...input, approval: { dossierId, revision: 1, evidenceDigest } })
     }));
     assert.equal(response.headers.get("Access-Control-Allow-Origin"), "https://localhost");
     return { status: response.status, body: await response.json() };
@@ -511,7 +536,7 @@ test("la passerelle exige un acte vérifié et distingue deux créations identiq
   const evidenceDigest = "7".repeat(64);
   const period = firestore.doc("financeClosureControls/period_" + year);
   const handler = createStagingFinanceHttp({
-    enabled: true, app: writerApp, getFirestore, serverTimestamp: FieldValue.serverTimestamp,
+    enabled: true, technicalOnly: true, app: writerApp, getFirestore, serverTimestamp: FieldValue.serverTimestamp,
     now: () => new Date(actDate + "T12:00:00Z"),
     getAuth: () => ({ verifyIdToken: async () => ({ uid, email_verified: true, aud: "wat-connect-staging", iss: issuer }) })
   });

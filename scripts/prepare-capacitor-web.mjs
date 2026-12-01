@@ -12,6 +12,7 @@ const files = [
   "administration.html",
   "finance.html",
   "lib/finance-create-attempts.mjs",
+  "lib/finance-approval.mjs",
   "programmes.html",
   "activites.html",
   "projets.html",

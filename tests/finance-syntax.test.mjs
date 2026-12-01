@@ -753,6 +753,9 @@ test("les neuf écritures passent par la passerelle et le reçu suit la créatio
       projectId: "wat-connect-staging", auth,
       db: { collection: assert.fail }
     },
+    async attachFinanceApproval(command) {
+      return { ...command, approval: { dossierId: "dossier-fictif", revision: 1, evidenceDigest: "a".repeat(64) } };
+    },
     async reserveFinanceAttempt(info) {
       const key = JSON.stringify(info);
       if (!persisted.has(key)) persisted.set(key, "tentative-" + ++nextId);
@@ -774,11 +777,18 @@ test("les neuf écritures passent par la passerelle et le reçu suit la créatio
   assert.equal(nextId, 1);
   assert.deepEqual(sends[0], sends[1]);
   assert.deepEqual(sends[0].payload, { name: data.name });
+  assert.equal(sends[0].approval.dossierId, "dossier-fictif");
   assert.equal(receipt.id, "tentative-1");
   assert.equal(persisted.size, 1);
   await receipt.acknowledge();
   assert.equal(persisted.size, 0);
   actor.getIdToken = async () => { auth.currentUser = { uid: "nouveau-compte" }; return "jeton"; };
   await assert.rejects(write("financeAccounts", data), /Session Finance expirée/);
+  assert.equal(sends.length, 2);
+  auth.currentUser = actor;
+  const unapproved = vm.runInNewContext(source + "\nwriteFinanceRegister", {
+    ...context(), attachFinanceApproval: async () => null
+  });
+  await assert.rejects(unapproved("financeAccounts", data), /Dossier d’approbation Finance requis/);
   assert.equal(sends.length, 2);
 });
