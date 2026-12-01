@@ -48,3 +48,17 @@ Les écritures de clôture passent par un service authentifié. Le service contr
 La clôture d’un compte exige zéro solde, zéro opération en attente et zéro mouvement futur. La clôture d’un exercice repose sur les écritures validées et exclut tout dossier encore en attente. Pour les deux périmètres, chaque mutation susceptible de modifier le résultat doit participer à la même coordination transactionnelle que la clôture. Une option consiste à maintenir, avec chaque mutation, un document de contrôle par compte et par exercice contenant l’état et une révision. Le service vérifie cette révision dans la transaction qui scelle l’instantané et écrit la preuve d’audit. Les clients ne peuvent modifier ni les états de contrôle ni l’instantané. Si les écritures historiques ne peuvent pas être rapprochées, la clôture est refusée.
 
 Tester la concurrence entre mutation et clôture, le rejeu à identifiant identique, la perte de réponse, la révocation, un solde non nul, les mouvements futurs et les dossiers en attente. Évaluer la contention et le coût des documents partagés sur des volumes fictifs avant de choisir ce modèle. Une correction d’un exercice clos suit le circuit institutionnel validé et conserve la trace de l’état initial.
+
+### Mutations Finance à migrer avant activation
+
+Sur le candidat #166, `finance.html` ouvre des comptes et crée ou modifie des opérations, transferts, rapprochements et budgets. Les règles de #159 bloquent déjà les clôtures directes. Le contrôle de concurrence exige la migration des mutations suivantes :
+
+| Registre | Périmètres à relire et mettre à jour |
+|---|---|
+| Comptes | Le compte et l’exercice d’ouverture. Le décompte des comptes à la fin d’un exercice dépend également des dates d’ouverture antérieures à sa date de fin. Fixer ce périmètre dans le schéma et le vérifier avant de sceller le décompte. |
+| Opérations | Le compte et l’exercice de l’opération. Si le rattachement change, vérifier aussi les anciens périmètres. |
+| Transferts | Les comptes source et destination ainsi que l’exercice. Mettre à jour les deux extrémités dans la même transaction. |
+| Rapprochements | Le compte et l’exercice, y compris le compteur de dossiers en attente et le nombre de dossiers validés. |
+| Budgets | L’exercice retenu pour le décompte du registre. Vérifier le périmètre quitté et le nouveau périmètre si l’exercice peut changer. |
+
+Le module `lib/finance-closure.mjs` couvre la décision sur un état de contrôle relu. Il vérifie la révision, le rapprochement, la fin d’exercice, le solde, les écritures en attente et les mouvements futurs selon le périmètre. Il dérive le net annuel des totaux serveur. Avant raccordement, vérifier le périmètre approuvé avec Work, mettre en place la transaction de registre et les reçus idempotents, puis démontrer en émulateur que chaque mutation concurrente invalide la révision de clôture.
