@@ -253,3 +253,11 @@ Deux rapprochements SMT au niveau du regroupement HA/note 5 (101 et 102), 28 cor
 - Dossier privé : portée et dépendances des actes existants, instruction des frais sur pièces, neuf fiches programmes et 27 lignes de budget candidat, quatorze blocs FR/EN/AR. Aucun financement attesté par cette consolidation. Validation avant dépenses ou diffusion.
 - [Transmission consolidée Work 018–026](TRANSMISSION-CODEX-WORK-026.md) : preuves par environnement et critères reliés aux parcours déjà définis. Les contrôles du lot portent sur la documentation et les livrables. Aucun nouvel essai produit distant.
 - Reprise : qualifier un candidat commun avec preuve d’ascendance et environnement attesté; instruire les pièces administratives et le visa comptable; compléter le chiffrage et la validation des programmes. #151, #152, #153 et DS003-A ouverts. Les identités, originaux et ff09942 restent privés.
+
+## Lot institutionnel 027
+
+- Point de départ : PR #50 en brouillon au commit 3b552ae; dernière contribution Codex repérée #214. Les audits antérieurs demeurent applicables.
+- Six livrables privés : plan annuel 2027 pour neuf programmes avec chronologie Ramadan, budget éditable de 81 lignes (27 par scénario), cadre de financement et quatre modèles, relecture des 14 blocs trilingues et arborescence en dix rubriques, résultats Finance et jeu fictif structuré. Les prix et financements non attestés restent à renseigner.
+- [Jeux F27](fixtures/finance-work-027.json) : sept cas calculés en simulation documentaire, dont lettrage, immobilisation, fonds affectés, contributions volontaires, rapprochement par support, stock et états fictifs. Aucun essai portail ni staging. Référentiel FIN-01–16 et 118 qualifications inchangés. Recalcul intégral, écart fictif de 500 en instruction et clôtures suspendues.
+- [Transmission 027](REPRISE-CODEX-WORK-027.md) : six livraisons par dépendances, preuves distinguées selon candidat et environnement. Préserver Work 018–026, 166 passages, 237 critères, 32 références et les recettes antérieures.
+- Reprise : qualifier un candidat commun et les preuves d’environnement, poursuivre le chiffrage sur devis et pièces existantes. Pièces et visas externes en instruction dans l’espace privé. Aucun acte bancaire redondant ni démarche externe. #151, #152, #153 et DS003-A ouverts; originaux et ff09942 confidentiels.
