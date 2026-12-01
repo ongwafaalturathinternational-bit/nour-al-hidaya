@@ -106,7 +106,7 @@ test("le module conserve un historique nominatif des présences par activité", 
   const html = readFileSync(new URL("../activites.html", import.meta.url), "utf8");
   assert.match(html, /x\.participantLabel\|\|"Participant"/);
   assert.match(html, /labels\[x\.status\]/);
-  assert.match(html, /where\("activityId","==",id\)/);
+  assert.match(html, /where\("activityId",\s*"==",\s*id\)/);
 });
 
 
@@ -147,7 +147,7 @@ test("les fiches de présence peuvent être consultées et corrigées uniquement
   const html = readFileSync(new URL("../activites.html", import.meta.url), "utf8");
   assert.match(html, /async function updateAttendanceStatus\(/);
   assert.match(html, /if\(canAttendanceManage\)/);
-  assert.match(html, /where\("activityId","==",id\)/);
+  assert.match(html, /where\("activityId",\s*"==",\s*id\)/);
   assert.match(html, /L’historique est conservé/);
 });
 
@@ -221,9 +221,37 @@ test("le registre Activités et Présences efface les données privées au chang
 });
 
 
-test("le registre des présences ignore une réponse liée à une ancienne activité sélectionnée", () => {
+test("revenir à une activité ne réactive ni ses anciennes présences ni une erreur obsolète", async () => {
   const html = readFileSync(new URL("../activites.html", import.meta.url), "utf8");
-  assert.match(html, /if\(!isCurrentStaffSession\(user,generation\)\|\|\$\("selectedActivity"\)\.value!==id\)return/);
+  const source = html.match(/^async function loadAttendance\(generation=authGeneration\) \{[\s\S]*?^\}/m)?.[0];
+  assert.ok(source);
+  const controls = { selectedActivity: { value: "A" }, attendanceRows: { replaceChildren() {} }, exportAttendance: {} };
+  const reads = [];
+  const rendered = [];
+  const db = {
+    collection: () => ({ where: (_, __, id) => ({ get: () => new Promise((resolve, reject) => reads.push({ id, resolve, reject })) }) })
+  };
+  const load = vm.runInNewContext(`
+    let attendanceRecords, attendanceGeneration = 0;
+    const authGeneration = 1, user = {}, WATFirebase = { db };
+    const isCurrentStaffSession = () => true;
+    function renderAttendance() { rendered.push(attendanceRecords[0].id); }
+    ${source}
+    loadAttendance
+  `, { db, rendered, $: id => controls[id] });
+  const firstA = load();
+  controls.selectedActivity.value = "B";
+  const firstB = load();
+  controls.selectedActivity.value = "A";
+  const newA = load();
+  assert.deepEqual(reads.map(row => row.id), ["A", "B", "A"]);
+  assert.equal(controls.exportAttendance.hidden, true);
+  reads[2].resolve({ docs: [{ id: "presence-recente", data: () => ({ activityId: "A" }) }] });
+  await newA;
+  reads[1].reject(new Error("erreur B tardive"));
+  reads[0].resolve({ docs: [{ id: "presence-ancienne", data: () => ({ activityId: "A" }) }] });
+  await Promise.all([firstB, firstA]);
+  assert.deepEqual(rendered, ["presence-recente"]);
 });
 
 test("le registre Activités efface les formulaires privés au changement de session", () => {
@@ -233,11 +261,12 @@ test("le registre Activités efface les formulaires privés au changement de ses
 
 test("les présences gardent l’identifiant du document retourné par Firestore", async () => {
   const html = readFileSync(new URL("../activites.html", import.meta.url), "utf8");
-  const source = html.match(/^async function loadAttendance\(generation=authGeneration\).*$/m)?.[0];
+  const source = html.match(/^async function loadAttendance\(generation=authGeneration\) \{[\s\S]*?^\}/m)?.[0];
   assert.ok(source);
   const elements = {
     selectedActivity: { value: "activité" },
     attendanceRows: { replaceChildren() {} },
+    exportAttendance: {},
   };
   const db = {
     collection(name) {
@@ -251,7 +280,7 @@ test("les présences gardent l’identifiant du document retourné par Firestore
     },
   };
   const load = vm.runInNewContext(`
-    let attendanceRecords;
+    let attendanceRecords, attendanceGeneration = 0;
     const authGeneration = 1, user = {}, WATFirebase = { db };
     const isCurrentStaffSession = () => true;
     function renderAttendance() { assert.equal(attendanceRecords[0].id, "présence"); }
