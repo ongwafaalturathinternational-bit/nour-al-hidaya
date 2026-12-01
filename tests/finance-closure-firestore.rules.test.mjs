@@ -462,6 +462,16 @@ test("le point d’entrée staging qualifie les neuf voies, le rejeu et les sold
   assert.equal(projection.totals.budgetCount, 1);
   assert.equal((await firestore.collection("financeRegisterAudit").get()).size, 10);
   assert.equal((await firestore.doc("financePeriods/" + year).get()).exists, false);
+  assert.equal((await get("financeMonetaryProjections", "account_" + cash)).values.balance, 560);
+  const monetary = firestore.doc("financeMonetaryProjections/period_" + year);
+  assert.equal((await monetary.get()).get("mode"), "incremental");
+  await monetary.update({ "values.expenses": 1 });
+  const mismatch = await create("financeBudgets", "budget-ecart-fictif", {
+    name: "Cas de dérive", year: Number(year), amount: 100, category: "autre"
+  });
+  assert.deepEqual(mismatch, { status: 409, body: { ok: false, reason: "aggregate_mismatch" } });
+  assert.equal((await period.get()).get("revision"), 10);
+  assert.equal((await firestore.doc("financeBudgets/budget-ecart-fictif").get()).exists, false);
 });
 
 test("le recalcul refuse le dépassement de volume sans écriture partielle", async t => {
@@ -633,6 +643,9 @@ test("la reconstruction isole les écarts sur la révision exacte sans valider l
     .set(proof, { active: true, scopes: ["finance.control.observe"] })
     .set(register, { status: "actif", openingDate: year + "-01-01", openingBalance: 20 })
     .set(control, state)
+    .set(firestore.doc("financeMonetaryProjections/account_" + id), {
+      kind: "account", id, revision: 4, asOfDate, format: 1, values: { balance: 40 }
+    })
     .set(firestore.doc("financeTransactions/mouvement-reconstruction-fictif"), {
       accountId: id, fiscalYear: year, date: asOfDate,
       type: "recette", amount: 10, status: "validee", paymentMethod: "especes"
@@ -651,6 +664,7 @@ test("la reconstruction isole les écarts sur la révision exacte sans valider l
   assert.equal(result.revision, 4);
   assert.deepEqual(result.differences, ["balance"]);
   assert.deepEqual(result.projection, { asOfDate, balance: 30, futureCount: 0, pendingCount: 0 });
+  assert.deepEqual(result.monetary, { state: "diverged", differences: ["balance"] });
   assert.deepEqual((await control.get()).data(), state);
   const record = await firestore.doc("financeRegisterRebuilds/" + result.reportId).get();
   assert.deepEqual(record.get("differences"), ["balance"]);

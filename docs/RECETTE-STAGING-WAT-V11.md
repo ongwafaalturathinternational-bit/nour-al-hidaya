@@ -156,6 +156,8 @@ Le modèle incrémental suivant doit porter la révision précédente et suivant
 
 Le décompte des comptes à la fin d’un exercice et de ses budgets utilise un comptage Firestore dans la transaction. Le calcul ajuste le résultat avec les états avant et après de la mutation. Les bornes de volume restent applicables. Les montants et les statuts qui nécessitent une validation de détail sont toujours relus sur le registre. Le comptage renvoie un total au service et sa facturation dépend des entrées d’index parcourues. Aucun coût ni débit distant n’a été mesuré. [Agrégations Firestore](https://firebase.google.com/docs/firestore/query-data/aggregation-queries)
 
+La passerelle d’émulateur maintient un agrégat de contrôle par révision pour les soldes des comptes et les recettes en espèces, en nature et les dépenses d’un exercice. À révision et date de calcul identiques, elle applique les différences entre les écritures avant et après, puis compare à un recalcul complet, dans la transaction. Une divergence refuse l’écriture. En l’absence de base exploitable ou au changement de date d’un compte, le recalcul reconstitue la base. Les rapports de reconstruction distinguent la projection du registre et l’agrégat incrémental. Ce lot qualifie la comparaison sur les deux calculs. Le passage à un calcul incrémental seul, son coût et son débit restent à qualifier.
+
 [Transmission Work 007](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/blob/14068ff116f5b1b65c6accb08762aa09bc6a048f/docs/TRANSMISSION-WORK-007.md) · [Avis Work 008](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/blob/0dfdfe6534610fb3c5af78b8e99f16a55bb22e09/docs/AVIS-WORK-CLOTURE-008.md)
 
 ### Procès-verbaux du Secrétariat

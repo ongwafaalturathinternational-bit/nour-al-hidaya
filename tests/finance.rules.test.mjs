@@ -21,6 +21,7 @@ test("les documents internes de clôture restent réservés au serveur", async (
     ["financeRegisterReceipts", "recu-registre-fictif"],
     ["financeRegisterAudit", "audit-registre-fictif"],
     ["financeRegisterRebuilds", "reconstruction-registre-fictive"],
+    ["financeMonetaryProjections", "projection-registre-fictive"],
     ["financeInstitutionalDossiers", "dossier-fictif"],
     ["financeInstitutionalPolicies", "politique-fictive"],
     ["financeInstitutionalProofs", "preuve-fictive"],
