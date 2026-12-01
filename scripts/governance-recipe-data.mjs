@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { createStagingMeetingCircuits } from "../workers/governance-api/src/meeting-firestore.mjs";
+import { createStagingMandateRegister } from "../workers/governance-api/src/mandate-register.mjs";
 
 const actDate = "2026-12-01";
 const currentDate = "2026-12-02";
@@ -92,6 +93,19 @@ export async function createGovernanceRecipe({ app, getFirestore, serverTimestam
     write(initial, "governanceRecipeRights", actor, { authority, actions, active: true });
   }
   await initial.commit();
+
+  const mandates = createStagingMandateRegister({
+    app, getFirestore, namespace: prefix, authority, meetingId, dossierId: name("pv"),
+    currentDate: () => currentDate, serverTimestamp,
+    holders: {
+      president: { uid: roles.president, role: "presidence", label: "Présidence fictive" },
+      secretary: { uid: roles.secretary, role: "secretariat_general", label: "Secrétariat fictif" },
+      issuer: { uid: name("delegant"), role: "delegant", label: "Délégant fictif" }
+    },
+    acts: Object.fromEntries(["president", "secretary", "delegation", "issuer"].map(key => [key, originals[key].id])),
+    scopes: [signAction, "meeting.notice.issue"],
+    limits: { startsOn: "2026-01-01", endsOn: "2026-12-31", delegatedScope: signAction }
+  });
 
   function state() {
     return {
@@ -209,6 +223,7 @@ export async function createGovernanceRecipe({ app, getFirestore, serverTimestam
   };
   return {
     state,
+    mandates,
     async dispatch(step) {
       const result = Object.hasOwn(stages, step) ? await stages[step]() : refuse("unknown_step");
       return { ok: result.ok, ...(result.ok ? {} : { reason: result.reason }), state: state() };
