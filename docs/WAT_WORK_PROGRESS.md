@@ -132,3 +132,9 @@ Contrôles CI du nouveau SHA vérifiés. Deux livrables privés : modèles finan
 ## Lot institutionnel 009
 
 Accès documentaire rétabli par démarrage de l’environnement. Au lot 008, l’exécuteur était signalé indisponible et renvoyait « No usable execution environment is available ». La cause infrastructure sous-jacente n’est pas exposée. Originaux et livrables contrôlés de nouveau accessibles; aucun renvoi requis. Six copies de manuels complétées en privé, classeur réouvert avec 46 articles, 46 lignes comptables et 237 critères; archive de six fichiers intègre. Dossier professionnel complété, conditions de pièces et d’imputation séparées des propositions. PR ouvertes vérifiées jusqu’à #168 : adaptateur Firestore et migration transactionnelle restent à prouver. Reprise : contrôle clause par clause des articles liés, cartographie compte–ligne SN/SMT et avis professionnel sur pièces. Aucun déploiement ni activation.
+
+## Lot institutionnel 010
+
+[Transmission par module](TRANSMISSION-WORK-010.md) : preuves statiques réexaminées sur sept fichiers au SHA du candidat #166. Dix domaines avec état, critères et priorités. #169 apporte un adaptateur de recette de clôture; migration complète et recette métier non démontrées. Les 237 critères restent conservés; les liens de ce lot apportent des preuves documentaires ou statiques. Aucun résultat fonctionnel staging ajouté. #151, #152, #153 et DS003-A restent ouverts.
+
+En privé : dix schémas comptables conditionnels, registre documentaire, dossier de consultation actualisé, archive des six manuels et mentions de statut vérifiées. Reprise : vérifier clause par clause les 46 articles, viser les projets de correction, compléter la cartographie compte–ligne des états et instruire les preuves manquantes avec la Trésorerie et le professionnel. Aucune adoption, activation ni publication.
