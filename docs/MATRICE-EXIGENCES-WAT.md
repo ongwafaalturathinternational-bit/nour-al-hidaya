@@ -136,3 +136,11 @@ En privé : exercice distinct de sept écritures, montant d’ouverture fictif 1
 Revue privée : 12 passages sur 166 confrontés aux sources, aux sections des manuels et aux preuves statiques, 154 à confronter. Onze précisions réparties dans quatre versions de manuel proposées et dossier de validation complété. Quatre correspondances compte–ligne vérifiées sur six contrôlées, deux réservées et cartographie globale toujours ouverte. Les 237 critères, 32 entrées et onze parcours sont conservés. Aucun résultat distant ajouté.
 
 GitHub : #172 vérifie le changement de session du candidat; #173 apporte la preuve technique de concurrence sur l’adaptateur; #174 bloque l’autovalidation, relit les droits et refuse le cumul avec contrôle actif. Ces preuves ne couvrent pas la double signature, le mandat institutionnel ni l’approbation des comptes. Vérifier en recette que signature, avis de contrôle, récusation et autorisation restent distincts. #151, #152, #153 et DS003-A restent ouverts. Clôtures suspendues. Reprise sur les 154 passages restants et les états SN/SMT, indépendamment du staging.
+
+## Lot institutionnel 014
+
+25 nouveaux passages confrontés aux textes, manuels et surfaces ou preuves statiques : 37 sur 166 cumulés, 129 restants. Quatre projets de manuel v0.5, 18 précisions documentaires et dossier de validation complété en privé. Le registre de 32 entrées, les 237 critères et les onze parcours sont préservés.
+
+Quatre nouvelles correspondances vérifiées au niveau du modèle (7041, 521, 6813, 4011), huit vérifications cumulées en comptant les lignes déjà consignées. 552 : regroupement SN et présentation SMT à faire viser. Cartographie exhaustive à poursuivre.
+
+[Règles proposées et critères des neuf voies d’écriture](APPROBATIONS-FINANCE-WORK-014.md). PR ouvertes vérifiées jusqu’à #174. Cinq contrôles transversaux préparés; aucun essai distant exécuté ni visa acquis. #151, #152, #153 et DS003-A restent ouverts. Clôtures suspendues.
