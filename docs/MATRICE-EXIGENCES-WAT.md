@@ -254,3 +254,14 @@ Les 166 passages, 237 critères, 32 références, onze parcours et preuves des l
 | Reprise | [Ordre en six livraisons](REPRISE-CODEX-WORK-027.md), relié à la transmission Work 018–026. Aucun nouvel essai produit. |
 
 Les 166 passages, 237 critères, 32 références, parcours et simulations antérieures sont préservés. #151, #152, #153 et DS003-A restent ouverts.
+
+## Lot institutionnel 028
+
+| Domaine | Preuve et état |
+| --- | --- |
+| Programmes et financement | Dossier Ramadan prêt pour instruction, trois capacités proposées et quatre dossiers partenaires privés. 6 lignes indicatives sur 81, 75 à chiffrer. Aucun financement engagé ou attesté par le lot. |
+| Finance | Sept F27 contre-vérifiés et huit cas limites exécutés. Aucun écart numérique avec F27. KZ 5 000, VC −1 000 et KZC 4 000 explicités. 118 qualifications conservées. |
+| Parcours intégral | [Preuves fictives](fixtures/finance-intermodules-work-028.json) : dix domaines, huit remises et six refus ou rejeux contrôlés. La preuve sur le produit reste à recueillir. |
+| Mise en service | [Conditions d’activation par module et livraison 6](MISE-EN-SERVICE-WORK-028.md). Les décisions, visas et qualifications externes restent en instruction. |
+
+Les 166 passages, 237 critères, 32 références, onze parcours, recettes et travaux précédents demeurent la base. #151, #152, #153 et DS003-A restent ouverts. Recalcul intégral, réserves et clôtures suspendues préservés.
