@@ -25,10 +25,11 @@ export function createStagingFinanceClosure({ app, getFirestore, authorizeClosur
       const registerPath = (kind, id) => (kind === "account" ? "financeAccounts/" : "financePeriods/") + id;
 
       return run({
-        async canClose({ actorUid, kind, id }) {
+        async canClose(request) {
           const activation = await readDocument("financeClosureConfig/activation");
-          if (activation?.enabled !== true || activation.registerMigrationComplete !== true) return false;
-          return authorizeClosure({ actorUid, kind, id, readDocument });
+          if (activation?.enabled !== true || activation.registerMutationsEnabled !== true ||
+              activation.registerMigrationComplete !== true) return false;
+          return authorizeClosure({ ...request, readDocument });
         },
         readReceipt: operationId => readDocument(receiptPath(operationId)),
         async readControl({ kind, id }) {
