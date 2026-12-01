@@ -139,3 +139,9 @@ Le lecteur préparatoire reçoit la révision et l’empreinte des pièces de l�
 Les collections sont privées. Le marqueur de vérification doit être attribué par un futur circuit institutionnel habilité et traçable après examen de la pièce originale. Le lecteur n’attribue pas ce marqueur, n’ajoute aucun droit et ne met à jour aucune pièce. Les essais utilisent une carte de documents fictifs et les refus d’accès client de l’émulateur. Reste à qualifier l’autorité de versement des preuves, les sources des actes et la conservation des versions avec Work. Le lecteur n’est raccordé à aucune route activable.
 
 [Transmission Work 007](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/blob/14068ff116f5b1b65c6accb08762aa09bc6a048f/docs/TRANSMISSION-WORK-007.md) · [Avis Work 008](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/blob/0dfdfe6534610fb3c5af78b8e99f16a55bb22e09/docs/AVIS-WORK-CLOTURE-008.md)
+
+### Procès-verbaux du Secrétariat
+
+Le modèle de recette lie à une révision l’organe, la convocation, les présents, les procurations, la preuve du quorum, l’ordre du jour, les votes et les pièces GED. Les décisions portent l’élément d’ordre du jour et le responsable d’exécution. Le calcul d’empreinte conserve la révision précédente et invalide les signatures après modification. La preuve du quorum est une référence à une pièce vérifiée par le circuit compétent.
+
+La qualification du PV exige le Secrétaire général auteur et le Président, avec des signatures distinctes, les mandats vérifiés pour l’organe et une politique effective. La proposition et l’exécution d’une décision suivent leurs propres conditions. Les tests utilisent des personnes et actes fictifs. Reste à raccorder les actes source et la GED à un registre habilité en concertation avec Work. [Circuits Work 011](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/blob/73dc627e9d15a16f1f7fbc8498250508f6426634/docs/RECETTE-ET-CIRCUITS-WORK-011.md)
