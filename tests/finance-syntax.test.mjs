@@ -719,7 +719,6 @@ test("la transition Finance efface le détail et la fiche avant toute lecture de
   const context = {
     $: id => elements[id],
     financeSession: 1,
-    financeCreateAttempts: new Map(),
     say() {},
     WATFirebase: { db: { collection() {
       assert.equal(elements.transactionDialog.open, false);
@@ -734,40 +733,51 @@ test("la transition Finance efface le détail et la fiche avant toute lecture de
   assert.equal(context.financeSession, 2);
 });
 
-test("les neuf écritures passent par la passerelle et un rejeu utilise le même identifiant", async () => {
+test("les neuf écritures passent par la passerelle et le reçu suit la création après rechargement", async () => {
   const html = readFileSync(new URL("../finance.html", import.meta.url), "utf8");
   const pathways = [...html.matchAll(/await writeFinanceRegister\("(finance\w+)"/g)].map(match => match[1]);
   assert.deepEqual(pathways.sort(), [
     "financeAccounts", "financeBudgets", "financeBudgets", "financeReconciliations", "financeReconciliations",
     "financeTransactions", "financeTransactions", "financeTransfers", "financeTransfers"
   ]);
-  const source = html.slice(html.indexOf("const financeCreateAttempts"), html.indexOf("function dateLabel"));
+  const source = html.slice(html.indexOf("const financeServerDerived"), html.indexOf("function dateLabel"));
   let nextId = 0;
   const sends = [];
   const actor = { uid: "agent-fictif", getIdToken: async () => "jeton" };
   const auth = { currentUser: actor };
-  const context = {
+  const persisted = new Map();
+  const context = () => ({
     window: { WAT_FINANCE_REGISTER_STAGING: true },
     user: actor, financeSession: 1,
     WATFirebase: {
       projectId: "wat-connect-staging", auth,
-      db: { collection: () => ({ doc: () => ({ id: "tentative-" + ++nextId }), add: assert.fail }) }
+      db: { collection: assert.fail }
+    },
+    async reserveFinanceAttempt(info) {
+      const key = JSON.stringify(info);
+      if (!persisted.has(key)) persisted.set(key, "tentative-" + ++nextId);
+      return { id: persisted.get(key), acknowledge: async () => { persisted.delete(key); } };
     },
     async fetch(url, options) {
       assert.match(url, /^https:\/\/wat-connect-staging\..+\/api\/finance\/register$/);
       assert.equal(options.headers.Authorization, "Bearer jeton");
       sends.push(JSON.parse(options.body));
       if (sends.length === 1) throw new Error("réponse perdue");
-      return { ok: true, json: async () => ({ ok: true }) };
+      return { ok: true, json: async () => ({ ok: true, receipt: { id: sends.at(-1).id, collection: sends.at(-1).collection } }) };
     }
-  };
-  const write = vm.runInNewContext(source + "\nwriteFinanceRegister", context);
+  });
+  const write = vm.runInNewContext(source + "\nwriteFinanceRegister", context());
   const data = { name: "Caisse de recette", createdBy: "agent-fictif", status: "actif" };
   await assert.rejects(write("financeAccounts", data), /réponse perdue/);
-  await write("financeAccounts", data);
+  const reloaded = vm.runInNewContext(source + "\nwriteFinanceRegister", context());
+  const receipt = await reloaded("financeAccounts", data);
   assert.equal(nextId, 1);
   assert.deepEqual(sends[0], sends[1]);
   assert.deepEqual(sends[0].payload, { name: data.name });
+  assert.equal(receipt.id, "tentative-1");
+  assert.equal(persisted.size, 1);
+  await receipt.acknowledge();
+  assert.equal(persisted.size, 0);
   actor.getIdToken = async () => { auth.currentUser = { uid: "nouveau-compte" }; return "jeton"; };
   await assert.rejects(write("financeAccounts", data), /Session Finance expirée/);
   assert.equal(sends.length, 2);

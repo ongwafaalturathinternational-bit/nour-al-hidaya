@@ -368,7 +368,12 @@ test("le point d’entrée staging qualifie les neuf voies, le rejeu et les sold
   };
   const accountData = { name: "Caisse de recette", type: "caisse", openingDate: "2098-01-01", openingBalance: 500, openingReference: "Ouverture fictive" };
   const ok = { status: 200, body: { ok: true } };
-  const create = (collection, id, payload, actor) => send(collection, "create", id, payload, undefined, actor);
+  const create = async (collection, id, payload, actor) => {
+    const result = await send(collection, "create", id, payload, undefined, actor);
+    if (!result.body.ok) return result;
+    assert.deepEqual(result.body.receipt, { id, collection, replayed: false });
+    return { ...result, body: { ok: true } };
+  };
   const cash = "caisse-recette-http";
   const wallet = "portefeuille-recette-http";
   assert.equal((await create("financeAccounts", cash, accountData, "revoked")).status, 401);
@@ -376,7 +381,11 @@ test("le point d’entrée staging qualifie les neuf voies, le rejeu et les sold
   assert.equal((await create("financeAccounts", cash, accountData, "unverified")).status, 403);
   assert.equal((await create("financeAccounts", cash, { ...accountData, openingDate: "2098-02-29" })).status, 400);
   assert.deepEqual(await create("financeAccounts", cash, accountData), ok);
-  assert.deepEqual(await create("financeAccounts", cash, accountData), ok);
+  const recovered = await send("financeAccounts", "create", cash, accountData);
+  assert.deepEqual(recovered, {
+    status: 200, body: { ok: true, receipt: { id: cash, collection: "financeAccounts", replayed: true } }
+  });
+  assert.equal((await send("financeAccounts", "create", cash, accountData, undefined, reviewer)).status, 403);
   assert.equal((await create("financeAccounts", cash, { ...accountData, openingBalance: 700 })).status, 409);
   assert.deepEqual(await create("financeAccounts", wallet, {
     ...accountData, name: "Portefeuille de recette", type: "mobile_money", openingBalance: 200
