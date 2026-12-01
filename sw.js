@@ -45,6 +45,8 @@ const CACHE_NAME = "wat-connect-shell-v7";
 const APP_FILES = [
   "./",
   "./index.html",
+  "./institutionnel.html",
+  "./lib/wat-institutional-client.mjs",
   "./portail.html",
   "./site-institutionnel.html",
   "./nour-al-hidaya.html",

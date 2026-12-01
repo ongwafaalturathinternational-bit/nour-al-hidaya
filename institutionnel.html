@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="fr" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Espace institutionnel · WAT Connect</title>
+  <link rel="stylesheet" href="wat-brand.css">
+</head>
+<body>
+  <header>
+    <a href="index.html" data-text="back">Retour au portail WAT Connect</a>
+    <p><label for="language" data-text="language">Langue</label>
+      <select id="language"><option value="fr" lang="fr">Français</option><option value="en" lang="en">English</option><option value="ar" lang="ar">العربية</option></select>
+    </p>
+  </header>
+  <main>
+    <h1 data-text="title">Espace institutionnel</h1>
+    <p id="status" role="status" aria-live="polite">L’espace institutionnel est indisponible.</p>
+    <div id="workspace" hidden>
+      <section aria-labelledby="areas-title">
+        <h2 id="areas-title" data-text="areas">Périmètres autorisés</h2>
+        <ul id="areas-list"></ul>
+      </section>
+      <section id="decision-section" aria-labelledby="decision-title" hidden>
+        <h2 id="decision-title" data-text="decisions">Suivi des décisions</h2>
+        <p id="empty" data-text="empty" hidden>Aucune décision dans votre périmètre.</p>
+        <table id="decisions-table">
+          <thead>
+            <tr>
+              <th scope="col" data-text="reference">Référence</th><th scope="col" data-text="minutes">Procès-verbal</th>
+              <th scope="col" data-text="authorization">Acte d’autorisation</th><th scope="col" data-text="execution">Trace d’exécution</th>
+              <th scope="col" data-text="due">Échéance</th>
+            </tr>
+          </thead>
+          <tbody id="decision-rows"></tbody>
+        </table>
+      </section>
+      <button type="button" id="refresh" data-text="refresh">Actualiser</button>
+    </div>
+  </main>
+  <script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore-compat.js"></script>
+  <script src="firebase-init.js"></script>
+  <script type="module">
+    import { bindInstitutionalSession } from "./lib/wat-institutional-client.mjs";
+
+    const labels = {
+      fr: {
+        back: "Retour au portail WAT Connect", language: "Langue", title: "Espace institutionnel", areas: "Périmètres autorisés",
+        decisions: "Suivi des décisions", empty: "Aucune décision dans votre périmètre.", reference: "Référence",
+        minutes: "Procès-verbal", authorization: "Acte d’autorisation", execution: "Trace d’exécution",
+        due: "Échéance", refresh: "Actualiser", mandates: "Mandats et délégations", correspondence: "Courrier et GED",
+        meetings: "Séances et procès-verbaux", signed: "Signé", pending: "En attente", recorded: "Enregistré", withdrawn: "Retiré",
+        revision: "Révision", signIn: "Connectez-vous avec un compte vérifié depuis le portail.",
+        loading: "Vérification de votre accès…", ready: "Périmètre actualisé.",
+        denied: "Votre compte ne dispose pas d’un périmètre institutionnel actif.", unavailable: "L’espace institutionnel est indisponible."
+      },
+      en: {
+        back: "Back to the WAT Connect portal", language: "Language", title: "Institutional workspace", areas: "Authorised areas",
+        decisions: "Decision tracking", empty: "There are no decisions in your area.", reference: "Reference",
+        minutes: "Meeting minutes", authorization: "Authorisation record", execution: "Execution record",
+        due: "Due date", refresh: "Refresh", mandates: "Mandates and delegations", correspondence: "Correspondence and records",
+        meetings: "Meetings and minutes", signed: "Signed", pending: "Pending", recorded: "Recorded", withdrawn: "Withdrawn",
+        revision: "Revision", signIn: "Sign in with a verified account through the portal.",
+        loading: "Checking your access…", ready: "Access updated.",
+        denied: "Your account has no active institutional access.", unavailable: "The institutional workspace is unavailable."
+      },
+      ar: {
+        back: "العودة إلى بوابة وات كونكت", language: "اللغة", title: "الفضاء المؤسسي", areas: "نطاقات الصلاحية",
+        decisions: "متابعة القرارات", empty: "لا توجد قرارات في نطاق صلاحيتك.", reference: "المرجع",
+        minutes: "محضر الاجتماع", authorization: "وثيقة الإذن", execution: "سجل التنفيذ", due: "الموعد النهائي",
+        refresh: "تحديث", mandates: "التكليفات والتفويضات", correspondence: "المراسلات والوثائق",
+        meetings: "الاجتماعات والمحاضر", signed: "موقّع", pending: "قيد الانتظار", recorded: "مسجّل", withdrawn: "مسحوب",
+        revision: "المراجعة", signIn: "سجّل الدخول من البوابة بحساب موثّق.",
+        loading: "جارٍ التحقق من صلاحيتك…", ready: "تم تحديث نطاق الصلاحية.",
+        denied: "لا يملك حسابك صلاحية مؤسسية سارية.", unavailable: "الفضاء المؤسسي غير متاح."
+      }
+    };
+    const $ = id => document.getElementById(id);
+    let workspace;
+    let status = "unavailable";
+    function render() {
+      const language = $("language").value;
+      const text = labels[language];
+      document.documentElement.lang = language;
+      document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
+      document.title = text.title + " · WAT Connect";
+      document.querySelectorAll("[data-text]").forEach(node => { node.textContent = text[node.dataset.text]; });
+      $("status").textContent = text[status];
+      $("workspace").hidden = !workspace;
+      $("areas-list").replaceChildren();
+      $("decision-rows").replaceChildren();
+      $("decision-section").hidden = !workspace?.areas?.includes("decisions");
+      if (!workspace) return;
+      for (const area of workspace.areas) {
+        if (!["mandates", "correspondence", "meetings", "decisions"].includes(area)) continue;
+        const item = document.createElement("li");
+        item.textContent = text[area];
+        $("areas-list").append(item);
+      }
+      $("empty").hidden = workspace.decisions.length > 0;
+      $("decisions-table").hidden = workspace.decisions.length === 0;
+      for (const item of workspace.decisions) {
+        const row = document.createElement("tr");
+        const values = [
+          item.reference, text[item.minutes] + " · " + text.revision + " " + item.minutesRevision,
+          item.decisionRevision ? text[item.authorization] + " · " + text.revision + " " + item.decisionRevision : text[item.authorization],
+          text[item.execution], item.dueOn ?? "—"
+        ];
+        for (const [index, value] of values.entries()) {
+          const cell = document.createElement(index ? "td" : "th");
+          if (!index) { cell.scope = "row"; cell.dir = "ltr"; }
+          cell.textContent = value;
+          row.append(cell);
+        }
+        $("decision-rows").append(row);
+      }
+    }
+    $("language").addEventListener("change", render);
+    const firebase = window.WATFirebase;
+    if (firebase?.ready && firebase.environment === "staging" && firebase.projectId === "wat-connect-staging" &&
+        window.WAT_ENABLE_INSTITUTIONAL_READ === true) {
+      const session = bindInstitutionalSession({
+        auth: firebase.auth,
+        showWorkspace(value) { workspace = value; render(); },
+        showStatus(value) { status = value; render(); }
+      });
+      $("refresh").addEventListener("click", session.refresh);
+    }
+    render();
+  </script>
+</body>
+</html>
