@@ -174,3 +174,11 @@ Corpus privé : 11 documents candidats v1.0 issus des dernières versions, 14 mo
 Finance : deux correspondances SN supplémentaires au niveau du modèle (103/CC, 13/CH), 23 cumulées; réserve SMT 552 et rapprochement séparé des portefeuilles maintenus. Exercice fictif journal/grand livre/balance/rapprochement et mouvement quantitatif de stock; équilibre vérifié arithmétiquement. Imputations et états définitifs restent à viser; clôtures suspendues.
 
 [Revue et recette Work 019](RECETTE-ET-TRANSMISSION-WORK-019.md) : #205–214 revues sur fichiers et différences ciblées de source et tests; aucune PR postérieure au relevé. Quatre fiches avec données et résultats attendus, zéro essai distant Work. 237 critères, 32 entrées de référence, onze parcours, huit scénarios et quatre contrôles hors connexion préservés. #151, #152, #153 et DS003-A ouverts. ff09942 reste confidentiel. Reprise sur preuves de recette, visas et cartographie réglementaire restante.
+
+## Lot institutionnel 020
+
+Sept simulations documentaires fictives : un dossier administratif et six programmes. Huit modèles Word et douze onglets opérationnels alimentés. Cinq écarts corrigés, quatre reliquats vérifiés et références PV–décision–autorisation et courrier–GED contrôlées. Synthèse des six dossiers de la Présidence et des organes préparée en privé. Durées, pièces, habilitations et numérotation restent à viser avant usage officiel.
+
+Exercice Finance contrôlé : journal, grand livre et balance à 252 000 de chaque côté; 98 000 de trésorerie fictive rapprochée par support. Deux correspondances SN supplémentaires (11/CF, 12/CG), 25 cumulées. Réserve SMT 552 et valorisation des stocks/remises maintenues. Aucun état définitif ni clôture.
+
+[Transmission et données R019](SIMULATIONS-ET-EXIGENCES-WORK-020.md) : cinq exigences d’interface, les quatre fiches enrichies et aucune exécution portail. 166 passages, 237 critères, 32 entrées, onze parcours, huit compléments et quatre contrôles hors connexion conservés. Aucune PR après #214 dans le relevé. #151, #152, #153 et DS003-A ouverts. ff09942 confidentiel. Aucune modification de code. Reprise sur validation des procédures, cartographie SN/SMT et preuves de recette.
