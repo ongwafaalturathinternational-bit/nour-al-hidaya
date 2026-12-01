@@ -229,3 +229,11 @@ Deux rapprochements SMT au niveau du regroupement HA/note 5 (101 et 102), 28 cor
 - SYCEBNL : deux nouvelles correspondances au niveau des modèles, trente cumulées. Sur 118 couples code ou famille et régime dans le périmètre de travail, 87 restent à examiner ou écarter et 1 relève d’une réserve professionnelle. Réserve 552 SMT, rapprochement séparé des portefeuilles et valorisation des distributions maintenus.
 - Suivi : 166 passages, 237 critères, 32 entrées, onze parcours, huit compléments, quatre contrôles hors connexion, quatre fiches R019 et A01–A13 préservés. #151, #152, #153 et DS003-A ouverts. Clôtures suspendues. Documents privés et ff09942 confidentiels.
 - Reprise : étendre la cartographie aux rubriques encore sans correspondance justifiée. Qualifier le candidat d’intégration et exécuter les dix cas lorsque les moyens sont autorisés. Préparer les avis comptable et APDP à partir des justificatifs réels déjà disponibles dans l’espace privé.
+
+## Lot institutionnel 024
+
+- Départ : PR #50 en brouillon, commit 623f3084. Dernière PR Codex visible au relevé : #214. Les branches et le code applicatif restent intacts.
+- Livrables privés : situation déclarée et preuves à réunir, relance et dossiers de formalités, projets de pouvoirs, registre de reconstitution, procédures bénévolat, qualification des données et addendum aux six dossiers de décision. Aucun dépôt ou compte ouvert.
+- Cartographie SYCEBNL sur 118 couples : 31 nouvelles correspondances, 22 usages historiques écartés du mapping direct, 61 correspondances cumulées, 34 couples à examiner, 1 réserve professionnelle pour 552 SMT. Recalcul intégral et écart fictif de 500 FCFA maintenus. Clôtures et états réglementaires définitifs suspendus.
+- [Sept règles et critères préparés pour Codex](TRANSITION-INSTITUTIONNELLE-WORK-024.md). Aucun essai produit exécuté. Les dix simulations, neuf exceptions et preuves de retour arrière du lot 023 sont préservées.
+- Reprise : examiner les 34 couples restants et qualifier les dossiers présentant plusieurs lignes selon le sous-compte et le sens. Instruire les preuves privées des mandats, de la reconstitution et des flux. #151, #152, #153 et DS003-A ouverts. Le document ff09942 demeure privé.
