@@ -284,3 +284,42 @@ test("les mutations concurrentes et la clôture partagent la même révision Fir
   assert.equal(final.get("revision"), 4);
   assert.equal(final.get("status"), closeResult.ok ? "closed" : "open");
 });
+
+test("le registre relit les droits d’équipe et refuse l’autovalidation ou un visa révoqué", async () => {
+  const actorUid = "finance-habilitation-recette";
+  const actor = firestore.doc("staffAccess/" + actorUid);
+  const year = "2095";
+  const control = firestore.doc("financeClosureControls/period_" + year);
+  const item = id => firestore.doc("financeTransactions/" + id);
+  const ownId = "recette-auteur-operation";
+  const otherId = "recette-operation-autrui";
+  const record = { fiscalYear: year, date: year + "-07-01", status: "soumise" };
+  await firestore.batch()
+    .set(activation, { registerMutationsEnabled: true })
+    .set(actor, { active: true, scopes: ["finance.validate"] })
+    .set(control, { kind: "period", id: year, status: "open", revision: 0, reconciled: true })
+    .set(item(ownId), { ...record, createdBy: actorUid })
+    .set(item(otherId), { ...record, createdBy: "autre-auteur-fictif" }).commit();
+  const mutate = createStagingFinanceRegister({
+    app: writerApp, getFirestore, prepareMutation: ({ payload }) => payload
+  });
+  const apply = (action, id, payload, extra) => mutate({ actorUid, action, mutations: [
+    { collection: "financeTransactions", id, payload, ...extra }
+  ] });
+  const validate = id => apply("validate", id, { status: "validee" });
+  const refused = { ok: false, reason: "permission_denied" };
+  assert.deepEqual(await validate(ownId), refused);
+  assert.deepEqual(await apply("create", "recette-droits-insuffisants", record), refused);
+  await actor.update({ scopes: ["finance.validate", "finance.control.observe"] });
+  assert.deepEqual(await validate(otherId), refused);
+  await actor.update({ active: false, scopes: ["finance.manage", "finance.validate"] });
+  assert.deepEqual(await validate(otherId), refused);
+  assert.equal((await control.get()).get("revision"), 0);
+  await actor.update({ active: true });
+  assert.deepEqual(await apply("import", "import-sans-mandat", record), refused);
+  assert.deepEqual(await apply("rectify", "rectification-sans-mandat", record, { rectifiesId: otherId }), refused);
+  assert.deepEqual(await validate(otherId), { ok: true });
+  assert.deepEqual(await apply("cancel", otherId, { status: "rejetee" }), refused);
+  assert.equal((await item(otherId).get()).get("status"), "validee");
+  assert.equal((await control.get()).get("revision"), 1);
+});

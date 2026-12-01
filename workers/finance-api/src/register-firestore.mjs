@@ -4,6 +4,31 @@ const collections = new Set([
   "financeAccounts", "financeTransactions", "financeTransfers", "financeReconciliations", "financeBudgets"
 ]);
 const actions = new Set(["create", "modify", "validate", "cancel", "import", "rectify"]);
+const reviewers = new Set(["financeTransactions", "financeTransfers", "financeReconciliations"]);
+
+// L’UID provient d’une identité vérifiée par l’appelant serveur, jamais du corps HTTP.
+export async function authorizeStaffFinanceMutation({ actorUid, action, collection, id, readDocument }) {
+  if (!documentId(actorUid) || !collections.has(collection) || !documentId(id)) return false;
+  let scope;
+  const review = reviewers.has(collection) && (action === "validate" || action === "cancel");
+  if (action === "create") {
+    scope = collection === "financeAccounts" ? "finance.accounts.manage"
+      : collection === "financeBudgets" ? "finance.budgets.manage"
+      : "finance.manage";
+  } else if (review) {
+    scope = "finance.validate";
+  } else if (collection === "financeBudgets" && action === "modify") {
+    scope = "finance.budgets.manage";
+  } else return false;
+
+  const staff = await readDocument("staffAccess/" + actorUid);
+  if (staff?.active !== true || !Array.isArray(staff.scopes) ||
+      !staff.scopes.includes(scope) || staff.scopes.includes("finance.control.observe")) return false;
+  if (action === "create") return true;
+  const previous = await readDocument(collection + "/" + id);
+  if (!review) return previous?.status === "actif";
+  return previous?.status === "soumise" && documentId(previous.createdBy) && previous.createdBy !== actorUid;
+}
 
 function addScopes(scopes, collection, id, data) {
   const year = collection === "financeAccounts" ? data.openingFiscalYear
@@ -25,7 +50,9 @@ function addScopes(scopes, collection, id, data) {
 
 // L'appelant serveur vérifie l'identité. prepareMutation applique le schéma et les transitions métier.
 // Sans rapprochement ultérieur, une révision modifiée rend la clôture inéligible.
-export function createStagingFinanceRegister({ app, getFirestore, authorizeMutation, prepareMutation }) {
+export function createStagingFinanceRegister({
+  app, getFirestore, authorizeMutation = authorizeStaffFinanceMutation, prepareMutation
+}) {
   if (app?.options?.projectId !== "wat-connect-staging") throw new Error("Projet Finance hors staging.");
   if (typeof authorizeMutation !== "function" || typeof prepareMutation !== "function") {
     throw new TypeError("Politique et validation des mutations Finance requises.");
