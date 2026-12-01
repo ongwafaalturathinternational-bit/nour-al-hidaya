@@ -10,6 +10,7 @@ on:
       - 'scripts/check-web-precache.mjs'
       - 'sw.js'
       - 'finance.html'
+      - 'lib/finance-create-attempts.mjs'
       - 'club-khuddam-espace.html'
       - 'package.json'
 

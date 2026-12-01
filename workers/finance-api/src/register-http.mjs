@@ -83,7 +83,9 @@ export function createStagingFinanceHttp({
         actorUid: identity.uid, action, asOfDate: timezone.format(now()),
         mutations: [{ collection, id, payload, expectedVersion, creationHash }]
       });
-      return result.ok ? reply(200) : reply(refusals[result.reason] ?? 409, result.reason);
+      return result.ok
+        ? Response.json(result, { headers })
+        : reply(refusals[result.reason] ?? 409, result.reason);
     } catch {
       return reply(503, "register_unavailable");
     }

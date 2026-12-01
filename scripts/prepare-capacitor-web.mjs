@@ -11,6 +11,7 @@ const files = [
   "nour-al-hidaya.html",
   "administration.html",
   "finance.html",
+  "lib/finance-create-attempts.mjs",
   "programmes.html",
   "activites.html",
   "projets.html",
@@ -38,6 +39,7 @@ for (const file of files) {
   const source = path.join(root, file);
   const target = path.join(output, file);
   await fs.access(source);
+  await fs.mkdir(path.dirname(target), { recursive: true });
   await fs.copyFile(source, target);
 }
 

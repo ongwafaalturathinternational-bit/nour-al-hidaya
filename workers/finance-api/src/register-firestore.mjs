@@ -106,9 +106,10 @@ export function createStagingFinanceRegister({
           const receipt = await readDocument(receiptPath);
           if (receipt) {
             return previous !== null && receipt.actorUid === actorUid && receipt.hash === item.creationHash
-              ? { ok: true } : { ok: false, reason: "register_conflict" };
+              ? { ok: true, receipt: { id, collection, replayed: true } }
+              : { ok: false, reason: "register_conflict" };
           }
-          creationReceipt = { path: receiptPath, data: { actorUid, hash: item.creationHash } };
+          creationReceipt = { path: receiptPath, data: { actorUid, hash: item.creationHash, id, collection } };
         }
         if (create ? previous !== null : previous === null) return { ok: false, reason: "register_conflict" };
         if (item.expectedVersion && (previous?.updatedAt?.seconds !== item.expectedVersion.seconds ||
@@ -215,7 +216,9 @@ export function createStagingFinanceRegister({
           revisions: controls.map(({ path, data }) => ({ path, revision: data.revision }))
         });
       }
-      return { ok: true };
+      return creationReceipt
+        ? { ok: true, receipt: { id: creationReceipt.data.id, collection: creationReceipt.data.collection, replayed: false } }
+        : { ok: true };
     });
   };
 }

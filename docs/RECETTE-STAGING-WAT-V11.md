@@ -118,4 +118,10 @@ La branche `codex/recette-finance-club-consolidee` s’appuie sur la pile Financ
 
 Les quatre écarts restent ouverts. L’authentification Firebase distante et la vérification de l’isolation effective du projet, des règles déployées et des comptes de test restent reportées jusqu’à l’intervention sur GEMINI-GROUP.
 
+### Reprise d’une création après rechargement
+
+En mode transactionnel de recette, la réservation d’un identifiant est écrite dans IndexedDB avant l’appel. L’empreinte associe le compte de session, la collection et les champs de la commande. Le stockage conserve seulement l’empreinte et l’identifiant opaque. Les onglets de la même origine sérialisent cette réservation. Si la réponse est perdue, ressaisir les mêmes champs depuis le même navigateur et le même compte. Le serveur relit les droits, vérifie l’empreinte et retourne le même reçu avec la mention de rejeu. Ce rejeu ne produit ni nouvelle écriture ni nouvelle révision. Après affichage du reçu, le client libère la réservation de la commande.
+
+Sur un autre appareil, une autre origine ou après effacement du stockage de site, la réservation n’est pas reprise. Un nouvel acte de même contenu reste possible après confirmation du premier. Aucun formulaire ni jeton n’est conservé dans cette base. Une panne de stockage empêche l’envoi en mode transactionnel. Les règles d’activation et l’isolement de l’émulateur restent applicables.
+
 [Transmission Work 007](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/blob/14068ff116f5b1b65c6accb08762aa09bc6a048f/docs/TRANSMISSION-WORK-007.md) · [Avis Work 008](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/blob/0dfdfe6534610fb3c5af78b8e99f16a55bb22e09/docs/AVIS-WORK-CLOTURE-008.md)
