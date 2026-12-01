@@ -112,3 +112,9 @@ Référence conditionnelle de recette actualisée au SHA 1e919559a736ac6f18ca225
 ## Lot institutionnel 009
 
 Les 237 critères et statuts sont préservés. Rapprochement privé documenté : 46 articles associés aux manuels applicables, six manuels complétés et 46 lignes historiques qualifiées pour une décision de migration proposée. Le visa des imputations et le raccord aux lignes SN/SMT restent ouverts. #151, #152, #153 et DS003-A restent ouverts.
+
+## Lot institutionnel 010
+
+[Transmission par module](TRANSMISSION-WORK-010.md) : preuves statiques réexaminées sur sept fichiers au SHA du candidat #166. Dix domaines avec état, critères et priorités. #169 apporte un adaptateur de recette de clôture; migration complète et recette métier non démontrées. Les 237 critères restent conservés; les liens de ce lot apportent des preuves documentaires ou statiques. Aucun résultat fonctionnel staging ajouté. #151, #152, #153 et DS003-A restent ouverts.
+
+En privé : dix schémas comptables conditionnels, registre documentaire, dossier de consultation actualisé, archive des six manuels et mentions de statut vérifiées. Reprise : vérifier clause par clause les 46 articles, viser les projets de correction, compléter la cartographie compte–ligne des états et instruire les preuves manquantes avec la Trésorerie et le professionnel. Aucune adoption, activation ni publication.
