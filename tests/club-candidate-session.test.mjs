@@ -33,6 +33,32 @@ test("le dossier candidat n'est lu qu'après renouvellement du jeton et revalida
   assert.ok(html.indexOf("if(!isCurrentSession(user,generation))return;", documentRead) > documentRead);
 });
 
+test("un statut historique inconnu ne déclenche pas de message de refus", async () => {
+  const elements = new Map();
+  const candidate = { uid: "candidat-fictif", emailVerified: true, getIdToken: async () => {} };
+  let status = "toString";
+  const loadAccount = vm.runInNewContext(scripts[0] + "\nloadAccount", {
+    document: { getElementById(id) {
+      if (!elements.has(id)) elements.set(id, { addEventListener() {} });
+      return elements.get(id);
+    } },
+    window: {},
+    WATFirebase: {
+      auth: { currentUser: candidate },
+      db: { collection: () => ({ doc: () => ({
+        get: async () => ({ exists: true, data: () => ({ status }) })
+      }) }) }
+    }
+  });
+  await loadAccount(candidate);
+  assert.equal(elements.get("status").textContent, "État à confirmer");
+  assert.match(elements.get("statusText").textContent, /doit confirmer/);
+  status = "refusee";
+  await loadAccount(candidate);
+  assert.equal(elements.get("status").textContent, "Candidature non retenue");
+  assert.match(elements.get("statusText").textContent, /n’a pas été retenue/);
+});
+
 test("l’espace candidat isole le renvoi et l’actualisation entre sessions", async () => {
   const elements = new Map();
   const element = id => {
