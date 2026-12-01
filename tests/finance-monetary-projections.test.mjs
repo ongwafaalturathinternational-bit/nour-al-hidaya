@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { inspectMonetaryProjection, prepareMonetaryProjection } from "../workers/finance-api/src/monetary-projections.mjs";
+import { calculateFinanceAccount } from "../workers/finance-api/src/register-balances.mjs";
 
 test("les recettes espèces, en nature et les dépenses évoluent par différences de révision", () => {
   const kind = "period";
@@ -40,4 +41,73 @@ test("un compte traite les transferts et reconstruit sa base lors du changement 
   assert.deepEqual(inspectMonetaryProjection({ ...input, revision: 7, projection: { balance: 501 } }), {
     state: "diverged", differences: ["balance"]
   });
+});
+
+test("un portefeuille et une banque conservent leur solde rapproché sur plusieurs révisions", async () => {
+  const accounts = {
+    wallet: { openingDate: "2026-01-01", openingBalance: 1000 },
+    bank: { openingDate: "2026-01-01", openingBalance: 2000 }
+  };
+  const asOfDate = "2026-12-01";
+  const entries = Array.from({ length: 500 }, (_, i) => ({
+    accountId: i % 2 ? "wallet" : "bank", status: "validee",
+    date: i > 490 ? "2026-12-02" : asOfDate,
+    amount: 100, type: i % 3 ? "recette" : "depense", paymentMethod: i % 2 ? "mobile_money" : "virement"
+  }));
+  const transfers = [{
+    sourceAccountId: "wallet", destinationAccountId: "bank", status: "soumise", date: asOfDate, amount: 350
+  }];
+  const reconciliations = [{ accountId: "wallet", status: "soumise" }];
+  const ledger = { financeTransactions: entries, financeTransfers: transfers, financeReconciliations: reconciliations };
+  let queries = 0;
+  const recalculate = (id, date = asOfDate) => calculateFinanceAccount({
+    id, account: accounts[id], asOfDate: date,
+    readLedger(collection, field, operator, value) {
+      assert.equal(operator, "==");
+      queries += 1;
+      return ledger[collection].filter(row => row[field] === value);
+    }
+  });
+  const balances = new Map();
+  for (const id of Object.keys(accounts)) {
+    balances.set(id, prepareMonetaryProjection({
+      kind: "account", id, asOfDate, revision: 1, projection: await recalculate(id), writes: []
+    }));
+  }
+  const initialWallet = balances.get("wallet").values.balance;
+  const initialBank = balances.get("bank").values.balance;
+  for (const [revision, status] of [[2, "validee"], [3, "rejetee"]]) {
+    const previous = transfers[0];
+    const next = { ...previous, status };
+    transfers[0] = next;
+    for (const id of Object.keys(accounts)) {
+      const projection = await recalculate(id);
+      const baseline = balances.get(id);
+      const change = {
+        kind: "account", id, asOfDate, previousRevision: revision - 1, revision, baseline, projection,
+        writes: [{ collection: "financeTransfers", id: "transfer", previous, next }]
+      };
+      const updated = prepareMonetaryProjection(change);
+      assert.equal(updated.mode, "incremental");
+      assert.equal(updated.values.balance, projection.balance);
+      assert.equal(prepareMonetaryProjection({
+        ...change, baseline: { ...baseline, values: { balance: baseline.values.balance + 1 } }
+      }), null);
+      balances.set(id, updated);
+    }
+    assert.equal(balances.get("wallet").values.balance, initialWallet - (status === "validee" ? 350 : 0));
+    assert.equal(balances.get("bank").values.balance, initialBank + (status === "validee" ? 350 : 0));
+  }
+  const tomorrow = "2026-12-02";
+  const projection = await recalculate("wallet", tomorrow);
+  assert.equal(projection.futureCount, 0);
+  assert.equal(projection.pendingCount, 1);
+  assert.equal(inspectMonetaryProjection({
+    baseline: balances.get("wallet"), kind: "account", id: "wallet", asOfDate: tomorrow, revision: 3, projection
+  }).state, "stale");
+  assert.equal(prepareMonetaryProjection({
+    baseline: balances.get("wallet"), kind: "account", id: "wallet", asOfDate: tomorrow,
+    previousRevision: 3, revision: 4, projection, writes: []
+  }).mode, "reconstructed");
+  assert.equal(queries, 28);
 });
