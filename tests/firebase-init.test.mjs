@@ -5,14 +5,16 @@ import vm from "node:vm";
 
 const source = fs.readFileSync("firebase-init.js", "utf8");
 
-function createFirebaseHarness({ online = true, clearPersistence = async () => {}, enablePersistence = async () => {}, page = "administration.html", hostname = "example.org", environment = undefined, existingOptions } = {}) {
+function createFirebaseHarness({ online = true, clearPersistence = async () => {}, enablePersistence = async () => {},
+  waitForPendingWrites = async () => {}, page = "administration.html", hostname = "example.org",
+  environment = undefined, existingOptions } = {}) {
   const calls = [];
   const auth = {
     signOut: async () => { calls.push("auth.signOut"); }
   };
   const db = {
     enablePersistence: async () => { calls.push("enablePersistence"); return enablePersistence(); },
-    waitForPendingWrites: async () => { calls.push("waitForPendingWrites"); },
+    waitForPendingWrites: async () => { calls.push("waitForPendingWrites"); return waitForPendingWrites(); },
     terminate: async () => { calls.push("terminate"); },
     clearPersistence: async () => { calls.push("clearPersistence"); return clearPersistence(); }
   };
@@ -41,13 +43,14 @@ function createFirebaseHarness({ online = true, clearPersistence = async () => {
     body: null,
     getElementById: () => null
   };
+  const network = { onLine: online };
   vm.runInNewContext(source, {
     window,
     document,
-    navigator: { onLine: online },
+    navigator: network,
     console
   });
-  return { wat: window.WATFirebase, calls };
+  return { wat: window.WATFirebase, calls, network };
 }
 
 test("le staging refuse une application Firebase préinitialisée avec un autre service", async () => {
@@ -97,6 +100,34 @@ test("hors connexion, la déconnexion refuse de purger un cache avec persistance
   await assert.rejects(harness.wat.signOutSafely(), /Reconnectez-vous/);
   assert.deepEqual(harness.calls, ["enablePersistence"]);
   assert.equal(harness.calls.includes("auth.signOut"), false);
+});
+
+test("le Club préserve ses écritures en mémoire lorsque le cache persistant est indisponible", async () => {
+  let confirm;
+  let start;
+  const started = new Promise(resolve => { start = resolve; });
+  const waiting = new Promise(resolve => { confirm = resolve; });
+  const harness = createFirebaseHarness({
+    page: "club-khuddam.html",
+    online: false,
+    enablePersistence: async () => { throw new Error("Cache indisponible"); },
+    waitForPendingWrites: () => {
+      start();
+      return waiting;
+    }
+  });
+  assert.equal(await harness.wat.persistenceReady, false);
+  await assert.rejects(harness.wat.signOutSafely(), /Reconnectez-vous/);
+  assert.deepEqual(harness.calls, ["enablePersistence"]);
+  harness.network.onLine = true;
+  const signOut = harness.wat.signOutSafely();
+  await started;
+  assert.deepEqual(harness.calls, ["enablePersistence", "waitForPendingWrites"]);
+  confirm();
+  await signOut;
+  assert.deepEqual(harness.calls, [
+    "enablePersistence", "waitForPendingWrites", "auth.signOut", "navigate:index.html"
+  ]);
 });
 
 test("une déconnexion immédiate attend l’initialisation du cache et regroupe les appels concurrents", async () => {
