@@ -641,7 +641,7 @@ test("la reconstruction isole les écarts sur la révision exacte sans valider l
   };
   await firestore.batch()
     .set(proof, { active: true, scopes: ["finance.control.observe"] })
-    .set(register, { status: "actif", openingDate: year + "-01-01", openingBalance: 20 })
+    .set(register, { type: "mobile_money", status: "actif", openingDate: year + "-01-01", openingBalance: 20 })
     .set(control, state)
     .set(firestore.doc("financeMonetaryProjections/account_" + id), {
       kind: "account", id, revision: 4, asOfDate, format: 1, values: { balance: 40 }
@@ -665,10 +665,29 @@ test("la reconstruction isole les écarts sur la révision exacte sans valider l
   assert.deepEqual(result.differences, ["balance"]);
   assert.deepEqual(result.projection, { asOfDate, balance: 30, futureCount: 0, pendingCount: 0 });
   assert.deepEqual(result.monetary, { state: "diverged", differences: ["balance"] });
+  assert.equal(result.comparison.supportType, "mobile_money");
+  assert.equal(result.comparison.supportId, id);
+  assert.equal(result.comparison.period, year);
+  assert.equal(result.comparison.revision, 4);
+  assert.deepEqual(result.comparison.rows.find(row => row.field === "balance"), {
+    field: "balance", unit: "XOF",
+    control: { expected: 30, observed: 999, difference: "969", reason: "value_mismatch" },
+    incremental: { expected: 30, observed: 40, difference: "10", reason: "value_mismatch" }
+  });
+  assert.deepEqual(result.comparison.rows.find(row => row.field === "pendingCount"), {
+    field: "pendingCount", unit: "count",
+    control: { expected: 0, observed: 0, difference: "0", reason: "matches" },
+    incremental: { expected: 0, observed: null, difference: null, reason: "not_covered" }
+  });
   assert.deepEqual((await control.get()).data(), state);
   const record = await firestore.doc("financeRegisterRebuilds/" + result.reportId).get();
   assert.deepEqual(record.get("differences"), ["balance"]);
+  assert.deepEqual(record.get("comparison"), result.comparison);
+  const later = await rebuild({ ...request, asOfDate: year + "-06-11" });
+  const laterBalance = later.comparison.rows.find(row => row.field === "balance");
+  assert.deepEqual(laterBalance.control, { expected: 30, observed: null, difference: null, reason: "date_mismatch" });
+  assert.deepEqual(laterBalance.incremental, { expected: 30, observed: null, difference: null, reason: "projection_stale" });
   await proof.update({ active: false });
   assert.deepEqual(await rebuild(request), { ok: false, reason: "permission_denied" });
-  assert.equal((await firestore.collection("financeRegisterRebuilds").where("id", "==", id).get()).size, 1);
+  assert.equal((await firestore.collection("financeRegisterRebuilds").where("id", "==", id).get()).size, 2);
 });
