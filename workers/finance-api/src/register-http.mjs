@@ -21,6 +21,7 @@ const validVersion = version => version && Object.keys(version).length === 2 &&
 const refusals = {
   invalid_mutation: 400, invalid_scope: 400, permission_denied: 403,
   register_conflict: 409, revision_changed: 409, register_closed: 409, unverified_control: 409,
+  register_capacity: 409,
   register_disabled: 503
 };
 
@@ -83,7 +84,9 @@ export function createStagingFinanceHttp({
         actorUid: identity.uid, action, asOfDate: timezone.format(now()),
         mutations: [{ collection, id, payload, expectedVersion, creationHash }]
       });
-      return result.ok ? reply(200) : reply(refusals[result.reason] ?? 409, result.reason);
+      return result.ok
+        ? Response.json(result, { headers })
+        : reply(refusals[result.reason] ?? 409, result.reason);
     } catch {
       return reply(503, "register_unavailable");
     }

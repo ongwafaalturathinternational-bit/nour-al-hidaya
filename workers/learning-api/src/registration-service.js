@@ -6,7 +6,7 @@ const receipts = "learningRegistrationReceipts";
 const unavailable = { ok: false, status: 503, error: "registration_unavailable" };
 const isTransactionConflict = error => error?.message === "firestore_document_conflict";
 
-async function findReceipt(firestore, identity) {
+async function findReceipt(firestore, identity, registration) {
   let document;
   try {
     document = await firestore.getDocument(receipts, identity.receiptId);
@@ -17,9 +17,21 @@ async function findReceipt(firestore, identity) {
   const hash = document?.fields?.fingerprint?.stringValue;
   const enrollmentId = document?.fields?.enrollmentId?.stringValue;
   if (!/^[a-f0-9]{64}$/.test(hash ?? "") || !/^[A-Za-z0-9_-]{1,128}$/.test(enrollmentId ?? "")) return unavailable;
-  return hash === identity.fingerprint
-    ? { ok: true, enrollmentId, status: "pending" }
-    : { ok: false, status: 409, error: "registration_operation_conflict" };
+  if (hash !== identity.fingerprint) return { ok: false, status: 409, error: "registration_operation_conflict" };
+  let enrollment;
+  try {
+    enrollment = await firestore.getDocument("learningEnrollments", enrollmentId);
+  } catch (error) {
+    if (error?.message === "firestore_document_not_found") return unavailable;
+    throw error;
+  }
+  for (const field of ["beneficiaryId", "programId", "structureId", "periodId", "siteId", "groupId"]) {
+    const stored = enrollment?.fields?.[field];
+    if (registration[field] === null ? stored?.nullValue !== null : stored?.stringValue !== registration[field]) {
+      return unavailable;
+    }
+  }
+  return { ok: true, enrollmentId, status: "pending" };
 }
 
 // L'appelant serveur résout le bénéficiaire et les références, et contrôle le périmètre.
@@ -33,7 +45,7 @@ export async function persistVerifiedRegistration({ firestore, namespace, operat
   if (!identity.ok) return { ...identity, status: 400 };
 
   try {
-    const existing = await findReceipt(firestore, identity);
+    const existing = await findReceipt(firestore, identity, pending);
     if (existing) return existing;
     const enrollmentId = crypto.randomUUID();
     const create = (collection,id,fields) => ({
@@ -51,7 +63,7 @@ export async function persistVerifiedRegistration({ firestore, namespace, operat
   } catch (error) {
     if (retryTransaction && isTransactionConflict(error)) throw error;
     try {
-      return await findReceipt(firestore, identity) ?? unavailable;
+      return await findReceipt(firestore, identity, pending) ?? unavailable;
     } catch {
       return unavailable;
     }

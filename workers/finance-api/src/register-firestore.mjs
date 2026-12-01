@@ -5,6 +5,10 @@ const collections = new Set([
 ]);
 const actions = new Set(["create", "modify", "validate", "cancel", "import", "rectify"]);
 const reviewers = new Set(["financeTransactions", "financeTransfers", "financeReconciliations"]);
+const maxRowsPerQuery = 500;
+const maxRowsPerCalculation = 2500;
+const maxControls = 32;
+const maxMutations = 32;
 
 // L’UID provient d’une identité vérifiée par l’appelant serveur, jamais du corps HTTP.
 export async function authorizeStaffFinanceMutation({ actorUid, action, collection, id, readDocument }) {
@@ -60,6 +64,9 @@ export function createStagingFinanceRegister({
   const db = getFirestore(app);
 
   return async ({ actorUid, action, mutations, asOfDate }) => {
+    if (Array.isArray(mutations) && mutations.length > maxMutations) {
+      return { ok: false, reason: "register_capacity" };
+    }
     if (!documentId(actorUid) || !actions.has(action) ||
         !Array.isArray(mutations) || !mutations.length ||
         (!["import", "rectify"].includes(action) && mutations.length !== 1) ||
@@ -72,16 +79,29 @@ export function createStagingFinanceRegister({
 
     return db.runTransaction(async transaction => {
       const queried = new Map();
-      const readDocument = async path => {
-        const record = await transaction.get(db.doc(path));
-        return record.exists ? record.data() : null;
+      const documents = new Map();
+      let rowsRead = 0;
+      let volumeExceeded = false;
+      const capacity = { ok: false, reason: "register_capacity" };
+      const readDocument = path => {
+        if (!documents.has(path)) {
+          documents.set(path, transaction.get(db.doc(path)).then(record => record.exists ? record.data() : null));
+        }
+        return documents.get(path);
       };
       const readLedger = async (collection, field, operator, value) => {
+        if (volumeExceeded) return null;
         const key = JSON.stringify([collection, field, operator, value]);
         if (!queried.has(key)) {
-          const query = db.collection(collection).where(field, operator, value).limit(501);
-          queried.set(key, transaction.get(query).then(results =>
-            results.size > 500 ? null : new Map(results.docs.map(doc => [doc.id, doc.data()]))));
+          const query = db.collection(collection).where(field, operator, value).limit(maxRowsPerQuery + 1);
+          queried.set(key, transaction.get(query).then(results => {
+            rowsRead += results.size;
+            if (results.size > maxRowsPerQuery || rowsRead > maxRowsPerCalculation) {
+              volumeExceeded = true;
+              return null;
+            }
+            return new Map(results.docs.map(doc => [doc.id, doc.data()]));
+          }));
         }
         return queried.get(key);
       };
@@ -106,9 +126,10 @@ export function createStagingFinanceRegister({
           const receipt = await readDocument(receiptPath);
           if (receipt) {
             return previous !== null && receipt.actorUid === actorUid && receipt.hash === item.creationHash
-              ? { ok: true } : { ok: false, reason: "register_conflict" };
+              ? { ok: true, receipt: { id, collection, replayed: true } }
+              : { ok: false, reason: "register_conflict" };
           }
-          creationReceipt = { path: receiptPath, data: { actorUid, hash: item.creationHash } };
+          creationReceipt = { path: receiptPath, data: { actorUid, hash: item.creationHash, id, collection } };
         }
         if (create ? previous !== null : previous === null) return { ok: false, reason: "register_conflict" };
         if (item.expectedVersion && (previous?.updatedAt?.seconds !== item.expectedVersion.seconds ||
@@ -124,6 +145,7 @@ export function createStagingFinanceRegister({
           if (!source) return { ok: false, reason: "register_conflict" };
         }
         const proposal = await prepareMutation({ ...request, previous, payload, source, rectifiesId });
+        if (volumeExceeded) return capacity;
         if (!proposal || typeof proposal !== "object" || Array.isArray(proposal) ||
             Object.hasOwn(proposal, "rectifiesId")) return { ok: false, reason: "invalid_mutation" };
         const patch = source ? { ...proposal, rectifiesId } : proposal;
@@ -142,13 +164,16 @@ export function createStagingFinanceRegister({
         const sealed = await transaction.get(db.collection("financePeriods")
           .where("year", ">=", firstOpeningYear).limit(1));
         if (!sealed.empty) return { ok: false, reason: "register_closed" };
-        const periods = await transaction.get(db.collection("financeClosureControls").where("kind", "==", "period"));
+        const periods = await transaction.get(db.collection("financeClosureControls")
+          .where("kind", "==", "period").limit(maxControls + 1));
+        if (periods.size > maxControls) return capacity;
         for (const period of periods.docs) {
           const { id: year } = period.data();
           if (!validYear(year)) return { ok: false, reason: "invalid_scope" };
           if ([...newAccounts.values()].some(openingYear => openingYear <= year)) scopes.add("period_" + year);
         }
       }
+      if (scopes.size > maxControls) return capacity;
       const controls = [];
       for (const scope of scopes) {
         const path = "financeClosureControls/" + scope;
@@ -181,7 +206,11 @@ export function createStagingFinanceRegister({
             const fieldValue = write.next[field];
             if (operator === "==" ? fieldValue === value : fieldValue <= value) rows.set(write.id, write.next);
           }
-          return rows.size <= 500 ? [...rows.values()] : null;
+          if (rows.size > maxRowsPerQuery) {
+            volumeExceeded = true;
+            return null;
+          }
+          return [...rows.values()];
         };
         for (const control of controls) {
           const scope = control.path.split("/")[1];
@@ -193,6 +222,7 @@ export function createStagingFinanceRegister({
             readLedger: readNextLedger,
             asOfDate
           });
+          if (volumeExceeded) return capacity;
           if (!projection) return { ok: false, reason: "unverified_control" };
           Object.assign(control.data, projection);
         }
@@ -215,7 +245,9 @@ export function createStagingFinanceRegister({
           revisions: controls.map(({ path, data }) => ({ path, revision: data.revision }))
         });
       }
-      return { ok: true };
+      return creationReceipt
+        ? { ok: true, receipt: { id: creationReceipt.data.id, collection: creationReceipt.data.collection, replayed: false } }
+        : { ok: true };
     });
   };
 }
