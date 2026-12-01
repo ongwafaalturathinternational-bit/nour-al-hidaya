@@ -568,6 +568,7 @@ test("la passerelle exige un acte vérifié et distingue deux créations identiq
   const first = await command("caisse-passerelle-un");
   const second = await command("caisse-passerelle-deux");
   await batch.commit();
+  const oldCount = (await firestore.collection(collection).where("openingDate", "<=", year + "-12-31").count().get()).data().count;
   const send = async input => {
     const response = await handler(new Request(url, {
       method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer fictif" }, body: JSON.stringify(input)
@@ -585,6 +586,7 @@ test("la passerelle exige un acte vérifié et distingue deux créations identiq
   await ref("Mandates", "mandat-passerelle-tresorerie").update({ revokedOn: actDate });
   assert.deepEqual(await send(first), denied);
   assert.equal((await period.get()).get("revision"), 2);
+  assert.equal((await period.get()).get("totals.accountCount"), oldCount + 2);
   const audits = await firestore.collection("financeRegisterAudit").where("actorUid", "==", uid).get();
   assert.deepEqual(audits.docs.map(doc => doc.get("approvals")[0].dossierId).sort(),
     [first.approval.dossierId, second.approval.dossierId].sort());

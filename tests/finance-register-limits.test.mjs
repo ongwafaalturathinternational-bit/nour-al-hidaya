@@ -80,3 +80,27 @@ test("le registre borne séparément les mutations et les périmètres de contr�
   ]), noControls);
   assert.equal(controlReads.length, 2);
 });
+
+test("un comptage d’exercice ne télécharge pas les documents et garde les mêmes bornes", async () => {
+  const calls = [];
+  const db = {
+    collection: name => ({
+      where: (_, __, value) => ({
+        limit: limit => ({ count: () => ({ name, value, limit }) })
+      })
+    })
+  };
+  const transaction = { async get(request) {
+    calls.push(request);
+    assert.equal(request.limit, 501);
+    return { data: () => ({ count: request.value }) };
+  } };
+  const ledger = createFinanceLedgerReader(db, transaction);
+  const count = (name, value) => ledger.countLedger(name, "year", "==", value);
+  assert.equal(await count("financeBudgets", 500), 500);
+  assert.equal(await count("financeBudgets", 500), 500);
+  assert.equal(await count("financeAccounts", 0), 0);
+  assert.equal(await count("financeBudgets", 501), null);
+  assert.equal(ledger.capacityExceeded, true);
+  assert.equal(calls.length, 3);
+});

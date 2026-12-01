@@ -39,7 +39,7 @@ export function createFinanceRebuild({ app, getFirestore, authorizeRebuild, serv
       if (!control || control.kind !== kind || control.id !== id || control.status !== "open") return failure("unverified_control");
       if (control.revision !== expectedRevision) return failure("revision_changed");
       const projection = await recalculateFinanceControl({
-        kind, id, asOfDate, readDocument,
+        kind, id, asOfDate, readDocument, countLedger: ledger.countLedger,
         readLedger: async (...query) => {
           const rows = await readLedger(...query);
           return rows && [...rows.values()];
