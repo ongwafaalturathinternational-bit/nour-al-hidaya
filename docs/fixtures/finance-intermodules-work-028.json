@@ -1,0 +1,325 @@
+{
+  "edition": "Work 028",
+  "nature": "simulations hors produit sur données fictives",
+  "contre_verifications": [
+    {
+      "cas": "F27-01",
+      "observe": [
+        [
+          "partiel",
+          4000
+        ],
+        [
+          "intégral",
+          0
+        ],
+        [
+          "rejeu",
+          0
+        ],
+        [
+          "excès refusé",
+          0
+        ]
+      ]
+    },
+    {
+      "cas": "F27-02",
+      "observe": {
+        "dotation_mensuelle": 10000,
+        "cumul": 30000,
+        "net": 90000
+      }
+    },
+    {
+      "cas": "F27-03",
+      "observe": [
+        [
+          "admis",
+          33000
+        ],
+        [
+          "refus",
+          33000
+        ],
+        [
+          "refus",
+          33000
+        ]
+      ]
+    },
+    {
+      "cas": "F27-04",
+      "observe": {
+        "heures": 6,
+        "valorisation_indicative": 9000,
+        "trésorerie": 0,
+        "paie": 0
+      }
+    },
+    {
+      "cas": "F27-05",
+      "observe": [
+        {
+          "support": "Banque fictive",
+          "écart": 500,
+          "statut": "instruction"
+        },
+        {
+          "support": "Caisse fictive",
+          "écart": 0,
+          "statut": "rapproché"
+        },
+        {
+          "support": "Portefeuille fictif",
+          "écart": 0,
+          "statut": "rapproché"
+        }
+      ]
+    },
+    {
+      "cas": "F27-06",
+      "observe": [
+        [
+          "accepté",
+          20
+        ],
+        [
+          "accepté",
+          13
+        ],
+        [
+          "rejeu",
+          13
+        ],
+        [
+          "refus",
+          13
+        ],
+        [
+          "accepté",
+          15
+        ]
+      ]
+    },
+    {
+      "cas": "F27-07",
+      "observe": {
+        "débit": 24000,
+        "crédit": 24000,
+        "actif": 15000,
+        "passif": 15000,
+        "résultat_SN": 4000,
+        "résultat_SMT": 4000,
+        "remise_interne_exclue": true
+      }
+    }
+  ],
+  "smt_F27_07": {
+    "KX": 7000,
+    "JX": 2000,
+    "KZ": 5000,
+    "variation_dettes_N_moins_N1": 1000,
+    "impact_VC": -1000,
+    "KZC": 4000,
+    "KA_KB": "à viser"
+  },
+  "intermodules": {
+    "trace": [
+      [
+        "Programme",
+        "SIM-P28",
+        "Coordination",
+        "Fiche validée fictive",
+        "B, F, missions, dossiers, lot, rapport"
+      ],
+      [
+        "Budget",
+        "SIM-B28",
+        "Trésorerie et contrôle",
+        "SIM-BUDGET-PIECE : 12 000 kits + 3 000 transport",
+        "SIM-P28"
+      ],
+      [
+        "Financement",
+        "SIM-F28",
+        "Trésorerie",
+        "SIM-CONVENTION et SIM-RECU : 20 000 reçus, affectés à la campagne",
+        "SIM-P28 / SIM-B28"
+      ],
+      [
+        "Volontaires",
+        "SIM-V1 à V3",
+        "Coordination Khuddam",
+        "3 affectations et volontaires habilités dans la fiction",
+        "SIM-P28"
+      ],
+      [
+        "Bénéficiaires",
+        "SIM-M01 à M10",
+        "Référent social",
+        "10 dossiers validés, 2 en attente de remise; inscription assistée possible",
+        "SIM-P28"
+      ],
+      [
+        "Approvisionnement",
+        "SIM-A28",
+        "Achats / réception distincte",
+        "SIM-DEVIS, SIM-ACHAT et SIM-BR : 10 kits à 1 200",
+        "SIM-P28 / SIM-B28 / SIM-F28"
+      ],
+      [
+        "Stock",
+        "SIM-L28",
+        "Logistique, contrôle indépendant",
+        "10 reçus, 8 sortis, 2 restants; 2 400 indicatifs sous hypothèse",
+        "SIM-A28 / SIM-P28"
+      ],
+      [
+        "Distribution",
+        "SIM-R01 à R08",
+        "Équipe affectée",
+        "8 preuves, 8 dossiers distincts et 2 dossiers restant à servir",
+        "SIM-L28 / SIM-P28"
+      ],
+      [
+        "Comptabilité",
+        "SIM-J28",
+        "Trésorerie / contrôleur",
+        "20 000 reçus moins 15 000 payés, solde 5 000; remise distincte d’un paiement",
+        "SIM-F28 / SIM-B28 / SIM-A28"
+      ],
+      [
+        "Rapport",
+        "SIM-RAP28",
+        "Coordination et contrôle",
+        "10 ciblés, 8 servis, 2 en attente, stock 2, 15 000 dépensés, reliquat 5 000",
+        "SIM-P28 / SIM-B28 / SIM-F28 / SIM-L28"
+      ]
+    ],
+    "remises": [
+      [
+        "SIM-R01",
+        "SIM-P28",
+        "SIM-L28",
+        "SIM-M01",
+        "SIM-V1",
+        1,
+        "SIM-PREUVE-01"
+      ],
+      [
+        "SIM-R02",
+        "SIM-P28",
+        "SIM-L28",
+        "SIM-M02",
+        "SIM-V2",
+        1,
+        "SIM-PREUVE-02"
+      ],
+      [
+        "SIM-R03",
+        "SIM-P28",
+        "SIM-L28",
+        "SIM-M03",
+        "SIM-V1",
+        1,
+        "SIM-PREUVE-03"
+      ],
+      [
+        "SIM-R04",
+        "SIM-P28",
+        "SIM-L28",
+        "SIM-M04",
+        "SIM-V2",
+        1,
+        "SIM-PREUVE-04"
+      ],
+      [
+        "SIM-R05",
+        "SIM-P28",
+        "SIM-L28",
+        "SIM-M05",
+        "SIM-V1",
+        1,
+        "SIM-PREUVE-05"
+      ],
+      [
+        "SIM-R06",
+        "SIM-P28",
+        "SIM-L28",
+        "SIM-M06",
+        "SIM-V2",
+        1,
+        "SIM-PREUVE-06"
+      ],
+      [
+        "SIM-R07",
+        "SIM-P28",
+        "SIM-L28",
+        "SIM-M07",
+        "SIM-V1",
+        1,
+        "SIM-PREUVE-07"
+      ],
+      [
+        "SIM-R08",
+        "SIM-P28",
+        "SIM-L28",
+        "SIM-M08",
+        "SIM-V2",
+        1,
+        "SIM-PREUVE-08"
+      ]
+    ],
+    "refus": [
+      [
+        "I28-01",
+        "Une remise exacte rejouée",
+        "Même référence, dossier, lot et quantité",
+        "rejeu; quantité stable à 2",
+        "rejeu; quantité stable à 2"
+      ],
+      [
+        "I28-02",
+        "Même référence modifiée",
+        "Simuler quantité divergente",
+        "refus; quantité stable à 2",
+        "refus; quantité stable à 2"
+      ],
+      [
+        "I28-03",
+        "Bénéficiaire déjà servi",
+        "Nouvelle référence, dossier SIM-M01",
+        "mise en instruction; aucune nouvelle remise",
+        "mise en instruction; aucune nouvelle remise"
+      ],
+      [
+        "I28-04",
+        "Sortie excédentaire",
+        "Demande de 3 à solde 2",
+        "refus; quantité stable à 2",
+        "refus; quantité stable à 2"
+      ],
+      [
+        "I28-05",
+        "Volontaire hors périmètre",
+        "Identifiant SIM-V9",
+        "refus; aucune association créée",
+        "refus; aucune association créée"
+      ],
+      [
+        "I28-06",
+        "Dépense excédant reliquat",
+        "Nouvelle dépense de 5 001",
+        "refus; reliquat stable à 5 000",
+        "refus; reliquat stable à 5 000"
+      ]
+    ],
+    "résultat": {
+      "dépenses_payées": 15000,
+      "reliquat_financement": 5000,
+      "quantité_remise": 8,
+      "stock_final": 2
+    }
+  }
+}
