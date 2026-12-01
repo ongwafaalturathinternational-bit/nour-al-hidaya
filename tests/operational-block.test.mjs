@@ -40,7 +40,7 @@ test("l'affectation projet est réservée aux bénévoles actifs et aux gestionn
 });
 
 test("les présences sont centralisées et reliées à une activité", () => {
-  assert.match(activities, /collection\(\"attendance\"\)\.where\(\"activityId\",\"==\",id\)/);
+  assert.match(activities, /collection\(\"attendance\"\)\.where\(\"activityId\",\s*\"==\",\s*id\)/);
   assert.match(activities, /collection\(\"attendance\"\)\.add\(data\)/);
   assert.match(activities, /participantRef,participantLabel,participantType/);
   assert.match(rules, /match \/attendance\/\{recordId\}/);
@@ -99,5 +99,5 @@ test("les chargements Projets et Activités ignorent les réponses d'une session
     assert.ok(page.includes("if(!isCurrentAuthAccount(account,generation))return;"), name);
   }
   assert.ok(projects.includes('if(!isCurrentStaffSession(user,generation)||$("assignmentProject").value!==id)return;'));
-  assert.ok(activities.includes('if(!isCurrentStaffSession(user,generation)||$("selectedActivity").value!==id)return;'));
+  assert.match(activities, /request === attendanceGeneration\s*&&\s*isCurrentStaffSession\(actor, generation\) && \$\("selectedActivity"\)\.value === id/);
 });
