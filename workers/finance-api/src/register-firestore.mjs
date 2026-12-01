@@ -50,6 +50,11 @@ function addScopes(scopes, collection, id, data) {
   return true;
 }
 
+function matchesLedgerFilter(data, field, operator, value) {
+  if (operator === "==") return data?.[field] === value;
+  return typeof data?.[field] === typeof value && data[field] <= value;
+}
+
 // L'appelant serveur vérifie l'identité. prepareMutation applique le schéma et les transitions métier.
 // Sans rapprochement ultérieur, une révision modifiée rend la clôture inéligible.
 export function createStagingFinanceRegister({
@@ -134,7 +139,7 @@ export function createStagingFinanceRegister({
           if (!create) return { ok: false, reason: "invalid_mutation" };
           newAccounts.set("account_" + id, next.openingFiscalYear);
         }
-        writes.push({ path, collection, id, patch, next });
+        writes.push({ path, collection, id, previous, patch, next });
       }
 
       if (newAccounts.size) {
@@ -182,14 +187,22 @@ export function createStagingFinanceRegister({
           for (const write of writes) {
             if (write.collection !== collection) continue;
             rows.delete(write.id);
-            const fieldValue = write.next[field];
-            if (operator === "==" ? fieldValue === value : fieldValue <= value) rows.set(write.id, write.next);
+            if (matchesLedgerFilter(write.next, field, operator, value)) rows.set(write.id, write.next);
           }
           if (rows.size > financeRegisterLimits.rowsPerQuery) {
             projectionOverflow = true;
             return null;
           }
           return [...rows.values()];
+        };
+        const countNextLedger = async (collection, field, operator, value) => {
+          const count = await ledger.countLedger(collection, field, operator, value);
+          if (count === null) return null;
+          const total = writes.filter(write => write.collection === collection).reduce((number, { previous, next }) =>
+            number + Number(matchesLedgerFilter(next, field, operator, value)) -
+            Number(matchesLedgerFilter(previous, field, operator, value)), count);
+          if (total > financeRegisterLimits.rowsPerQuery) projectionOverflow = true;
+          return total < 0 || projectionOverflow ? null : total;
         };
         for (const control of controls) {
           const scope = control.path.split("/")[1];
@@ -199,6 +212,7 @@ export function createStagingFinanceRegister({
             id: scope.slice(separator + 1),
             readDocument: readNextDocument,
             readLedger: readNextLedger,
+            countLedger: countNextLedger,
             asOfDate
           });
           if (ledger.capacityExceeded || projectionOverflow) return capacity;
