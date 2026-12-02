@@ -158,3 +158,69 @@ test("la recette administrative applique le mandat courant et limite le retrait 
     await deleteApp(app);
   }
 });
+
+test("une création d’équipe interrompue retrouve la même identité et une seule fiche inactive", async () => {
+  const app = initializeApp({ projectId: "demo-wat-connect" }, "staff-reconciliation-fictive");
+  try {
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const actor = "gestion-creation-partielle-fictive";
+    const appId = "attestation-creation-fictive";
+    await auth.createUser({ uid: actor, email: actor + "@example.invalid", emailVerified: true });
+    await auth.setCustomUserClaims(actor, { watAdmin: true });
+    await auth.revokeRefreshTokens(actor);
+    const authTime = Math.floor(Date.parse((await auth.getUser(actor)).tokensValidAfterTime) / 1000);
+    await db.doc("staffAccess/" + actor).set({ active: true, scopes: ["staff.accounts.manage"] });
+    let authCalls = 0;
+    let transactionCount = 0;
+    let interruptBefore = -1;
+    let interruptAfter = -1;
+    const service = createDemoStaffProvisioning({
+      app, appCheckAppId: appId, serverTimestamp: FieldValue.serverTimestamp, canGrant: () => true,
+      receiptKey: await crypto.subtle.generateKey({ name: "HMAC", hash: "SHA-256" }, false, ["sign"]),
+      getAuth: () => ({
+        getUser: uid => auth.getUser(uid),
+        async createUser(input) {
+          authCalls += 1;
+          await auth.createUser(input);
+          throw new Error("Accusé Auth fictif perdu");
+        }
+      }),
+      getFirestore: () => ({
+        doc: path => db.doc(path),
+        async runTransaction(callback) {
+          const number = ++transactionCount;
+          if (number === interruptBefore) throw new Error("Firestore fictivement indisponible");
+          const result = await db.runTransaction(callback);
+          if (number === interruptAfter) throw new Error("Accusé Firestore fictif perdu");
+          return result;
+        }
+      })
+    });
+    const draft = { email: "creation-partielle@example.invalid", displayName: "Création fictive", role: "agent",
+      scopes: ["activities.read"], operationId: "9c1b9c77-84a4-4cbf-bd63-0560e71ca630" };
+    const context = { auth: { uid: actor, authTime, watAdmin: true }, app: { appId } };
+    const create = () => service.create(context, draft);
+    assert.deepEqual(await create(), { ok: false, reason: "auth_reconciliation_required" });
+    const holder = await auth.getUserByEmail(draft.email);
+    const access = db.doc("staffAccess/" + holder.uid);
+    const receipt = db.doc("staffProvisioningReceipts/" + holder.uid.slice("staff-".length));
+    assert.equal((await receipt.get()).get("stage"), "reserved");
+    assert.equal((await access.get()).exists, false);
+    interruptBefore = transactionCount + 2;
+    assert.deepEqual(await create(), { ok: false, reason: "firestore_reconciliation_required" });
+    assert.equal((await receipt.get()).get("stage"), "reserved");
+    assert.equal((await access.get()).exists, false);
+    interruptAfter = transactionCount + 2;
+    assert.deepEqual(await create(), { ok: false, reason: "firestore_reconciliation_required" });
+    assert.equal((await receipt.get()).get("stage"), "finalized");
+    assert.equal((await access.get()).get("active"), false);
+    assert.deepEqual(await create(), { ok: true, uid: holder.uid, revision: 1,
+      status: "pending_verification", replayed: true });
+    assert.equal(authCalls, 1);
+    assert.equal((await db.collection("staffAccountAudit").where("uid", "==", holder.uid).get()).size, 1);
+    assert.doesNotMatch(JSON.stringify((await receipt.get()).data()), /@|Accusé|indisponible/);
+  } finally {
+    await deleteApp(app);
+  }
+});
