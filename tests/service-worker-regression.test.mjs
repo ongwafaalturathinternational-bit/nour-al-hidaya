@@ -1276,8 +1276,8 @@ test("cache-control : une réponse publique reste mise en cache (témoin positif
   assert.equal(harness.stores.get(CACHE_NAME).get(url).body, "public");
 });
 
-test("vary : les réponses dépendantes d'Authorization ou de toute requête ne sont pas stockées", async () => {
-  for (const value of ["*", "Authorization", "Accept-Encoding, Authorization"]) {
+test("vary : les réponses dépendantes d'une session ou d'une langue ne sont pas stockées", async () => {
+  for (const value of ["*", "Authorization", "Accept-Encoding, Cookie", "Accept-Language", "X-WAT-Profile"]) {
     const network = makeResponse({ body: "variable", headers: { Vary: value } });
     const url = appUrl("./club-khuddam.html");
     const harness = createHarness({ fetchImpl: async () => network });
@@ -1286,6 +1286,16 @@ test("vary : les réponses dépendantes d'Authorization ou de toute requête ne 
     await Promise.all(pendingWrites);
     assert.equal(harness.log.puts.length, 0, `Vary: ${value}`);
   }
+});
+
+test("vary : une page précachée ne peut pas dépendre de la session de l'installation", async () => {
+  const url = appUrl("./club-khuddam-espace.html");
+  const harness = createHarness({
+    fetchImpl: async source => makeResponse(source === url ? { headers: { Vary: "Cookie" } } : {})
+  });
+  await assert.rejects(harness.install());
+  assert.equal(harness.log.puts.length, 0);
+  assert.equal(harness.log.skipWaiting, 0);
 });
 
 test("vary : une dimension de négociation neutre n'empêche pas la mise en cache", async () => {
@@ -1616,7 +1626,9 @@ test("cache existant : une réponse privée ou non stockable n'est jamais servie
     { "Cache-Control": "no-cache" },
     { "Cache-Control": "private, max-age=0" },
     { Vary: "*" },
-    { Vary: "Authorization" }
+    { Vary: "Authorization" },
+    { Vary: "Cookie" },
+    { Vary: "Accept-Encoding, Accept-Language" }
   ];
   for (const headers of variants) {
     const url = appUrl("./wat-brand.css");
@@ -1840,7 +1852,6 @@ test("hors connexion : le message de secours est trilingue et sans dépendance r
 test.todo("RISQUE conditionnel (faible) : une ressource statique en cache n'est jamais revalidée avant expiration du cache");
 test.todo("RISQUE conditionnel (moyenne) : les SDK opaques sont mis en cache sans SRI ni vérification de contenu");
 test.todo("RISQUE conditionnel (faible) : administration.html et club-khuddam-espace.html sont précachés sans vérification de contenu");
-test.todo("RISQUE conditionnel (faible) : la correspondance Cache.match ne tient pas compte d'un Vary autre que * ou Authorization");
 test.todo("ANOMALIE confirmée (faible) : skipWaiting est immédiat à l'installation");
 test.todo("ANOMALIE confirmée (faible) : aucun handler message pour piloter mise à jour ou purge");
 test.todo("RISQUE conditionnel (faible) : aucune politique d'éviction préventive ni surveillance du quota");
