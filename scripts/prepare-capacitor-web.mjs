@@ -10,6 +10,8 @@ const files = [
   "site-institutionnel.html",
   "nour-al-hidaya.html",
   "administration.html",
+  "institutionnel.html",
+  "lib/wat-institutional-client.mjs",
   "finance.html",
   "lib/finance-create-attempts.mjs",
   "lib/finance-approval.mjs",

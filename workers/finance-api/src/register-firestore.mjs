@@ -1,5 +1,6 @@
 import { createFinanceLedgerReader, financeRegisterLimits } from "./register-ledger.mjs";
 import { prepareMonetaryProjection } from "./monetary-projections.mjs";
+import { compareRegisterCounters } from "./register-counters.mjs";
 
 const documentId = value => typeof value === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(value);
 const validYear = value => typeof value === "string" && /^\d{4}$/.test(value);
@@ -229,7 +230,11 @@ export function createStagingFinanceRegister({
               baseline, projection, writes
             });
             if (!data) return { ok: false, reason: "aggregate_mismatch" };
-            monetaryProjections.push({ path, data });
+            const counts = compareRegisterCounters({
+              kind: data.kind, id: data.id, asOfDate, monetaryMode: data.mode, baseline, projection, writes
+            });
+            if (!counts) return { ok: false, reason: "aggregate_mismatch" };
+            monetaryProjections.push({ path, data: { ...data, counts } });
           }
         }
       }

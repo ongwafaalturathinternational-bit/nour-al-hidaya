@@ -59,6 +59,41 @@ test("un statut historique inconnu ne déclenche pas de message de refus", async
   assert.match(elements.get("statusText").textContent, /n’a pas été retenue/);
 });
 
+test("l’actualisation d’une candidature lit le serveur et efface l’état en cas de perte d’accès", async () => {
+  const elements = new Map();
+  const candidate = { uid: "membre-fictif", emailVerified: true, getIdToken: async () => {} };
+  let revoked = false;
+  let reads = 0;
+  const load = vm.runInNewContext(scripts[0] + "\nloadAccount", {
+    document: { getElementById(id) {
+      if (!elements.has(id)) elements.set(id, { addEventListener(event, callback) { this[event] = callback; } });
+      return elements.get(id);
+    } },
+    window: {},
+    console: { error() {} },
+    WATFirebase: { auth: { currentUser: candidate }, db: { collection: () => ({ doc: () => ({
+      async get(options) {
+        assert.equal(options.source, "server");
+        reads += 1;
+        if (revoked) throw new Error("permission_denied");
+        return { exists: true, data: () => ({ status: "acceptee", category: "engage" }) };
+      }
+    }) }) } }
+  });
+  await load(candidate);
+  const refresh = elements.get("refreshApplication");
+  assert.equal(refresh.hidden, false);
+  assert.equal(elements.get("applicationBox").hidden, false);
+  assert.equal(elements.get("status").textContent, "Candidature acceptée");
+  revoked = true;
+  await refresh.click();
+  assert.equal(reads, 2);
+  assert.equal(elements.get("applicationBox").hidden, true);
+  assert.equal(elements.get("status").textContent, "");
+  assert.equal(elements.get("details").textContent, "");
+  assert.equal(refresh.disabled, false);
+});
+
 test("l’espace candidat isole le renvoi et l’actualisation entre sessions", async () => {
   const elements = new Map();
   const element = id => {
