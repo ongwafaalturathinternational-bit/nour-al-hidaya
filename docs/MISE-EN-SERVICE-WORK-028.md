@@ -53,3 +53,16 @@ Dès rétablissement de l’accès Codex, ouvrir ce document et [l’ordre en si
 Comparaison effectuée entre les deux fixtures, la transmission et le classeur de contrôle. Les sept attendus F27 correspondent aux sept relectures F28. Les huit cas limites ont une preuve concordante dans le classeur : lettrage excédentaire refusé, amortissement final 3 333 sur 10 001, reliquat épuisé à zéro, valorisation indicative de 2 250 pour 90 minutes, aucune comparaison entre deux révisions, divergence de rejeu sans mouvement (stock 13), paiement avant arrêté (SN/SMT 4 000), et variation de dettes nulle (SMT 5 000). F28 couvre dix domaines, huit remises et six refus/rejeux. Aucun écart numérique relevé et aucune preuve nouvelle sur le produit.
 
 Le modèle SMT demeure celui du JO OHADA p. 435 (compte de résultat) et p. 436 (note 3). KX 7 000 − JX 2 000 donne KZ 5 000; l’impact de la hausse des dettes est −1 000, d’où KZC 4 000 comme en SN p. 347. Le don reste soumis au visa pour KA/KB. Le recalcul intégral, les classifications de 118 couples, les réserves et l’écart fictif de 500 en instruction sont maintenus; clôtures suspendues. #151, #152, #153 et DS003-A restent ouverts.
+
+## Complément opérationnel Work 030
+
+Les six livraisons et preuves du [point unique Work 029](#point-unique-de-reprise-work-029) restent applicables. Les dossiers et chiffres réels de préparation restent privés. Ce lot précise les contrats fonctionnels d’instruction; aucune action réelle ou recette du produit n’a été effectuée.
+
+| Livraisons | Exigence supplémentaire reliée aux preuves existantes |
+| --- | --- |
+| L2/L3 · Programme, pièces et missions | Une capacité candidate n’active pas une autorisation. Relier programme, phase, version, site, rôle, mission datée, remplaçant, formation et présence. Interdire l’autovalidation des conflits et la collecte de données non autorisée. |
+| L3/L4 · Dédoublonnage et stock | Contrôler un droit par ménage/campagne et la réservation de lot. Tracer idempotence, concurrence, réseau et preuve de remise. Une confirmation provisoire hors connexion ne vaut pas droit confirmé; rapprocher avant toute remise concurrente. Séparer réception, garde et inventaire indépendant. |
+| L4/L5 · Devis et commande | Normaliser unité, conditionnement, quantité, taxes, livraison, frais, prix rendu, validité et exigences. Conserver l’offre et sa révision. Distinguer estimation indicative, devis, décision et engagement. Rapprocher commande, réception indépendante et facture avant paiement, selon mandat en vigueur. |
+| L5/L6 · Déclenchement et rapport | Calculer le plafond à partir du minimum entre objectif approuvé, stock conforme, capacité logistique et financement justifié après coûts fixes. Un montant manquant est inconnu. Un coût variable nul peut être utilisé seulement s’il est justifié; les coûts fixes doivent rester couverts. Affectation sur preuve, réduction/extension tracée, aucun engagement automatique. |
+
+Le prix indicatif peut soutenir l’instruction d’un scénario. Les offres et disponibilités réelles, les pouvoirs et pièces externes et la preuve du candidat restent nécessaires pour les actions concernées. Dernière PR Codex relevée : #214. FIN-01 à FIN-16, F27/F28, qualifications des 118 couples, recalcul intégral, réserves, écart fictif de 500 en instruction et clôtures suspendues préservés. #151, #152, #153 et DS003-A ouverts.
