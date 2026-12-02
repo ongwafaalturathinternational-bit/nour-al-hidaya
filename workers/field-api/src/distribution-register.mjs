@@ -6,9 +6,12 @@ const refuse = reason => ({ ok: false, reason });
 const receiptId = value => typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
 const openLot = lot => lot.status === "open" && count(lot.received) && count(lot.remaining) &&
   lot.remaining <= lot.received && count(lot.revision) && lot.revision < Number.MAX_SAFE_INTEGER;
+const reportMovementLimit = 500;
 
 // Le UID et l’autorisation proviennent du serveur de recette. Aucune route distante n’est ouverte.
-export function createStagingDistributionRegister({ app, getFirestore, authorize, authorizeReturn, serverTimestamp, receiptKey }) {
+export function createStagingDistributionRegister({
+  app, getFirestore, authorize, authorizeReturn, authorizeReport, serverTimestamp, receiptKey
+}) {
   if (app?.options?.projectId !== "wat-connect-staging" ||
       !/^(127\.0\.0\.1|localhost|\[::1\]):\d+$/.test(process.env.FIRESTORE_EMULATOR_HOST ?? "")) {
     throw new Error("Distribution réservée à l’émulateur local staging.");
@@ -116,5 +119,54 @@ export function createStagingDistributionRegister({ app, getFirestore, authorize
     });
   }
 
-  return Object.assign(distribute, { returnUnits });
+  async function report({ actorUid, projectId, lotId, expectedRevision } = {}) {
+    if (typeof authorizeReport !== "function") return refuse("report_unavailable");
+    if (![actorUid, projectId, lotId].every(id) || !count(expectedRevision)) return refuse("invalid_report");
+    return db.runTransaction(async transaction => {
+      const read = path => transaction.get(db.doc(path)).then(snapshot => snapshot.exists ? snapshot.data() : null);
+      const [project, lot] = await Promise.all([read("projects/" + projectId), read("fieldStockLots/" + lotId)]);
+      if (!id(project?.programId) || lot?.projectId !== projectId ||
+          await authorizeReport({ actorUid, projectId, programId: project.programId, lotId, read }) !== true) {
+        return refuse("permission_denied");
+      }
+      if (lot.revision !== expectedRevision) return refuse("revision_conflict");
+      if (!count(lot.openingRevision) || lot.openingRevision > lot.revision || !count(lot.received) || !count(lot.remaining)) {
+        return refuse("opening_balance_unavailable");
+      }
+      if (lot.revision - lot.openingRevision > reportMovementLimit) return refuse("report_limit_exceeded");
+      const rows = await transaction.get(db.collection("fieldStockMovements").where("lotId", "==", lotId).limit(reportMovementLimit + 1));
+      if (rows.size > reportMovementLimit) return refuse("report_limit_exceeded");
+      if (rows.size !== lot.revision - lot.openingRevision) return refuse("stock_mismatch");
+      const movements = rows.docs.map(doc => ({ reference: doc.id, entry: doc.data() }));
+      movements.sort((a, b) => a.entry.revision - b.entry.revision);
+      const returnable = new Map();
+      let remaining = lot.received;
+      let distributed = 0;
+      let returned = 0;
+      let revision = lot.openingRevision;
+      for (const { reference, entry } of movements) {
+        revision += 1;
+        if (!receiptId(reference) || entry.projectId !== projectId || entry.revision !== revision ||
+            !count(entry.units) || entry.units === 0) return refuse("stock_mismatch");
+        if (entry.type === "distribution" && entry.units <= remaining) {
+          returnable.set(reference, entry.units);
+          distributed += entry.units;
+          remaining -= entry.units;
+        } else if (entry.type === "return" && returnable.has(entry.distributionReference) &&
+            entry.units <= returnable.get(entry.distributionReference)) {
+          returnable.set(entry.distributionReference, returnable.get(entry.distributionReference) - entry.units);
+          returned += entry.units;
+          remaining += entry.units;
+        } else {
+          return refuse("stock_mismatch");
+        }
+        if (!count(distributed) || !count(returned) || remaining !== entry.remaining) return refuse("stock_mismatch");
+      }
+      if (remaining !== lot.remaining) return refuse("stock_mismatch");
+      return { ok: true, projectId, programId: project.programId, lotId, revision,
+        initial: lot.received, distributed, returned, remaining, movementCount: rows.size };
+    }, { readOnly: true });
+  }
+
+  return Object.assign(distribute, { returnUnits, report });
 }
