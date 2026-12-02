@@ -306,3 +306,14 @@ Les 166 passages, 237 critères, 32 références, onze parcours, recettes et tra
 | FIN-03, FIN-04, FIN-05 et FIN-08 | Agrégats de pilotage séparés des montants prévisionnels et promesses. Tracer la date et la source. | S33-05 spécifié. Les états comptables et leurs réserves restent au point d’arrêt 031. |
 
 [Transmission 033](MISE-EN-SERVICE-WORK-028.md#complément-stratégique-work-033). Aucun des 237 critères n’est remplacé. Les onze parcours et six livraisons servent de référence. Les contrôles documentaires et les preuves techniques existantes restent qualifiés à leur niveau.
+
+## Lot stratégique et opérationnel 034
+
+| Critères existants | Complément | État |
+| --- | --- | --- |
+| MET-01, MET-02, INT-01 | Formation assistée, évaluation et critères d’attribution versionnés. | S34-01 et S34-02 spécifiés. |
+| MET-02, ADM-03, SEC-01 | Orientation administrative, accès restreint et circuit urgent indépendant de la complétude. | S34-03 spécifié. |
+| MET-01, FIN-05, ADM-03 | Équipement unique, réception, maintenance et étude conditionnée par les mesures. | S34-04 spécifié. |
+| ADM-09, MET-01, FIN-08, INT-01 | Capacité et rapports par périmètre, réemploi des 14 indicateurs et deux mesures candidates. | S34-05 spécifié. |
+
+[Transmission 034](MISE-EN-SERVICE-WORK-028.md#complément-programmes-work-034). Les quatre contrôles fictifs E34 sont documentaires. Aucun statut de réalisation produit, d’adoption ou de recette n’est relevé. Les 237 critères, les exigences S33 et les parcours existants sont préservés.
