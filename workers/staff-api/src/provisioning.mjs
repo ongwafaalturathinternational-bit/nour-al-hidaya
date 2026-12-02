@@ -1,0 +1,162 @@
+import { isRegistrationOperationId, registrationOperation } from "../../learning-api/src/registration-idempotency.js";
+
+const local = /^(127\.0\.0\.1|localhost|\[::1\]):\d+$/;
+const managedBy = "staff-provisioning-v1";
+const id = value => typeof value === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(value);
+const scope = value => typeof value === "string" && /^[a-z][a-z0-9]*(?:\.[a-z][a-z0-9]*){1,4}$/.test(value);
+const refuse = reason => ({ ok: false, reason });
+
+// Le contexte provient d'un futur adaptateur de session et d'App Check déjà vérifiés.
+// Aucun gestionnaire HTTP ni compte distant n'est raccordé à ce service de recette.
+export function createDemoStaffProvisioning({ app, getAuth, getFirestore, appCheckAppId, canGrant, serverTimestamp, receiptKey }) {
+  if (app?.options?.projectId !== "demo-wat-connect" ||
+      !local.test(process.env.FIRESTORE_EMULATOR_HOST ?? "") || !local.test(process.env.FIREBASE_AUTH_EMULATOR_HOST ?? "")) {
+    throw new Error("Provisionnement réservé aux émulateurs locaux du projet de démonstration.");
+  }
+  if (!appCheckAppId || typeof canGrant !== "function" || typeof serverTimestamp !== "function" || !receiptKey) {
+    throw new TypeError("Politique, attestation applicative et clé de recette requises.");
+  }
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+
+  async function currentAdmin(context) {
+    const uid = context?.auth?.uid;
+    const issued = context?.auth?.authTime;
+    if (!id(uid) || !Number.isSafeInteger(issued) || issued < 0 ||
+        context.auth.watAdmin !== true || context.app?.appId !== appCheckAppId) return null;
+    const user = await getIdentity(uid);
+    if (!user) return null;
+    const validAfter = Date.parse(user.tokensValidAfterTime);
+    return user.uid === uid && user.emailVerified === true && user.disabled === false &&
+      user.customClaims?.watAdmin === true && Number.isFinite(validAfter) && issued >= Math.floor(validAfter / 1000) ? uid : null;
+  }
+
+  function transaction(actorUid, handler) {
+    return db.runTransaction(async tx => {
+      const read = path => tx.get(db.doc(path)).then(record => record.exists ? record.data() : null);
+      const access = await read("staffAccess/" + actorUid);
+      if (access?.active !== true || !Array.isArray(access.scopes) || !access.scopes.includes("staff.accounts.manage")) {
+        return refuse("permission_denied");
+      }
+      return handler(tx, read);
+    });
+  }
+
+  async function getIdentity(uid) {
+    try { return await auth.getUser(uid); }
+    catch (error) {
+      if (error?.code === "auth/user-not-found") return null;
+      throw error;
+    }
+  }
+
+  function permissions(input) {
+    if (!id(input?.role) || !Array.isArray(input.scopes) || input.scopes.length > 100 ||
+        !input.scopes.every(scope) || new Set(input.scopes).size !== input.scopes.length ||
+        input.scopes.includes("staff.accounts.manage")) return null;
+    return { role: input.role, scopes: [...input.scopes].sort() };
+  }
+
+  function audit(tx, uid, revision, actorUid, action) {
+    tx.create(db.doc("staffAccountAudit/" + uid + "_" + revision),
+      { uid, revision, actorUid, action, recordedAt: serverTimestamp() });
+  }
+
+  return {
+    async create(context, input) {
+      const actorUid = await currentAdmin(context);
+      if (!actorUid) return refuse("permission_denied");
+      const grants = permissions(input);
+      const email = typeof input?.email === "string" ? input.email.trim().toLowerCase() : "";
+      const displayName = typeof input?.displayName === "string" ? input.displayName.trim() : "";
+      if (!grants || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+          displayName.length < 2 || displayName.length > 120 || !isRegistrationOperationId(input.operationId)) {
+        return refuse("invalid_account");
+      }
+      const identity = await registrationOperation({
+        namespace: "staff-provisioning:" + actorUid, operationId: input.operationId, key: receiptKey,
+        payload: { email, displayName, ...grants }
+      });
+      const uid = "staff-" + identity.receiptId;
+      const intent = "staffProvisioningReceipts/" + identity.receiptId;
+      const reserved = await transaction(actorUid, async (tx, read) => {
+        if (await canGrant({ actorUid, ...grants, read }) !== true) return refuse("permission_denied");
+        const record = await read(intent);
+        if (record && record.fingerprint !== identity.fingerprint) return refuse("operation_conflict");
+        if (!record) tx.create(db.doc(intent), { fingerprint: identity.fingerprint, uid, actorUid, at: serverTimestamp() });
+        return { ok: true };
+      });
+      if (!reserved.ok) return reserved;
+      let person = await getIdentity(uid);
+      if (!person) {
+        try { person = await auth.createUser({ uid, email, displayName, emailVerified: false, disabled: false }); }
+        catch (error) {
+          if (error?.code === "auth/email-already-exists" || error?.code === "auth/uid-already-exists") {
+            person = await getIdentity(uid);
+            if (!person) return refuse("identity_conflict");
+          } else return refuse("auth_reconciliation_required");
+        }
+      }
+      if (person.uid !== uid || person.email !== email || person.customClaims?.watAdmin === true) return refuse("identity_conflict");
+      if (await currentAdmin(context) !== actorUid) return refuse("permission_denied");
+      return transaction(actorUid, async (tx, read) => {
+        const path = "staffAccess/" + uid;
+        const existing = await read(path);
+        if (existing) return existing.managedBy === managedBy
+          ? { ok: true, uid, revision: existing.revision, status: existing.status, replayed: true }
+          : refuse("identity_conflict");
+        if (await canGrant({ actorUid, ...grants, read }) !== true) return refuse("permission_denied");
+        const revision = 1;
+        const status = "pending_verification";
+        tx.create(db.doc(path), { email, displayName, ...grants, active: false, managedBy, revision, status,
+          createdAt: serverTimestamp(), createdBy: actorUid, updatedAt: serverTimestamp(), updatedBy: actorUid });
+        audit(tx, uid, revision, actorUid, "create");
+        return { ok: true, uid, revision, status, replayed: false };
+      });
+    },
+
+    async change(context, input) {
+      const actorUid = await currentAdmin(context);
+      if (!actorUid || input?.uid === actorUid) return refuse("permission_denied");
+      const { uid, operation, revision } = input ?? {};
+      if (!id(uid) || !Number.isSafeInteger(revision) || revision < 1 ||
+          !["activate", "update", "suspend", "revoke"].includes(operation)) return refuse("invalid_account");
+      const grants = operation === "update" ? permissions(input) : null;
+      if (operation === "update" && !grants) return refuse("invalid_account");
+      const target = await getIdentity(uid);
+      if (target?.customClaims?.watAdmin === true) return refuse("permission_denied");
+      const result = await transaction(actorUid, async (tx, read) => {
+        const path = "staffAccess/" + uid;
+        const record = await read(path);
+        if (record?.managedBy !== managedBy) return refuse("permission_denied");
+        if (record.revision !== revision || revision >= Number.MAX_SAFE_INTEGER) return refuse("revision_conflict");
+        const nextStatus = operation === "suspend" ? "suspended" : operation === "revoke" ? "revoked" : record.status;
+        if (["suspend", "revoke"].includes(operation) && nextStatus === record.status) {
+          return { ok: true, uid, status: record.status, revision, replayed: true };
+        }
+        if (record.status === "revoked") return refuse("invalid_transition");
+        if (operation === "update" && (!target || await canGrant({ actorUid, ...grants, read }) !== true)) {
+          return refuse("permission_denied");
+        }
+        if (operation === "activate" && (record.status !== "pending_verification" ||
+            target?.emailVerified !== true || target.disabled !== false || target.email !== record.email)) {
+          return refuse("verification_required");
+        }
+        const status = operation === "activate" ? "active" : nextStatus;
+        tx.update(db.doc(path), { ...grants, status, active: status === "active",
+          revision: revision + 1, updatedAt: serverTimestamp(), updatedBy: actorUid });
+        audit(tx, uid, revision + 1, actorUid, operation);
+        return { ok: true, uid, status, revision: revision + 1, replayed: false };
+      });
+      if (result.ok && ["suspend", "revoke"].includes(operation) && target) {
+        try {
+          await auth.updateUser(uid, { disabled: true });
+          await auth.revokeRefreshTokens(uid);
+        } catch {
+          return { ...result, ok: false, reason: "auth_reconciliation_required" };
+        }
+      }
+      return result;
+    }
+  };
+}

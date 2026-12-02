@@ -62,3 +62,68 @@ test("la distribution terrain de deux unités garde huit en stock et conserve un
     await deleteApp(app);
   }
 });
+
+test("F27-06 : un retour documenté rapproche le stock de 20 à 13 puis à 15", async () => {
+  const app = initializeApp({ projectId: "wat-connect-staging" }, "terrain-retour-work-f27-06");
+  try {
+    const db = getFirestore(app);
+    const actorUid = "agent-logistique-f27";
+    const projectId = "programme-f27";
+    const lotId = "stock-f27-20";
+    const stock = db.doc("fieldStockLots/" + lotId);
+    const access = db.doc("fieldReturnTestRights/" + actorUid);
+    await db.batch()
+      .set(stock, { projectId, status: "open", received: 20, remaining: 20, revision: 1 })
+      .set(access, { active: true, projectId }).commit();
+    const distribute = createStagingDistributionRegister({
+      app, getFirestore, receiptKey: await crypto.subtle.generateKey({ name: "HMAC", hash: "SHA-256" }, false, ["sign"]),
+      serverTimestamp: FieldValue.serverTimestamp,
+      async authorize({ actorUid: actor, projectId: project, read }) {
+        const grant = await read("fieldReturnTestRights/" + actor);
+        return grant?.active === true && grant.projectId === project;
+      },
+      async authorizeReturn({ actorUid: actor, projectId: project, lotId: lot, proofRef, distributionReference, units, read }) {
+        const [grant, document] = await Promise.all([
+          read("fieldReturnTestRights/" + actor), read("fieldReturnTestEvidence/" + proofRef)
+        ]);
+        return grant?.active === true && grant.projectId === project && document?.lotId === lot &&
+          document?.distributionReference === distributionReference && document?.units === units;
+      }
+    });
+    const initial = { actorUid, lotId, trackingRef: "dossier-f27-confidentiel", units: 7, expectedRevision: 1,
+      operationId: "11111111-1111-4111-8111-111111111111" };
+    const distributed = await distribute(initial);
+    assert.equal(distributed.remaining, 13);
+    assert.deepEqual(await distribute(initial), { ...distributed, replayed: true });
+    assert.deepEqual(await distribute({ ...initial, units: 14, expectedRevision: 2, operationId: "22222222-2222-4222-8222-222222222222" }),
+      { ok: false, reason: "stock_insufficient" });
+    const distributionReference = distributed.receiptReference;
+    const proof = "retour-documente-f27";
+    const restore = { actorUid, lotId, distributionReference, proofRef: proof, units: 2, expectedRevision: 2,
+      operationId: "33333333-3333-4333-8333-333333333333" };
+    assert.deepEqual(await distribute.returnUnits(restore), { ok: false, reason: "permission_denied" });
+    await db.doc("fieldReturnTestEvidence/" + proof).set({ lotId, distributionReference, units: 2 });
+    const returned = await distribute.returnUnits(restore);
+    assert.equal(returned.remaining, 15);
+    assert.equal(returned.revision, 3);
+    assert.deepEqual(await distribute.returnUnits(restore), { ...returned, replayed: true });
+    assert.deepEqual(await distribute.returnUnits({ ...restore, expectedRevision: 3,
+      operationId: "44444444-4444-4444-8444-444444444444" }), { ok: false, reason: "proof_already_used" });
+    const largerProof = "retour-trop-important";
+    await db.doc("fieldReturnTestEvidence/" + largerProof).set({ lotId, distributionReference, units: 6 });
+    assert.deepEqual(await distribute.returnUnits({ ...restore, expectedRevision: 3, proofRef: largerProof, units: 6,
+      operationId: "55555555-5555-4555-8555-555555555555" }), { ok: false, reason: "return_exceeds_distribution" });
+    assert.equal((await stock.get()).get("remaining"), 15);
+    const source = await db.doc("fieldStockMovements/" + distributionReference).get();
+    const trace = await db.doc("fieldStockMovements/" + returned.receiptReference).get();
+    assert.equal(source.get("remaining"), 13);
+    assert.equal(trace.get("type"), "return");
+    assert.equal(trace.get("distributionReference"), distributionReference);
+    assert.doesNotMatch(JSON.stringify(trace.data()), /dossier-f27-confidentiel|retour-documente-f27/);
+    await access.update({ active: false });
+    assert.deepEqual(await distribute.returnUnits(restore), { ok: false, reason: "permission_denied" });
+    assert.equal((await db.collection("fieldStockMovements").where("lotId", "==", lotId).get()).size, 2);
+  } finally {
+    await deleteApp(app);
+  }
+});

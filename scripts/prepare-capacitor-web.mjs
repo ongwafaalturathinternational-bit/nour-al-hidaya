@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import sharp from "sharp";
 
 const root = process.cwd();
@@ -89,13 +90,12 @@ if (!appFiles.test(workerSource) || !externalAssets.test(workerSource)) {
   throw new Error("Listes de ressources du service worker introuvables.");
 }
 const vendoredAssets = sdkFiles.map(file => "./vendor/" + file);
-await fs.writeFile(worker, workerSource
-  .replace(/(const CACHE_NAME = "[^"]+)"/, '$1-embedded"')
+const packagedWorker = workerSource
   .replace(appFiles, (_, entries) => {
     const files = JSON.parse("[" + entries + "]");
     return "const APP_FILES = " + JSON.stringify([...files, ...vendoredAssets], null, 2) + ";";
   })
-  .replace(externalAssets, "const EXTERNAL_ASSETS = [];"));
+  .replace(externalAssets, "const EXTERNAL_ASSETS = [];");
 
 const htmlFiles = files.filter(file => file.endsWith(".html"));
 for (const file of htmlFiles) {
@@ -106,4 +106,15 @@ for (const file of htmlFiles) {
   }
   await fs.writeFile(target, html);
 }
+const fingerprint = createHash("sha256");
+const packagedFiles = [...files, ...sdkFiles.map(file => "vendor/" + file)].sort();
+for (const file of packagedFiles) {
+  const bytes = file === "sw.js" ? Buffer.from(packagedWorker) : await fs.readFile(path.join(output, file));
+  fingerprint.update(file + "\n" + bytes.length + "\n");
+  fingerprint.update(bytes);
+}
+const cacheSuffix = "-embedded-" + fingerprint.digest("hex").slice(0, 16);
+const versionedWorker = packagedWorker.replace(/(const CACHE_NAME = "[^"]+)"/, '$1' + cacheSuffix + '"');
+if (versionedWorker === packagedWorker) throw new Error("Nom de cache du paquet introuvable.");
+await fs.writeFile(worker, versionedWorker);
 console.log(`Préparation Capacitor terminée : ${files.length} ressources web et ${sdkFiles.length} SDK Firebase locaux copiés dans web-dist.`);
