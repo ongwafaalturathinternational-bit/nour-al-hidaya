@@ -346,3 +346,9 @@ Base ea3d442. Dernière PR relevée : #214. Les 141 lignes ont été examinées,
 ## Lot stratégique et opérationnel 039
 
 Base 1347d75. Comparaison de 18 chemins aux six révisions #21 et #210–214 ; cinq contributions historiques supplémentaires rapprochées par contenu. Huit écarts de contrat ou d’intégration documentés, trois options serveur, cinq travaux pour L1. Sept suites existantes : 178 réussites, zéro échec, huit TODO ouverts ; huit scénarios préparés. Deux icônes identiques aux sources privées ; quatre rendus documentaires, aucun essai Android ou staging. Dernière PR relevée : #214. #151, #152, #153 et DS003-A ouverts ; recalcul intégral, réserves, écart fictif et suspension des clôtures maintenus. [Transmission et fiche de séance](REPRISE-ET-RECETTE-WORK-037.md#lot-039--comptes-institutionnels-et-conditions-de-la-première-séance) · [Matrice](MATURITE-WORK-037.csv).
+
+## Lot 040 — comptes d’équipe, cache et retour de stock
+
+Point de départ documentaire 0fe0cce. Six PR contrôlées (#215–220), seize workflows réussis et six références d’archives de #219–220 examinées. Candidat #220 au SHA 20ba6f4707c60aa33548e17d91c8bda5d135a799. Cinq suites rejouées localement : 162 réussites, zéro échec et sept TODO. Une des huit limites historiques du cache possède désormais un test automatisé ; la contre-recette sur appareil reste ouverte. Huit critères reçoivent une preuve ciblée. La fiche PC/A12 active et les contre-épreuves comptes, cache et F27-06 figurent dans REPRISE-ET-RECETTE-WORK-037.md, section 040. Étude exploratoire distincte à usage privé.
+
+Reprise Codex : vérifier le dernier SHA réel, qualifier le canal confidentiel, App Check et le périmètre des identités à double usage. Work attend l’attestation Web/Android et du service avant recette. Aucun essai distant ou physique exécuté. #151, #152, #153 et DS003-A restent ouverts ; écart fictif de 500 FCFA en instruction, recalcul intégral et suspension des clôtures maintenus.

@@ -350,3 +350,7 @@ Les 141 lignes à preuve insuffisante du lot 037 ont reçu une instruction indiv
 ## Lot stratégique et opérationnel 039
 
 Les 22 lignes résiduelles conservent leur instruction 038. Douze contrôles ciblés C11-01 et deux observations complémentaires sur le logo Club et les formats d’export Nour ont été consignés. Les huit autres lignes sont sans preuve nouvelle suffisante. Aucun critère promu en validation ou en production. [Transmission et fiche de séance](REPRISE-ET-RECETTE-WORK-037.md#lot-039--comptes-institutionnels-et-conditions-de-la-première-séance) · [Matrice](MATURITE-WORK-037.csv).
+
+### Lot 040 — mise à jour ciblée des preuves
+
+La colonne « Preuve ciblée 040 » de MATURITE-WORK-037.csv complète huit critères parmi les 237. L1 bénéficie de la consolidation et des artefacts #219–220 ; L3 de l’intégration assistée ; L4 du retour sur émulateur. La transmission 037, section 040, fixe les contre-épreuves et la première séance. Les qualifications de recette physique, d’acceptation et de production demeurent en attente. Les 23 exigences S33–S36 sont conservées sans extension de périmètre.
