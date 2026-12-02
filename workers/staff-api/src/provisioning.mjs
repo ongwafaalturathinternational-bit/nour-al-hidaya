@@ -125,38 +125,52 @@ export function createDemoStaffProvisioning({ app, getAuth, getFirestore, appChe
       if (operation === "update" && !grants) return refuse("invalid_account");
       const target = await getIdentity(uid);
       if (target?.customClaims?.watAdmin === true) return refuse("permission_denied");
-      const result = await transaction(actorUid, async (tx, read) => {
+      if (await currentAdmin(context) !== actorUid) return refuse("permission_denied");
+      return transaction(actorUid, async (tx, read) => {
         const path = "staffAccess/" + uid;
         const record = await read(path);
         if (record?.managedBy !== managedBy) return refuse("permission_denied");
         if (record.revision !== revision || revision >= Number.MAX_SAFE_INTEGER) return refuse("revision_conflict");
+        const previousGrants = permissions(record);
+        if (!previousGrants) return refuse("permission_denied");
+        const permits = async proposed =>
+          await canGrant({ actorUid, targetUid: uid, operation, ...proposed, read }) === true;
+        let nextGrants = {};
+        if (operation === "update") {
+          if (!target || target.email !== record.email || !await permits(grants)) return refuse("permission_denied");
+          if (grants.role !== previousGrants.role) {
+            // Un changement de rôle remplace aussi les pouvoirs liés au rôle actuel.
+            if (!await permits(previousGrants)) return refuse("permission_denied");
+            nextGrants = grants;
+          } else {
+            // La liste soumise remplace uniquement les droits du périmètre que le gestionnaire peut administrer.
+            const retained = [];
+            for (const item of previousGrants.scopes) {
+              if (!await permits({ role: previousGrants.role, scopes: [item] })) retained.push(item);
+            }
+            nextGrants = permissions({ role: grants.role, scopes: [...new Set([...grants.scopes, ...retained])] });
+            if (!nextGrants) return refuse("invalid_account");
+          }
+        } else if (!await permits(previousGrants)) {
+          // Activer, suspendre ou révoquer une fiche complète requiert le pouvoir sur tous ses droits d'équipe.
+          return refuse("permission_denied");
+        }
         const nextStatus = operation === "suspend" ? "suspended" : operation === "revoke" ? "revoked" : record.status;
         if (["suspend", "revoke"].includes(operation) && nextStatus === record.status) {
           return { ok: true, uid, status: record.status, revision, replayed: true };
         }
         if (record.status === "revoked") return refuse("invalid_transition");
-        if (operation === "update" && (!target || await canGrant({ actorUid, ...grants, read }) !== true)) {
-          return refuse("permission_denied");
-        }
         if (operation === "activate" && (record.status !== "pending_verification" ||
             target?.emailVerified !== true || target.disabled !== false || target.email !== record.email)) {
           return refuse("verification_required");
         }
         const status = operation === "activate" ? "active" : nextStatus;
-        tx.update(db.doc(path), { ...grants, status, active: status === "active",
+        // L'accès d'équipe dépend de staffAccess. L'identité et ses usages personnels restent distincts.
+        tx.update(db.doc(path), { ...nextGrants, status, active: status === "active",
           revision: revision + 1, updatedAt: serverTimestamp(), updatedBy: actorUid });
         audit(tx, uid, revision + 1, actorUid, operation);
         return { ok: true, uid, status, revision: revision + 1, replayed: false };
       });
-      if (result.ok && ["suspend", "revoke"].includes(operation) && target) {
-        try {
-          await auth.updateUser(uid, { disabled: true });
-          await auth.revokeRefreshTokens(uid);
-        } catch {
-          return { ...result, ok: false, reason: "auth_reconciliation_required" };
-        }
-      }
-      return result;
     }
   };
 }
