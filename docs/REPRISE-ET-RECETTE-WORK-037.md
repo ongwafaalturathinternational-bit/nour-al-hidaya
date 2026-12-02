@@ -101,3 +101,85 @@ Une version Web ou Android déjà annexée à un candidat peut être référenc�
 Exécution locale hors réseau applicatif, à partir des archives Git des têtes indiquées, avec les suites Node déjà présentes. Sur #211, 122 réussites (routage, projets/Club, activités, programmes, sessions, approbation, synchronisation, accessibilité Finance, lecture institutionnelle, PV et Agenda), puis 70 réussites (Finance, administration et portail), puis 144 réussites et 8 TODO (Android, cache, shell et régressions). Sur #212, 20 réussites (adaptateur Firestore et service d’inscription avec doubles). Sur #213, 4 réussites (projections monétaires). Total 360 réussites, zéro échec et huit TODO. La CI et les essais antérieurs sur émulateur gardent leur provenance. L’essai sur appareil du 23 novembre appartient à une révision historique. Aucun nouveau build, test de charge, test distant, visa ou déploiement.
 
 Point de reprise pour Codex : préserver le poste, comparer les apports au HEAD retrouvé, produire les deux artefacts au SHA commun, puis attester staging. Work reprend la campagne sur présentation des preuves. Les écarts #151, #152, #153 et DS003-A restent ouverts. Les dossiers documentaires et les visas financiers antérieurs gardent leur qualification.
+
+## Lot 038 · Décisions de reprise à partir des preuves
+
+L’instruction conserve les colonnes historiques du lot 037. Les quatre dernières colonnes du [relevé unitaire](MATURITE-WORK-037.csv) donnent pour chaque critère la qualification complémentaire, la pièce utilisée, la preuve à obtenir et la prochaine vérification. Les références aux pièces privées sont limitées à la nature de la pièce ou du modèle. Date du relevé : 2 décembre 2026.
+
+| Parcours de la matrice | Critères revus | Code identifié | Brique partielle | Document suffisant dans son périmètre | Modèle ou procédure partielle | Sans preuve individuelle nouvelle |
+|---|---:|---:|---:|---:|---:|---:|
+| O11-01 | 25 | 0 | 1 | 2 | 22 | 0 |
+| B11-01 | 24 | 0 | 0 | 0 | 23 | 1 |
+| F11-01 | 21 | 0 | 4 | 4 | 10 | 3 |
+| C11-01 | 20 | 0 | 5 | 0 | 3 | 12 |
+| T11-01 | 12 | 0 | 2 | 4 | 5 | 1 |
+| G11-01 | 9 | 0 | 7 | 0 | 0 | 2 |
+| G11-02 | 9 | 0 | 3 | 0 | 4 | 2 |
+| N11-01 | 7 | 3 | 3 | 0 | 0 | 1 |
+| S11-01 | 3 | 0 | 3 | 0 | 0 | 0 |
+| P12-01 | 4 | 0 | 0 | 0 | 4 | 0 |
+| P12-02 | 7 | 1 | 2 | 0 | 4 | 0 |
+| **Total** | **141** | **4** | **30** | **10** | **75** | **22** |
+
+Les quatre constats de code portent sur la progression, les exercices, la relecture locale dans Nour et l’audit atomique d’une mutation d’affectation pédagogique. Une preuve suffisante pour un document peut laisser ouverte sa restitution à l’écran. Les 75 pièces partielles comprennent notamment des budgets à chiffrage incomplet, des procédures candidates et des simulations fictives. Ces résultats ne justifient ni 141 développements ni 119 validations. Les 96 lignes hors du champ approfondi conservent leur statut initial.
+
+### Concordance des onze identifiants
+
+Les définitions de référence sont les [neuf parcours du lot 011](RECETTE-ET-CIRCUITS-WORK-011.md) et les [deux parcours ajoutés au lot 012](RECETTE-WORK-COMPLEMENTS-012.md). Les onze parcours de la fiche privée 031 restent des points d’entrée pratiques. Les précisions ci-dessous s’appliquent aux raccourcis des transmissions 032 à 037.
+
+| Identifiant | Noyau à éprouver | Précision pour le dossier 037 |
+|---|---|---|
+| G11-01 | Mandat, versions, deux signatures du PV, accès interdit | L’échéance ou la seule lecture du PV ne couvre pas le mandat expiré et la contre-épreuve sous profil exclu. |
+| G11-02 | Affectation du volontaire, retrait des droits, présence unique | Khuddam relève de ce parcours. G11-02a ajoute le changement de session candidat. |
+| O11-01 | Historique qualifié, réception et remise de deux unités, reliquat huit | Conserver le rapprochement de stock et la confidentialité terrain. |
+| B11-01 | Cotisation partielle, reçu, pièce, budget et approbations distinctes | Compléter le changement d’exercice par le reçu et l’écart. |
+| N11-01 | Inscription assistée, coupure, reprise et dernière version | Recharger et comparer le dossier après confirmation. |
+| S11-01 | Détail **et impression** effacés au changement de périmètre | L’accès membre sert de précondition. Examiner aussi l’ancienne vue imprimable et une réponse tardive. |
+| F11-01 | Rapprochement, suspension de clôture, audit et rectification | Contrôler les voies d’écriture autorisées sans activer la clôture. |
+| T11-01 | Coexistence des APK, isolation des environnements et des droits | Manifeste, installation physique et preuve de l’environnement sont distincts. |
+| C11-01 | Version publique visée, bonne audience des notifications, trilinguisme | C11-01a approfondit la navigation publique. La candidature et la mission Club sont rattachées à G11-02. |
+| P12-01 | Observation et pièce manquante liées au critère, filtrage et export du registre de recette | Un rapport d’activité peut fournir une preuve, mais le test porte sur le registre des observations. |
+| P12-02 | Export et restauration d’un jeu fictif, comparaison puis rejet d’un import invalide | Contrôler l’état initial après le refus. Le changement de session constitue un contrôle additionnel. |
+
+### Huit TODO à arbitrer avant qualification du cache
+
+Les huit déclarations sont sans corps dans **tests/service-worker-regression.test.mjs**, lignes 1840 à 1847 au SHA #211. Le commentaire du lot technique 002 documente des limites assumées ou hors périmètre à l’époque. Aucune échéance individuelle ni dépendance exclusive au staging n’est établie par ces déclarations. Le classement ci-dessous est une priorité Work proposée. Tous relèvent de L1. Le comportement de référence est dans **sw.js**. Un constat statique et un TODO ne permettent pas de conclure à une fuite effective.
+
+| Ligne | Comportement, preuve et risque | Dépendance, critère et priorité | Preuve de levée attendue |
+|---|---|---|---|
+| 1840 | Ressource statique susceptible de rester obsolète. La validation des en-têtes d’une entrée ne contrôle pas la fraîcheur de son contenu. | Politique de version des ressources, D24-01, P1 | Servir deux versions fictives, assurer la transition prévue et documenter la durée d’obsolescence en déconnexion. |
+| 1841 | SDK tiers opaque autorisé et contenu illisible par le contrôle applicatif. Intégrité des dépendances à qualifier. | Stratégie de livraison SDK et disponibilité hors connexion, D24-02, P1 | Test des seules dépendances approuvées et de leur provenance vérifiable, essai hors connexion après installation fiable. |
+| 1842 | Deux pages privées figurent au précache. Type de réponse, statut et en-têtes sont filtrés, le corps n’est pas authentifié par ce contrôle. | Délimitation du shell public et des données privées, S11-01/D24-02, P1 | Qualifier la page statique autorisée, refuser une réponse inattendue, vérifier absence de détail privé sur appareil partagé. |
+| 1843 | Le filtre applicatif distingue notamment Vary étoile et Authorization. Le code appelle cache.match(request). Le comportement des autres variantes doit être vérifié dans un navigateur réel. | Cache Storage natif et variantes de langue, C08-01, P2 | Deux variantes fictives d’une URL, isolation attendue vérifiée dans le navigateur, puis assertion reproductible. |
+| 1844 | Activation immédiate du nouveau worker après installation, risque de versions différentes pendant une saisie. | Cycle d’activation et file en attente, D22-02/D24-04, P1 | Mise à jour pendant saisie fictive, même dossier après reprise et un seul reçu. |
+| 1845 | Canal de message de mise à jour ou purge absent dans le périmètre indiqué. Un changement de compte nécessite une preuve indépendante de nettoyage. | Contrat entre interface et worker, S11-01/D24-04, P2 | Repli et nettoyage ciblé testés, aucune perte des données en attente autorisées, disparition des détails du compte précédent. |
+| 1846 | Quota de stockage et éviction préventive sans stratégie démontrée. Risque de confirmation trompeuse ou perte du brouillon. | Mesure du stockage navigateur et capacité du téléphone, D22-02/D24-05, P1 | Simuler une limite locale puis libérer de la place. Montrer état explicite, brouillon récupérable et confirmation unique. |
+| 1847 | Nom de cache versionné manuellement, risque de réutiliser un shell périmé. | Processus de fabrication et manifeste, D24-01, P2 | Comparer deux paquets, vérifier cohérence du cache, des ressources et du SHA. Prouver le contrôle lors de la construction. |
+
+### Travaux bornés pour Codex
+
+| Livraison, type et priorité | Besoin, point de départ et dépendance | Acceptation et preuve |
+|---|---|---|
+| L1 · intégration et sécurité · P0 | Comparer #21, tête 750c111, au candidat. staff-accounts.html et functions/index.js existent sur #21, sont absents de #211. Les fonctions createStaffAccount, updateStaffAccountAccess et setStaffAccountStatus constituent une piste distincte de l’annuaire. Vérifier compatibilité Auth, App Check, région, permissions, configuration staging et éventuels équivalents. | Admin fictif habilité, création inactive, séparation des étapes de vérification et d’activation, connexion limitée, suspension puis refus. Interdire l’auto-attribution. Si le service manque, documenter l’arrêt au bouton ou à la route. |
+| L1 · configuration et préparation de déploiement · P0 | Préserver les changements locaux puis qualifier les quatre apports frères #211–214 et les routes. Contrôler prepare-capacitor-web, firebase-init et les deux paquets. | Un SHA, deux empreintes, deux routes autorisées. L’identifiant de staging et le projet cible sont cohérents. Toute configuration ambiguë bloque l’essai. |
+| L1 · correction ciblée et tests · P1 | Tester le rendu arabe et le retour via nour-al-hidaya.html, index.html, tests/android-field-feedback.test.mjs, caches et anciennes versions. Le repli en français peut masquer un défaut de rendu arabe. | En arabe, ouvrir cours et espace membre, revenir au bon portail, vérifier RTL, texte lisible et absence de récupération involontaire. Mesures sur Web et A12, y compris retour matériel. Traiter les TODO selon le tableau. |
+| L2 · sécurité et recette utilisateur · P1 | Raccorder la lecture de #211 aux preuves mandat/pièce/PV. Vérifier dans les écrans Secrétariat et impression les permissions déjà disponibles. Dépend de L1. | Deux profils, pièce révisée et mandat retiré : refus de l’ancienne autorisation, disparition du détail/impression à la transition et traçabilité du refus. |
+| L3 · intégration · P1 | Relier l’agent, l’inscription assistée #212, le groupe Nour et l’activité du bénévole. Conserver le suivi pédagogique existant et les files hors connexion. | Identifiant inchangé sans compte bénéficiaire, reçu unique après reprise, dernière progression rechargée, retrait de droit pendant l’action pris en compte. |
+| L4 · intégration et complément conditionnel · P1 | Relier la distribution #214 au lot et à la demande de L3. Comparer au HEAD réel le parcours d’inventaire et de maintenance avant développement complémentaire. | 10 − 2 = 8 après rejeu. L’agent stock ne voit aucun dossier nominatif. Une fiche d’actif retrouve ses deux maintenances indépendamment des sorties de consommables. |
+| L5 · tests automatisés et qualification Finance · P1 | Relier validation, pièce, registre et projections #213. Réutiliser les cas F27/F28 et le recalcul intégral. La saisie d’un budget ne suffit pas à prouver la cotisation ou les états. | Un reçu pour le paiement partiel, reliquat et exercice identifiables. Contrôle indépendant, divergence détectée, 500 FCFA fictifs laissés en instruction. Clôtures suspendues. |
+| L6 · recette intégrée et compléments après preuve · P2 | Rapprocher programme, inscrits, volontaires, remise et dépense par les références de L2–L5. Vérifier l’export des observations séparément du rapport. | Agrégat reproductible à même arrêté, filtre de rôle respecté, refus hors périmètre et identifiant du critère retrouvé dans l’export de recette. |
+
+### Première séance Présidence · ordinateur et Samsung A12
+
+Utiliser la fiche 031 comme support. Préparer un identifiant de séance, les comptes fictifs par rôle et un appareil chargé. Inscrire au relevé le SHA, l’environnement attesté, les versions Web/Android, le réseau, la langue, le rôle, l’attendu, l’observé et la référence de capture expurgée. L’état initial de chaque étape est **à exécuter**. Une route ou un projet non attesté arrête la séance avant connexion. Garder les secrets hors des captures.
+
+| Passage | Geste à effectuer | Résultat et pièce à garder |
+|---|---|---|
+| Rapide 1 · PC puis A12 | Ouvrir l’URL de staging attestée et les informations de l’APK staging installé à côté de l’édition existante. | Origine, version et manifeste concordent. Photos des écrans de version et empreintes fournies par Codex. |
+| Rapide 2 · PC | Depuis la vitrine en navigation anonyme ouvrir Connexion puis la session administrateur fictive. Essayer un lien privé depuis une fenêtre anonyme. | Accueil public distinct, lien privé refusé avant connexion, modules autorisés visibles après connexion. |
+| Rapide 3 · PC puis A12 | Depuis le circuit de provisionnement **qualifié en staging**, créer un compte équipe fictif inactif, vérifier son adresse dans le circuit de test autorisé puis activer le seul périmètre approuvé. Entrer sur A12 avec ce compte. | Refus avant activation puis accès à l’espace attendu et refus de l’administration. Conserver les états expurgés. Si l’interface ou le service manque, noter « bloqué », sans improviser de compte ou de passage par la production. |
+| Rapide 4 · A12 | Naviguer entre espace membre, Khuddam et Nour. Passer du français à l’anglais puis à l’arabe, ouvrir une leçon, revenir au portail par lien puis par retour Android. | Chaque écran reste lisible, contexte et direction corrects, retour utilisable. Captures par langue et trace d’un éventuel repli en français. |
+| Approfondi 5 · A12 puis PC | Isoler le réseau de l’appareil pendant une saisie de présence ou de progression fictive. Vérifier l’attente, reprendre le réseau, recharger depuis le second appareil sous rôle autorisé. | Une confirmation, même référence, dernière version. Capturer avant/après sans données personnelles. |
+| Approfondi 6 · PC et A12 | Sous deux sessions successives, relire le dossier puis ouvrir ancienne vue et impression après retrait de droit. Rapprocher une mission, une remise fictive et son rapport si les livraisons sont attestées. | Aucune donnée de l’ancienne session, refus explicite, un seul reçu, stock final attendu. Comparer le rapport aux registres. |
+
+Aucune séance physique ni recette distante effectuée au lot 038. Quatre suites existantes relancées sur #211 ont produit 142 réussites et huit TODO. Deux suites de provisionnement de #21 ont produit 13 réussites. Ces 155 réussites locales comprennent des contrôles déjà exécutés historiquement. Aucun défaut utilisateur déclaré résolu. Les jalons v1.4 à v2.0, les six livraisons et les 23 exigences stratégiques conservent leur portée.

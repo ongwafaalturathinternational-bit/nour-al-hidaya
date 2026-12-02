@@ -342,3 +342,7 @@ Les 166 passages, 237 critères, 32 références, onze parcours, recettes et tra
 ## Maturité fonctionnelle · lot 037
 
 [237 lignes de preuve](MATURITE-WORK-037.csv). Chaque identifiant conserve son attendu et son parcours. Au périmètre examiné, 22 comportements identifiés dans le code, 34 partiels, 39 documentaires, un essai historique et 141 sans preuve unitaire suffisante. Les 23 compléments S33–S36 et leurs liens aux critères et livraisons sont rapprochés dans le dossier [Audit et reprise 037](REPRISE-ET-RECETTE-WORK-037.md). Aucun reclassement en recette commune, validation présidentielle ou production.
+
+## Lot stratégique et opérationnel 038
+
+Les 141 lignes à preuve insuffisante du lot 037 ont reçu une instruction individuelle. Quatre comportements de code, 30 briques partielles, dix preuves documentaires suffisantes dans leur périmètre, 75 modèles ou procédures partiels et 22 preuves individuelles restant à obtenir. Les colonnes du lot 037 sont conservées. Les classements 038 distinguent preuves techniques et documentaires. [Relevé individuel](MATURITE-WORK-037.csv) · [Transmission et première séance](REPRISE-ET-RECETTE-WORK-037.md#lot-038--décisions-de-reprise-à-partir-des-preuves).
