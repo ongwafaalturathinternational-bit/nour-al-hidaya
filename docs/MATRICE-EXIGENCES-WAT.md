@@ -295,3 +295,14 @@ Les 166 passages, 237 critères, 32 références, onze parcours, recettes et tra
 | Gouvernance, communication et programmes | Dossiers candidats privés pour instruction. Les informations historiques déclaratives gardent leur qualification antérieure. | Aucune évolution du statut d’adoption ni de la couverture produit. |
 
 [Critères d’acceptation 032](MISE-EN-SERVICE-WORK-028.md#complément-opérationnel-work-032). Les 237 critères, 166 passages, 32 références, onze parcours et six livraisons sont conservés. Aucun statut développé, testé ou validé n’est relevé sur la base de ce seul lot. Finance et écarts ouverts demeurent au point d’arrêt 031.
+
+## Lot stratégique et opérationnel 033
+
+| Critères existants | Complément fonctionnel | Qualification |
+| --- | --- | --- |
+| ADM-08, ADM-09, ADM-11 | Provenance, arrêtés, preuves, échéances et lecture seule du tableau de bord. | S33-01 et S33-05 spécifiés. Éligibilité des sources et recette de la vue à vérifier. |
+| MET-01 à MET-04, INT-01 | Indicateurs comparables, décompte distinct, suivi multi-modalités Nour et périmètres opérationnels. | S33-02 à S33-04 spécifiés. Émulateur et essais produit à distinguer des contrôles de calcul. |
+| ADM-03, ADM-04 et SEC-01 | Habilitation bornée et réévaluée lors du détail et de l’export. | S33-04 spécifié. Preuve de retrait d’accès à recueillir dans la recette existante. |
+| FIN-03, FIN-04, FIN-05 et FIN-08 | Agrégats de pilotage séparés des montants prévisionnels et promesses. Tracer la date et la source. | S33-05 spécifié. Les états comptables et leurs réserves restent au point d’arrêt 031. |
+
+[Transmission 033](MISE-EN-SERVICE-WORK-028.md#complément-stratégique-work-033). Aucun des 237 critères n’est remplacé. Les onze parcours et six livraisons servent de référence. Les contrôles documentaires et les preuves techniques existantes restent qualifiés à leur niveau.
