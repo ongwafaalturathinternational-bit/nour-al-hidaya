@@ -44,7 +44,7 @@ Dès rétablissement de l’accès Codex, ouvrir ce document et [l’ordre en si
 | Documentaire achevé pour instruction | Prérequis des six livraisons, cas FIN-01–16, jeux F27/F28, critères de parcours complet. Cartographie des 118 couples préservée. Plans, modèles et chiffrage partiel 2027 conservés dans l’espace privé. |
 | Indépendant réalisable | Préparer spécifications de transport par charge, route et durée; quantifier stocks apportés et capacités des sites; compléter les comptes rendus sur pièces déjà présentes; traiter les prix uniquement quand une référence de portée comparable arrive. Éviter les nouveaux dossiers qui doublent les modèles. |
 | Dépend d’un justificatif | Réponses administratives, pièces de financement et de reconstitution, capacités de l’opérateur et devis rendus site; réutiliser les pièces déjà qualifiées. |
-| Dépend d’une décision | Choix du programme, volumes, achats et conditions de lancement, périmètre de ports de données et de publication. L’adoption et le déploiement restent réservés. |
+| Dépend d’une décision | Choix du programme, volumes, achats et conditions de lancement, périmètre de flux de données et de publication. L’adoption et le déploiement restent réservés. |
 | Dépend d’un avis professionnel | Régime et ouverture Finance, traitement des réserves, valorisation, flux de données et contrôle sanitaire applicable aux programmes concernés. |
 | Dépend de Codex / recette | L1 atteste l’environnement et les identités. L2 vérifie droits et actes. L3/L4 qualifient inscriptions et stocks. L5 prouve le registre et les exports de travail. L6 exécute le parcours complet F28 et rassemble les preuves au même SHA. |
 
