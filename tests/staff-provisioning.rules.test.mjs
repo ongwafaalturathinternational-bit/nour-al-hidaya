@@ -33,12 +33,26 @@ test("la recette administrative applique le mandat courant et limite le retrait 
     const mandate = db.doc("staffProvisioningTestMandates/" + admin);
     const teamScopes = ["activities.read", "attendance.read", "programs.read"];
     await mandate.set({ active: true, roles: ["agent", "superviseur"], scopes: teamScopes });
+    const delivered = new Map();
+    let loseAcknowledgement = true;
     const service = createDemoStaffProvisioning({
       app, getAuth, getFirestore, appCheckAppId, serverTimestamp: FieldValue.serverTimestamp,
       receiptKey: await crypto.subtle.generateKey({ name: "HMAC", hash: "SHA-256" }, false, ["sign"]),
       async canGrant({ actorUid, role, scopes, read }) {
         const current = await read("staffProvisioningTestMandates/" + actorUid);
         return current?.active === true && current.roles.includes(role) && scopes.every(value => current.scopes.includes(value));
+      },
+      async authorizeDelivery({ uid, email, read }) {
+        const record = await read("staffTestDeliveryDestinations/" + uid);
+        return record?.approved === true && record.email === email;
+      },
+      async dispatchActionOnce({ to, deliveryId, purpose }) {
+        if (!delivered.has(deliveryId)) delivered.set(deliveryId, { to, purpose });
+        if (loseAcknowledgement) {
+          loseAcknowledgement = false;
+          throw new Error("accusé fournisseur fictif perdu, détail confidentiel");
+        }
+        return true;
       }
     });
     const draft = { email: "agent-fictif@example.invalid", displayName: "Agent fictif", role: "agent",
@@ -55,6 +69,17 @@ test("la recette administrative applique le mandat courant et limite le retrait 
     assert.equal((await service.create(context, { ...draft, displayName: "Autre nom fictif" })).reason, "operation_conflict");
     assert.equal((await service.create(context, { ...draft,
       operationId: "b87160d1-1f0a-4d4c-92b0-63e79f5322bc" })).reason, "identity_conflict");
+    const invitation = { uid, purpose: "invitation", revision: 1,
+      operationId: "33ddc3eb-ca3f-462d-8d71-46374d80ee00", to: "gestionnaire-fictif@example.invalid" };
+    assert.equal((await service.deliverAction(context, invitation)).reason, "permission_denied");
+    assert.equal(delivered.size, 0);
+    await db.doc("staffTestDeliveryDestinations/" + uid).set({ approved: true, email: draft.email });
+    assert.deepEqual(await service.deliverAction(context, invitation), { ok: false, reason: "delivery_unconfirmed" });
+    assert.equal(delivered.size, 1);
+    assert.deepEqual(await service.deliverAction(context, invitation), { ok: true, state: "delivered" });
+    assert.deepEqual(await service.deliverAction(context, invitation), { ok: true, state: "delivered" });
+    assert.deepEqual([...delivered.values()], [{ to: draft.email, purpose: "invitation" }]);
+    assert.equal((await service.deliverAction(context, { ...invitation, purpose: "recovery" })).reason, "operation_conflict");
     const change = (operation, revision, extra = {}) => service.change(context, { uid, operation, revision, ...extra });
     assert.equal((await change("activate", 1)).reason, "verification_required");
     await auth.updateUser(uid, { emailVerified: true });
@@ -95,6 +120,15 @@ test("la recette administrative applique le mandat courant et limite le retrait 
     assert.equal((await change("suspend", 6)).replayed, true);
     await assertFails(getDocFromServer(program));
     await assertSucceeds(getDocFromServer(profile));
+    const recovery = { uid, purpose: "recovery", revision: 6, operationId: "6fa963b9-cab2-4fad-b716-49aa2322aff9" };
+    assert.deepEqual(await service.deliverAction(context, recovery), { ok: true, state: "delivered" });
+    assert.equal((await db.doc("staffAccess/" + uid).get()).get("active"), false);
+    assert.equal(delivered.size, 2);
+    const receipts = await db.collection("staffDeliveryReceipts").where("uid", "==", uid).get();
+    assert.equal(receipts.size, 2);
+    assert.equal(receipts.docs.every(item => item.get("state") === "delivered"), true);
+    assert.doesNotMatch(JSON.stringify(receipts.docs.map(item => item.data())), /@|https?:|confidentiel/);
+    await assertFails(getDocFromServer(doc(client, "staffDeliveryReceipts", receipts.docs[0].id)));
     assert.equal((await change("revoke", 6)).status, "revoked");
     const afterAuth = await auth.getUser(uid);
     assert.equal(afterAuth.disabled, false);
