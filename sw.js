@@ -10,8 +10,8 @@
  * - toute requête portant un en-tête Authorization ou Range est exclue du
  *   service worker avant toute lecture et toute écriture, SDK externes inclus ;
  * - aucune réponse 206, non-ok, `private`, `no-store`, `no-cache`,
- *   `Vary: *` / `Vary: Authorization`, ni obtenue avec un en-tête
- *   Authorization n'est écrite en cache ;
+ *   ni variant selon un en-tête autre que `Accept-Encoding`, ni obtenue
+ *   avec un en-tête Authorization n'est écrite en cache ;
  * - les réponses déjà présentes en cache sont revalidées avant d'être servies :
  *   une ancienne réponse privée, non stockable, partielle (206) ou issue d'une
  *   redirection suivie non autorisée n'est jamais restituée ;
@@ -154,8 +154,6 @@ function hasDirective(value, directive) {
 }
 
 const NON_STORABLE_DIRECTIVES = ["no-store", "private", "no-cache"];
-const NON_STORABLE_VARY = ["*", "authorization"];
-
 function hasNonStorableHeaders(response) {
   const cacheControl = readHeader(response, "cache-control");
   if (NON_STORABLE_DIRECTIVES.some(directive => hasDirective(cacheControl, directive))) {
@@ -164,7 +162,9 @@ function hasNonStorableHeaders(response) {
   const vary = readHeader(response, "vary");
   if (vary) {
     const tokens = vary.split(",").map(token => token.trim().toLowerCase());
-    if (tokens.some(token => NON_STORABLE_VARY.includes(token))) return true;
+    // Le shell doit rester le même pour toutes les sessions et langues.
+    // Seule la négociation de compression du même contenu est admise.
+    if (tokens.some(token => token && token !== "accept-encoding")) return true;
   }
   return false;
 }
