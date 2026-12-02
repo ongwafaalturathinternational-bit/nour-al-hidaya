@@ -10,7 +10,7 @@ const refuse = reason => ({ ok: false, reason });
 // Aucun gestionnaire HTTP ni compte distant n'est raccordé à ce service de recette.
 export function createDemoStaffProvisioning({
   app, getAuth, getFirestore, appCheckAppId, canGrant, serverTimestamp, receiptKey,
-  authorizeDelivery, dispatchActionOnce
+  authorizeDelivery, dispatchActionOnce, deliveryTtlMs, deliveryClock = Date.now
 }) {
   if (app?.options?.projectId !== "demo-wat-connect" ||
       !local.test(process.env.FIRESTORE_EMULATOR_HOST ?? "") || !local.test(process.env.FIREBASE_AUTH_EMULATOR_HOST ?? "")) {
@@ -120,7 +120,8 @@ export function createDemoStaffProvisioning({
 
     async deliverAction(context, input) {
       // La remise et ses secrets appartiennent au canal privé. Il doit dédupliquer le même deliveryId après un accusé perdu.
-      if (typeof authorizeDelivery !== "function" || typeof dispatchActionOnce !== "function") {
+      if (typeof authorizeDelivery !== "function" || typeof dispatchActionOnce !== "function" ||
+          !Number.isSafeInteger(deliveryTtlMs) || deliveryTtlMs < 1 || typeof deliveryClock !== "function") {
         return refuse("delivery_unavailable");
       }
       const actorUid = await currentAdmin(context);
@@ -136,6 +137,7 @@ export function createDemoStaffProvisioning({
         payload: { uid, revision, purpose }
       });
       const path = "staffDeliveryReceipts/" + identity.receiptId;
+      const windowPath = "staffDeliveryWindows/" + uid + "/actions/" + purpose;
       const delivery = await transaction(actorUid, async (tx, read) => {
         const record = await read("staffAccess/" + uid);
         const grants = permissions(record);
@@ -144,26 +146,46 @@ export function createDemoStaffProvisioning({
             await authorizeDelivery({ actorUid, uid, purpose, email: target.email, read }) !== true) {
           return refuse("permission_denied");
         }
-        const previous = await read(path);
+        const [previous, window] = await Promise.all([read(path), read(windowPath)]);
         if (previous && previous.fingerprint !== identity.fingerprint) return refuse("operation_conflict");
+        const now = deliveryClock();
+        if (!Number.isSafeInteger(now) || now < 0 || !Number.isSafeInteger(now + deliveryTtlMs)) {
+          return refuse("delivery_unavailable");
+        }
+        if (previous && !Number.isSafeInteger(previous.expiresAt)) return refuse("delivery_expiry_unavailable");
+        if (previous && previous.expiresAt <= now) return refuse("delivery_expired");
+        if (window && !Number.isSafeInteger(window.expiresAt)) return refuse("delivery_expiry_unavailable");
+        if (previous && (window?.deliveryId !== identity.receiptId || window.expiresAt !== previous.expiresAt)) {
+          return refuse("delivery_superseded");
+        }
         if (previous?.state === "delivered") return { ok: true, state: "delivered" };
         if (record.revision !== revision) return refuse("revision_conflict");
         const ready = purpose === "invitation"
           ? record.status === "pending_verification" && target.emailVerified === false
           : target.emailVerified === true;
         if (!ready) return refuse("invalid_transition");
-        if (!previous) tx.create(db.doc(path), {
-          uid, actorUid, purpose, revision, fingerprint: identity.fingerprint, state: "pending", requestedAt: serverTimestamp()
-        });
-        return { ok: true, state: "pending" };
+        const expiresAt = previous?.expiresAt ?? now + deliveryTtlMs;
+        if (!previous) {
+          // Le titulaire et l’action ne disposent que d’une remise simultanée, même entre deux gestionnaires.
+          if (window && window.expiresAt > now) return refuse("delivery_active");
+          tx.create(db.doc(path), {
+            uid, actorUid, purpose, revision, expiresAt, fingerprint: identity.fingerprint,
+            state: "pending", requestedAt: serverTimestamp()
+          });
+          tx.set(db.doc(windowPath), { deliveryId: identity.receiptId, expiresAt });
+        }
+        return { ok: true, state: "pending", expiresAt };
       });
       if (!delivery.ok || delivery.state === "delivered") return delivery;
       const latestTarget = await getIdentity(uid);
       if (await currentAdmin(context) !== actorUid || latestTarget?.email !== target.email ||
           latestTarget.disabled !== false || latestTarget.emailVerified !== target.emailVerified ||
           latestTarget.customClaims?.watAdmin === true) return refuse("permission_denied");
+      if (deliveryClock() >= delivery.expiresAt) return refuse("delivery_expired");
       try {
-        const acknowledged = await dispatchActionOnce({ uid, purpose, to: target.email, deliveryId: identity.receiptId });
+        const acknowledged = await dispatchActionOnce({
+          uid, purpose, to: target.email, deliveryId: identity.receiptId, expiresAt: delivery.expiresAt
+        });
         if (acknowledged !== true) return refuse("delivery_unconfirmed");
         await db.runTransaction(async tx => {
           const ref = db.doc(path);

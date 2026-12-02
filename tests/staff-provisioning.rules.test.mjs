@@ -35,8 +35,11 @@ test("la recette administrative applique le mandat courant et limite le retrait 
     await mandate.set({ active: true, roles: ["agent", "superviseur"], scopes: teamScopes });
     const delivered = new Map();
     let loseAcknowledgement = true;
+    const ttl = 60_000;
+    let clock = 1_000_000;
     const service = createDemoStaffProvisioning({
       app, getAuth, getFirestore, appCheckAppId, serverTimestamp: FieldValue.serverTimestamp,
+      deliveryTtlMs: ttl, deliveryClock: () => clock,
       receiptKey: await crypto.subtle.generateKey({ name: "HMAC", hash: "SHA-256" }, false, ["sign"]),
       async canGrant({ actorUid, role, scopes, read }) {
         const current = await read("staffProvisioningTestMandates/" + actorUid);
@@ -46,8 +49,9 @@ test("la recette administrative applique le mandat courant et limite le retrait 
         const record = await read("staffTestDeliveryDestinations/" + uid);
         return record?.approved === true && record.email === email;
       },
-      async dispatchActionOnce({ to, deliveryId, purpose }) {
-        if (!delivered.has(deliveryId)) delivered.set(deliveryId, { to, purpose });
+      async dispatchActionOnce({ to, deliveryId, purpose, expiresAt }) {
+        assert.ok(expiresAt > clock && expiresAt <= clock + ttl);
+        if (!delivered.has(deliveryId)) delivered.set(deliveryId, { to, purpose, expiresAt });
         if (loseAcknowledgement) {
           loseAcknowledgement = false;
           throw new Error("accusé fournisseur fictif perdu, détail confidentiel");
@@ -76,10 +80,22 @@ test("la recette administrative applique le mandat courant et limite le retrait 
     await db.doc("staffTestDeliveryDestinations/" + uid).set({ approved: true, email: draft.email });
     assert.deepEqual(await service.deliverAction(context, invitation), { ok: false, reason: "delivery_unconfirmed" });
     assert.equal(delivered.size, 1);
+    const newInvitation = { ...invitation, operationId: "22ddc3eb-ca3f-462d-8d71-46374d80ee00" };
+    assert.equal((await service.deliverAction(context, newInvitation)).reason, "delivery_active");
     assert.deepEqual(await service.deliverAction(context, invitation), { ok: true, state: "delivered" });
     assert.deepEqual(await service.deliverAction(context, invitation), { ok: true, state: "delivered" });
-    assert.deepEqual([...delivered.values()], [{ to: draft.email, purpose: "invitation" }]);
+    assert.deepEqual([...delivered.values()], [{ to: draft.email, purpose: "invitation", expiresAt: clock + ttl }]);
     assert.equal((await service.deliverAction(context, { ...invitation, purpose: "recovery" })).reason, "operation_conflict");
+    clock += ttl;
+    assert.equal((await service.deliverAction(context, invitation)).reason, "delivery_expired");
+    const parallel = await Promise.all([
+      service.deliverAction(context, newInvitation),
+      service.deliverAction(context, { ...invitation, operationId: "11ddc3eb-ca3f-462d-8d71-46374d80ee00" })
+    ]);
+    assert.equal(parallel.filter(result => result.state === "delivered").length, 1);
+    assert.equal(parallel.filter(result => result.reason === "delivery_active").length, 1);
+    assert.equal(delivered.size, 2);
+    assert.equal([...delivered.values()].at(-1).expiresAt, clock + ttl);
     const change = (operation, revision, extra = {}) => service.change(context, { uid, operation, revision, ...extra });
     assert.equal((await change("activate", 1)).reason, "verification_required");
     await auth.updateUser(uid, { emailVerified: true });
@@ -123,9 +139,9 @@ test("la recette administrative applique le mandat courant et limite le retrait 
     const recovery = { uid, purpose: "recovery", revision: 6, operationId: "6fa963b9-cab2-4fad-b716-49aa2322aff9" };
     assert.deepEqual(await service.deliverAction(context, recovery), { ok: true, state: "delivered" });
     assert.equal((await db.doc("staffAccess/" + uid).get()).get("active"), false);
-    assert.equal(delivered.size, 2);
+    assert.equal(delivered.size, 3);
     const receipts = await db.collection("staffDeliveryReceipts").where("uid", "==", uid).get();
-    assert.equal(receipts.size, 2);
+    assert.equal(receipts.size, 3);
     assert.equal(receipts.docs.every(item => item.get("state") === "delivered"), true);
     assert.doesNotMatch(JSON.stringify(receipts.docs.map(item => item.data())), /@|https?:|confidentiel/);
     await assertFails(getDocFromServer(doc(client, "staffDeliveryReceipts", receipts.docs[0].id)));
