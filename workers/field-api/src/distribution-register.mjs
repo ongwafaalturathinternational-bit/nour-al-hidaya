@@ -20,7 +20,7 @@ export function createStagingDistributionRegister({
     throw new TypeError("Les dépendances de recette et la clé de reçu sont requises.");
   }
   const db = getFirestore(app);
-  async function distribute({ actorUid, lotId, units, trackingRef, expectedRevision, operationId }) {
+  async function distribute({ actorUid, lotId, units, trackingRef, expectedRevision, expectedRequestRevision, operationId } = {}) {
     if (![actorUid, lotId, trackingRef].every(id) || !isRegistrationOperationId(operationId) ||
         !count(units) || units === 0 || !count(expectedRevision)) return refuse("invalid_distribution");
     const identity = await registrationOperation({
@@ -33,11 +33,21 @@ export function createStagingDistributionRegister({
       if (!id(lot?.projectId) || await authorize({ actorUid, projectId: lot.projectId, lotId, trackingRef, read }) !== true) {
         return refuse("permission_denied");
       }
+      const [project, request] = await Promise.all([
+        read("projects/" + lot.projectId), read("fieldDistributionRequests/" + trackingRef)
+      ]);
+      if (!id(project?.programId) || request?.reference !== trackingRef || request.status !== "approved" ||
+          request.projectId !== lot.projectId || request.programId !== project.programId ||
+          !count(request.revision) || request.revision === 0 || !count(request.maximumUnits) ||
+          !id(request.preparedBy) || !id(request.reviewedBy) || request.preparedBy === request.reviewedBy) {
+        return refuse("permission_denied");
+      }
       const receiptPath = "fieldDistributionReceipts/" + identity.receiptId;
       const previous = await read(receiptPath);
       if (previous) {
         if (previous.fingerprint !== identity.fingerprint) return refuse("operation_conflict");
-        if (previous.lotId !== lotId || previous.units !== units || !count(previous.remaining) || !count(previous.revision)) {
+        if (previous.lotId !== lotId || previous.units !== units || !count(previous.remaining) || !count(previous.revision) ||
+            (previous.requestReference !== undefined && previous.requestReference !== trackingRef)) {
           return refuse("invalid_receipt");
         }
         return { ok: true, receiptReference: identity.receiptId, units, remaining: previous.remaining,
@@ -45,12 +55,23 @@ export function createStagingDistributionRegister({
       }
       if (!openLot(lot)) return refuse("stock_unavailable");
       if (lot.revision !== expectedRevision) return refuse("revision_conflict");
+      if (request.revision !== expectedRequestRevision) return refuse("request_revision_conflict");
       if (units > lot.remaining) return refuse("stock_insufficient");
+      const balancePath = "fieldDistributionRequestBalances/" + trackingRef;
+      const balance = await read(balancePath);
+      if (balance?.projectId !== lot.projectId || balance.programId !== project.programId || !count(balance.distributed)) {
+        return refuse("request_balance_unavailable");
+      }
+      if (units > request.maximumUnits - balance.distributed) return refuse("request_units_insufficient");
       const remaining = lot.remaining - units;
       const revision = lot.revision + 1;
       const at = serverTimestamp();
       transaction.update(db.doc(lotPath), { remaining, revision, updatedAt: at });
-      transaction.create(db.doc(receiptPath), { fingerprint: identity.fingerprint, lotId, units, remaining, revision, at });
+      transaction.update(db.doc(balancePath), { distributed: balance.distributed + units, updatedAt: at });
+      transaction.create(db.doc(receiptPath), {
+        fingerprint: identity.fingerprint, lotId, units, remaining, revision,
+        requestReference: trackingRef, requestRevision: request.revision, at
+      });
       transaction.create(db.doc("fieldStockMovements/" + identity.receiptId), {
         type: "distribution", projectId: lot.projectId, lotId, units, remaining, revision, actorUid, at
       });
