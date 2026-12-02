@@ -284,3 +284,11 @@ Deux rapprochements SMT au niveau du regroupement HA/note 5 (101 et 102), 28 cor
 - Ramadan et Khuddam : trois scénarios calculés, vérification des volumes, masses, rotations, durées, équipes, stocks, imprimés et seuils. Huit lots de consultation et comparatif vierge préparés. Disponibilités, quantités nettes et financement restent à établir; aucune nomination, commande ou démarche externe.
 - [Transmission 030](MISE-EN-SERVICE-WORK-028.md#complément-opérationnel-work-030) : six livraisons préservées, FIN-01–16, F27/F28 et 118 qualifications conservés. Maintenir recalcul intégral, réserves, écart fictif 500 et suspension des clôtures.
 - Reprise seulement avec preuves nouvelles : responsables autorisés valident panier, essais, site, équipe, offres et financement; les pièces administratives et visas attendus restent en instruction, sans redemander celles déjà qualifiées. Codex et recette produit attendent un environnement attesté. 166 passages, 237 critères, 32 références, onze parcours et originaux privés préservés. #151, #152, #153 et DS003-A ouverts.
+
+## Lot institutionnel 031
+
+- Départ : PR #50 en brouillon au commit 2236597. Aucune PR postérieure à #214 relevée.
+- Index privé de 56 références vérifiées, neuf validations regroupées sans redemander les pièces déjà fournies. Les versions de travail, textes adoptés, visas et pièces officielles sont identifiés.
+- Fiche Ramadan et budget : 33/81 lignes indicatives conservées, 48 classées. Sept cas fictifs de calcul passés : données absentes, cible couverte, capacité partielle, fonds fixes insuffisants, coût variable couvert en nature, équipe insuffisante et preuve manquante. Aucun chiffre terrain confirmé.
+- Onze parcours préparés sur Web et Android avec prérequis, FR/EN/AR et preuves. Aucune recette utilisateur exécutée. [Point d’arrêt consolidé](MISE-EN-SERVICE-WORK-028.md#point-darrêt-institutionnel-work-031) : reprendre sur pièce, décision, visa, mesure terrain ou candidat attesté. Aucun dossier redondant à lancer.
+- Les 166 passages, 237 critères, 32 références, six livraisons, FIN-01–16, 118 qualifications et preuves F27/F28 sont préservés. Maintenir recalcul intégral, écart fictif 500 en instruction, réserves et clôtures suspendues. #151, #152, #153 et DS003-A ouverts. Originaux et ff09942 privés.
