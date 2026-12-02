@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { inspectMonetaryProjection, prepareMonetaryProjection } from "../workers/finance-api/src/monetary-projections.mjs";
 import { calculateFinanceAccount } from "../workers/finance-api/src/register-balances.mjs";
+import { compareRegisterCounters } from "../workers/finance-api/src/register-counters.mjs";
 
 test("les recettes espèces, en nature et les dépenses évoluent par différences de révision", () => {
   const kind = "period";
@@ -110,4 +111,24 @@ test("un portefeuille et une banque conservent leur solde rapproché sur plusieu
     previousRevision: 3, revision: 4, projection, writes: []
   }).mode, "reconstructed");
   assert.equal(queries, 28);
+});
+
+test("un transfert futur et un rapprochement rejouent leurs décomptes par support", () => {
+  const pending = { sourceAccountId: "banque", destinationAccountId: "portefeuille", date: "2026-12-03", status: "soumise" };
+  const writes = [
+    { collection: "financeTransfers", previous: pending, next: { ...pending, status: "validee" } },
+    { collection: "financeReconciliations", next: { accountId: "banque", date: "2026-12-04", status: "soumise" } },
+    { collection: "financeTransactions", next: { accountId: "autre-compte", date: "2026-12-08", status: "validee" } }
+  ];
+  const baseline = { counts: { format: 1, values: { pendingCount: 1, futureCount: 0 } } };
+  const input = { kind: "account", asOfDate: "2026-12-02", monetaryMode: "incremental", baseline, writes };
+  assert.deepEqual(compareRegisterCounters({ ...input, id: "banque", projection: { pendingCount: 1, futureCount: 1 } }),
+    { format: 1, mode: "incremental", values: { pendingCount: 1, futureCount: 1 } });
+  assert.deepEqual(compareRegisterCounters({ ...input, id: "portefeuille", projection: { pendingCount: 0, futureCount: 1 } }),
+    { format: 1, mode: "incremental", values: { pendingCount: 0, futureCount: 1 } });
+  assert.equal(compareRegisterCounters({ ...input, id: "portefeuille", projection: { pendingCount: 0, futureCount: 0 } }), null);
+  assert.equal(compareRegisterCounters({ ...input, id: "portefeuille", projection: { pendingCount: 0, futureCount: 0 },
+    monetaryMode: "reconstructed" }).mode, "reconstructed");
+  assert.equal(compareRegisterCounters({ ...input, id: "portefeuille", projection: { pendingCount: 0, futureCount: 0 },
+    baseline: { format: 1 } }).mode, "reconstructed");
 });

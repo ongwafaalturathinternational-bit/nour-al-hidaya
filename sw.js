@@ -45,6 +45,8 @@ const CACHE_NAME = "wat-connect-shell-v7";
 const APP_FILES = [
   "./",
   "./index.html",
+  "./institutionnel.html",
+  "./lib/wat-institutional-client.mjs",
   "./portail.html",
   "./site-institutionnel.html",
   "./nour-al-hidaya.html",
@@ -78,7 +80,7 @@ const EXTERNAL_ASSETS = [
 
 // Caches hérités dont ce service worker est propriétaire. Le motif est strict :
 // un cache tiers dont le nom commence seulement par le même préfixe est préservé.
-const OWNED_CACHE_NAME = /^(?:wat-connect-shell|nour-al-hidaya-shell)-v\d+(?:-embedded)?$/;
+const OWNED_CACHE_NAME = /^(?:wat-connect-shell|nour-al-hidaya-shell)-v\d+(?:-embedded(?:-[a-f0-9]{16})?)?$/;
 
 const OFFLINE_HTML = [
   "<!doctype html>",

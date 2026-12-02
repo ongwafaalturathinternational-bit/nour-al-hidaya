@@ -30,7 +30,7 @@ a{color:var(--navy);font-weight:650}.actions{display:flex;gap:9px;flex-wrap:wrap
 <h2 id="welcome">Votre dossier</h2><p id="emailLabel" class="muted"></p>
 <div id="verificationBox" hidden><p>Votre adresse e-mail n’est pas encore vérifiée. Consultez votre boîte de réception puis actualisez votre vérification ici.</p><div class="actions"><button class="secondary" id="resend">Renvoyer le lien</button><button class="primary" id="refresh">J’ai vérifié mon adresse</button></div></div>
 <div id="applicationBox" hidden><p>État de votre candidature : <span id="status" class="status">En attente</span></p><p id="statusText"></p><div id="details"></div><p class="muted">La validation de votre adresse e-mail confirme votre adresse, mais ne vaut pas acceptation de votre candidature. Seul un responsable habilité peut prendre cette décision.</p></div>
-<div class="actions"><button class="secondary" id="logout">Se déconnecter</button><a href="index.html">Retour à WAT Connect</a></div>
+<div class="actions"><button type="button" class="secondary" id="refreshApplication" hidden>Actualiser le dossier</button><button class="secondary" id="logout">Se déconnecter</button><a href="index.html">Retour à WAT Connect</a></div>
 </section>
 <section class="panel"><a href="club-khuddam-inscription.html">Retour au formulaire du Club Khuddam Al-Turath</a></section>
 </main>
@@ -52,6 +52,7 @@ function clearPrivateView(){
  $("verificationBox").hidden = true;
  $("resend").disabled = false;
  $("refresh").disabled = false;
+ $("refreshApplication").hidden = true;
  $("emailLabel").textContent = "";
  $("password").value = "";
  $("statusText").textContent = "";
@@ -82,11 +83,15 @@ async function loadAccount(user){
  $("emailLabel").textContent = user.email || "";
  $("verificationBox").hidden = !!user.emailVerified;
  if(!user.emailVerified){say("Votre adresse e-mail doit être vérifiée pour consulter votre dossier.","error");return;}
+ const refreshApplication = $("refreshApplication");
+ refreshApplication.hidden = false;
+ refreshApplication.disabled = true;
+ say("Vérification de votre dossier…");
  try{
   await user.getIdToken(true);
   if(!isCurrentSession(user,generation))return;
   const ref = WATFirebase.db.collection("volunteerApplications").doc(user.uid);
-  const snap = await ref.get();
+  const snap = await ref.get({ source: "server" });
   if(!isCurrentSession(user,generation))return;
   if(!snap.exists){say("Aucune candidature n’est encore associée à ce compte. Vous pouvez utiliser le formulaire public pour déposer votre dossier.");return;}
   const data=snap.data(),status=data.status||"en_attente";
@@ -103,6 +108,8 @@ async function loadAccount(user){
   if(!isCurrentSession(user,generation))return;
   console.error(error);
   say("Impossible de charger votre dossier. Vérifiez votre connexion puis réessayez.","error");
+ }finally{
+  if(isCurrentSession(user,generation))refreshApplication.disabled=false;
  }
 }
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();const b=$("loginButton"),generation=authGeneration;b.disabled=true;try{const credential=await WATFirebase.auth.signInWithEmailAndPassword($("email").value.trim().toLowerCase(),$("password").value);if(WATFirebase.auth.currentUser?.uid===credential.user.uid)say("Connexion réussie.","success");}catch(err){if(generation!==authGeneration||WATFirebase.auth.currentUser)return;console.error(err);say(err.code==="auth/invalid-credential"?"Adresse e-mail ou mot de passe incorrect.":"Connexion impossible. Vérifiez vos identifiants et votre connexion.","error");}finally{$("password").value="";b.disabled=false;}});
@@ -127,6 +134,11 @@ $("refresh").addEventListener("click",async()=>{
   else say("L’adresse n’est pas encore marquée comme vérifiée. Ouvrez le lien reçu puis réessayez.","error");
  }catch(e){if(isCurrentSession(user,generation))say("Actualisation impossible. Réessayez.","error");}
  finally{if(isCurrentSession(user,generation))button.disabled=false;}
+});
+$("refreshApplication").addEventListener("click",()=>{
+ const user=currentUser;
+ if(!isCurrentSession(user,authGeneration)||!user.emailVerified||$("refreshApplication").disabled)return;
+ return loadAccount(user);
 });
 $("logout").addEventListener("click",async()=>{try{await WATFirebase.signOutSafely();}catch(e){say(e.message||"Déconnexion impossible.","error");}});
 if(window.WATFirebase&&WATFirebase.ready){WATFirebase.auth.onAuthStateChanged(user=>{if(user)loadAccount(user);else showAuth();});}else say("Le service sécurisé est temporairement indisponible.","error");

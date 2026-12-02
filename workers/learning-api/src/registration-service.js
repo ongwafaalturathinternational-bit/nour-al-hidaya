@@ -6,7 +6,7 @@ const receipts = "learningRegistrationReceipts";
 const unavailable = { ok: false, status: 503, error: "registration_unavailable" };
 const isTransactionConflict = error => error?.message === "firestore_document_conflict";
 
-async function findReceipt(firestore, identity, registration) {
+async function findReceipt(firestore, identity, registration, intake) {
   let document;
   try {
     document = await firestore.getDocument(receipts, identity.receiptId);
@@ -31,27 +31,44 @@ async function findReceipt(firestore, identity, registration) {
       return unavailable;
     }
   }
+  if (intake) {
+    try {
+      const beneficiary = await firestore.getDocument("learningBeneficiaries", registration.beneficiaryId);
+      const details = await firestore.getDocument("learningBeneficiaryPrivate", registration.beneficiaryId);
+      if (!beneficiary?.fields?.status?.stringValue || details?.fields?.beneficiaryId?.stringValue !== registration.beneficiaryId) return unavailable;
+    } catch (error) {
+      if (error?.message === "firestore_document_not_found") return unavailable;
+      throw error;
+    }
+  }
   return { ok: true, enrollmentId, status: "pending" };
 }
 
 // L'appelant serveur résout le bénéficiaire et les références, et contrôle le périmètre.
-export async function persistVerifiedRegistration({ firestore, namespace, operationId, key, enrollment, actorUid, retryTransaction = false }) {
+export async function persistVerifiedRegistration({
+  firestore, namespace, operationId, key, enrollment, actorUid, retryTransaction = false, intake
+}) {
   const { beneficiaryId, programId, structureId, periodId, siteId = null, groupId = null } = enrollment ?? {};
   const pending = { beneficiaryId, programId, structureId, periodId, siteId, groupId, status: "pending" };
   if (!validateLearningEnrollment(pending).ok) {
     return { ok: false, status: 400, error: "registration_enrollment_invalid" };
   }
-  const identity = await registrationOperation({ namespace, operationId, key, payload: pending });
+  const payload = intake ? { enrollment: pending, intake } : pending;
+  const identity = await registrationOperation({ namespace, operationId, key, payload });
   if (!identity.ok) return { ...identity, status: 400 };
 
   try {
-    const existing = await findReceipt(firestore, identity, pending);
+    const existing = await findReceipt(firestore, identity, pending, intake);
     if (existing) return existing;
     const enrollmentId = crypto.randomUUID();
     const create = (collection,id,fields) => ({
       operation:"create",collection,id,fields,precondition:{exists:false}
     });
     await firestore.commitDocuments([
+      ...(intake ? [
+        create("learningBeneficiaries", beneficiaryId, { status: "active" }),
+        create("learningBeneficiaryPrivate", beneficiaryId, { beneficiaryId, status: "active", ...intake })
+      ] : []),
       create("learningEnrollments",enrollmentId,pending),
       create(receipts,identity.receiptId,{enrollmentId,fingerprint:identity.fingerprint}),
       create("learningAuditLogs",crypto.randomUUID(),{
@@ -63,7 +80,7 @@ export async function persistVerifiedRegistration({ firestore, namespace, operat
   } catch (error) {
     if (retryTransaction && isTransactionConflict(error)) throw error;
     try {
-      return await findReceipt(firestore, identity, pending) ?? unavailable;
+      return await findReceipt(firestore, identity, pending, intake) ?? unavailable;
     } catch {
       return unavailable;
     }
@@ -72,6 +89,18 @@ export async function persistVerifiedRegistration({ firestore, namespace, operat
 
 const INPUT_KEYS = ["beneficiaryId", "sourceEnrollmentId", "groupId", "operationId"];
 const ID = /^[A-Za-z0-9_-]{1,128}$/;
+
+async function runRegistrationTransaction(options, submit) {
+  if (!options.registrationKey || typeof options.firestore?.runRegistrationTransaction !== "function") return unavailable;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      return await options.firestore.runRegistrationTransaction(submit);
+    } catch (error) {
+      if (!isTransactionConflict(error)) return unavailable;
+    }
+  }
+  return { ok: false, status: 409, error: "registration_transaction_conflict" };
+}
 
 // Fonction interne. Le parcours HTTP reste fermé en attendant la recette staging.
 export async function submitAgentRegistration(request, config, input, options = {}) {
@@ -82,16 +111,7 @@ export async function submitAgentRegistration(request, config, input, options = 
   if (!isRegistrationOperationId(input.operationId)) {
     return { ok: false, status: 400, error: "registration_operation_id_invalid" };
   }
-  if (!options.registrationKey || typeof options.firestore?.runRegistrationTransaction !== "function") return unavailable;
-  for (let attempt = 0; attempt < 2; attempt++) {
-    try {
-      return await options.firestore.runRegistrationTransaction(firestore =>
-        submitInTransaction(request, config, input, { ...options, firestore }));
-    } catch (error) {
-      if (!isTransactionConflict(error)) return unavailable;
-    }
-  }
-  return { ok:false,status:409,error:"registration_transaction_conflict" };
+  return runRegistrationTransaction(options, firestore => submitInTransaction(request, config, input, { ...options, firestore }));
 }
 
 async function submitInTransaction(request, config, input, options) {
@@ -111,5 +131,44 @@ async function submitInTransaction(request, config, input, options) {
     firestore:options.firestore,key:options.registrationKey,namespace:"agent:"+actorUid,
     operationId:input.operationId,actorUid,retryTransaction:true,
     enrollment:{beneficiaryId:source.resource.beneficiaryId,groupId,programId,structureId,siteId,periodId}
+  });
+}
+
+const intakeKeys = ["displayName", "groupId", "operationId", "consentRef"];
+
+// Recette interne. La politique de consentement et le raccordement HTTP restent conditionnels.
+export async function submitAssistedIntake(request, config, input, options = {}) {
+  if (config?.environment !== "staging" || config.firebaseProjectId !== "wat-connect-staging" ||
+      options.assistedIntakeEnabled !== true || typeof options.resolveIntakeConsent !== "function") return unavailable;
+  if (!input || typeof input !== "object" || Object.keys(input).some(key => !intakeKeys.includes(key)) ||
+      typeof input.displayName !== "string" || !input.displayName.trim() || input.displayName.length > 120 ||
+      !["groupId", "consentRef"].every(key => typeof input[key] === "string" && ID.test(input[key])) ||
+      !isRegistrationOperationId(input.operationId)) return { ok: false, status: 400, error: "registration_input_invalid" };
+
+  const displayName = input.displayName.trim();
+  return runRegistrationTransaction(options, async firestore => {
+    const destination = await authorizeLearningGroup(
+      request, config, "learning.beneficiaries.create", input.groupId, { ...options, firestore }
+    );
+    if (!destination.ok) return destination;
+    const actorUid = destination.principal.uid;
+    const { groupId, programId, structureId, siteId, periodId } = destination.resource;
+    if (!periodId) return { ok: false, status: 409, error: "registration_group_period_required" };
+    const consent = await options.resolveIntakeConsent({
+      firestore, reference: input.consentRef, displayName, actorUid, groupId, operationId: input.operationId.toLowerCase()
+    });
+    if (consent?.verified !== true || consent.reference !== input.consentRef ||
+        !Number.isSafeInteger(consent.revision) || consent.revision < 1) {
+      return { ok: false, status: 409, error: "registration_consent_unverified" };
+    }
+    const key = options.registrationKey;
+    const identity = await registrationOperation({
+      namespace: "assisted-beneficiary:" + actorUid, operationId: input.operationId, key, payload: null
+    });
+    return persistVerifiedRegistration({
+      firestore, namespace: "assisted-intake:" + actorUid, operationId: input.operationId, key, actorUid, retryTransaction: true,
+      enrollment: { beneficiaryId: identity.receiptId, groupId, programId, structureId, siteId, periodId },
+      intake: { displayName, consentProofId: consent.reference, consentProofRevision: consent.revision }
+    });
   });
 }
