@@ -465,6 +465,11 @@ test("le point d’entrée staging qualifie les neuf voies, le rejeu et les sold
   assert.equal((await get("financeMonetaryProjections", "account_" + cash)).values.balance, 560);
   const monetary = firestore.doc("financeMonetaryProjections/period_" + year);
   assert.equal((await monetary.get()).get("mode"), "incremental");
+  assert.deepEqual((await monetary.get()).get("counts.values"), {
+    pendingCount: projection.pendingCount, validatedTransactionCount: projection.totals.validatedTransactionCount,
+    transferCount: projection.totals.transferCount, reconciliationCount: projection.totals.reconciliationCount,
+    accountCount: projection.totals.accountCount, budgetCount: projection.totals.budgetCount
+  });
   await monetary.update({ "values.expenses": 1 });
   const mismatch = await create("financeBudgets", "budget-ecart-fictif", {
     name: "Cas de dérive", year: Number(year), amount: 100, category: "autre"
@@ -472,6 +477,13 @@ test("le point d’entrée staging qualifie les neuf voies, le rejeu et les sold
   assert.deepEqual(mismatch, { status: 409, body: { ok: false, reason: "aggregate_mismatch" } });
   assert.equal((await period.get()).get("revision"), 10);
   assert.equal((await firestore.doc("financeBudgets/budget-ecart-fictif").get()).exists, false);
+  await monetary.update({ "values.expenses": 0, "counts.values.budgetCount": 99 });
+  const wrongCount = await create("financeBudgets", "budget-decompte-ecart", {
+    name: "Cas de décompte divergent", year: Number(year), amount: 100, category: "autre"
+  });
+  assert.deepEqual(wrongCount, { status: 409, body: { ok: false, reason: "aggregate_mismatch" } });
+  assert.equal((await period.get()).get("revision"), 10);
+  assert.equal((await firestore.doc("financeBudgets/budget-decompte-ecart").get()).exists, false);
 });
 
 test("le recalcul refuse le dépassement de volume sans écriture partielle", async t => {
@@ -687,7 +699,13 @@ test("la reconstruction isole les écarts sur la révision exacte sans valider l
   const laterBalance = later.comparison.rows.find(row => row.field === "balance");
   assert.deepEqual(laterBalance.control, { expected: 30, observed: null, difference: null, reason: "date_mismatch" });
   assert.deepEqual(laterBalance.incremental, { expected: 30, observed: null, difference: null, reason: "projection_stale" });
+  await firestore.doc("financeMonetaryProjections/account_" + id).update({
+    counts: { format: 1, values: { pendingCount: 1, futureCount: 0 } }
+  });
+  const withCounts = await rebuild(request);
+  assert.deepEqual(withCounts.comparison.rows.find(row => row.field === "pendingCount").incremental,
+    { expected: 0, observed: 1, difference: "1", reason: "value_mismatch" });
   await proof.update({ active: false });
   assert.deepEqual(await rebuild(request), { ok: false, reason: "permission_denied" });
-  assert.equal((await firestore.collection("financeRegisterRebuilds").where("id", "==", id).get()).size, 2);
+  assert.equal((await firestore.collection("financeRegisterRebuilds").where("id", "==", id).get()).size, 3);
 });
