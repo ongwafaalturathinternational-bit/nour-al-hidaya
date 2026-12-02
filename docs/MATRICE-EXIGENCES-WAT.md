@@ -278,3 +278,10 @@ Les 166 passages, 237 critères, 32 références, onze parcours, recettes et tra
 - Chiffrage : 3 nouvelles lignes indicatives, soit 33/81; 48 encore à chiffrer. Trois compléments d’équipement Ramadan valorisés à titre indicatif. Trois références de prix retenues et deux comparateurs écartés. Prix complets et fonds restent à prouver.
 - Ramadan : trois scénarios dimensionnés et coûts d’imprimés contrôlés; besoins, capacités et effectifs candidats. Bordereau de huit lots, comparatif vierge et missions préparés. Aucune activation ni disponibilité déduite.
 - [Complément de transmission](MISE-EN-SERVICE-WORK-028.md#complément-opérationnel-work-030) : règles de préparation, contrôle des lots et lancement par seuil. Recettes antérieures, FIN-01–16 et six livraisons préservés. F27/F28 et 118 qualifications non rouvertes. 166 passages, 237 critères, 32 références et onze parcours préservés.
+
+## Lot institutionnel 031
+
+- Index privé : 56 entrées distinctes et versions qualifiées, neuf validations regroupées. Aucun document institutionnel existant recréé.
+- Ramadan : capacité déterminée seulement après saisie des preuves. Sept contrôles fictifs des formules exécutés dans un tableur. Budget intact, 33/81 indicatives et 48 lignes encore à chiffrer. Neuf requièrent un devis personnalisé, neuf relèvent d’une décision ou d’un justificatif et trente demandent d’abord un dimensionnement ou une capacité attestée.
+- Onze parcours utilisateur préparés pour ordinateur/Android, statut Non exécuté. FR, EN et AR intégrés à la preuve. [Point d’arrêt 031](MISE-EN-SERVICE-WORK-028.md#point-darrêt-institutionnel-work-031) et reprise par six livraisons.
+- 166 passages, 237 critères, 32 références et preuves antérieures conservés. Finance et écarts ouverts inchangés.
