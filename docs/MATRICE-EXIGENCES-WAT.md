@@ -265,3 +265,10 @@ Les 166 passages, 237 critères, 32 références, parcours et simulations antér
 | Mise en service | [Conditions d’activation par module et livraison 6](MISE-EN-SERVICE-WORK-028.md). Les décisions, visas et qualifications externes restent en instruction. |
 
 Les 166 passages, 237 critères, 32 références, onze parcours, recettes et travaux précédents demeurent la base. #151, #152, #153 et DS003-A restent ouverts. Recalcul intégral, réserves et clôtures suspendues préservés.
+
+## Lot institutionnel 029
+
+- Chiffrage candidat : 24 lignes supplémentaires sur 81, soit 30 valorisées à titre indicatif et 51 à chiffrer. Onze relevés issus de sept pages tarifaires, avec portée et exclusions. Ne pas assimiler le sous-total à un besoin complet ni à une ressource acquise.
+- Ramadan : postes annexes et contrôles renforcés, neuf montants indicatifs sur 24 lignes complémentaires. Dossier Tabaski approfondi; quatre dossiers candidats conservés. Aucune sollicitation ou dépense.
+- [Point unique Work 029](MISE-EN-SERVICE-WORK-028.md#point-unique-de-reprise-work-029) : preuves de concordance des sept cas F27, huit cas limites et traversée F28, six livraisons préservées et dépendances explicites. Pas d’essai produit.
+- Recalcul intégral, 118 couples, réserves professionnelles, écart fictif et clôtures inchangés. 166 passages, 237 critères, 32 références, onze parcours et simulations préservés. #151, #152, #153 et DS003-A ouverts.
