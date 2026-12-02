@@ -8,7 +8,10 @@ const refuse = reason => ({ ok: false, reason });
 
 // Le contexte provient d'un futur adaptateur de session et d'App Check déjà vérifiés.
 // Aucun gestionnaire HTTP ni compte distant n'est raccordé à ce service de recette.
-export function createDemoStaffProvisioning({ app, getAuth, getFirestore, appCheckAppId, canGrant, serverTimestamp, receiptKey }) {
+export function createDemoStaffProvisioning({
+  app, getAuth, getFirestore, appCheckAppId, canGrant, serverTimestamp, receiptKey,
+  authorizeDelivery, dispatchActionOnce
+}) {
   if (app?.options?.projectId !== "demo-wat-connect" ||
       !local.test(process.env.FIRESTORE_EMULATOR_HOST ?? "") || !local.test(process.env.FIREBASE_AUTH_EMULATOR_HOST ?? "")) {
     throw new Error("Provisionnement réservé aux émulateurs locaux du projet de démonstration.");
@@ -113,6 +116,65 @@ export function createDemoStaffProvisioning({ app, getAuth, getFirestore, appChe
         audit(tx, uid, revision, actorUid, "create");
         return { ok: true, uid, revision, status, replayed: false };
       });
+    },
+
+    async deliverAction(context, input) {
+      // La remise et ses secrets appartiennent au canal privé. Il doit dédupliquer le même deliveryId après un accusé perdu.
+      if (typeof authorizeDelivery !== "function" || typeof dispatchActionOnce !== "function") {
+        return refuse("delivery_unavailable");
+      }
+      const actorUid = await currentAdmin(context);
+      const { uid, operationId, revision, purpose } = input ?? {};
+      if (!actorUid || uid === actorUid) return refuse("permission_denied");
+      if (!id(uid) || !isRegistrationOperationId(operationId) || !Number.isSafeInteger(revision) ||
+          revision < 1 || !["invitation", "recovery"].includes(purpose)) return refuse("invalid_delivery");
+      const target = await getIdentity(uid);
+      if (!target?.email || target.disabled !== false || target.customClaims?.watAdmin === true ||
+          await currentAdmin(context) !== actorUid) return refuse("permission_denied");
+      const identity = await registrationOperation({
+        namespace: "staff-account-delivery:" + actorUid, operationId, key: receiptKey,
+        payload: { uid, revision, purpose }
+      });
+      const path = "staffDeliveryReceipts/" + identity.receiptId;
+      const delivery = await transaction(actorUid, async (tx, read) => {
+        const record = await read("staffAccess/" + uid);
+        const grants = permissions(record);
+        if (!grants || record.managedBy !== managedBy || record.email !== target.email ||
+            await canGrant({ actorUid, targetUid: uid, operation: purpose, ...grants, read }) !== true ||
+            await authorizeDelivery({ actorUid, uid, purpose, email: target.email, read }) !== true) {
+          return refuse("permission_denied");
+        }
+        const previous = await read(path);
+        if (previous && previous.fingerprint !== identity.fingerprint) return refuse("operation_conflict");
+        if (previous?.state === "delivered") return { ok: true, state: "delivered" };
+        if (record.revision !== revision) return refuse("revision_conflict");
+        const ready = purpose === "invitation"
+          ? record.status === "pending_verification" && target.emailVerified === false
+          : target.emailVerified === true;
+        if (!ready) return refuse("invalid_transition");
+        if (!previous) tx.create(db.doc(path), {
+          uid, actorUid, purpose, revision, fingerprint: identity.fingerprint, state: "pending", requestedAt: serverTimestamp()
+        });
+        return { ok: true, state: "pending" };
+      });
+      if (!delivery.ok || delivery.state === "delivered") return delivery;
+      const latestTarget = await getIdentity(uid);
+      if (await currentAdmin(context) !== actorUid || latestTarget?.email !== target.email ||
+          latestTarget.disabled !== false || latestTarget.emailVerified !== target.emailVerified ||
+          latestTarget.customClaims?.watAdmin === true) return refuse("permission_denied");
+      try {
+        const acknowledged = await dispatchActionOnce({ uid, purpose, to: target.email, deliveryId: identity.receiptId });
+        if (acknowledged !== true) return refuse("delivery_unconfirmed");
+        await db.runTransaction(async tx => {
+          const ref = db.doc(path);
+          const receipt = (await tx.get(ref)).data();
+          if (receipt?.fingerprint !== identity.fingerprint) throw new Error("Reçu de remise indisponible");
+          if (receipt.state === "pending") tx.update(ref, { state: "delivered", deliveredAt: serverTimestamp() });
+        });
+      } catch {
+        return refuse("delivery_unconfirmed");
+      }
+      return { ok: true, state: "delivered" };
     },
 
     async change(context, input) {
