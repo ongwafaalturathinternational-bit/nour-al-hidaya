@@ -317,3 +317,14 @@ Les 166 passages, 237 critères, 32 références, onze parcours, recettes et tra
 | ADM-09, MET-01, FIN-08, INT-01 | Capacité et rapports par périmètre, réemploi des 14 indicateurs et deux mesures candidates. | S34-05 spécifié. |
 
 [Transmission 034](MISE-EN-SERVICE-WORK-028.md#complément-programmes-work-034). Les quatre contrôles fictifs E34 sont documentaires. Aucun statut de réalisation produit, d’adoption ou de recette n’est relevé. Les 237 critères, les exigences S33 et les parcours existants sont préservés.
+
+## Lot stratégique et opérationnel 035
+
+| Critères existants | Complément | Qualification |
+| --- | --- | --- |
+| ADM-01, ADM-04, ADM-08, ADM-11 | Demandes interservices, suivi des décisions, échéances et suppléance. | S35-01 spécifié. |
+| ADM-05, ADM-06, ADM-07, ADM-10 et INT-02 | Liaisons externes minimales, version de référence et solution de repli. | S35-02 spécifié. Critères d’offre qualifiés selon disponibilité publique. |
+| ADM-03, SEC-01, MET-02 | Cycle d’accès et passation, traitement accessible des réclamations et contrôle de diffusion. | S35-03 et S35-04 spécifiés. |
+| ADM-09, MET-01, FIN-03, FIN-05, FIN-08, SEC-02 et INT-01 | Rapports à même arrêté, révisions et conditions de pilote. | S35-05 et S35-06 spécifiés. |
+
+[Transmission 035](MISE-EN-SERVICE-WORK-028.md#complément-fonctionnement-et-lancement-work-035). Six contrôles M35 exécutés sur données fictives hors produit. Les 237 critères, les onze parcours et les acquis S33 et S34 sont préservés.
