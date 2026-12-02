@@ -272,3 +272,9 @@ Les 166 passages, 237 critères, 32 références, onze parcours, recettes et tra
 - Ramadan : postes annexes et contrôles renforcés, neuf montants indicatifs sur 24 lignes complémentaires. Dossier Tabaski approfondi; quatre dossiers candidats conservés. Aucune sollicitation ou dépense.
 - [Point unique Work 029](MISE-EN-SERVICE-WORK-028.md#point-unique-de-reprise-work-029) : preuves de concordance des sept cas F27, huit cas limites et traversée F28, six livraisons préservées et dépendances explicites. Pas d’essai produit.
 - Recalcul intégral, 118 couples, réserves professionnelles, écart fictif et clôtures inchangés. 166 passages, 237 critères, 32 références, onze parcours et simulations préservés. #151, #152, #153 et DS003-A ouverts.
+
+## Lot institutionnel 030
+
+- Chiffrage : 3 nouvelles lignes indicatives, soit 33/81; 48 encore à chiffrer. Trois compléments d’équipement Ramadan valorisés à titre indicatif. Trois références de prix retenues et deux comparateurs écartés. Prix complets et fonds restent à prouver.
+- Ramadan : trois scénarios dimensionnés et coûts d’imprimés contrôlés; besoins, capacités et effectifs candidats. Bordereau de huit lots, comparatif vierge et missions préparés. Aucune activation ni disponibilité déduite.
+- [Complément de transmission](MISE-EN-SERVICE-WORK-028.md#complément-opérationnel-work-030) : règles de préparation, contrôle des lots et lancement par seuil. Recettes antérieures, FIN-01–16 et six livraisons préservés. F27/F28 et 118 qualifications non rouvertes. 166 passages, 237 critères, 32 références et onze parcours préservés.
