@@ -227,6 +227,63 @@ test("Nour signale un refus du stockage local pour les deux files", async () => 
   assert.ok(messages.every(message => /file de synchronisation/.test(message)));
 });
 
+test("Nour garde la saisie antérieure au quota jusqu’au retour du bon compte et de l’espace", async () => {
+  const saved = new Map();
+  const notices = [];
+  const writes = [];
+  const navigator = { onLine: false };
+  let currentAccount = "compte-a";
+  let generation = 1;
+  let saturated = false;
+  const storage = {
+    getItem: key => saved.get(key) ?? null,
+    setItem(key, value) {
+      if (saturated) throw new DOMException("Stockage plein", "QuotaExceededError");
+      saved.set(key, value);
+    }
+  };
+  const WATFirebase = {
+    ready: true,
+    db: {
+      collection: name => ({ doc: uid => ({
+        collection: kind => ({ doc: id => ({
+          async set(data) { writes.push({ path: [name, uid, kind, id].join("/"), score: data.score }); }
+        }) })
+      }) })
+    }
+  };
+  const queues = vm.runInNewContext(
+    nour.slice(start, nour.indexOf("/* ---------- authentification Firebase", start)) +
+      "\n({queueAndSyncProgress,syncPendingProgress})",
+    {
+      localStorage: storage, navigator, window: { WATFirebase }, WATFirebase,
+      isCurrentFirebaseSession: (uid, revision) => uid === currentAccount && revision === generation,
+      firebase: { firestore: { FieldValue: { serverTimestamp: () => "horodatage-fictif" } } },
+      toast: message => notices.push(message), console: { error() {} }
+    }
+  );
+  await queues.queueAndSyncProgress("compte-a", "1", 1, 2);
+  const initialQueue = saved.get("nh_progress_queue_compte-a");
+  assert.ok(initialQueue);
+  saturated = true;
+  await queues.queueAndSyncProgress("compte-a", "2", 2, 2);
+  assert.equal(saved.get("nh_progress_queue_compte-a"), initialQueue);
+  assert.equal(notices.length, 1);
+  assert.match(notices[0], /Impossible de mettre le résultat en file/);
+  currentAccount = "compte-b";
+  generation = 2;
+  navigator.onLine = true;
+  assert.equal(await queues.syncPendingProgress("compte-a", 1), 0);
+  assert.equal(await queues.syncPendingProgress("compte-b", 2), 0);
+  assert.deepEqual(writes, []);
+  saturated = false;
+  currentAccount = "compte-a";
+  generation = 3;
+  assert.equal(await queues.syncPendingProgress("compte-a", 3), 1);
+  assert.equal(await queues.syncPendingProgress("compte-a", 3), 0);
+  assert.deepEqual(writes, [{ path: "users/compte-a/progress/1", score: 1 }]);
+});
+
 test("Nour préserve les deux files quand leur lecture échoue avant une mise en file", () => {
   const queues = vm.runInNewContext(
     nour.slice(start, nour.indexOf("/* ---------- authentification Firebase", start)) +

@@ -121,7 +121,8 @@ function createHarness({
   fetchImpl,
   putFails = null,
   openFails = false,
-  deleteFails = null
+  deleteFails = null,
+  estimateStorage = undefined
 } = {}) {
   const handlers = new Map();
   const stores = new Map();
@@ -130,6 +131,7 @@ function createHarness({
     puts: [],
     putRejections: [],
     putFailures: [],
+    entryDeletes: [],
     deletes: [],
     deleteFailures: [],
     addAll: [],
@@ -191,7 +193,12 @@ function createHarness({
     }
 
     async delete(request) {
+      log.entryDeletes.push({ cache: this.name, key: keyOf(request) });
       return storeFor(this.name).delete(keyOf(request));
+    }
+
+    async keys() {
+      return [...storeFor(this.name).keys()].map(url => ({ url }));
     }
 
     async addAll(urls) {
@@ -240,6 +247,7 @@ function createHarness({
 
   const self = {
     registration: { scope: SCOPE },
+    navigator: { storage: { estimate: estimateStorage } },
     addEventListener(name, handler) {
       handlers.set(name, handler);
     },
@@ -1399,6 +1407,54 @@ test("écriture : un quota insuffisant n'empêche pas le service des ressources 
   assert.equal(harness.stores.get(CACHE_NAME)?.has(url) ?? false, false);
 });
 
+test("quota : un seul nettoyage borné laisse le manifeste, les autres caches et les SDK intacts", async () => {
+  const url = appUrl("./index.html");
+  const known = [url, appUrl("./wat-brand.css"), ...EXTERNAL_ASSETS];
+  const obsolete = Array.from({ length: 12 }, (_, i) => appUrl("./ancien-" + i + ".css"));
+  const outside = "https://autre.example/module.js";
+  const cached = makeResponse({ body: "copie" });
+  let saturated = true;
+  const network = makeResponse({ body: "réponse réseau" });
+  const harness = createHarness({
+    initialCaches: {
+      [CACHE_NAME]: Object.fromEntries([...known, outside, ...obsolete].map(key => [key, cached])),
+      "wat-connect-shell-v6": { [obsolete[0]]: cached },
+      "cache-tiers": { [obsolete[0]]: cached }
+    },
+    fetchImpl: async () => network,
+    putFails: () => saturated
+  });
+  const visit = () => harness.runFetch({ url, method: "GET", mode: "navigate" });
+  for (const attempt of [visit(), visit()]) {
+    assert.equal(await attempt.promise, network);
+    await Promise.all(attempt.pendingWrites);
+  }
+  assert.deepEqual(harness.log.entryDeletes, obsolete.slice(0, 8).map(key => ({ cache: CACHE_NAME, key })));
+  const current = harness.stores.get(CACHE_NAME);
+  assert.ok([...known, outside, ...obsolete.slice(8)].every(key => current.has(key)));
+  assert.equal(harness.stores.get("wat-connect-shell-v6").size, 1);
+  assert.equal(harness.stores.get("cache-tiers").size, 1);
+  saturated = false;
+  const restored = visit();
+  assert.equal(await restored.promise, network);
+  await Promise.all(restored.pendingWrites);
+  assert.equal(current.get(url).body, "réponse réseau");
+});
+
+test("quota : la pression prévisible épargne seulement les écritures optionnelles", async () => {
+  const pressured = createHarness({ estimateStorage: async () => ({ usage: 92, quota: 100 }) });
+  await pressured.install();
+  assert.equal(pressured.stores.get(CACHE_NAME).size, APP_FILES.length);
+  assert.ok(pressured.log.fetch.every(({ url }) => !EXTERNAL_ASSETS.includes(url)));
+  const request = pressured.runFetch({ url: EXTERNAL_ASSETS[0], method: "GET", mode: "no-cors" });
+  assert.ok(await request.promise);
+  await Promise.all(request.pendingWrites);
+  assert.equal(pressured.stores.get(CACHE_NAME).has(EXTERNAL_ASSETS[0]), false);
+  const estimateUnavailable = createHarness({ estimateStorage: async () => { throw Error("Estimation indisponible"); } });
+  await estimateUnavailable.install();
+  assert.equal(estimateUnavailable.stores.get(CACHE_NAME).size, APP_FILES.length + EXTERNAL_ASSETS.length);
+});
+
 test("écriture : un quota insuffisant sur un SDK n'empêche pas skipWaiting", async () => {
   const harness = createHarness({ putFails: key => EXTERNAL_ASSETS.includes(key) });
   await harness.install();
@@ -1854,7 +1910,6 @@ test.todo("RISQUE conditionnel (moyenne) : les SDK opaques sont mis en cache san
 test.todo("RISQUE conditionnel (faible) : administration.html et club-khuddam-espace.html sont précachés sans vérification de contenu");
 test.todo("ANOMALIE confirmée (faible) : skipWaiting est immédiat à l'installation");
 test.todo("ANOMALIE confirmée (faible) : aucun handler message pour piloter mise à jour ou purge");
-test.todo("RISQUE conditionnel (faible) : aucune politique d'éviction préventive ni surveillance du quota");
 test.todo("RISQUE processus (faible) : versionnement manuel de CACHE_NAME");
 
 test("sécurité : le service worker n'utilise pas importScripts", () => {
