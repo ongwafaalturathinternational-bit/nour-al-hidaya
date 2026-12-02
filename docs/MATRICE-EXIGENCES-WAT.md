@@ -354,3 +354,5 @@ Les 22 lignes résiduelles conservent leur instruction 038. Douze contrôles cib
 ### Lot 040 — mise à jour ciblée des preuves
 
 La colonne « Preuve ciblée 040 » de MATURITE-WORK-037.csv complète huit critères parmi les 237. L1 bénéficie de la consolidation et des artefacts #219–220 ; L3 de l’intégration assistée ; L4 du retour sur émulateur. La transmission 037, section 040, fixe les contre-épreuves et la première séance. Les qualifications de recette physique, d’acceptation et de production demeurent en attente. Les 23 exigences S33–S36 sont conservées sans extension de périmètre.
+
+#221 complète R05-04 et R18-03 avec une preuve sur émulateurs pour les droits personnels et d’équipe après suspension, la concurrence et le périmètre du gestionnaire. La recette du candidat intégrant ce correctif reste à exécuter.
