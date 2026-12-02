@@ -73,7 +73,8 @@ test("F27-06 : un retour documenté rapproche le stock de 20 à 13 puis à 15", 
     const stock = db.doc("fieldStockLots/" + lotId);
     const access = db.doc("fieldReturnTestRights/" + actorUid);
     await db.batch()
-      .set(stock, { projectId, status: "open", received: 20, remaining: 20, revision: 1 })
+      .set(stock, { projectId, status: "open", received: 20, remaining: 20, openingRevision: 1, revision: 1 })
+      .set(db.doc("projects/" + projectId), { programId: "programme-parent-f27" })
       .set(access, { active: true, projectId }).commit();
     const distribute = createStagingDistributionRegister({
       app, getFirestore, receiptKey: await crypto.subtle.generateKey({ name: "HMAC", hash: "SHA-256" }, false, ["sign"]),
@@ -88,6 +89,10 @@ test("F27-06 : un retour documenté rapproche le stock de 20 à 13 puis à 15", 
         ]);
         return grant?.active === true && grant.projectId === project && document?.lotId === lot &&
           document?.distributionReference === distributionReference && document?.units === units;
+      },
+      async authorizeReport({ actorUid: actor, projectId: project, read }) {
+        const grant = await read("fieldReturnTestRights/" + actor);
+        return grant?.active === true && grant.projectId === project;
       }
     });
     const initial = { actorUid, lotId, trackingRef: "dossier-f27-confidentiel", units: 7, expectedRevision: 1,
@@ -120,7 +125,23 @@ test("F27-06 : un retour documenté rapproche le stock de 20 à 13 puis à 15", 
     assert.equal(trace.get("type"), "return");
     assert.equal(trace.get("distributionReference"), distributionReference);
     assert.doesNotMatch(JSON.stringify(trace.data()), /dossier-f27-confidentiel|retour-documente-f27/);
+    const reportInput = { actorUid, projectId, lotId, expectedRevision: 3 };
+    const report = await distribute.report(reportInput);
+    assert.deepEqual(report, { ok: true, projectId, programId: "programme-parent-f27", lotId, revision: 3,
+      initial: 20, distributed: 7, returned: 2, remaining: 15, movementCount: 2 });
+    assert.doesNotMatch(JSON.stringify(report), /agent-logistique|dossier-f27|retour-documente/);
+    assert.deepEqual(await distribute.report({ ...reportInput, expectedRevision: 2 }),
+      { ok: false, reason: "revision_conflict" });
+    assert.deepEqual(await distribute.report({ ...reportInput, projectId: "autre-projet" }),
+      { ok: false, reason: "permission_denied" });
+    await stock.update({ remaining: 16 });
+    assert.deepEqual(await distribute.report(reportInput), { ok: false, reason: "stock_mismatch" });
+    await stock.update({ remaining: 15, revision: 502 });
+    assert.deepEqual(await distribute.report({ ...reportInput, expectedRevision: 502 }),
+      { ok: false, reason: "report_limit_exceeded" });
+    await stock.update({ revision: 3 });
     await access.update({ active: false });
+    assert.deepEqual(await distribute.report(reportInput), { ok: false, reason: "permission_denied" });
     assert.deepEqual(await distribute.returnUnits(restore), { ok: false, reason: "permission_denied" });
     assert.equal((await db.collection("fieldStockMovements").where("lotId", "==", lotId).get()).size, 2);
   } finally {

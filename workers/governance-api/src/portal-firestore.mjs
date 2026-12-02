@@ -1,4 +1,5 @@
 import { validFinanceDate } from "../../finance-api/src/register-validation.mjs";
+import { decisionAdoptionIsCurrent, decisionAuthorizationInEffect, decisionMinutesAreCurrent } from "./meeting-firestore.mjs";
 
 const id = value => typeof value === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(value);
 const revision = value => Number.isSafeInteger(value) && value > 0;
@@ -10,7 +11,7 @@ const areas = {
   decisions: "governance.decisions.read"
 };
 
-async function readDecision(read, { reference, minutesId }, authority) {
+async function readDecision(read, { reference, minutesId }, authority, date) {
   const minutesHead = await read("governanceMeetingHeads/" + minutesId);
   if (minutesHead?.authority !== authority || !revision(minutesHead.revision)) return null;
   const minutesRevision = minutesHead.revision;
@@ -18,20 +19,27 @@ async function readDecision(read, { reference, minutesId }, authority) {
   const signedVersion = signed?.authority === authority && signed.id === minutesId &&
     signed.revision === minutesRevision && digest(signed.evidenceDigest) &&
     Array.isArray(signed.decisionIds) && signed.decisionIds.includes(reference);
+  if (!signedVersion) return null;
   const head = await read("governanceDecisionHeads/" + reference);
   const suffix = revision(head?.revision) ? reference + "_" + head.revision : null;
   const act = suffix ? await read("governanceDecisionAuthorizations/" + suffix) : null;
-  const linked = signedVersion && act?.authority === authority && act.id === reference && act.revision === head?.revision &&
+  const linked = act?.authority === authority && act.id === reference && act.revision === head?.revision &&
     act.minutesId === minutesId && act.minutesRevision === minutesRevision && act.minutesDigest === signed?.evidenceDigest;
-  if (!signedVersion && !linked) return null;
-  const authorization = linked && act.status === "withdrawn" ? "withdrawn" : linked && signedVersion && act.status === "executable" &&
-    id(act.adoptionId) && revision(act.adoptionRevision) && digest(act.adoptionDigest) ? "recorded" : "pending";
+  let authorization = "pending";
+  if (linked && act.status === "withdrawn") authorization = "withdrawn";
+  if (linked && decisionAuthorizationInEffect(act, date) &&
+      await decisionAdoptionIsCurrent(read, act) && await decisionMinutesAreCurrent(read, act)) {
+    authorization = "recorded";
+  }
+  // Un retrait ultérieur change l’autorisation actuelle, tout en laissant visible la trace d’exécution.
   const logged = linked && suffix ? await read("governanceDecisionExecutions/" + suffix) : null;
   const execution = logged?.decisionId === reference && logged.revision === head?.revision &&
-    logged.minutesId === minutesId && logged.minutesRevision === minutesRevision ? "recorded" : "pending";
+    logged.minutesId === minutesId && logged.minutesRevision === minutesRevision &&
+    id(logged.actorUid) && logged.actorUid === act.responsibleUid && validFinanceDate(logged.recordedOn) &&
+    id(logged.proof?.id) && revision(logged.proof.revision) && digest(logged.proof.digest) ? "recorded" : "pending";
   return {
     reference, minutesRevision, decisionRevision: linked ? head.revision : null,
-    minutes: signedVersion ? "signed" : "pending", authorization, execution,
+    minutes: "signed", authorization, execution,
     dueOn: linked && validFinanceDate(act.expiresOn) ? act.expiresOn : null
   };
 }
@@ -48,7 +56,11 @@ export function createStagingInstitutionalReader({ app, getFirestore, currentDat
     return db.runTransaction(async transaction => {
       const date = currentDate();
       if (!validFinanceDate(date)) throw new Error("Date serveur indisponible.");
-      const read = path => transaction.get(db.doc(path)).then(snapshot => snapshot.exists ? snapshot.data() : null);
+      const reads = new Map();
+      const read = path => {
+        if (!reads.has(path)) reads.set(path, transaction.get(db.doc(path)).then(snapshot => snapshot.exists ? snapshot.data() : null));
+        return reads.get(path);
+      };
       const [staff, access] = await Promise.all([
         read("staffAccess/" + uid), read("governancePortalGrants/" + uid)
       ]);
@@ -67,7 +79,7 @@ export function createStagingInstitutionalReader({ app, getFirestore, currentDat
           if (area !== "decisions" || !Array.isArray(grant.decisionRefs) || grant.decisionRefs.length > 20) continue;
           for (const entry of grant.decisionRefs) {
             if (!id(entry?.reference) || !id(entry?.minutesId) || decisions.has(entry.reference)) continue;
-            const decision = await readDecision(read, entry, grant.authority);
+            const decision = await readDecision(read, entry, grant.authority, date);
             if (decision) decisions.set(entry.reference, decision);
           }
         }

@@ -47,6 +47,54 @@ export async function readVerifiedGovernanceOriginal(readDocument, name, { kind,
     : null;
 }
 
+export function decisionAuthorizationInEffect(decision, asOfDate) {
+  return decision?.status === "executable" && id(decision.authority) && id(decision.meetingId) &&
+    id(decision.minutesId) && version(decision.minutesRevision) && digest(decision.minutesDigest) &&
+    validFinanceDate(decision.effectiveOn) && validFinanceDate(decision.expiresOn) &&
+    asOfDate >= decision.effectiveOn && asOfDate <= decision.expiresOn;
+}
+
+export async function decisionAdoptionIsCurrent(readDocument, decision) {
+  if (!version(decision.adoptionRevision) || !digest(decision.adoptionDigest)) return false;
+  const proof = await readVerifiedGovernanceOriginal(readDocument, decision.adoptionId, {
+    kind: "decision", authority: decision.authority, meetingId: decision.meetingId,
+    decisionId: decision.id, revision: decision.adoptionRevision
+  });
+  return proof?.digest === decision.adoptionDigest;
+}
+
+async function bindMeetingOriginals(readDocument, record) {
+  if (![record.represented, record.decisions, record.documents].every(Array.isArray)) return null;
+  const refs = [
+    { id: record.noticeId, kind: "notice" }, { id: record.quorumProofId, kind: "quorum" },
+    ...record.represented.map(row => ({ id: row?.proxyProofId, kind: "proxy" })),
+    ...record.decisions.map(row => ({ id: row?.voteProofId, kind: "vote" })),
+    ...record.documents.map(row => ({ ...row, kind: "document" }))
+  ];
+  const pinned = await Promise.all(refs.map(ref => readVerifiedGovernanceOriginal(readDocument, ref.id, {
+    kind: ref.kind, authority: record.authority, meetingId: record.meetingId, revision: ref.revision
+  })));
+  return pinned.every(Boolean) ? pinned : null;
+}
+
+export async function decisionMinutesAreCurrent(readDocument, decision) {
+  const suffix = key(decision.minutesId, decision.minutesRevision);
+  const [head, minutes, signed] = await Promise.all([
+    readDocument("governanceMeetingHeads/" + decision.minutesId),
+    readDocument("governanceMeetingVersions/" + suffix),
+    readDocument("governanceQualifiedMinutes/" + suffix)
+  ]);
+  if (head?.authority !== decision.authority || head.revision !== decision.minutesRevision ||
+      minutes?.id !== decision.minutesId || minutes.revision !== decision.minutesRevision ||
+      minutes.evidenceDigest !== decision.minutesDigest || minutes.authority !== decision.authority ||
+      minutes.meetingId !== decision.meetingId || signed?.id !== decision.minutesId ||
+      signed.revision !== decision.minutesRevision || signed.authority !== decision.authority ||
+      signed.evidenceDigest !== decision.minutesDigest || !Array.isArray(signed.decisionIds) ||
+      !signed.decisionIds.includes(decision.id) || !Array.isArray(minutes.decisions) ||
+      !minutes.decisions.some(row => row?.id === decision.id && row.responsibleUid === decision.responsibleUid)) return false;
+  return sameOriginals(await bindMeetingOriginals(readDocument, minutes), minutes.originals);
+}
+
 export function createStagingMeetingCircuits({
   app, getFirestore, authorize, serverTimestamp, readOriginalContent, currentDate
 }) {
@@ -82,20 +130,7 @@ export function createStagingMeetingCircuits({
         return (await checked(name, { ...scope, revision }))?.digest === expectedDigest;
       }
 
-      async function bindMeetingOriginals(record) {
-        const refs = [
-          { id: record.noticeId, kind: "notice" }, { id: record.quorumProofId, kind: "quorum" },
-          ...record.represented.map(row => ({ id: row.proxyProofId, kind: "proxy" })),
-          ...record.decisions.map(row => ({ id: row.voteProofId, kind: "vote" })),
-          ...record.documents.map(row => ({ ...row, kind: "document" }))
-        ];
-        const pinned = await Promise.all(refs.map(ref => checked(ref.id, {
-          kind: ref.kind, authority: record.authority, meetingId: record.meetingId, revision: ref.revision
-        })));
-        return pinned.every(Boolean) ? pinned : null;
-      }
-
-      return handler({ readDocument, allowed, write, original, matchesOriginal, bindMeetingOriginals, transaction, asOfDate });
+      return handler({ readDocument, allowed, write, original, matchesOriginal, transaction, asOfDate });
     });
   }
 
@@ -143,7 +178,7 @@ export function createStagingMeetingCircuits({
     prepareMinutes({ actorUid, draft, expectedRevision }) {
       if (!id(draft?.id) || !id(draft?.authority) || !id(draft?.meetingId) ||
           !(expectedRevision === 0 || version(expectedRevision))) return Promise.resolve(refusal("invalid_meeting"));
-      return run(actorUid, async ({ readDocument, allowed, write, bindMeetingOriginals, transaction }) => {
+      return run(actorUid, async ({ readDocument, allowed, write, transaction }) => {
         if (draft.authorUid !== actorUid || await allowed("prepareMinutes", draft.authority, draft.meetingId) !== true) {
           return refusal("permission_denied");
         }
@@ -154,7 +189,7 @@ export function createStagingMeetingCircuits({
         if (head && !previous) return refusal("revision_conflict");
         const prepared = await prepareMeetingRevision(draft, previous);
         if (!prepared.ok) return prepared;
-        const originals = await bindMeetingOriginals(prepared.record);
+        const originals = await bindMeetingOriginals(readDocument, prepared.record);
         if (!originals) return refusal("original_unverified");
         const { record } = await prepareMeetingRevision(draft, previous, originals);
         write("governanceMeetingVersions/" + key(draft.id, record.revision), record);
@@ -166,14 +201,14 @@ export function createStagingMeetingCircuits({
     qualifyMinutes({ actorUid, id: name, revision, signatureIds }) {
       if (!id(name) || !version(revision) || !Array.isArray(signatureIds) || signatureIds.length !== 2 ||
           !signatureIds.every(id) || signatureIds[0] === signatureIds[1]) return Promise.resolve(refusal("invalid_meeting"));
-      return run(actorUid, async ({ readDocument, allowed, write, matchesOriginal, bindMeetingOriginals, asOfDate }) => {
+      return run(actorUid, async ({ readDocument, allowed, write, matchesOriginal, asOfDate }) => {
         const head = await readDocument("governanceMeetingHeads/" + name);
         const suffix = key(name, revision);
         const record = await readDocument("governanceMeetingVersions/" + suffix);
         if (head?.revision !== revision || record?.id !== name ||
             record.revision !== revision || head.authority !== record.authority) return refusal("revision_conflict");
         if (await allowed("qualifyMinutes", record.authority, record.meetingId) !== true) return refusal("permission_denied");
-        const originals = await bindMeetingOriginals(record);
+        const originals = await bindMeetingOriginals(readDocument, record);
         if (!sameOriginals(originals, record.originals)) return refusal("original_changed");
 
         const authority = record.authority;
@@ -223,33 +258,18 @@ export function createStagingMeetingCircuits({
     recordDecisionExecution({ actorUid, decisionId, revision, proof }) {
       if (!id(decisionId) || !version(revision) || !id(proof?.id) ||
           !version(proof.revision) || !digest(proof.digest)) return Promise.resolve(refusal("execution_invalid"));
-      return run(actorUid, async ({ readDocument, allowed, write, matchesOriginal, bindMeetingOriginals, asOfDate }) => {
+      return run(actorUid, async ({ readDocument, allowed, write, matchesOriginal, asOfDate }) => {
         const suffix = key(decisionId, revision);
         const head = await readDocument("governanceDecisionHeads/" + decisionId);
         const decision = await readDocument("governanceDecisionAuthorizations/" + suffix);
         if (head?.revision !== revision || decision?.id !== decisionId || decision.revision !== revision ||
-            decision.status !== "executable" || !id(decision.authority) || !id(decision.meetingId) ||
-            !id(decision.minutesId) || !version(decision.minutesRevision) || !digest(decision.minutesDigest) ||
-            !validFinanceDate(decision.effectiveOn) || !validFinanceDate(decision.expiresOn) ||
-            asOfDate < decision.effectiveOn || asOfDate > decision.expiresOn) return refusal("decision_not_executable");
+            !decisionAuthorizationInEffect(decision, asOfDate)) return refusal("decision_not_executable");
         if (decision.responsibleUid !== actorUid ||
             await allowed("recordDecisionExecution", decision.authority, decision.meetingId) !== true) return refusal("permission_denied");
 
         const scope = { authority: decision.authority, meetingId: decision.meetingId, decisionId };
-        if (!await matchesOriginal({
-          ...scope, kind: "decision", name: decision.adoptionId,
-          revision: decision.adoptionRevision, expectedDigest: decision.adoptionDigest
-        })) return refusal("decision_not_executable");
-        const minutesSuffix = key(decision.minutesId, decision.minutesRevision);
-        const minutesHead = await readDocument("governanceMeetingHeads/" + decision.minutesId);
-        const minutes = await readDocument("governanceMeetingVersions/" + minutesSuffix);
-        const signed = await readDocument("governanceQualifiedMinutes/" + minutesSuffix);
-        if (minutesHead?.revision !== decision.minutesRevision || minutes?.evidenceDigest !== decision.minutesDigest ||
-            signed?.evidenceDigest !== decision.minutesDigest || minutes.authority !== decision.authority ||
-            minutes.meetingId !== decision.meetingId || !Array.isArray(minutes.decisions) ||
-            !minutes.decisions.some(row => row.id === decisionId && row.responsibleUid === actorUid)) return refusal("minutes_changed");
-        const originals = await bindMeetingOriginals(minutes);
-        if (!sameOriginals(originals, minutes.originals)) return refusal("minutes_changed");
+        if (!await decisionAdoptionIsCurrent(readDocument, decision)) return refusal("decision_not_executable");
+        if (!await decisionMinutesAreCurrent(readDocument, decision)) return refusal("minutes_changed");
 
         if (!await matchesOriginal({ ...scope, kind: "execution", name: proof.id, revision: proof.revision, expectedDigest: proof.digest })) {
           return refusal("execution_unverified");
