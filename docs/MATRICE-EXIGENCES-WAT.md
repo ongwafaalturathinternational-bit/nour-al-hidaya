@@ -328,3 +328,13 @@ Les 166 passages, 237 critères, 32 références, onze parcours, recettes et tra
 | ADM-09, MET-01, FIN-03, FIN-05, FIN-08, SEC-02 et INT-01 | Rapports à même arrêté, révisions et conditions de pilote. | S35-05 et S35-06 spécifiés. |
 
 [Transmission 035](MISE-EN-SERVICE-WORK-028.md#complément-fonctionnement-et-lancement-work-035). Six contrôles M35 exécutés sur données fictives hors produit. Les 237 critères, les onze parcours et les acquis S33 et S34 sont préservés.
+
+## Lot stratégique et opérationnel 036
+
+| Critères existants | Complément | Qualification |
+| --- | --- | --- |
+| SEC-02, ADM-09, FIN-08 et INT-02 | Quotas et coûts par périmètre, charge isolée et contrôle du candidat de démonstration. | S36-01, S36-03 et S36-06 spécifiés. |
+| ADM-02, ADM-03, FIN-02 et INT-01 | Références GED, empreinte, export, reprise et repli de version indépendant. | S36-02 et S36-07 spécifiés. |
+| ADM-05, ADM-06, MET-02 et SEC-01 | Notifications et assistance, rôle actif, déduplication et repli. | S36-04 et S36-05 spécifiés. |
+
+[Transmission 036](MISE-EN-SERVICE-WORK-028.md#complément-pérennité-et-exploitation-work-036). Quatre preuves D36 qualifiées uniquement au niveau documentaire. Les 237 critères, onze parcours, six livraisons et exigences S33–S35 sont préservés.
