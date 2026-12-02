@@ -346,3 +346,7 @@ Les 166 passages, 237 critères, 32 références, onze parcours, recettes et tra
 ## Lot stratégique et opérationnel 038
 
 Les 141 lignes à preuve insuffisante du lot 037 ont reçu une instruction individuelle. Quatre comportements de code, 30 briques partielles, dix preuves documentaires suffisantes dans leur périmètre, 75 modèles ou procédures partiels et 22 preuves individuelles restant à obtenir. Les colonnes du lot 037 sont conservées. Les classements 038 distinguent preuves techniques et documentaires. [Relevé individuel](MATURITE-WORK-037.csv) · [Transmission et première séance](REPRISE-ET-RECETTE-WORK-037.md#lot-038--décisions-de-reprise-à-partir-des-preuves).
+
+## Lot stratégique et opérationnel 039
+
+Les 22 lignes résiduelles conservent leur instruction 038. Douze contrôles ciblés C11-01 et deux observations complémentaires sur le logo Club et les formats d’export Nour ont été consignés. Les huit autres lignes sont sans preuve nouvelle suffisante. Aucun critère promu en validation ou en production. [Transmission et fiche de séance](REPRISE-ET-RECETTE-WORK-037.md#lot-039--comptes-institutionnels-et-conditions-de-la-première-séance) · [Matrice](MATURITE-WORK-037.csv).
