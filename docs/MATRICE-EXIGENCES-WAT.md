@@ -338,3 +338,7 @@ Les 166 passages, 237 critères, 32 références, onze parcours, recettes et tra
 | ADM-05, ADM-06, MET-02 et SEC-01 | Notifications et assistance, rôle actif, déduplication et repli. | S36-04 et S36-05 spécifiés. |
 
 [Transmission 036](MISE-EN-SERVICE-WORK-028.md#complément-pérennité-et-exploitation-work-036). Quatre preuves D36 qualifiées uniquement au niveau documentaire. Les 237 critères, onze parcours, six livraisons et exigences S33–S35 sont préservés.
+
+## Maturité fonctionnelle · lot 037
+
+[237 lignes de preuve](MATURITE-WORK-037.csv). Chaque identifiant conserve son attendu et son parcours. Au périmètre examiné, 22 comportements identifiés dans le code, 34 partiels, 39 documentaires, un essai historique et 141 sans preuve unitaire suffisante. Les 23 compléments S33–S36 et leurs liens aux critères et livraisons sont rapprochés dans le dossier [Audit et reprise 037](REPRISE-ET-RECETTE-WORK-037.md). Aucun reclassement en recette commune, validation présidentielle ou production.
