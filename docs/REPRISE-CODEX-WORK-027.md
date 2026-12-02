@@ -26,3 +26,7 @@ Le [fichier de données fictives F27](fixtures/finance-work-027.json) fournit le
 | F27-07 | Recalcul intégral depuis le journal fictif T25 : débit et crédit 24 000, actif et passif 15 000, résultat de travail SN et SMT 4 000. Une remise interne est exclue des recettes. Export définitif bloqué. |
 
 Les qualifications des 118 couples sont inchangées. Aucune recette produit n’a été déclarée exécutée au lot 027. #151, #152, #153 et DS003-A restent ouverts. Les dépendances administratives et les visas exigés restent suivis dans l’espace privé.
+
+## Point de reprise du lot 037
+
+[Audit et reprise 037](REPRISE-ET-RECETTE-WORK-037.md). Les quatre têtes #211 à #214 sont sœurs au parent 544661b. Préserver d’abord le travail local interrompu, comparer les apports, puis produire et attester Web et Android au SHA commun. Le dossier qualifie les six livraisons, le périmètre pilote, les onze parcours et la conservation des preuves. Les prérequis financiers et institutionnels demeurent applicables.
