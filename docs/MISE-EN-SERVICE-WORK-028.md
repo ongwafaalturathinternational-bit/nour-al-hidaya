@@ -34,3 +34,22 @@ Sept jeux contre-vérifiés et huit cas limites exécutés sur données fictives
 ## Points d’arrêt et interventions
 
 La préparation des dossiers reste possible sur les pièces déjà qualifiées. Pour passer à l’ouverture ou à la recette, il manque les réponses et preuves externes (récépissé, IFU et conditions des prestataires), les pièces de reconstitution/visas, les contrôles protection des données et le candidat attesté. Les chiffrages complets nécessitent des références de prix de même portée et la preuve des fonds. Aucun acte déjà suffisant ne doit être recréé. Les dossiers de programme et les montants réels restent dans l’espace privé.
+
+## Point unique de reprise Work 029
+
+Dès rétablissement de l’accès Codex, ouvrir ce document et [l’ordre en six livraisons](REPRISE-CODEX-WORK-027.md). Commencer par identifier le SHA, l’ascendance des contributions #211 à #214, le lien et les empreintes des artefacts, l’environnement isolé et les profils autorisés. Aucun signalement postérieur à #214 au relevé. Conserver les résultats des recettes antérieures dans leur propre environnement et révision.
+
+| État | Travail restant ou preuve |
+| --- | --- |
+| Documentaire achevé pour instruction | Prérequis des six livraisons, cas FIN-01–16, jeux F27/F28, critères de parcours complet. Cartographie des 118 couples préservée. Plans, modèles et chiffrage partiel 2027 conservés dans l’espace privé. |
+| Indépendant réalisable | Préparer spécifications de transport par charge, route et durée; quantifier stocks apportés et capacités des sites; compléter les comptes rendus sur pièces déjà présentes; traiter les prix uniquement quand une référence de portée comparable arrive. Éviter les nouveaux dossiers qui doublent les modèles. |
+| Dépend d’un justificatif | Réponses administratives, pièces de financement et de reconstitution, capacités de l’opérateur et devis rendus site; réutiliser les pièces déjà qualifiées. |
+| Dépend d’une décision | Choix du programme, volumes, achats et conditions de lancement, périmètre de ports de données et de publication. L’adoption et le déploiement restent réservés. |
+| Dépend d’un avis professionnel | Régime et ouverture Finance, traitement des réserves, valorisation, flux de données et contrôle sanitaire applicable aux programmes concernés. |
+| Dépend de Codex / recette | L1 atteste l’environnement et les identités. L2 vérifie droits et actes. L3/L4 qualifient inscriptions et stocks. L5 prouve le registre et les exports de travail. L6 exécute le parcours complet F28 et rassemble les preuves au même SHA. |
+
+### Contrôle de concordance F27/F28
+
+Comparaison effectuée entre les deux fixtures, la transmission et le classeur de contrôle. Les sept attendus F27 correspondent aux sept relectures F28. Les huit cas limites ont une preuve concordante dans le classeur : lettrage excédentaire refusé, amortissement final 3 333 sur 10 001, reliquat épuisé à zéro, valorisation indicative de 2 250 pour 90 minutes, aucune comparaison entre deux révisions, divergence de rejeu sans mouvement (stock 13), paiement avant arrêté (SN/SMT 4 000), et variation de dettes nulle (SMT 5 000). F28 couvre dix domaines, huit remises et six refus/rejeux. Aucun écart numérique relevé et aucune preuve nouvelle sur le produit.
+
+Le modèle SMT demeure celui du JO OHADA p. 435 (compte de résultat) et p. 436 (note 3). KX 7 000 − JX 2 000 donne KZ 5 000; l’impact de la hausse des dettes est −1 000, d’où KZC 4 000 comme en SN p. 347. Le don reste soumis au visa pour KA/KB. Le recalcul intégral, les classifications de 118 couples, les réserves et l’écart fictif de 500 en instruction sont maintenus; clôtures suspendues. #151, #152, #153 et DS003-A restent ouverts.
