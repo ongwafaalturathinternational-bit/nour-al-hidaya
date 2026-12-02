@@ -75,7 +75,7 @@ Conserver le [point unique de reprise Work 029](#point-unique-de-reprise-work-02
 | --- | --- |
 | Documentaire achevé | Modèles et procédures candidats, index 56 références, calendrier et dossier 2027, critères, fiche de préparation terrain et fiche de recette utilisateur. La préparation reste séparée d’une adoption ou d’une disponibilité produit. |
 | Indépendant utile | Actualiser uniquement à réception d’un prix comparable, d’une mesure, d’une preuve existante ou de données validées. Préserver les 33 lignes indicatives et les 48 postes à chiffrer. |
-| En attente de pièces, décision ou visa | Récépissé et IFU à leur délivrance, preuves financières historiques, prix comparables et fonds prouvés, paramètres terrain, visa comptable et flux de données qualifiés. Ne pas redemander les pièces déjà qualifiées. |
+| En attente de pièces, décision ou visa | Récépissé et IFU à leur délivrance, preuves des opérations documentées et des constats actuels, prix comparables et fonds prouvés, paramètres terrain, visa comptable et flux de données qualifiés. Voir V03 et V04 dans le tableau privé actualisé. Ne pas redemander les pièces déjà qualifiées. |
 | Dépend de Codex | Prouver SHA, ascendance, artefacts et environnement isolé. Puis qualifier les six livraisons. |
 | Dépend de la recette Web et Android | Onze parcours préparés : T11-01, S11-01, C11-01, G11-01, G11-02, N11-01, O11-01, B11-01, F11-01, P12-01 et P12-02. Aucun essai utilisateur exécuté au lot 031. Utiliser les preuves déjà reliées aux 237 critères et les fiches Work 011/012. |
 
