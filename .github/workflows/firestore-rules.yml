@@ -7,6 +7,7 @@ on:
       - "lib/finance-closure.mjs"
       - "workers/finance-api/**"
       - "workers/governance-api/**"
+      - "workers/staff-api/**"
       # Toute modification de test doit déclencher la suite, y compris les nouveaux tests.
       - "tests/**"
       - "package.json"
@@ -76,5 +77,5 @@ jobs:
       - name: Installer les outils de test
         run: npm install --no-save firebase-tools firebase firebase-admin @firebase/rules-unit-testing
 
-      - name: Compiler et tester les règles Firestore
-        run: npx firebase emulators:exec --only firestore --project demo-wat-connect "node --test tests/*.test.mjs"
+      - name: Tester Firestore et le cycle des comptes locaux
+        run: npx firebase emulators:exec --only firestore,auth --project demo-wat-connect "node --test tests/*.test.mjs"
