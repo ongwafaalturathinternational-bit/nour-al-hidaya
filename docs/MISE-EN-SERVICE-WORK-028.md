@@ -82,3 +82,16 @@ Conserver le [point unique de reprise Work 029](#point-unique-de-reprise-work-02
 Fiche Ramadan : limiter la capacité au minimum entre objectif, denrées admissibles, conditionnement et équipements, transport, stockage, équipe/postes et fonds confirmés après coûts fixes. Les prérequis et la preuve globale conditionnent l’affichage. Sept cas de classeur fictifs recalculés, sans effet produit. Aucun lancement automatique.
 
 FIN-01 à FIN-16, 118 qualifications, F27/F28 et preuves antérieures conservés. Recalcul intégral, réserves, écart banque fictif de 500 FCFA toujours en instruction et clôtures suspendues. #151, #152, #153 et DS003-A restent ouverts.
+
+## Complément opérationnel Work 032
+
+Ces critères précisent les onze parcours existants et les six livraisons. Les notes de lecture utilisent le code local en lecture seule. La recette des critères ci-dessous reste à exécuter sur un candidat attesté, en Web et sur Android.
+
+| Référence de recette | Comportement attendu | Preuve à recueillir |
+| --- | --- | --- |
+| N11-01, Nour Al-Hidaya | Un agent autorisé inscrit une personne sans courriel ni appareil personnel et réutilise sa référence pour le niveau, l’affectation et le suivi. Le formateur ne voit que ses groupes. Le candidat à l’attestation reste en brouillon jusqu’aux contrôles de validation définis. | Enregistrement fictif sans courriel, affectation, présentation dans la session autorisée et refus hors groupe. Une attestation brouillon est vérifiée séparément de la décision d’émission. |
+| C11-01, Club Khuddam | La catégorie de volontariat ne confère aucun accès à elle seule. Les étapes candidature, affectation à une mission, préparation, présence et bilan sont distinctes. Une affectation ou un accès retiré cesse d’autoriser les actions concernées. | Candidature, mission, trace de formation, présence ou refus, périmètre par rôle et vérification après changement de session. |
+| O11-01, opérations et continuité | En faible connectivité, conserver le brouillon autorisé avec sa référence. Une action reste en attente de confirmation. Après retour du réseau, réconcilier une seule fois et signaler les divergences. En assistance sociale, réutiliser la référence minimale du dossier et réserver les informations sensibles au périmètre qualifié. | État avant interruption, rapprochement après rejeu, journal de l’exception et contrôle de l’absence d’exposition hors périmètre. Les évaluations des dossiers sanitaires demeurent réservées aux intervenants qualifiés. |
+| P12-01 et P12-02, parcours publics et internes | Contrôler la distinction entre entrée publique et espace authentifié, les libellés FR/EN/AR, la direction RTL, l’ordre de focus et la lisibilité sur téléphone. Annoncer clairement l’état de synchronisation ou de refus, dans la langue choisie. | Captures par langue et format, contrôle du clavier et du focus sur Web, navigation Android et comparaison des transitions. |
+
+Cinq exercices documentaires fictifs C32-01 à C32-05 ont couvert l’indisponibilité du portail, la connexion interrompue, la perte d’appareil, l’incident de sécurité et la restauration avec contrôle d’un doublon. Les preuves produit restent à recueillir. Les modalités pédagogiques et opérationnelles candidates sont soumises à l’instruction des responsables compétents.
