@@ -285,3 +285,13 @@ Les 166 passages, 237 critères, 32 références, onze parcours, recettes et tra
 - Ramadan : capacité déterminée seulement après saisie des preuves. Sept contrôles fictifs des formules exécutés dans un tableur. Budget intact, 33/81 indicatives et 48 lignes encore à chiffrer. Neuf requièrent un devis personnalisé, neuf relèvent d’une décision ou d’un justificatif et trente demandent d’abord un dimensionnement ou une capacité attestée.
 - Onze parcours utilisateur préparés pour ordinateur/Android, statut Non exécuté. FR, EN et AR intégrés à la preuve. [Point d’arrêt 031](MISE-EN-SERVICE-WORK-028.md#point-darrêt-institutionnel-work-031) et reprise par six livraisons.
 - 166 passages, 237 critères, 32 références et preuves antérieures conservés. Finance et écarts ouverts inchangés.
+
+## Lot stratégique et opérationnel 032
+
+| Périmètre existant | Qualification 032 | Recette et dépendances |
+| --- | --- | --- |
+| D1, Nour Al-Hidaya et Club Khuddam (MET-04) | Parcours pédagogiques et volontariat documentés. Critères fonctionnels complémentaires pour le suivi, l’inscription assistée et la séparation entre catégorie, mission et habilitation. | N11-01 et C11-01 à exécuter sur candidat attesté. Visa des contenus pédagogiques et validation des attestations selon les organes compétents. |
+| Opérations terrain, accessibilité et continuité | Dix profils rapprochés des interfaces en lecture. Contrôles FR/EN/AR, RTL, refus, confirmation et reprise précisés. Cinq simulations documentaires sur données fictives. | O11-01, P12-01 et P12-02 à exécuter sur le produit. |
+| Gouvernance, communication et programmes | Dossiers candidats privés pour instruction. Les informations historiques déclaratives gardent leur qualification antérieure. | Aucune évolution du statut d’adoption ni de la couverture produit. |
+
+[Critères d’acceptation 032](MISE-EN-SERVICE-WORK-028.md#complément-opérationnel-work-032). Les 237 critères, 166 passages, 32 références, onze parcours et six livraisons sont conservés. Aucun statut développé, testé ou validé n’est relevé sur la base de ce seul lot. Finance et écarts ouverts demeurent au point d’arrêt 031.
