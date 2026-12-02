@@ -66,3 +66,19 @@ Les six livraisons et preuves du [point unique Work 029](#point-unique-de-repris
 | L5/L6 · Déclenchement et rapport | Calculer le plafond à partir du minimum entre objectif approuvé, stock conforme, capacité logistique et financement justifié après coûts fixes. Un montant manquant est inconnu. Un coût variable nul peut être utilisé seulement s’il est justifié; les coûts fixes doivent rester couverts. Affectation sur preuve, réduction/extension tracée, aucun engagement automatique. |
 
 Le prix indicatif peut soutenir l’instruction d’un scénario. Les offres et disponibilités réelles, les pouvoirs et pièces externes et la preuve du candidat restent nécessaires pour les actions concernées. Dernière PR Codex relevée : #214. FIN-01 à FIN-16, F27/F28, qualifications des 118 couples, recalcul intégral, réserves, écart fictif de 500 en instruction et clôtures suspendues préservés. #151, #152, #153 et DS003-A ouverts.
+
+## Point d’arrêt institutionnel Work 031
+
+Conserver le [point unique de reprise Work 029](#point-unique-de-reprise-work-029), le complément 030 et les [six livraisons](REPRISE-CODEX-WORK-027.md). Dernière PR relevée : #214. Le classeur privé contient l’index des versions et neuf validations regroupées. Les pièces existantes restent dans l’espace privé.
+
+| État | Reprise et preuve requise |
+| --- | --- |
+| Documentaire achevé | Modèles et procédures candidats, index 56 références, calendrier et dossier 2027, critères, fiche de préparation terrain et fiche de recette utilisateur. La préparation reste séparée d’une adoption ou d’une disponibilité produit. |
+| Indépendant utile | Actualiser uniquement à réception d’un prix comparable, d’une mesure, d’une preuve existante ou de données validées. Préserver les 33 lignes indicatives et les 48 postes à chiffrer. |
+| En attente de pièces, décision ou visa | Récépissé et IFU à leur délivrance, preuves financières historiques, prix comparables et fonds prouvés, paramètres terrain, visa comptable et flux de données qualifiés. Ne pas redemander les pièces déjà qualifiées. |
+| Dépend de Codex | Prouver SHA, ascendance, artefacts et environnement isolé. Puis qualifier les six livraisons. |
+| Dépend de la recette Web et Android | Onze parcours préparés : T11-01, S11-01, C11-01, G11-01, G11-02, N11-01, O11-01, B11-01, F11-01, P12-01 et P12-02. Aucun essai utilisateur exécuté au lot 031. Utiliser les preuves déjà reliées aux 237 critères et les fiches Work 011/012. |
+
+Fiche Ramadan : limiter la capacité au minimum entre objectif, denrées admissibles, conditionnement et équipements, transport, stockage, équipe/postes et fonds confirmés après coûts fixes. Les prérequis et la preuve globale conditionnent l’affichage. Sept cas de classeur fictifs recalculés, sans effet produit. Aucun lancement automatique.
+
+FIN-01 à FIN-16, 118 qualifications, F27/F28 et preuves antérieures conservés. Recalcul intégral, réserves, écart banque fictif de 500 FCFA toujours en instruction et clôtures suspendues. #151, #152, #153 et DS003-A restent ouverts.
