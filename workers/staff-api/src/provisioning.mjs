@@ -82,40 +82,62 @@ export function createDemoStaffProvisioning({
       });
       const uid = "staff-" + identity.receiptId;
       const intent = "staffProvisioningReceipts/" + identity.receiptId;
-      const reserved = await transaction(actorUid, async (tx, read) => {
-        if (await canGrant({ actorUid, ...grants, read }) !== true) return refuse("permission_denied");
-        const record = await read(intent);
-        if (record && record.fingerprint !== identity.fingerprint) return refuse("operation_conflict");
-        if (!record) tx.create(db.doc(intent), { fingerprint: identity.fingerprint, uid, actorUid, at: serverTimestamp() });
-        return { ok: true };
-      });
+      const matchesIntent = record => record?.fingerprint === identity.fingerprint &&
+        record.uid === uid && record.actorUid === actorUid;
+      let reserved;
+      try {
+        reserved = await transaction(actorUid, async (tx, read) => {
+          if (await canGrant({ actorUid, ...grants, read }) !== true) return refuse("permission_denied");
+          const record = await read(intent);
+          if (record && !matchesIntent(record)) return refuse("operation_conflict");
+          if (!record) tx.create(db.doc(intent), {
+            fingerprint: identity.fingerprint, uid, actorUid, stage: "reserved", at: serverTimestamp()
+          });
+          return { ok: true };
+        });
+      } catch {
+        return refuse("firestore_reconciliation_required");
+      }
       if (!reserved.ok) return reserved;
-      let person = await getIdentity(uid);
-      if (!person) {
-        try { person = await auth.createUser({ uid, email, displayName, emailVerified: false, disabled: false }); }
-        catch (error) {
-          if (error?.code === "auth/email-already-exists" || error?.code === "auth/uid-already-exists") {
+      let person;
+      try {
+        person = await getIdentity(uid);
+        if (!person) {
+          try {
+            person = await auth.createUser({ uid, email, displayName, emailVerified: false, disabled: false });
+          } catch (error) {
+            if (error?.code !== "auth/email-already-exists" && error?.code !== "auth/uid-already-exists") throw error;
             person = await getIdentity(uid);
             if (!person) return refuse("identity_conflict");
-          } else return refuse("auth_reconciliation_required");
+          }
         }
+      } catch {
+        return refuse("auth_reconciliation_required");
       }
       if (person.uid !== uid || person.email !== email || person.customClaims?.watAdmin === true) return refuse("identity_conflict");
       if (await currentAdmin(context) !== actorUid) return refuse("permission_denied");
-      return transaction(actorUid, async (tx, read) => {
-        const path = "staffAccess/" + uid;
-        const existing = await read(path);
-        if (existing) return existing.managedBy === managedBy
-          ? { ok: true, uid, revision: existing.revision, status: existing.status, replayed: true }
-          : refuse("identity_conflict");
-        if (await canGrant({ actorUid, ...grants, read }) !== true) return refuse("permission_denied");
-        const revision = 1;
-        const status = "pending_verification";
-        tx.create(db.doc(path), { email, displayName, ...grants, active: false, managedBy, revision, status,
-          createdAt: serverTimestamp(), createdBy: actorUid, updatedAt: serverTimestamp(), updatedBy: actorUid });
-        audit(tx, uid, revision, actorUid, "create");
-        return { ok: true, uid, revision, status, replayed: false };
-      });
+      try {
+        return await transaction(actorUid, async (tx, read) => {
+          const path = "staffAccess/" + uid;
+          const [receipt, existing] = await Promise.all([read(intent), read(path)]);
+          if (!matchesIntent(receipt)) return refuse("operation_conflict");
+          if (receipt.stage === "finalized" && !existing) return refuse("firestore_reconciliation_required");
+          if (existing && (existing.managedBy !== managedBy || existing.email !== email)) return refuse("identity_conflict");
+          if (await canGrant({ actorUid, ...grants, read }) !== true) return refuse("permission_denied");
+          if (receipt.stage !== "finalized") tx.update(db.doc(intent), { stage: "finalized", completedAt: serverTimestamp() });
+          if (existing) {
+            return { ok: true, uid, revision: existing.revision, status: existing.status, replayed: true };
+          }
+          const revision = 1;
+          const status = "pending_verification";
+          tx.create(db.doc(path), { email, displayName, ...grants, active: false, managedBy, revision, status,
+            createdAt: serverTimestamp(), createdBy: actorUid, updatedAt: serverTimestamp(), updatedBy: actorUid });
+          audit(tx, uid, revision, actorUid, "create");
+          return { ok: true, uid, revision, status, replayed: false };
+        });
+      } catch {
+        return refuse("firestore_reconciliation_required");
+      }
     },
 
     async deliverAction(context, input) {
