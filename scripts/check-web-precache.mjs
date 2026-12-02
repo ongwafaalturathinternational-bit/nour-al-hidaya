@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
@@ -7,11 +8,31 @@ const sdkFiles = ["app", "auth", "firestore"].map(sdk => "vendor/firebase-" + sd
 const origin = "https://staging.example/";
 const cacheName = /const CACHE_NAME = "([^"]+)";/.exec(fs.readFileSync("web-dist/sw.js", "utf8"))?.[1];
 
+test("le nom du cache identifie les octets du paquet et change si une ressource change", () => {
+  const files = fs.readdirSync("web-dist", { recursive: true })
+    .filter(file => fs.statSync("web-dist/" + file).isFile()).map(file => file.replaceAll("\\", "/")).sort();
+  const worker = fs.readFileSync("web-dist/sw.js", "utf8")
+    .replace(/(const CACHE_NAME = "[^"]+)-embedded-[a-f0-9]{16}(";)/, "$1$2");
+  const fingerprint = (changed = false) => {
+    const hash = createHash("sha256");
+    for (const file of files) {
+      const original = file === "sw.js" ? Buffer.from(worker) : fs.readFileSync("web-dist/" + file);
+      const bytes = changed && file === "index.html" ? Buffer.concat([original, Buffer.from(" ")]) : original;
+      hash.update(file + "\n" + bytes.length + "\n");
+      hash.update(bytes);
+    }
+    return hash.digest("hex").slice(0, 16);
+  };
+  assert.equal(cacheName?.split("-").at(-1), fingerprint());
+  assert.notEqual(fingerprint(), fingerprint(true));
+});
+
 function createHarness() {
-  assert.ok(cacheName?.endsWith("-embedded"), "Cache embarqué attendu");
+  assert.match(cacheName ?? "", /-embedded-[a-f0-9]{16}$/, "Cache embarqué identifié par son contenu");
   const handlers = new Map();
   const entries = new Map();
-  const names = new Set([cacheName, "wat-connect-shell-v6-embedded", "nour-al-hidaya-shell-v1-embedded", "foreign-cache", "wat-connect-shell-v6-embedded-other"]);
+  const names = new Set([cacheName, "wat-connect-shell-v6-embedded", "nour-al-hidaya-shell-v1-embedded",
+    "wat-connect-shell-v7-embedded-0000111122223333", "foreign-cache", "wat-connect-shell-v6-embedded-other"]);
   const fetched = [];
   const attempts = [];
   let online = true;
