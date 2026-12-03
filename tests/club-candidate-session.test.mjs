@@ -371,6 +371,7 @@ test("un dépôt Club sans accusé vérifie le dossier serveur sans affecter une
   let answer;
   let startedRead;
   let exists = true;
+  let hasPendingWrites = false;
   const calls = [];
   const ref = {
     async set() { throw expectedError; },
@@ -380,7 +381,7 @@ test("un dépôt Club sans accusé vérifie le dossier serveur sans affecter une
         startedRead();
         return answer;
       }
-      return { exists };
+      return { exists, metadata: { hasPendingWrites } };
     }
   };
   const context = {
@@ -398,6 +399,11 @@ test("un dépôt Club sans accusé vérifie le dossier serveur sans affecter une
   assert.equal(form.hidden, true);
   assert.equal(links[0].href, "club-khuddam-espace.html");
   assert.deepEqual(messages, ["success"]);
+  form.hidden = false;
+  hasPendingWrites = true;
+  await assert.rejects(submit(actor, 1, {}), error => error === expectedError);
+  assert.equal(form.hidden, false);
+  hasPendingWrites = false;
   exists = false;
   await assert.rejects(submit(actor, 1, {}), error => error === expectedError);
   assert.equal(form.hidden, false);
@@ -411,5 +417,5 @@ test("un dépôt Club sans accusé vérifie le dossier serveur sans affecter une
   assert.equal(await pending, false);
   assert.equal(form.hidden, false);
   assert.deepEqual(messages, ["success"]);
-  assert.deepEqual(calls, ["server", "server", "server"]);
+  assert.deepEqual(calls, ["server", "server", "server", "server"]);
 });

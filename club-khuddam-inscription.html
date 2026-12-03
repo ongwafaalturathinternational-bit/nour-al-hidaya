@@ -42,6 +42,7 @@ async function checkExisting(user,generation){
  const ref=WATFirebase.db.collection("volunteerApplications").doc(user.uid);
  const snap=await ref.get({source:"server"});
  if(!isCurrentSession(user,generation))return false;
+ if(snap.metadata?.fromCache||snap.metadata?.hasPendingWrites)throw Error("Dossier non confirmé par le serveur.");
  const form=$("applicationForm");
  form.hidden=snap.exists;
  if(!snap.exists)return false;
