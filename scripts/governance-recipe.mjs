@@ -67,7 +67,7 @@ export async function startGovernanceRecipeServer(recipe) {
         return json(500, { reason: "recipe_unavailable" });
       }
     }
-    const step = request.method === "POST" && /^\/api\/(pieces|minutes|signatures|adoption|execution)$/.exec(request.url)?.[1];
+    const step = request.method === "POST" && /^\/api\/(pieces|minutes|signatures|adoption|authorization|execution)$/.exec(request.url)?.[1];
     if (!step) return json(404, { reason: "unknown_step" });
     if (request.headers.origin !== origin) return json(403, { reason: "invalid_origin" });
     if (pending) return json(409, { reason: "step_pending" });
