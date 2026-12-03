@@ -8,6 +8,11 @@ const sdkFiles = ["app", "auth", "firestore"].map(sdk => "vendor/firebase-" + sd
 const origin = "https://staging.example/";
 const cacheName = /const CACHE_NAME = "([^"]+)";/.exec(fs.readFileSync("web-dist/sw.js", "utf8"))?.[1];
 
+test("la recette fictive de présence assistée est exclue du paquet distribué", () => {
+  const files = fs.readdirSync("web-dist", { recursive: true });
+  assert.equal(files.some(file => file.includes("assisted-attendance-recipe")), false);
+});
+
 test("le nom du cache identifie les octets du paquet et change si une ressource change", () => {
   const files = fs.readdirSync("web-dist", { recursive: true })
     .filter(file => fs.statSync("web-dist/" + file).isFile()).map(file => file.replaceAll("\\", "/")).sort();

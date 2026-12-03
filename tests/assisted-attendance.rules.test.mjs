@@ -4,6 +4,7 @@ import { initializeApp, deleteApp } from "firebase-admin/app";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { createAssistedAttendanceRecipe } from "../workers/field-api/src/assisted-attendance.mjs";
 import { createAssistedAttendanceHandler } from "../workers/field-api/src/assisted-attendance-http.mjs";
+import { createAttendanceAttempt } from "../scripts/assisted-attendance-recipe-state.mjs";
 
 test("la présence reprend le dossier assisté sans recréer la personne ni confondre deux homonymes", async () => {
   const app = initializeApp({ projectId: "wat-connect-staging" }, "terrain-presence-assistee");
@@ -63,6 +64,29 @@ test("la présence reprend le dossier assisté sans recréer la personne ni conf
       operationId: "d87160d1-1f0a-4d4c-92b0-63e79f5322bc" })]);
     assert.equal(operations.filter(result => result.ok && result.revision === 2).length, 1);
     assert.equal(operations.filter(result => result.reason === "revision_conflict").length, 1);
+    let stored;
+    let online = false;
+    let loseReceipt = true;
+    const createAttempt = () => createAttendanceAttempt({
+      storage: { getItem: () => stored, setItem: (_, value) => { stored = value; }, removeItem: () => { stored = null; } },
+      session: () => actorUid, online: () => online,
+      async send(profile, pending) {
+        assert.equal(profile, actorUid);
+        const response = await call(pending, "session-fictive");
+        if (loseReceipt) throw new Error("Liaison coupée après l’écriture");
+        return response;
+      }
+    });
+    assert.equal(createAttempt().prepare({ activityId, enrollmentId: "admission-a", status: "present", expectedRevision: 2 }), true);
+    assert.deepEqual(await createAttempt().resume(), { state: "offline" });
+    online = true;
+    assert.deepEqual(await createAttempt().resume(), { state: "unconfirmed" });
+    assert.equal((await db.doc("fieldAssistedAttendanceControls/" + first.reference).get()).data().revision, 3);
+    loseReceipt = false;
+    assert.deepEqual(await createAttempt().resume(), { state: "confirmed",
+      receipt: { reference: first.reference, status: "present", revision: 3, replayed: true } });
+    assert.equal(stored, null);
+    assert.equal((await db.doc("fieldAssistedAttendanceControls/" + first.reference).get()).data().revision, 3);
     await permissions.update({ active: false });
     assert.equal((await save(original)).reason, "permission_denied");
     const rows = await db.collection("attendance").get();
