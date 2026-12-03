@@ -7,10 +7,24 @@ const receiptId = value => typeof value === "string" && /^[a-f0-9]{64}$/.test(va
 const openLot = lot => lot.status === "open" && count(lot.received) && count(lot.remaining) &&
   lot.remaining <= lot.received && count(lot.revision) && lot.revision < Number.MAX_SAFE_INTEGER;
 const reportMovementLimit = 500;
+const proofVersionKey = (reference, revision) => reference + "_" + revision;
+
+async function readReturnProof(read, proofRef, revision) {
+  const head = await read("fieldReturnProofHeads/" + proofRef);
+  if (head?.revision !== revision) return null;
+  const current = await read("fieldReturnProofVersions/" + proofVersionKey(proofRef, revision));
+  if (current?.reference !== proofRef || current.revision !== revision ||
+      ![current.projectId, current.lotId, current.submittedBy].every(id) || !receiptId(current.distributionReference) ||
+      !receiptId(current.digest) || !count(current.units) || current.units === 0 ||
+      await read("fieldReturnProofWithdrawals/" + proofVersionKey(proofRef, revision))) return null;
+  const { projectId, lotId, distributionReference, units, submittedBy, digest } = current;
+  return { proofRef, revision, projectId, lotId, distributionReference, units, submittedBy, digest };
+}
 
 // Le UID et l’autorisation proviennent du serveur de recette. Aucune route distante n’est ouverte.
 export function createStagingDistributionRegister({
-  app, getFirestore, authorize, authorizeReturn, authorizeReport, serverTimestamp, receiptKey
+  app, getFirestore, authorize, authorizeReturn, authorizeReport, authorizeProofReview, readProofOriginal,
+  serverTimestamp, receiptKey
 }) {
   if (app?.options?.projectId !== "wat-connect-staging" ||
       !/^(127\.0\.0\.1|localhost|\[::1\]):\d+$/.test(process.env.FIRESTORE_EMULATOR_HOST ?? "")) {
@@ -79,10 +93,53 @@ export function createStagingDistributionRegister({
     });
   }
 
-  async function returnUnits({ actorUid, lotId, distributionReference, proofRef, units, expectedRevision, operationId } = {}) {
+  async function verifyReturnProof({ actorUid, proofRef, revision } = {}) {
+    if (typeof authorizeProofReview !== "function" || typeof readProofOriginal !== "function") return refuse("proof_unavailable");
+    if (![actorUid, proofRef].every(id) || !count(revision) || revision === 0) return refuse("invalid_proof");
+    const check = async read => {
+      const proof = await readReturnProof(read, proofRef, revision);
+      if (!proof) return refuse("proof_changed");
+      if (actorUid === proof.submittedBy || await authorizeProofReview({ actorUid, ...proof, read }) !== true) {
+        return refuse("permission_denied");
+      }
+      return { ok: true, proof };
+    };
+    const inspected = await db.runTransaction(transaction => {
+      const read = path => transaction.get(db.doc(path)).then(snapshot => snapshot.exists ? snapshot.data() : null);
+      return check(read);
+    }, { readOnly: true });
+    if (!inspected.ok) return inspected;
+    let bytes;
+    try {
+      bytes = await readProofOriginal(inspected.proof);
+    } catch {
+      return refuse("proof_unavailable");
+    }
+    if (!(bytes instanceof Uint8Array) || bytes.byteLength === 0 || bytes.byteLength > 10 * 1024 * 1024) {
+      return refuse("proof_unavailable");
+    }
+    const digest = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
+      byte => byte.toString(16).padStart(2, "0")).join("");
+    if (digest !== inspected.proof.digest) return refuse("proof_changed");
+    return db.runTransaction(async transaction => {
+      const read = path => transaction.get(db.doc(path)).then(snapshot => snapshot.exists ? snapshot.data() : null);
+      const current = await check(read);
+      if (!current.ok) return current;
+      if (Object.keys(inspected.proof).some(field => current.proof[field] !== inspected.proof[field])) return refuse("proof_changed");
+      const path = "fieldReturnProofChecks/" + proofVersionKey(proofRef, revision);
+      const previous = await read(path);
+      if (previous) return previous.digest === digest && id(previous.verifiedBy) && previous.verifiedBy !== current.proof.submittedBy
+        ? { ok: true, replayed: true } : refuse("proof_changed");
+      transaction.create(db.doc(path), { ...current.proof, verifiedBy: actorUid, checkedAt: serverTimestamp() });
+      return { ok: true, replayed: false };
+    });
+  }
+
+  async function returnUnits({ actorUid, lotId, distributionReference, proofRef, proofRevision, units, expectedRevision, operationId } = {}) {
     if (typeof authorizeReturn !== "function") return refuse("return_unavailable");
     if (![actorUid, lotId, proofRef].every(id) || !receiptId(distributionReference) ||
-        !isRegistrationOperationId(operationId) || !count(units) || units === 0 || !count(expectedRevision)) {
+        !isRegistrationOperationId(operationId) || !count(units) || units === 0 || !count(expectedRevision) ||
+        !count(proofRevision) || proofRevision === 0) {
       return refuse("invalid_return");
     }
     const identity = await registrationOperation({
@@ -97,10 +154,18 @@ export function createStagingDistributionRegister({
           await authorizeReturn({ actorUid, projectId: lot.projectId, lotId, distributionReference, proofRef, units, read }) !== true) {
         return refuse("permission_denied");
       }
+      const proof = await readReturnProof(read, proofRef, proofRevision);
+      const check = await read("fieldReturnProofChecks/" + proofVersionKey(proofRef, proofRevision));
+      if (!proof || !check || Object.keys(proof).some(field => proof[field] !== check[field]) ||
+          proof.projectId !== lot.projectId || proof.lotId !== lotId || proof.distributionReference !== distributionReference ||
+          proof.units !== units || !id(check.verifiedBy) || [actorUid, proof.submittedBy].includes(check.verifiedBy)) {
+        return refuse("proof_unverified");
+      }
       const receiptPath = "fieldReturnReceipts/" + identity.receiptId;
       const previous = await read(receiptPath);
       if (previous) {
         if (previous.fingerprint !== identity.fingerprint) return refuse("operation_conflict");
+        if (previous.proofRevision !== undefined && previous.proofRevision !== proofRevision) return refuse("operation_conflict");
         if (previous.lotId !== lotId || previous.distributionReference !== distributionReference ||
             previous.units !== units || !count(previous.remaining) || !count(previous.revision)) return refuse("invalid_receipt");
         return { ok: true, receiptReference: identity.receiptId, units, remaining: previous.remaining,
@@ -110,16 +175,17 @@ export function createStagingDistributionRegister({
       if (lot.revision !== expectedRevision) return refuse("revision_conflict");
       const returnPath = "fieldStockReturnControls/" + distributionReference;
       const proofPath = "fieldStockReturnProofUses/" + lot.projectId + "/proofs/" + proofRef;
-      const [distribution, movement, total, used] = await Promise.all([
+      const digestPath = "fieldStockReturnProofUses/" + lot.projectId + "/digests/" + proof.digest;
+      const [distribution, movement, total, used, duplicateDigest] = await Promise.all([
         read("fieldDistributionReceipts/" + distributionReference), read("fieldStockMovements/" + distributionReference),
-        read(returnPath), read(proofPath)
+        read(returnPath), read(proofPath), read(digestPath)
       ]);
       if (!distribution || distribution.lotId !== lotId || !count(distribution.units) || distribution.units === 0 ||
           movement?.type !== "distribution" || movement.projectId !== lot.projectId || movement.lotId !== lotId ||
           movement.units !== distribution.units || movement.revision !== distribution.revision) {
         return refuse("distribution_unavailable");
       }
-      if (used) return refuse("proof_already_used");
+      if (used || duplicateDigest) return refuse("proof_already_used");
       const returned = total?.units ?? 0;
       if ((total && total.lotId !== lotId) || !count(returned) || returned > distribution.units ||
           units > distribution.units - returned || units > lot.received - lot.remaining) {
@@ -130,9 +196,10 @@ export function createStagingDistributionRegister({
       const at = serverTimestamp();
       transaction.update(db.doc(lotPath), { remaining, revision, updatedAt: at });
       transaction.set(db.doc(returnPath), { lotId, units: returned + units, at });
-      transaction.create(db.doc(proofPath), { receiptReference: identity.receiptId, distributionReference, units, at });
+      transaction.create(db.doc(proofPath), { receiptReference: identity.receiptId, distributionReference, units, proofRevision, at });
+      transaction.create(db.doc(digestPath), { receiptReference: identity.receiptId, at });
       transaction.create(db.doc(receiptPath), { lotId, distributionReference, units, remaining, revision,
-        fingerprint: identity.fingerprint, at });
+        fingerprint: identity.fingerprint, proofRevision, at });
       transaction.create(db.doc("fieldStockMovements/" + identity.receiptId), {
         type: "return", projectId: lot.projectId, lotId, distributionReference, units, remaining, revision, actorUid, at
       });
@@ -189,5 +256,5 @@ export function createStagingDistributionRegister({
     }, { readOnly: true });
   }
 
-  return Object.assign(distribute, { returnUnits, report });
+  return Object.assign(distribute, { returnUnits, report, verifyReturnProof });
 }
