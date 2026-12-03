@@ -93,8 +93,12 @@ async function loadAccount(user){
   const ref = WATFirebase.db.collection("volunteerApplications").doc(user.uid);
   const snap = await ref.get({ source: "server" });
   if(!isCurrentSession(user,generation))return;
+  if(snap.metadata?.fromCache!==false||snap.metadata?.hasPendingWrites!==false){
+   say("L’état de votre dossier n’est pas encore confirmé par le serveur. Réessayez en ligne.","error");
+   return;
+  }
   if(!snap.exists){say("Aucune candidature n’est encore associée à ce compte. Vous pouvez utiliser le formulaire public pour déposer votre dossier.");return;}
-  const data=snap.data(),status=data.status||"en_attente";
+  const data=snap.data(),status=data.status;
   const [label, description] = applicationStatuses.get(status) ??
    ["État à confirmer", "L’équipe du Club doit confirmer l’état de votre candidature."];
   $("applicationBox").hidden=false;

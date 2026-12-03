@@ -8,6 +8,7 @@ const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
   .filter(([, attributes]) => !/\bsrc\s*=/.test(attributes))
   .map(([, , source]) => source)
   .filter(source => source.trim());
+const confirmed = { fromCache: false, hasPendingWrites: false };
 
 test("l'espace candidat contient un script JavaScript syntaxiquement valide", () => {
   assert.equal(scripts.length, 1);
@@ -46,13 +47,16 @@ test("un statut historique inconnu ne déclenche pas de message de refus", async
     WATFirebase: {
       auth: { currentUser: candidate },
       db: { collection: () => ({ doc: () => ({
-        get: async () => ({ exists: true, data: () => ({ status }) })
+        get: async () => ({ exists: true, metadata: confirmed, data: () => ({ status }) })
       }) }) }
     }
   });
   await loadAccount(candidate);
   assert.equal(elements.get("status").textContent, "État à confirmer");
   assert.match(elements.get("statusText").textContent, /doit confirmer/);
+  status = undefined;
+  await loadAccount(candidate);
+  assert.equal(elements.get("status").textContent, "État à confirmer");
   status = "refusee";
   await loadAccount(candidate);
   assert.equal(elements.get("status").textContent, "Candidature non retenue");
@@ -63,6 +67,7 @@ test("l’actualisation d’une candidature lit le serveur et efface l’état e
   const elements = new Map();
   const candidate = { uid: "membre-fictif", emailVerified: true, getIdToken: async () => {} };
   let revoked = false;
+  let metadata = confirmed;
   let reads = 0;
   const load = vm.runInNewContext(scripts[0] + "\nloadAccount", {
     document: { getElementById(id) {
@@ -76,7 +81,7 @@ test("l’actualisation d’une candidature lit le serveur et efface l’état e
         assert.equal(options.source, "server");
         reads += 1;
         if (revoked) throw new Error("permission_denied");
-        return { exists: true, data: () => ({ status: "acceptee", category: "engage" }) };
+        return { exists: true, metadata, data: () => ({ status: "acceptee", category: "engage" }) };
       }
     }) }) } }
   });
@@ -85,9 +90,16 @@ test("l’actualisation d’une candidature lit le serveur et efface l’état e
   assert.equal(refresh.hidden, false);
   assert.equal(elements.get("applicationBox").hidden, false);
   assert.equal(elements.get("status").textContent, "Candidature acceptée");
+  for (const unconfirmed of [undefined, { ...confirmed, fromCache: true }, { ...confirmed, hasPendingWrites: true }]) {
+    metadata = unconfirmed;
+    await refresh.click();
+    assert.equal(elements.get("applicationBox").hidden, true);
+    assert.equal(elements.get("status").textContent, "");
+    assert.match(elements.get("message").textContent, /pas encore confirmé/);
+  }
   revoked = true;
   await refresh.click();
-  assert.equal(reads, 2);
+  assert.equal(reads, 5);
   assert.equal(elements.get("applicationBox").hidden, true);
   assert.equal(elements.get("status").textContent, "");
   assert.equal(elements.get("details").textContent, "");
@@ -136,7 +148,7 @@ test("l’espace candidat isole le renvoi et l’actualisation entre sessions", 
       db: { collection: () => ({ doc(uid) {
         assert.equal(uid, second.uid);
         order.push("lecture");
-        return { get: async () => ({ exists: false }) };
+        return { get: async () => ({ exists: false, metadata: confirmed }) };
       } }) }
     }
   });
@@ -381,7 +393,7 @@ test("un dépôt Club sans accusé vérifie le dossier serveur sans affecter une
         startedRead();
         return answer;
       }
-      return { exists, metadata: { hasPendingWrites } };
+      return { exists, metadata: { fromCache: false, hasPendingWrites } };
     }
   };
   const context = {
