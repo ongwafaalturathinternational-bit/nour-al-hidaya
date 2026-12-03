@@ -44,4 +44,20 @@ Les présences sont dans une collection de premier niveau, et non dans une sous-
 
 ## Validation
 
+### Recette locale du pointage assisté Nour
+
+Avec les dépendances de test installées, lancer depuis la racine du dépôt :
+
+```sh
+npx firebase emulators:exec --only firestore --project demo-wat-connect "node scripts/assisted-attendance-recipe.mjs"
+```
+
+Ouvrir l’adresse locale affichée. Le serveur utilise une base éphémère par démarrage dans l’émulateur. Les deux admissions représentent deux homonymes fictifs. Le pointage affiche leurs références et les reçus, sans charger le dossier nominatif.
+
+1. Avec l’agent habilité, enregistrer une tentative pour l’admission A en révision 0. Couper le réseau dans les outils du navigateur avant de demander le reçu, puis rétablir la connexion et recharger le formulaire. Reprendre la tentative et relever le reçu en révision 1.
+2. Enregistrer une correction en révision 1, puis changer de profil. Vérifier que le second profil ne voit pas la tentative. Revenir à l’agent habilité et reprendre pour obtenir la révision 2.
+3. Pointer l’admission B en révision 0 et vérifier que la référence du reçu diffère. Avec l’agent sans habilitation, préparer une tentative et vérifier que le serveur refuse l’écriture.
+
+La tentative locale est conservée par profil dans l’onglet pendant le rechargement. Garder le même onglet et le même serveur durant le scénario. Le test automatisé simule également la coupure après l’écriture serveur et vérifie que le même reçu revient sans incrémenter à nouveau la révision. Le formulaire et ses sessions fictives sont exclus des paquets web et Android.
+
 Les tests automatisés de règles Firestore, de syntaxe et de parcours applicatifs sont exécutés dans GitHub Actions. Ils ne remplacent pas la recette manuelle avec des comptes de test aux périmètres distincts ni les essais sur un appareil Android réel. Aucun test terrain ne doit utiliser de données réelles de bénéficiaires avant validation de la protection locale.

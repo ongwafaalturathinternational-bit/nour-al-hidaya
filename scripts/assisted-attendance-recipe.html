@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recette locale · Pointage assisté</title>
+<h1>Pointage assisté sur données fictives</h1>
+<label>Session de recette
+  <select id="profile">
+    <option value="agent-a">Agent habilité</option>
+    <option value="agent-b">Agent sans habilitation</option>
+  </select>
+</label>
+<form>
+  <label>Admission fictive
+    <select name="enrollmentId">
+      <option value="admission-a">Admission A</option>
+      <option value="admission-b">Admission B</option>
+    </select>
+  </label>
+  <label>État
+    <select name="status">
+      <option value="present">Présent</option>
+      <option value="absent">Absent</option>
+      <option value="excuse">Excusé</option>
+    </select>
+  </label>
+  <label>Révision attendue <input name="revision" type="number" value="0" min="0" required></label>
+  <button type="submit">Enregistrer la tentative</button>
+</form>
+<button type="button" id="resume">Reprendre et demander le reçu</button>
+<p id="result" role="status" aria-live="polite"></p>
+<script type="module" src="/assisted-attendance-recipe-ui.mjs"></script>
+</html>
