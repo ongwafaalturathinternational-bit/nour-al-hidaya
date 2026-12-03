@@ -195,8 +195,15 @@ service cloud.firestore {
 
     // Feuilles de présence centralisées pour faciliter les rapports multi-activités.
     match /attendance/{recordId} {
+      // Les références assistées du service sont réservées aux transactions serveur.
+      function isManualAttendance(data) {
+        return data.participantRef is string
+          && !recordId.matches("^assisted-[a-f0-9]{64}$")
+          && !data.participantRef.matches("^assisted-[a-f0-9]{64}$");
+      }
       allow read: if staffHasScope("attendance.read") || staffHasScope("attendance.manage");
       allow create: if staffHasScope("attendance.manage")
+        && isManualAttendance(request.resource.data)
         && request.resource.data.keys().hasOnly(["activityId", "participantRef", "participantLabel", "participantType", "status", "recordedAt", "recordedBy", "updatedAt", "updatedBy"])
         && request.resource.data.keys().hasAll(["activityId", "participantRef", "participantLabel", "participantType", "status", "recordedAt", "recordedBy", "updatedAt", "updatedBy"])
         && request.resource.data.activityId is string && request.resource.data.activityId.size() >= 1 && request.resource.data.activityId.size() <= 100
@@ -208,6 +215,7 @@ service cloud.firestore {
         && request.resource.data.recordedAt == request.time && request.resource.data.updatedAt == request.time
         && request.resource.data.recordedBy == request.auth.uid && request.resource.data.updatedBy == request.auth.uid;
       allow update: if staffHasScope("attendance.manage")
+        && isManualAttendance(request.resource.data)
         && request.resource.data.keys().hasOnly(["activityId", "participantRef", "participantLabel", "participantType", "status", "recordedAt", "recordedBy", "updatedAt", "updatedBy"])
         && request.resource.data.keys().hasAll(["activityId", "participantRef", "participantLabel", "participantType", "status", "recordedAt", "recordedBy", "updatedAt", "updatedBy"])
         && request.resource.data.activityId == resource.data.activityId
