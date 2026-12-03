@@ -92,7 +92,10 @@ test("la distribution terrain de deux unités garde huit en stock et conserve un
 test("F27-06 : un retour documenté rapproche le stock de 20 à 13 puis à 15", async () => {
   const app = initializeApp({ projectId: "wat-connect-staging" }, "terrain-retour-work-f27-06");
   try {
-    const db = getFirestore(app);
+    // Les scénarios Finance qui ouvrent un compte révisent tous les exercices
+    // futurs de leur base. Ce scénario possède sa propre base dans l'émulateur.
+    const scenarioFirestore = app => getFirestore(app, "terrain-finance-recette");
+    const db = scenarioFirestore(app);
     const actorUid = "agent-logistique-f27";
     const projectId = "programme-f27";
     const lotId = "stock-f27-20";
@@ -108,7 +111,8 @@ test("F27-06 : un retour documenté rapproche le stock de 20 à 13 puis à 15", 
       .set(reviewAccess, { active: true, projectId })
       .set(access, { active: true, projectId }).commit();
     const distribute = createStagingDistributionRegister({
-      app, getFirestore, receiptKey: await crypto.subtle.generateKey({ name: "HMAC", hash: "SHA-256" }, false, ["sign"]),
+      app, getFirestore: scenarioFirestore,
+      receiptKey: await crypto.subtle.generateKey({ name: "HMAC", hash: "SHA-256" }, false, ["sign"]),
       serverTimestamp: FieldValue.serverTimestamp,
       async authorize({ actorUid: actor, projectId: project, read }) {
         const grant = await read("fieldReturnTestRights/" + actor);
