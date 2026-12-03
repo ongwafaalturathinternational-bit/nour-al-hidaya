@@ -20,6 +20,26 @@ let generation = 0;
 let records = [];
 const pendingDrafts = new Map();
 
+async function reserveDraftAttempt(draft) {
+  const fields = Object.entries(draft).sort(([left], [right]) => left.localeCompare(right));
+  const bytes = new TextEncoder().encode(JSON.stringify(fields));
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+  const key = "wat:mandate-draft:v1:" + Array.from(digest, byte => byte.toString(16).padStart(2, "0")).join("");
+  let stored;
+  try { stored = sessionStorage.getItem(key); } catch {}
+  const existing = pendingDrafts.get(key) ?? stored;
+  const operationId = typeof existing === "string" && /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i.test(existing)
+    ? existing : crypto.randomUUID();
+  pendingDrafts.set(key, operationId);
+  try { sessionStorage.setItem(key, operationId); } catch {}
+  return { key, operationId };
+}
+
+function acknowledgeDraftAttempt({ key, operationId }) {
+  if (pendingDrafts.get(key) === operationId) pendingDrafts.delete(key);
+  try { if (sessionStorage.getItem(key) === operationId) sessionStorage.removeItem(key); } catch {}
+}
+
 function render() {
   const filter = $("filter").value;
   const profile = $("profile").value;
@@ -82,14 +102,17 @@ async function refresh() {
   }
 }
 
-async function submit(command, button, draftKey) {
+async function submit(command, button) {
   if (button.disabled) return;
   const active = generation;
   const profile = $("profile").value;
   button.disabled = true;
   try {
+    const attempt = command.operation === "prepare" ? await reserveDraftAttempt(command.draft) : null;
+    if (active !== generation) return;
+    if (attempt) command = { ...command, operationId: attempt.operationId };
     await request(profile, command);
-    if (draftKey) pendingDrafts.delete(draftKey);
+    if (attempt) acknowledgeDraftAttempt(attempt);
     if (active === generation) await refresh();
   } catch (error) {
     if (active === generation) $("status").textContent = error.message;
@@ -102,10 +125,7 @@ $("prepare").addEventListener("submit", event => {
   event.preventDefault();
   const draft = Object.fromEntries(new FormData(event.currentTarget));
   draft.exclusion ||= null;
-  const draftKey = JSON.stringify(draft);
-  const operationId = pendingDrafts.get(draftKey) ?? crypto.randomUUID();
-  pendingDrafts.set(draftKey, operationId);
-  submit({ operation: "prepare", operationId, draft }, event.submitter, draftKey);
+  submit({ operation: "prepare", draft }, event.submitter);
 });
 $("profile").addEventListener("change", () => {
   $("prepare").reset();
