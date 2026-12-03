@@ -184,20 +184,26 @@ export function createDemoStaffProvisioning({
         if (previous?.state === "delivered") return { ok: true, state: "delivered" };
         if (record.revision !== revision) return refuse("revision_conflict");
         const ready = purpose === "invitation"
-          ? record.status === "pending_verification" && target.emailVerified === false
+          ? record.status === "pending_verification" && typeof target.emailVerified === "boolean"
           : target.emailVerified === true;
         if (!ready) return refuse("invalid_transition");
         const expiresAt = previous?.expiresAt ?? now + deliveryTtlMs;
+        const requiresEmailVerification = previous?.requiresEmailVerification ??
+          (purpose === "invitation" && !target.emailVerified);
         if (!previous) {
           // Le titulaire et l’action ne disposent que d’une remise simultanée, même entre deux gestionnaires.
           if (window && window.expiresAt > now) return refuse("delivery_active");
+          if (purpose === "invitation" && window?.deliveryId) {
+            const priorInvitation = await read("staffDeliveryReceipts/" + window.deliveryId);
+            if (priorInvitation?.revision === revision && priorInvitation.acceptedAt) return refuse("invalid_transition");
+          }
           tx.create(db.doc(path), {
-            uid, actorUid, purpose, revision, expiresAt, fingerprint: identity.fingerprint,
+            uid, actorUid, purpose, revision, expiresAt, fingerprint: identity.fingerprint, requiresEmailVerification,
             state: "pending", requestedAt: serverTimestamp()
           });
           tx.set(db.doc(windowPath), { deliveryId: identity.receiptId, expiresAt });
         }
-        return { ok: true, state: "pending", expiresAt };
+        return { ok: true, state: "pending", expiresAt, requiresEmailVerification };
       });
       const delivery = await checkDelivery(true);
       if (!delivery.ok || delivery.state === "delivered") return delivery;
@@ -210,7 +216,8 @@ export function createDemoStaffProvisioning({
       if (deliveryClock() >= confirmed.expiresAt) return refuse("delivery_expired");
       try {
         const acknowledged = await dispatchActionOnce({
-          uid, purpose, to: target.email, deliveryId: identity.receiptId, expiresAt: delivery.expiresAt
+          uid, purpose, to: target.email, deliveryId: identity.receiptId, expiresAt: confirmed.expiresAt,
+          requiresEmailVerification: confirmed.requiresEmailVerification
         });
         if (acknowledged !== true) return refuse("delivery_unconfirmed");
         await db.runTransaction(async tx => {
