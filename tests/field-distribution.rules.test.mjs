@@ -15,6 +15,55 @@ function seedReviewedRequest(db, batch, { reference, projectId, programId, maxim
     .set(db.doc("fieldDistributionRequestBalances/" + reference), { projectId, programId, distributed: 0 });
 }
 
+test("le rapport Terrain reconstitue 500 mouvements et refuse 501 sans rendre de total tronqué", async () => {
+  const app = initializeApp({ projectId: "wat-connect-staging" }, "terrain-rapport-frontiere");
+  try {
+    const getRecipeDatabase = app => getFirestore(app, "terrain-rapport-frontiere");
+    const db = getRecipeDatabase(app);
+    const projectId = "projet-frontiere-fictif";
+    const programId = "programme-frontiere-fictif";
+    const lotId = "lot-frontiere-fictif";
+    const actorUid = "controleur-frontiere-fictif";
+    const lot = db.doc("fieldStockLots/" + lotId);
+    const initial = 600;
+    const openingRevision = 1;
+    await db.batch().set(db.doc("projects/" + projectId), { programId })
+      .set(lot, { projectId, openingRevision, revision: 501, received: initial, remaining: 100 }).commit();
+    function insertMovement(batch, index) {
+      const reference = index.toString(16).padStart(64, "0");
+      return batch.create(db.doc("fieldStockMovements/" + reference), {
+        type: "distribution", projectId, lotId, units: 1, revision: openingRevision + index,
+        remaining: initial - index, actorUid, at: FieldValue.serverTimestamp()
+      });
+    }
+    for (const offset of [0, 250]) {
+      const batch = db.batch();
+      for (let index = offset + 1; index <= offset + 250; index += 1) insertMovement(batch, index);
+      await batch.commit();
+    }
+    const register = createStagingDistributionRegister({
+      app, getFirestore: getRecipeDatabase, authorize: () => false,
+      authorizeReport: actor => actor.actorUid === actorUid && actor.projectId === projectId,
+      serverTimestamp: FieldValue.serverTimestamp,
+      receiptKey: await crypto.subtle.generateKey({ name: "HMAC", hash: "SHA-256" }, false, ["sign"])
+    });
+    const input = { actorUid, projectId, lotId, expectedRevision: 501 };
+    const expected = { ok: true, projectId, programId, lotId, revision: 501, initial,
+      distributed: 500, returned: 0, remaining: 100, movementCount: 500 };
+    assert.deepEqual(await register.report(input), expected);
+    assert.deepEqual(await register.report(input), expected);
+    const extra = insertMovement(db.batch(), 501);
+    await extra.commit();
+    assert.deepEqual(await register.report(input), { ok: false, reason: "report_limit_exceeded" });
+    await lot.update({ revision: 502, remaining: 99 });
+    assert.deepEqual(await register.report({ ...input, expectedRevision: 502 }), { ok: false, reason: "report_limit_exceeded" });
+    assert.equal((await db.collection("fieldStockMovements").where("lotId", "==", lotId).get()).size, 501);
+    assert.equal((await lot.get()).get("remaining"), 99);
+  } finally {
+    await deleteApp(app);
+  }
+});
+
 test("la distribution terrain de deux unités garde huit en stock et conserve un reçu unique", async () => {
   const app = initializeApp({ projectId: "wat-connect-staging" }, "terrain-distribution-fictive");
   try {
