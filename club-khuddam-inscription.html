@@ -38,7 +38,36 @@ async function updateAccount(user){const generation=++authGeneration;clearPrivat
     if(isCurrentSession(user,generation))say("Impossible de vérifier votre candidature. Réessayez avec une connexion Internet.","error");
   }
 }else say("Un lien de vérification a été envoyé à "+user.email+". Ouvrez votre boîte e-mail, validez le lien puis revenez sur cette page.","success")}
-async function checkExisting(user,generation){const ref=WATFirebase.db.collection("volunteerApplications").doc(user.uid),snap=await ref.get();if(!isCurrentSession(user,generation))return;if(snap.exists){$("applicationForm").hidden=true;const status=snap.data().status||"en_attente";say("Votre candidature existe déjà. Consultez son état dans votre espace candidat.","success");const link=document.createElement("a");link.href="club-khuddam-espace.html";link.textContent="Ouvrir mon espace candidat";link.style.cssText="display:inline-block;margin-top:10px;font-weight:700;color:#102746";$("accountState").append(document.createElement("br"),link)}else $("applicationForm").hidden=false}
+async function checkExisting(user,generation){
+ const ref=WATFirebase.db.collection("volunteerApplications").doc(user.uid);
+ const snap=await ref.get({source:"server"});
+ if(!isCurrentSession(user,generation))return false;
+ const form=$("applicationForm");
+ form.hidden=snap.exists;
+ if(!snap.exists)return false;
+ say("Votre candidature existe déjà. Consultez son état dans votre espace candidat.","success");
+ const link=document.createElement("a");
+ link.href="club-khuddam-espace.html";
+ link.textContent="Ouvrir mon espace candidat";
+ link.style.cssText="display:inline-block;margin-top:10px;font-weight:700;color:#102746";
+ $("accountState").append(document.createElement("br"),link);
+ return true;
+}
+async function submitClubApplication(user,generation,data){
+ const ref=WATFirebase.db.collection("volunteerApplications").doc(user.uid);
+ try{
+  await ref.set(data);
+  return true;
+ }catch(writeError){
+  if(!isCurrentSession(user,generation))return false;
+  let existing=false;
+  try{existing=await checkExisting(user,generation)}catch{
+   // Conserver le refus initial si le serveur ne peut pas confirmer le dossier.
+  }
+  if(existing||!isCurrentSession(user,generation))return false;
+  throw writeError;
+ }
+}
 $("registerForm").addEventListener("submit",async e=>{e.preventDefault();const generation=authGeneration;try{const cred=await WATFirebase.auth.createUserWithEmailAndPassword($("registerEmail").value.trim(),$("registerPassword").value);await cred.user.sendEmailVerification();if(generation===authGeneration&&WATFirebase.auth.currentUser?.uid===cred.user.uid)say("Compte créé. Consultez votre e-mail et cliquez sur le lien de vérification avant de revenir ici.","success")}catch(err){if(generation!==authGeneration||WATFirebase.auth.currentUser)return;console.error(err);say(err.code==="auth/email-already-in-use"?"Cette adresse possède déjà un compte. Utilisez la connexion.":"Création impossible : vérifiez les informations ou réessayez.","error")}finally{$("registerPassword").value=""}});
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();const generation=authGeneration;try{await WATFirebase.auth.signInWithEmailAndPassword($("loginEmail").value.trim(),$("loginPassword").value);if(generation===authGeneration&&WATFirebase.auth.currentUser)say("Connexion réussie.","success")}catch(err){if(generation!==authGeneration||WATFirebase.auth.currentUser)return;console.error(err);say("Connexion impossible. Vérifiez l’adresse et le mot de passe.","error")}finally{$("loginPassword").value=""}});
 $("resend").addEventListener("click",async()=>{
@@ -68,6 +97,6 @@ $("refresh").addEventListener("click",async()=>{
  }
 });
 $("signout").addEventListener("click",async()=>{try{await WATFirebase.signOutSafely()}catch(e){say(e.message||"Déconnexion impossible.","error")}});
-$("applicationForm").addEventListener("submit",async e=>{e.preventDefault();if(!navigator.onLine){say("Une connexion Internet est nécessaire pour déposer une candidature.","error");return}const actor=currentUser,generation=authGeneration;if(!isCurrentSession(actor,generation)){say("Connectez-vous ou créez votre compte avant de déposer la candidature.","error");return}if(!$("privacyConsent").checked){say("Votre consentement est requis pour envoyer la candidature.","error");return}const button=$("submitApplication");if(button.disabled)return;button.disabled=true;try{await actor.reload();if(!isCurrentSession(actor,generation))return;const active=WATFirebase.auth.currentUser;await active.getIdToken(true);if(!isCurrentSession(active,generation))return;if(!active.emailVerified){say("Votre adresse e-mail n’est pas encore vérifiée. Ouvrez le lien reçu, puis cliquez sur « J’ai vérifié mon adresse e-mail ».","error");return}const now=firebase.firestore.FieldValue.serverTimestamp();const data={fullName:$("fullName").value.trim(),email:active.email,phone:$("phone").value.trim(),category:$("category").value,skills:list($("skills").value),interests:list($("interests").value),availability:$("availability").value.trim(),privacyConsent:true,consentAt:now,status:"en_attente",createdAt:now,createdBy:active.uid,updatedAt:now,updatedBy:active.uid};await WATFirebase.db.collection("volunteerApplications").doc(active.uid).set(data);if(!isCurrentSession(active,generation))return;$("applicationForm").hidden=true;say("Candidature envoyée. Elle est enregistrée dans WAT Connect et attend l’examen des responsables autorisés du Club Khuddam Al-Turath.","success");const link=document.createElement("a");link.href="club-khuddam-espace.html";link.textContent="Consulter mon espace candidat";link.style.cssText="display:inline-block;margin-top:10px;font-weight:700;color:#102746";$("applicationPanel").append(link)}catch(err){console.error("Dépôt candidature Club :",err);if(isCurrentSession(actor,generation)){if(err.code==="permission-denied")say("Le serveur a refusé l’enregistrement (permission-denied). La session a été actualisée avant l’envoi. Vérifiez les informations et le consentement ; si le refus persiste, contactez l’administration WAT avec ce code.","error");else say("Impossible d’envoyer la candidature. Vérifiez votre connexion puis réessayez.","error")}}finally{if(isCurrentSession(actor,generation))button.disabled=false}});
+$("applicationForm").addEventListener("submit",async e=>{e.preventDefault();if(!navigator.onLine){say("Une connexion Internet est nécessaire pour déposer une candidature.","error");return}const actor=currentUser,generation=authGeneration;if(!isCurrentSession(actor,generation)){say("Connectez-vous ou créez votre compte avant de déposer la candidature.","error");return}if(!$("privacyConsent").checked){say("Votre consentement est requis pour envoyer la candidature.","error");return}const button=$("submitApplication");if(button.disabled)return;button.disabled=true;try{await actor.reload();if(!isCurrentSession(actor,generation))return;const active=WATFirebase.auth.currentUser;await active.getIdToken(true);if(!isCurrentSession(active,generation))return;if(!active.emailVerified){say("Votre adresse e-mail n’est pas encore vérifiée. Ouvrez le lien reçu, puis cliquez sur « J’ai vérifié mon adresse e-mail ».","error");return}const now=firebase.firestore.FieldValue.serverTimestamp();const data={fullName:$("fullName").value.trim(),email:active.email,phone:$("phone").value.trim(),category:$("category").value,skills:list($("skills").value),interests:list($("interests").value),availability:$("availability").value.trim(),privacyConsent:true,consentAt:now,status:"en_attente",createdAt:now,createdBy:active.uid,updatedAt:now,updatedBy:active.uid};const created=await submitClubApplication(active,generation,data);if(!created||!isCurrentSession(active,generation))return;$("applicationForm").hidden=true;say("Candidature envoyée. Elle est enregistrée dans WAT Connect et attend l’examen des responsables autorisés du Club Khuddam Al-Turath.","success");const link=document.createElement("a");link.href="club-khuddam-espace.html";link.textContent="Consulter mon espace candidat";link.style.cssText="display:inline-block;margin-top:10px;font-weight:700;color:#102746";$("applicationPanel").append(link)}catch(err){console.error("Dépôt candidature Club :",err);if(isCurrentSession(actor,generation)){if(err.code==="permission-denied")say("Le serveur a refusé l’enregistrement (permission-denied). La session a été actualisée avant l’envoi. Vérifiez les informations et le consentement ; si le refus persiste, contactez l’administration WAT avec ce code.","error");else say("Impossible d’envoyer la candidature. Vérifiez votre connexion puis réessayez.","error")}}finally{if(isCurrentSession(actor,generation))button.disabled=false}});
 if(window.WATFirebase&&WATFirebase.ready){$("accountPanel").hidden=false;WATFirebase.auth.onAuthStateChanged(user=>updateAccount(user))}else say("Le service d’inscription est temporairement indisponible.","error");
 </script></body></html>
