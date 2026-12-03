@@ -1499,19 +1499,88 @@ function attestView(){
 
 /* ---------- synchronisation des résultats de quiz ---------- */
 const queueFlushes = new Map();
-function mutateLocalQueue(key, mutate) {
+const outboxLeaseDuration = 120000;
+let outboxDatabase;
+function openOutboxCoordination(){
+ if(!outboxDatabase){
+  outboxDatabase=new Promise((resolve,reject)=>{
+   const request=globalThis.indexedDB.open("wat-nour-outbox-coordination",1);
+   let blocked=false;
+   request.onupgradeneeded=()=>request.result.createObjectStore("leases");
+   request.onerror=()=>reject(request.error);
+   request.onblocked=()=>{blocked=true;reject(Error("Coordination de la file locale indisponible."))};
+   request.onsuccess=()=>{
+    const db=request.result;
+    if(blocked){db.close();return}
+    db.onversionchange=()=>{db.close();outboxDatabase=null};
+    resolve(db);
+   };
+  }).catch(error=>{outboxDatabase=null;throw error});
+ }
+ return outboxDatabase;
+}
+// Les mutations de la file sont synchrones, dans un tour de transaction sérialisé entre onglets.
+async function coordinateOutbox(key, action){
+ const db=await openOutboxCoordination();
+ return new Promise((resolve,reject)=>{
+  const transaction=db.transaction("leases","readwrite");
+  const store=transaction.objectStore("leases");
+  const request=store.get(key);
+  let result;
+  let failure;
+  request.onsuccess=()=>{
+   try{result=action(request.result,store)}
+   catch(error){failure=error;transaction.abort()}
+  };
+  transaction.oncomplete=()=>resolve(result);
+  transaction.onabort=()=>reject(failure??transaction.error??Error("Coordination de la file locale interrompue."));
+ });
+}
+async function mutateLocalQueue(key, mutate) {
  const locks = globalThis.navigator?.locks;
- return locks ? locks.request("wat:nour:outbox-mutation:"+key,mutate) : mutate();
+ if(locks)return locks.request("wat:nour:outbox-mutation:"+key,mutate);
+ if(!globalThis.indexedDB)return mutate();
+ return coordinateOutbox(key,()=>mutate());
+}
+async function withOutboxLease(key,isActive,flush){
+ if(!globalThis.indexedDB)throw Error("Synchronisation multi-onglets indisponible. Les écritures restent en attente.");
+ const owner=globalThis.crypto.randomUUID();
+ const leaseKey="flush:"+key;
+ const update=acquire=>coordinateOutbox(leaseKey,(lease,store)=>{
+  const now=Date.now();
+  const current=lease?.expiresAt>now;
+  if(!isActive()||(current?lease.owner!==owner:!acquire))return false;
+  store.put({owner,expiresAt:now+outboxLeaseDuration},leaseKey);
+  return true;
+ });
+ while(isActive()){
+  if(await update(true)){
+   // L’expiration libère la file si l’onglet est arrêté avant de rendre le bail.
+   const ticker=setInterval(()=>{update(false).catch(()=>{})},15000);
+   const commit=action=>coordinateOutbox(leaseKey,lease=>
+    lease?.owner===owner&&lease.expiresAt>Date.now()?action():null);
+   try{return await flush(()=>update(false),commit)}
+   finally {
+    clearInterval(ticker);
+    await coordinateOutbox(leaseKey,(lease,store)=>{
+     if(lease?.owner===owner)store.delete(leaseKey);
+    }).catch(()=>{});
+   }
+  }
+  await new Promise(resolve=>setTimeout(resolve,600));
+ }
+ return 0;
 }
 function flushQueuedWrites({key, isActive, read, save, send, onError, onConfirmed}) {
  const previous = queueFlushes.get(key);
- const flush = async () => {
+ const flush = async (checkLease,commit=action=>mutateLocalQueue(key,action)) => {
   if(!isActive())return 0;
   let synced = 0;
   let initial;
   try {initial=read()} catch(error){onError(error);return 0}
   for(const item of initial){
    if(!isActive())break;
+   if(checkLease&&!await checkLease())break;
    const serialized = JSON.stringify(item);
    try {
     if(!read().some(candidate=>JSON.stringify(candidate)===serialized))continue;
@@ -1522,7 +1591,7 @@ function flushQueuedWrites({key, isActive, read, save, send, onError, onConfirme
    // La file peut avoir changé pendant l’écriture. Retirer seulement le contenu confirmé.
    let remaining;
    try {
-    remaining=await mutateLocalQueue(key,()=>{
+    remaining=await commit(()=>{
      if(!isActive())return null;
      const next=read().filter(candidate=>JSON.stringify(candidate)!==serialized);
      save(next);
@@ -1540,7 +1609,8 @@ function flushQueuedWrites({key, isActive, read, save, send, onError, onConfirme
  };
  // Web Locks coordonne les envois d’une même file entre les onglets de l’origine.
  const locks = globalThis.navigator?.locks;
- const run = () => locks ? locks.request("wat:nour:outbox:"+key,flush) : flush();
+ const run = () => locks ? locks.request("wat:nour:outbox:"+key,()=>flush())
+  : withOutboxLease(key,isActive,flush).catch(error=>{if(isActive())onError(error);return 0});
  const pending = previous ? previous.then(run,run) : run();
  queueFlushes.set(key,pending);
  const cleanup = () => {if(queueFlushes.get(key)===pending)queueFlushes.delete(key)};
@@ -1576,7 +1646,8 @@ function enqueueProgress(uid,lessonId,score,total){
 }
 async function queueAndSyncProgress(uid,lessonId,score,total){
  const generation=firebaseAuthGeneration;
- const queued=await mutateLocalQueue(progressQueueKey(uid),()=>enqueueProgress(uid,lessonId,score,total));
+ const queued=await mutateLocalQueue(progressQueueKey(uid),()=>enqueueProgress(uid,lessonId,score,total))
+  .catch(error=>{console.error("Coordination de la progression :",error);return false});
  if(!isCurrentFirebaseSession(uid,generation))return;
  if(!queued){toast("Impossible de mettre le résultat en file de synchronisation.");return}
  if(navigator.onLine)await syncPendingProgress(uid,generation);
@@ -1650,7 +1721,8 @@ function enqueueLearning(uid,recordId,data){
 }
 async function queueAndSyncLearning(uid,recordId,data){
  const generation=firebaseAuthGeneration;
- const queued=await mutateLocalQueue(learningQueueKey(uid),()=>enqueueLearning(uid,recordId,data));
+ const queued=await mutateLocalQueue(learningQueueKey(uid),()=>enqueueLearning(uid,recordId,data))
+  .catch(error=>{console.error("Coordination pédagogique :",error);return false});
  if(!isCurrentFirebaseSession(uid,generation))return;
  if(!queued){toast("Impossible de mettre la saisie en file de synchronisation.");return}
  applyLearningRecord(uid,data,true);

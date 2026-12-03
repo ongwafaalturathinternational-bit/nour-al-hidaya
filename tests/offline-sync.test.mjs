@@ -8,7 +8,9 @@ const init = fs.readFileSync("firebase-init.js", "utf8");
 const nour = fs.readFileSync("nour-al-hidaya.html", "utf8");
 const start = nour.indexOf("const queueFlushes = new Map();");
 const end = nour.indexOf("const progressQueueKey", start);
-const createFlusher = (navigator) => vm.runInNewContext(nour.slice(start, end) + "\nflushQueuedWrites", { navigator });
+const localLocks = { request: (_key, run) => run() };
+const createFlusher = (navigator = { locks: localLocks }) =>
+  vm.runInNewContext(nour.slice(start, end) + "\nflushQueuedWrites", { navigator });
 
 test("une écriture confirmée ne supprime pas une mise à jour saisie pendant la synchronisation", async () => {
   const flush = createFlusher();
@@ -37,30 +39,21 @@ test("une écriture confirmée ne supprime pas une mise à jour saisie pendant l
   assert.deepEqual(items,[]);
 });
 
-test("sans Web Locks une confirmation tardive ne retire pas la saisie de l’autre onglet", async () => {
-  const firstTab = createFlusher();
-  const secondTab = createFlusher();
-  const old = { recordId: "reflection_1", value: "ancien" };
-  const updated = { ...old, value: "nouveau" };
-  let items = [old];
-  const pending = new Map();
+test("sans mécanisme inter-onglets la file est conservée sans tentative d’envoi", async () => {
+  const flush = createFlusher({});
+  const items = [{ recordId: "reflection_1", value: "saisie conservée" }];
+  const errors = [];
   const options = {
     key: "learning:learner",
     isActive: () => true,
     read: () => items.slice(),
-    save: next => { items = Array.from(next); },
-    send: item => new Promise(resolve => pending.set(item.value, resolve)),
-    onError: assert.fail
+    save: () => assert.fail("La file doit rester intacte"),
+    send: () => assert.fail("L’envoi exige une coordination inter-onglets"),
+    onError: error => errors.push(error.message)
   };
-  const first = firstTab(options);
-  items = [updated];
-  const second = secondTab(options);
-  pending.get("ancien")();
-  assert.equal(await first, 1);
-  assert.deepEqual(items, [updated]);
-  pending.get("nouveau")();
-  assert.equal(await second, 1);
-  assert.deepEqual(items, []);
+  assert.equal(await flush(options), 0);
+  assert.match(errors[0], /Les écritures restent en attente/);
+  assert.equal(items.length, 1);
 });
 
 test("un refus et un changement de session laissent les écritures à reprendre", async () => {
@@ -276,7 +269,7 @@ test("Nour garde la saisie antérieure au quota jusqu’au retour du bon compte 
   const saved = new Map();
   const notices = [];
   const writes = [];
-  const navigator = { onLine: false };
+  const navigator = { onLine: false, locks: localLocks };
   let currentAccount = "compte-a";
   let generation = 1;
   let saturated = false;
@@ -351,7 +344,7 @@ test("une lecture impossible après confirmation conserve la file et ne compte a
   const sent = [];
   const errors = [];
   let reads = 0;
-  const count = await createFlusher({})({
+  const count = await createFlusher()({
     key: "progress:learner",
     isActive: () => true,
     read: () => {
@@ -405,7 +398,7 @@ test("un devoir Nour reste en attente jusqu’à la confirmation de son envoi", 
   const stored = new Map();
   const state = { subs: [] };
   const confirmations = [];
-  const navigator = { onLine: false };
+  const navigator = { onLine: false, locks: localLocks };
   const user = { emailVerified: true };
   const firebase = {
     ready: true,
@@ -527,7 +520,7 @@ test("une lecture distante refusée ne bloque pas l’envoi des files au démarr
       "\n({loadFirebaseProgress,loadFirebaseLearning})",
     {
       S: { done: {}, reflect: {} }, AVAIL: [1], render() {},
-      window: { WATFirebase }, WATFirebase, navigator: { onLine: true },
+      window: { WATFirebase }, WATFirebase, navigator: { onLine: true, locks: localLocks },
       localStorage: { getItem: key => stored.get(key), setItem: (key, value) => stored.set(key, value) },
       firebase: { firestore: { FieldValue: { serverTimestamp() {} } } },
       isCurrentFirebaseSession: () => true, firebaseAuthGeneration: 0, console
@@ -560,7 +553,7 @@ test("DS003-A : le HTML historique réapplique la réflexion locale après récu
     nour.slice(start, nour.indexOf("/* ---------- authentification Firebase", start)) +
       "\nloadFirebaseLearning",
     {
-      S: state, window: { WATFirebase }, WATFirebase, navigator: { onLine: true }, render() {},
+      S: state, window: { WATFirebase }, WATFirebase, navigator: { onLine: true, locks: localLocks }, render() {},
       localStorage: {
         getItem() {
           if (++reads <= 2) throw Error("lecture temporairement indisponible");
