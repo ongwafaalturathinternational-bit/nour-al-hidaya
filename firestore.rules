@@ -1,6 +1,7 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // users/{uid}/nourWriteReceipts/{uuid} : collection, recordId, fingerprint et date serveur.
     function signedInAs(userId) {
       return request.auth != null && request.auth.uid == userId;
     }
@@ -550,6 +551,32 @@ service cloud.firestore {
             && request.resource.data.value.size() <= 20)
         );
       allow delete: if false;
+    }
+
+    function validNourWriteReceipt(operationId, data) {
+      return operationId.matches("^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$")
+        && data.keys().hasOnly(["collection", "recordId", "fingerprint", "createdAt"])
+        && data.keys().hasAll(["collection", "recordId", "fingerprint", "createdAt"])
+        && data.collection in ["progress", "learning"]
+        && data.recordId is string
+        && data.recordId.matches("^[A-Za-z0-9_-]{1,128}$")
+        && data.fingerprint is string
+        && data.fingerprint.matches("^[a-f0-9]{64}$")
+        && data.createdAt == request.time;
+    }
+
+    function nourReceiptTargetWasWritten(userId, data) {
+      return getAfter(/databases/$(database)/documents/users/$(userId)/$(data.collection)/$(data.recordId))
+        .data.updatedAt == request.time;
+    }
+
+    match /users/{userId}/nourWriteReceipts/{operationId} {
+      allow get: if signedInAs(userId) && request.auth.token.email_verified == true;
+      allow create: if signedInAs(userId)
+        && request.auth.token.email_verified == true
+        && validNourWriteReceipt(operationId, request.resource.data)
+        && nourReceiptTargetWasWritten(userId, request.resource.data);
+      allow list, update, delete: if false;
     }
 
     function validFinanceDate(value) {

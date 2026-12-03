@@ -56,6 +56,31 @@ test("sans mécanisme inter-onglets la file est conservée sans tentative d’en
   assert.equal(items.length, 1);
 });
 
+test("les anciennes saisies Nour obtiennent un identifiant stable avant la première transaction de recette", async () => {
+  const source = nour.slice(start, nour.indexOf("function readProgressQueue", start));
+  const config = { environment: "production", projectId: "wat-connect" };
+  const api = vm.runInNewContext(source + "\n({nourWriteReceiptsEnabled,prepareNourWriteReceipts})", {
+    navigator: { locks: localLocks }, crypto,
+    window: { WATFirebase: config, WAT_ENABLE_NOUR_WRITE_RECEIPTS: true }
+  });
+  assert.equal(api.nourWriteReceiptsEnabled(), false);
+  config.environment = "staging";
+  config.projectId = "wat-connect-staging";
+  assert.equal(api.nourWriteReceiptsEnabled(), true);
+  let stored = JSON.stringify([{ lessonId: "1", score: 1, total: 2 }]);
+  let saves = 0;
+  const prepare = active => api.prepareNourWriteReceipts("fictif", () => JSON.parse(stored),
+    next => { stored = JSON.stringify(next); saves++; }, () => active);
+  assert.equal(await prepare(false), false);
+  assert.equal(saves, 0);
+  assert.equal(await prepare(true), true);
+  const original = stored;
+  assert.match(JSON.parse(original)[0].operationId, /^[a-f0-9-]{36}$/);
+  assert.equal(await prepare(true), true);
+  assert.equal(stored, original);
+  assert.equal(saves, 1);
+});
+
 test("un refus et un changement de session laissent les écritures à reprendre", async () => {
   const flush = createFlusher();
   let active=true;

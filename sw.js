@@ -49,6 +49,7 @@ const APP_FILES = [
   "./index.html",
   "./institutionnel.html",
   "./lib/wat-institutional-client.mjs",
+  "./lib/wat-nour-write-receipt.mjs",
   "./portail.html",
   "./site-institutionnel.html",
   "./nour-al-hidaya.html",
