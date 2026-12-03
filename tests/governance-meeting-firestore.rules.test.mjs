@@ -183,7 +183,9 @@ test("un PV qualifié conserve les originaux contrôlés, les mandats et la trac
       ok: false, reason: "decision_not_executable"
     });
     assert.equal((await doc("governanceDecisionExecutions", decisionId + "_1").get()).exists, false);
-    assert.equal((await readDecision()).authorization, "pending");
+    const expired = await readDecision();
+    assert.equal(expired.adoption, "verified");
+    assert.equal(expired.authorization, "expired");
     serverDate = "2026-12-02";
     assert.deepEqual(await service.recordDecisionExecution(execution), { ok: true, replayed: false });
     assert.deepEqual(await service.recordDecisionExecution(execution), { ok: true, replayed: true });
@@ -192,6 +194,7 @@ test("un PV qualifié conserve les originaux contrôlés, les mandats et la trac
     assert.doesNotMatch(JSON.stringify(executed), /agent-fictif|digest|action-origine-fictive/);
     await deposit("adoption-origine-fictive", "decision", 2, source, { decisionId });
     assert.equal((await verify("adoption-origine-fictive", 2)).ok, true);
+    assert.equal((await readDecision()).adoption, "unverified");
     assert.equal((await readDecision()).authorization, "pending");
     assert.equal((await readDecision()).execution, "recorded");
     assert.deepEqual(await service.recordDecisionExecution(execution), { ok: false, reason: "decision_not_executable" });

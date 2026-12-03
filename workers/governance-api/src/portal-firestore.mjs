@@ -25,11 +25,18 @@ async function readDecision(read, { reference, minutesId }, authority, date) {
   const act = suffix ? await read("governanceDecisionAuthorizations/" + suffix) : null;
   const linked = act?.authority === authority && act.id === reference && act.revision === head?.revision &&
     act.minutesId === minutesId && act.minutesRevision === minutesRevision && act.minutesDigest === signed?.evidenceDigest;
+  let adoption = "unverified";
+  if (linked && id(act.meetingId)) {
+    const minutes = await read("governanceMeetingVersions/" + minutesId + "_" + minutesRevision);
+    if (minutes?.id === minutesId && minutes.authority === authority && minutes.revision === minutesRevision &&
+        minutes.evidenceDigest === signed.evidenceDigest && minutes.meetingId === act.meetingId &&
+        await decisionAdoptionIsCurrent(read, act)) adoption = "verified";
+  }
   let authorization = "pending";
   if (linked && act.status === "withdrawn") authorization = "withdrawn";
-  if (linked && decisionAuthorizationInEffect(act, date) &&
-      await decisionAdoptionIsCurrent(read, act) && await decisionMinutesAreCurrent(read, act)) {
-    authorization = "recorded";
+  if (adoption === "verified" && decisionAuthorizationInEffect(act, act.expiresOn) &&
+      await decisionMinutesAreCurrent(read, act)) {
+    authorization = date < act.effectiveOn ? "scheduled" : date > act.expiresOn ? "expired" : "recorded";
   }
   // Un retrait ultérieur change l’autorisation actuelle, tout en laissant visible la trace d’exécution.
   const logged = linked && suffix ? await read("governanceDecisionExecutions/" + suffix) : null;
@@ -39,7 +46,7 @@ async function readDecision(read, { reference, minutesId }, authority, date) {
     id(logged.proof?.id) && revision(logged.proof.revision) && digest(logged.proof.digest) ? "recorded" : "pending";
   return {
     reference, minutesRevision, decisionRevision: linked ? head.revision : null,
-    minutes: "signed", authorization, execution,
+    minutes: "signed", adoption, authorization, execution,
     dueOn: linked && validFinanceDate(act.expiresOn) ? act.expiresOn : null
   };
 }
