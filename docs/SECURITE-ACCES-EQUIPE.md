@@ -101,3 +101,16 @@ npx firebase emulators:exec --only firestore,auth --project demo-wat-connect "no
 Ouvrir l’adresse locale affichée. Dans Gestionnaire, préparer le compte puis remettre l’invitation dans la boîte fictive. Dans Titulaire, vérifier l’adresse puis accepter. Revenir dans Gestionnaire pour activer puis suspendre l’habilitation. Avant l’acceptation, la commande d’activation doit être refusée. Répéter l’acceptation pour vérifier que le même reçu est restitué. Conserver le même onglet pendant le parcours.
 
 Seul le titulaire peut ouvrir sa boîte avec sa session. Le code de vérification reste dans l’émulateur et dans le canal simulé. Les identifiants de tentative du gestionnaire sont conservés dans l’onglet pour permettre un rejeu. Les jetons de session ne sont pas persistés. Le banc est exclu des paquets web et Android.
+
+## Qualification de l’attestation Web et Android
+
+La sonde GET /api/staff/recipe/app-check vérifie une session Auth et un jeton App Check avec le vérificateur serveur de staging. Elle ne retourne que la plateforme reconnue et exclut la réponse du cache. Le chemin est fermé tant que WAT_ENABLE_APPCHECK_PROBE n’est pas activé dans l’environnement de recette. La sonde n’effectue aucune écriture.
+
+| Plateforme | Fournisseur à qualifier | Preuve attendue |
+| --- | --- | --- |
+| Web PC | Fournisseur Web approuvé pour l’application de staging et son origine de recette. | Session vérifiée, attestation de l’application Web autorisée et retour web de la sonde. |
+| Samsung A12 | Fournisseur Android approuvé pour l’application de staging et la signature du paquet distribué. | Attestation Android native et retour android de la sonde. Un jeton Web dans la WebView ne suffit pas pour cette preuve. |
+
+Le client de sonde accepte un lecteur de jeton de plateforme. En Web, le lecteur appelle le SDK App Check de l’application Web. Sur Android, il doit appeler le SDK Android via l’intégration native qualifiée. Le client et la sonde sont testés avec des réponses simulées. Le fournisseur, le pont natif et les jetons réels restent à qualifier. [Protection des appels Web](https://firebase.google.com/docs/app-check/web/custom-resource) [Protection des appels Android](https://firebase.google.com/docs/app-check/android/custom-resource)
+
+Les opérations distantes nécessitent un accord distinct pour l’enregistrement Android, les fournisseurs de staging et l’ouverture de la sonde sur l’hôte de recette. Effectuer le test avec un compte fictif autorisé. Relever le SHA, le statut et la plateforme sans enregistrer les jetons. Tester aussi l’absence d’attestation et le rejet d’une session révoquée avant décision sur les services protégés. [Vérification côté serveur](https://firebase.google.com/docs/app-check/custom-resource-backend)
