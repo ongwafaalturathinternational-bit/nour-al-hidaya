@@ -238,7 +238,7 @@ test("F27-06 : un retour documenté rapproche le stock de 20 à 13 puis à 15", 
     assert.equal((await distribute.linkFinance({ ...proposal, financeRevision: 7 })).reason, "finance_revision_changed");
     const links = await Promise.all([distribute.linkFinance(proposal), distribute.linkFinance(proposal)]);
     assert.equal(links.filter(result => result.ok && !result.replayed).length, 1);
-    assert.equal(links.filter(result => result.ok && result.replayed).length, 1);
+    assert.equal(links.filter(result => result.ok && result.replayed).length, 1, JSON.stringify(links));
     assert.equal((await period.get()).get("revision"), 8);
     assert.equal((await stock.get()).get("revision"), 3);
     await linkGrant.update({ active: false });
