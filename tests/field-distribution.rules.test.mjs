@@ -92,7 +92,10 @@ test("la distribution terrain de deux unités garde huit en stock et conserve un
 test("F27-06 : un retour documenté rapproche le stock de 20 à 13 puis à 15", async () => {
   const app = initializeApp({ projectId: "wat-connect-staging" }, "terrain-retour-work-f27-06");
   try {
-    const db = getFirestore(app);
+    // Les scénarios Finance qui ouvrent un compte révisent tous les exercices
+    // futurs de leur base. Ce scénario possède sa propre base dans l'émulateur.
+    const scenarioFirestore = app => getFirestore(app, "terrain-finance-recette");
+    const db = scenarioFirestore(app);
     const actorUid = "agent-logistique-f27";
     const projectId = "programme-f27";
     const lotId = "stock-f27-20";
@@ -108,7 +111,8 @@ test("F27-06 : un retour documenté rapproche le stock de 20 à 13 puis à 15", 
       .set(reviewAccess, { active: true, projectId })
       .set(access, { active: true, projectId }).commit();
     const distribute = createStagingDistributionRegister({
-      app, getFirestore, receiptKey: await crypto.subtle.generateKey({ name: "HMAC", hash: "SHA-256" }, false, ["sign"]),
+      app, getFirestore: scenarioFirestore,
+      receiptKey: await crypto.subtle.generateKey({ name: "HMAC", hash: "SHA-256" }, false, ["sign"]),
       serverTimestamp: FieldValue.serverTimestamp,
       async authorize({ actorUid: actor, projectId: project, read }) {
         const grant = await read("fieldReturnTestRights/" + actor);
@@ -133,6 +137,12 @@ test("F27-06 : un retour documenté rapproche le stock de 20 à 13 puis à 15", 
       async authorizeFinanceReconciliation({ actorUid: actor, projectId: project, read }) {
         const grant = await read("fieldFinanceTestRights/" + actor);
         return grant?.active === true && grant.projectId === project;
+      },
+      async authorizeFinanceLink({ actorUid: actor, projectId: project, movementReference, financeId, evidenceRef, read }) {
+        const grant = await read("fieldFinanceTestLinkRights/" + actor);
+        const reviewed = await read("fieldFinanceTestReviewedEvidence/" + movementReference);
+        return grant?.active === true && grant.projectId === project && reviewed?.projectId === project &&
+          reviewed.financeId === financeId && reviewed.evidenceRef === evidenceRef;
       }
     });
     const initial = { actorUid, lotId, trackingRef, units: 7, expectedRevision: 1, expectedRequestRevision: 1,
@@ -218,13 +228,25 @@ test("F27-06 : un retour documenté rapproche le stock de 20 à 13 puis à 15", 
     const financeId = "operation-fictive-f27";
     const finance = db.doc("financeTransactions/" + financeId);
     const period = db.doc("financeClosureControls/period_2097");
+    const linkGrant = db.doc("fieldFinanceTestLinkRights/" + actorUid);
+    const reviewed = db.doc("fieldFinanceTestReviewedEvidence/" + distributionReference);
+    const proposal = { ...reconciliation, financeId, stockRevision: 2, financeRevision: 8 };
     await db.batch()
-      .create(db.doc("fieldFinanceReconciliationLinks/" + distributionReference), {
-        projectId, stockRevision: 2, fiscalYear: "2097", financeRevision: 8, financeId, evidenceRef: "piece-privee-f27"
-      })
       .create(finance, { projectId, fiscalYear: "2097", status: "validee", evidenceRef: "piece-privee-f27",
         amount: 31500, counterparty: "tiers-fictif-prive" })
       .create(period, { kind: "period", id: "2097", status: "open", revision: 8 }).commit();
+    assert.equal((await distribute.linkFinance(proposal)).reason, "permission_denied");
+    await linkGrant.create({ active: true, projectId });
+    assert.equal((await distribute.linkFinance(proposal)).reason, "permission_denied");
+    await reviewed.create({ projectId, financeId, evidenceRef: "piece-privee-f27" });
+    assert.equal((await distribute.linkFinance({ ...proposal, financeRevision: 7 })).reason, "finance_revision_changed");
+    const links = await Promise.all([distribute.linkFinance(proposal), distribute.linkFinance(proposal)]);
+    assert.equal(links.filter(result => result.ok && !result.replayed).length, 1);
+    assert.equal(links.filter(result => result.ok && result.replayed).length, 1, JSON.stringify(links));
+    assert.equal((await period.get()).get("revision"), 8);
+    assert.equal((await stock.get()).get("revision"), 3);
+    await linkGrant.update({ active: false });
+    assert.equal((await distribute.linkFinance(proposal)).reason, "permission_denied");
     const matched = await distribute.reconcileFinance(reconciliation);
     assert.deepEqual(matched, { ok: true, status: "matched", movementReference: distributionReference, stockRevision: 2,
       movementType: "distribution", units: 7, fiscalYear: "2097", financeRevision: 8, financeId, amountXof: 31500 });
