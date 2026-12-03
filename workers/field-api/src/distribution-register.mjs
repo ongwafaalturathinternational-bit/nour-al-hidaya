@@ -128,7 +128,8 @@ export function createStagingDistributionRegister({
       if (Object.keys(inspected.proof).some(field => current.proof[field] !== inspected.proof[field])) return refuse("proof_changed");
       const path = "fieldReturnProofChecks/" + proofVersionKey(proofRef, revision);
       const previous = await read(path);
-      if (previous) return previous.digest === digest && id(previous.verifiedBy) && previous.verifiedBy !== current.proof.submittedBy
+      if (previous) return Object.entries(current.proof).every(([field, value]) => previous[field] === value) &&
+        id(previous.verifiedBy) && previous.verifiedBy !== current.proof.submittedBy
         ? { ok: true, replayed: true } : refuse("proof_changed");
       transaction.create(db.doc(path), { ...current.proof, verifiedBy: actorUid, checkedAt: serverTimestamp() });
       return { ok: true, replayed: false };
