@@ -163,6 +163,50 @@ test("deux onglets coordonnent l’envoi d’une même file quand Web Locks est 
   assert.deepEqual(items, []);
 });
 
+test("les deux onglets sérialisent les mutations locales sans attendre l’envoi réseau", async () => {
+  const pendingLocks = new Map();
+  const locks = {
+    request(name, callback) {
+      const pending = (pendingLocks.get(name) ?? Promise.resolve()).then(callback);
+      pendingLocks.set(name, pending);
+      return pending;
+    }
+  };
+  const stored = new Map();
+  const localStorage = { getItem: key => stored.get(key) ?? null, setItem: (key, value) => stored.set(key, value) };
+  const code = nour.slice(start, nour.indexOf("/* ---------- authentification Firebase", start));
+  const makeTab = () => vm.runInNewContext(code + "\n({queueAndSyncProgress,flushQueuedWrites})", {
+    navigator: { locks, onLine: false }, localStorage, firebaseAuthGeneration: 1,
+    isCurrentFirebaseSession: () => true, toast: assert.fail
+  });
+  const first = makeTab();
+  const second = makeTab();
+  const key = "nh_progress_queue_learner";
+  const read = () => JSON.parse(stored.get(key) ?? "[]");
+  await first.queueAndSyncProgress("learner", "1", 1, 2);
+  let confirm;
+  let startSend;
+  const sending = new Promise(resolve => { startSend = resolve; });
+  const flush = first.flushQueuedWrites({
+    key, isActive: () => true, read, save: items => stored.set(key, JSON.stringify(items)), onError: assert.fail,
+    send: () => new Promise(resolve => { confirm = resolve; startSend(); })
+  });
+  await sending;
+  let releaseMutation;
+  const held = locks.request("wat:nour:outbox-mutation:" + key,
+    () => new Promise(resolve => { releaseMutation = resolve; }));
+  await Promise.resolve();
+  const enqueue = second.queueAndSyncProgress("learner", "2", 2, 2);
+  assert.deepEqual(read().map(item => item.lessonId), ["1"]);
+  releaseMutation();
+  await held;
+  await enqueue;
+  assert.deepEqual(read().map(item => item.lessonId), ["1", "2"]);
+  confirm();
+  assert.equal(await flush, 1);
+  assert.deepEqual(read().map(item => item.lessonId), ["2"]);
+});
+
 test("un échec de confirmation locale ne compte pas l’écriture et interrompt l’envoi", async () => {
   const flush = createFlusher();
   const items = [{ lessonId: "1" }, { lessonId: "2" }];
@@ -218,6 +262,7 @@ test("Nour signale un refus du stockage local pour les deux files", async () => 
         setItem: () => { throw Error("quota"); }
       },
       toast: message => messages.push(message),
+      firebaseAuthGeneration: 0, isCurrentFirebaseSession: () => true,
       console: { error() {} }
     }
   );
@@ -257,6 +302,7 @@ test("Nour garde la saisie antérieure au quota jusqu’au retour du bon compte 
       "\n({queueAndSyncProgress,syncPendingProgress})",
     {
       localStorage: storage, navigator, window: { WATFirebase }, WATFirebase,
+      get firebaseAuthGeneration() { return generation; },
       isCurrentFirebaseSession: (uid, revision) => uid === currentAccount && revision === generation,
       firebase: { firestore: { FieldValue: { serverTimestamp: () => "horodatage-fictif" } } },
       toast: message => notices.push(message), console: { error() {} }
