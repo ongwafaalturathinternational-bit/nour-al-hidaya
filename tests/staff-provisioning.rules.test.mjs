@@ -103,7 +103,23 @@ test("la recette administrative applique le mandat courant et limite le retrait 
     assert.equal([...delivered.values()].at(-1).expiresAt, clock + ttl);
     const change = (operation, revision, extra = {}) => service.change(context, { uid, operation, revision, ...extra });
     assert.equal((await change("activate", 1)).reason, "verification_required");
-    await auth.updateUser(uid, { emailVerified: true });
+    // Le destinataire exerce le lien sur Auth local. La vérification de l'adresse
+    // laisse l'habilitation institutionnelle en attente de sa propre décision.
+    const verificationLink = await auth.generateEmailVerificationLink(draft.email);
+    const code = new URL(verificationLink).searchParams.get("oobCode");
+    assert.ok(code);
+    const confirmAddress = () => fetch(
+      "http://" + process.env.FIREBASE_AUTH_EMULATOR_HOST +
+      "/identitytoolkit.googleapis.com/v1/accounts:update?key=demo",
+      { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ oobCode: code }) }
+    );
+    const firstConfirmation = await confirmAddress();
+    assert.equal(firstConfirmation.status, 200);
+    assert.equal((await auth.getUser(uid)).emailVerified, true);
+    const repeatedConfirmation = await confirmAddress();
+    assert.equal(repeatedConfirmation.status, 400);
+    assert.equal((await repeatedConfirmation.json()).error.message, "INVALID_OOB_CODE");
+    assert.equal((await db.doc("staffAccess/" + uid).get()).get("active"), false);
     await mandate.update({ active: false });
     assert.equal((await change("activate", 1)).reason, "permission_denied");
     assert.equal((await db.doc("staffAccess/" + uid).get()).get("active"), false);
