@@ -132,15 +132,20 @@ test("la recette administrative applique le mandat courant et limite le retrait 
     assert.equal((await repeatedConfirmation.json()).error.message, "INVALID_OOB_CODE");
     assert.equal((await db.doc("staffAccess/" + uid).get()).get("active"), false);
     assert.equal((await change("activate", 1)).reason, "invitation_acceptance_required");
-    const authenticatedTarget = await auth.getUser(uid);
-    const recipient = { auth: { uid, authTime: Math.floor(Date.parse(authenticatedTarget.tokensValidAfterTime) / 1000) },
+    // Comme pour le gestionnaire, l’émulateur renseigne le seuil de révocation explicitement.
+    await auth.revokeRefreshTokens(uid);
+    const issued = Math.floor(Date.parse((await auth.getUser(uid)).tokensValidAfterTime) / 1000);
+    assert.ok(Number.isSafeInteger(issued));
+    const recipient = { auth: { uid, authTime: issued },
       app: { appId: appCheckAppId } };
     const [oldDelivery, currentDelivery] = privateInvitationCodes.keys();
     assert.equal((await service.acceptInvitation(recipient, { deliveryId: oldDelivery })).reason, "invitation_unavailable");
     assert.equal((await service.acceptInvitation(context, { deliveryId: currentDelivery })).reason, "invitation_unavailable");
+    assert.equal((await service.acceptInvitation({ ...recipient, auth: { uid, authTime: issued - 1 } },
+      { deliveryId: currentDelivery })).reason, "invitation_unavailable");
     const accept = () => service.acceptInvitation(recipient, { deliveryId: currentDelivery });
     const acceptances = await Promise.all([accept(), accept()]);
-    assert.equal(acceptances.filter(result => result.ok && !result.replayed).length, 1);
+    assert.equal(acceptances.filter(result => result.ok && !result.replayed).length, 1, JSON.stringify(acceptances));
     assert.equal(acceptances.filter(result => result.ok && result.replayed).length, 1);
     assert.equal((await db.doc("staffAccess/" + uid).get()).get("active"), false);
     await mandate.update({ active: false });
