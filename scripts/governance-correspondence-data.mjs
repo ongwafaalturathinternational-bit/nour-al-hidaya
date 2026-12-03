@@ -25,6 +25,11 @@ export async function createCorrespondenceRecipe({
   const read = (tx, path) => tx.get(db.doc(path)).then(snapshot => snapshot.exists ? snapshot.data() : null);
   const verified = (tx, revision) => readVerifiedGovernanceOriginal(path => read(tx, path), document.id,
     { kind: "document", authority, meetingId, revision });
+  function matchesStoredOriginal(original) {
+    if (!original) return false;
+    const bytes = bytesByVersion.get(original.id + "_" + original.revision);
+    return bytes instanceof Uint8Array && createHash("sha256").update(bytes).digest("hex") === original.digest;
+  }
   const summarize = (record, originalChecked) => ({
     version: record.version, revision: record.revision, status: record.status, classification: record.classification,
     series: record.series, reference: record.reference, assigned: record.assigned, originalChecked
@@ -41,7 +46,7 @@ export async function createCorrespondenceRecipe({
         const versions = history.docs.map(row => row.data()).filter(row => row.operation === "replace")
           .map(row => ({ version: row.fromVersion, status: row.fromStatus, classification: row.fromClassification }))
           .sort((a, b) => b.version - a.version);
-        return { ok: true, dossier: summarize(record, Boolean(original)), versions };
+        return { ok: true, dossier: summarize(record, matchesStoredOriginal(original)), versions };
       }, { readOnly: true });
     },
     async change(profile, command) {
@@ -70,7 +75,8 @@ export async function createCorrespondenceRecipe({
         const previous = await read(tx, root);
         if (previous.revision !== command.revision || previous.revision === Number.MAX_SAFE_INTEGER) return refuse("revision_conflict");
         if (operation !== "replace" && previous.status !== policy.from) return refuse("invalid_transition");
-        const checked = operation !== "replace" && await verified(tx, previous.version);
+        const original = operation === "replace" ? null : await verified(tx, previous.version);
+        const checked = matchesStoredOriginal(original);
         if (["verify", "archive"].includes(operation) && !checked) return refuse("original_changed");
         const next = { ...previous, revision: previous.revision + 1, status: policy.to };
         if (operation === "assign") next.assigned = true;
@@ -86,9 +92,10 @@ export async function createCorrespondenceRecipe({
         tx.set(ref, next);
         tx.create(histories.doc(String(next.revision)), {
           operation, profile, fromVersion: previous.version, fromStatus: previous.status,
-          fromClassification: previous.classification, version: next.version, recordedAt: serverTimestamp()
+          fromClassification: previous.classification, version: next.version, recordedAt: serverTimestamp(),
+          ...(operation === "archive" && { original })
         });
-        return { ok: true, dossier: summarize(next, Boolean(checked)) };
+        return { ok: true, dossier: summarize(next, checked) };
       });
       if (result.ok && bytes) {
         bytesByVersion.set(document.id + "_" + result.dossier.version, bytes);
