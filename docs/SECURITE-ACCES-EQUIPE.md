@@ -89,3 +89,15 @@ Ne jamais demander au membre de créer lui-même son document `staffAccess`. Les
 Sur les deux émulateurs du projet demo-wat-connect, le point d’entrée reçoit les commandes de création, de remise, d’acceptation et de changement d’habilitation. Le contexte de session vient du vérificateur injecté. Les droits courants, le mandat, la révision et l’adresse de remise restent contrôlés par le service. Le corps de requête ne peut fournir ni attestation, ni identité d’opérateur, ni adresse de remise. Les réponses privées portent sur le statut ou le reçu et sont exclues du cache HTTP.
 
 La recette automatisée utilise Firebase Auth local et Firestore local. L’attestation applicative et le canal de remise sont fictifs. L’ouverture du parcours distant exige la qualification d’App Check, du canal confidentiel et des profils autorisés.
+
+## Parcours navigateur sur comptes fictifs
+
+Avec les dépendances de test installées, lancer les deux émulateurs et le banc local.
+
+```sh
+npx firebase emulators:exec --only firestore,auth --project demo-wat-connect "node scripts/staff-accounts-recipe.mjs"
+```
+
+Ouvrir l’adresse locale affichée. Dans Gestionnaire, préparer le compte puis remettre l’invitation dans la boîte fictive. Dans Titulaire, vérifier l’adresse puis accepter. Revenir dans Gestionnaire pour activer puis suspendre l’habilitation. Avant l’acceptation, la commande d’activation doit être refusée. Répéter l’acceptation pour vérifier que le même reçu est restitué. Conserver le même onglet pendant le parcours.
+
+Seul le titulaire peut ouvrir sa boîte avec sa session. Le code de vérification reste dans l’émulateur et dans le canal simulé. Les identifiants de tentative du gestionnaire sont conservés dans l’onglet pour permettre un rejeu. Les jetons de session ne sont pas persistés. Le banc est exclu des paquets web et Android.

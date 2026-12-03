@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recette locale des comptes d’équipe</title>
+<h1>Recette des comptes d’équipe</h1>
+<p>Parcours sur données fictives dans les émulateurs.</p>
+<nav aria-label="Profils de recette">
+  <a href="/gestion">Gestionnaire</a>
+  <a href="/titulaire">Titulaire</a>
+</nav>
+<section id="gestionnaire" hidden aria-labelledby="gestion-titre">
+  <h2 id="gestion-titre">Gestionnaire</h2>
+  <p>Le compte préparé reçoit le droit de lecture des présences au moment de son activation.</p>
+  <button type="button" data-command="create">Préparer le compte fictif</button>
+  <button type="button" data-command="deliver">Remettre l’invitation fictive</button>
+  <button type="button" data-command="activate">Activer l’accès d’équipe</button>
+  <button type="button" data-command="suspend">Suspendre l’accès d’équipe</button>
+</section>
+<section id="titulaire" hidden aria-labelledby="titulaire-titre">
+  <h2 id="titulaire-titre">Titulaire</h2>
+  <button type="button" data-command="inbox">Vérifier l’adresse dans la boîte fictive</button>
+  <button type="button" data-command="accept">Accepter l’invitation</button>
+</section>
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="/recette-comptes.mjs"></script>
+</html>
