@@ -8,7 +8,10 @@ const refuse = reason => ({ ok: false, reason });
 
 // Le contexte provient d'un futur adaptateur de session et d'App Check déjà vérifiés.
 // Aucun gestionnaire HTTP ni compte distant n'est raccordé à ce service de recette.
-export function createDemoStaffProvisioning({ app, getAuth, getFirestore, appCheckAppId, canGrant, serverTimestamp, receiptKey }) {
+export function createDemoStaffProvisioning({
+  app, getAuth, getFirestore, appCheckAppId, canGrant, serverTimestamp, receiptKey,
+  authorizeDelivery, dispatchActionOnce, deliveryTtlMs, deliveryClock = Date.now
+}) {
   if (app?.options?.projectId !== "demo-wat-connect" ||
       !local.test(process.env.FIRESTORE_EMULATOR_HOST ?? "") || !local.test(process.env.FIREBASE_AUTH_EMULATOR_HOST ?? "")) {
     throw new Error("Provisionnement réservé aux émulateurs locaux du projet de démonstration.");
@@ -79,40 +82,147 @@ export function createDemoStaffProvisioning({ app, getAuth, getFirestore, appChe
       });
       const uid = "staff-" + identity.receiptId;
       const intent = "staffProvisioningReceipts/" + identity.receiptId;
-      const reserved = await transaction(actorUid, async (tx, read) => {
-        if (await canGrant({ actorUid, ...grants, read }) !== true) return refuse("permission_denied");
-        const record = await read(intent);
-        if (record && record.fingerprint !== identity.fingerprint) return refuse("operation_conflict");
-        if (!record) tx.create(db.doc(intent), { fingerprint: identity.fingerprint, uid, actorUid, at: serverTimestamp() });
-        return { ok: true };
-      });
+      const matchesIntent = record => record?.fingerprint === identity.fingerprint &&
+        record.uid === uid && record.actorUid === actorUid;
+      let reserved;
+      try {
+        reserved = await transaction(actorUid, async (tx, read) => {
+          if (await canGrant({ actorUid, ...grants, read }) !== true) return refuse("permission_denied");
+          const record = await read(intent);
+          if (record && !matchesIntent(record)) return refuse("operation_conflict");
+          if (!record) tx.create(db.doc(intent), {
+            fingerprint: identity.fingerprint, uid, actorUid, stage: "reserved", at: serverTimestamp()
+          });
+          return { ok: true };
+        });
+      } catch {
+        return refuse("firestore_reconciliation_required");
+      }
       if (!reserved.ok) return reserved;
-      let person = await getIdentity(uid);
-      if (!person) {
-        try { person = await auth.createUser({ uid, email, displayName, emailVerified: false, disabled: false }); }
-        catch (error) {
-          if (error?.code === "auth/email-already-exists" || error?.code === "auth/uid-already-exists") {
+      let person;
+      try {
+        person = await getIdentity(uid);
+        if (!person) {
+          try {
+            person = await auth.createUser({ uid, email, displayName, emailVerified: false, disabled: false });
+          } catch (error) {
+            if (error?.code !== "auth/email-already-exists" && error?.code !== "auth/uid-already-exists") throw error;
             person = await getIdentity(uid);
             if (!person) return refuse("identity_conflict");
-          } else return refuse("auth_reconciliation_required");
+          }
         }
+      } catch {
+        return refuse("auth_reconciliation_required");
       }
       if (person.uid !== uid || person.email !== email || person.customClaims?.watAdmin === true) return refuse("identity_conflict");
       if (await currentAdmin(context) !== actorUid) return refuse("permission_denied");
-      return transaction(actorUid, async (tx, read) => {
-        const path = "staffAccess/" + uid;
-        const existing = await read(path);
-        if (existing) return existing.managedBy === managedBy
-          ? { ok: true, uid, revision: existing.revision, status: existing.status, replayed: true }
-          : refuse("identity_conflict");
-        if (await canGrant({ actorUid, ...grants, read }) !== true) return refuse("permission_denied");
-        const revision = 1;
-        const status = "pending_verification";
-        tx.create(db.doc(path), { email, displayName, ...grants, active: false, managedBy, revision, status,
-          createdAt: serverTimestamp(), createdBy: actorUid, updatedAt: serverTimestamp(), updatedBy: actorUid });
-        audit(tx, uid, revision, actorUid, "create");
-        return { ok: true, uid, revision, status, replayed: false };
+      try {
+        return await transaction(actorUid, async (tx, read) => {
+          const path = "staffAccess/" + uid;
+          const [receipt, existing] = await Promise.all([read(intent), read(path)]);
+          if (!matchesIntent(receipt)) return refuse("operation_conflict");
+          if (receipt.stage === "finalized" && !existing) return refuse("firestore_reconciliation_required");
+          if (existing && (existing.managedBy !== managedBy || existing.email !== email)) return refuse("identity_conflict");
+          if (await canGrant({ actorUid, ...grants, read }) !== true) return refuse("permission_denied");
+          if (receipt.stage !== "finalized") tx.update(db.doc(intent), { stage: "finalized", completedAt: serverTimestamp() });
+          if (existing) {
+            return { ok: true, uid, revision: existing.revision, status: existing.status, replayed: true };
+          }
+          const revision = 1;
+          const status = "pending_verification";
+          tx.create(db.doc(path), { email, displayName, ...grants, active: false, managedBy, revision, status,
+            createdAt: serverTimestamp(), createdBy: actorUid, updatedAt: serverTimestamp(), updatedBy: actorUid });
+          audit(tx, uid, revision, actorUid, "create");
+          return { ok: true, uid, revision, status, replayed: false };
+        });
+      } catch {
+        return refuse("firestore_reconciliation_required");
+      }
+    },
+
+    async deliverAction(context, input) {
+      // La remise et ses secrets appartiennent au canal privé. Il doit dédupliquer le même deliveryId après un accusé perdu.
+      if (typeof authorizeDelivery !== "function" || typeof dispatchActionOnce !== "function" ||
+          !Number.isSafeInteger(deliveryTtlMs) || deliveryTtlMs < 1 || typeof deliveryClock !== "function") {
+        return refuse("delivery_unavailable");
+      }
+      const actorUid = await currentAdmin(context);
+      const { uid, operationId, revision, purpose } = input ?? {};
+      if (!actorUid || uid === actorUid) return refuse("permission_denied");
+      if (!id(uid) || !isRegistrationOperationId(operationId) || !Number.isSafeInteger(revision) ||
+          revision < 1 || !["invitation", "recovery"].includes(purpose)) return refuse("invalid_delivery");
+      const target = await getIdentity(uid);
+      if (!target?.email || target.disabled !== false || target.customClaims?.watAdmin === true ||
+          await currentAdmin(context) !== actorUid) return refuse("permission_denied");
+      const identity = await registrationOperation({
+        namespace: "staff-account-delivery:" + actorUid, operationId, key: receiptKey,
+        payload: { uid, revision, purpose }
       });
+      const path = "staffDeliveryReceipts/" + identity.receiptId;
+      const windowPath = "staffDeliveryWindows/" + uid + "/actions/" + purpose;
+      const checkDelivery = reserve => transaction(actorUid, async (tx, read) => {
+        const record = await read("staffAccess/" + uid);
+        const grants = permissions(record);
+        if (!grants || record.managedBy !== managedBy || record.email !== target.email ||
+            await canGrant({ actorUid, targetUid: uid, operation: purpose, ...grants, read }) !== true ||
+            await authorizeDelivery({ actorUid, uid, purpose, email: target.email, read }) !== true) {
+          return refuse("permission_denied");
+        }
+        const [previous, window] = await Promise.all([read(path), read(windowPath)]);
+        if (!reserve && previous?.state !== "pending" && previous?.state !== "delivered") return refuse("delivery_unavailable");
+        if (previous && previous.fingerprint !== identity.fingerprint) return refuse("operation_conflict");
+        const now = deliveryClock();
+        if (!Number.isSafeInteger(now) || now < 0 || !Number.isSafeInteger(now + deliveryTtlMs)) {
+          return refuse("delivery_unavailable");
+        }
+        if (previous && !Number.isSafeInteger(previous.expiresAt)) return refuse("delivery_expiry_unavailable");
+        if (previous && previous.expiresAt <= now) return refuse("delivery_expired");
+        if (window && !Number.isSafeInteger(window.expiresAt)) return refuse("delivery_expiry_unavailable");
+        if (previous && (window?.deliveryId !== identity.receiptId || window.expiresAt !== previous.expiresAt)) {
+          return refuse("delivery_superseded");
+        }
+        if (previous?.state === "delivered") return { ok: true, state: "delivered" };
+        if (record.revision !== revision) return refuse("revision_conflict");
+        const ready = purpose === "invitation"
+          ? record.status === "pending_verification" && target.emailVerified === false
+          : target.emailVerified === true;
+        if (!ready) return refuse("invalid_transition");
+        const expiresAt = previous?.expiresAt ?? now + deliveryTtlMs;
+        if (!previous) {
+          // Le titulaire et l’action ne disposent que d’une remise simultanée, même entre deux gestionnaires.
+          if (window && window.expiresAt > now) return refuse("delivery_active");
+          tx.create(db.doc(path), {
+            uid, actorUid, purpose, revision, expiresAt, fingerprint: identity.fingerprint,
+            state: "pending", requestedAt: serverTimestamp()
+          });
+          tx.set(db.doc(windowPath), { deliveryId: identity.receiptId, expiresAt });
+        }
+        return { ok: true, state: "pending", expiresAt };
+      });
+      const delivery = await checkDelivery(true);
+      if (!delivery.ok || delivery.state === "delivered") return delivery;
+      const latestTarget = await getIdentity(uid);
+      if (await currentAdmin(context) !== actorUid || latestTarget?.email !== target.email ||
+          latestTarget.disabled !== false || latestTarget.emailVerified !== target.emailVerified ||
+          latestTarget.customClaims?.watAdmin === true) return refuse("permission_denied");
+      const confirmed = await checkDelivery(false);
+      if (!confirmed.ok || confirmed.state === "delivered") return confirmed;
+      if (deliveryClock() >= confirmed.expiresAt) return refuse("delivery_expired");
+      try {
+        const acknowledged = await dispatchActionOnce({
+          uid, purpose, to: target.email, deliveryId: identity.receiptId, expiresAt: delivery.expiresAt
+        });
+        if (acknowledged !== true) return refuse("delivery_unconfirmed");
+        await db.runTransaction(async tx => {
+          const ref = db.doc(path);
+          const receipt = (await tx.get(ref)).data();
+          if (receipt?.fingerprint !== identity.fingerprint) throw new Error("Reçu de remise indisponible");
+          if (receipt.state === "pending") tx.update(ref, { state: "delivered", deliveredAt: serverTimestamp() });
+        });
+      } catch {
+        return refuse("delivery_unconfirmed");
+      }
+      return { ok: true, state: "delivered" };
     },
 
     async change(context, input) {
@@ -125,38 +235,52 @@ export function createDemoStaffProvisioning({ app, getAuth, getFirestore, appChe
       if (operation === "update" && !grants) return refuse("invalid_account");
       const target = await getIdentity(uid);
       if (target?.customClaims?.watAdmin === true) return refuse("permission_denied");
-      const result = await transaction(actorUid, async (tx, read) => {
+      if (await currentAdmin(context) !== actorUid) return refuse("permission_denied");
+      return transaction(actorUid, async (tx, read) => {
         const path = "staffAccess/" + uid;
         const record = await read(path);
         if (record?.managedBy !== managedBy) return refuse("permission_denied");
         if (record.revision !== revision || revision >= Number.MAX_SAFE_INTEGER) return refuse("revision_conflict");
+        const previousGrants = permissions(record);
+        if (!previousGrants) return refuse("permission_denied");
+        const permits = async proposed =>
+          await canGrant({ actorUid, targetUid: uid, operation, ...proposed, read }) === true;
+        let nextGrants = {};
+        if (operation === "update") {
+          if (!target || target.email !== record.email || !await permits(grants)) return refuse("permission_denied");
+          if (grants.role !== previousGrants.role) {
+            // Un changement de rôle remplace aussi les pouvoirs liés au rôle actuel.
+            if (!await permits(previousGrants)) return refuse("permission_denied");
+            nextGrants = grants;
+          } else {
+            // La liste soumise remplace uniquement les droits du périmètre que le gestionnaire peut administrer.
+            const retained = [];
+            for (const item of previousGrants.scopes) {
+              if (!await permits({ role: previousGrants.role, scopes: [item] })) retained.push(item);
+            }
+            nextGrants = permissions({ role: grants.role, scopes: [...new Set([...grants.scopes, ...retained])] });
+            if (!nextGrants) return refuse("invalid_account");
+          }
+        } else if (!await permits(previousGrants)) {
+          // Activer, suspendre ou révoquer une fiche complète requiert le pouvoir sur tous ses droits d'équipe.
+          return refuse("permission_denied");
+        }
         const nextStatus = operation === "suspend" ? "suspended" : operation === "revoke" ? "revoked" : record.status;
         if (["suspend", "revoke"].includes(operation) && nextStatus === record.status) {
           return { ok: true, uid, status: record.status, revision, replayed: true };
         }
         if (record.status === "revoked") return refuse("invalid_transition");
-        if (operation === "update" && (!target || await canGrant({ actorUid, ...grants, read }) !== true)) {
-          return refuse("permission_denied");
-        }
         if (operation === "activate" && (record.status !== "pending_verification" ||
             target?.emailVerified !== true || target.disabled !== false || target.email !== record.email)) {
           return refuse("verification_required");
         }
         const status = operation === "activate" ? "active" : nextStatus;
-        tx.update(db.doc(path), { ...grants, status, active: status === "active",
+        // L'accès d'équipe dépend de staffAccess. L'identité et ses usages personnels restent distincts.
+        tx.update(db.doc(path), { ...nextGrants, status, active: status === "active",
           revision: revision + 1, updatedAt: serverTimestamp(), updatedBy: actorUid });
         audit(tx, uid, revision + 1, actorUid, operation);
         return { ok: true, uid, status, revision: revision + 1, replayed: false };
       });
-      if (result.ok && ["suspend", "revoke"].includes(operation) && target) {
-        try {
-          await auth.updateUser(uid, { disabled: true });
-          await auth.revokeRefreshTokens(uid);
-        } catch {
-          return { ...result, ok: false, reason: "auth_reconciliation_required" };
-        }
-      }
-      return result;
     }
   };
 }

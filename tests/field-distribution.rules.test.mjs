@@ -1,8 +1,19 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import test from "node:test";
 import { initializeApp, deleteApp } from "firebase-admin/app";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { createStagingDistributionRegister } from "../workers/field-api/src/distribution-register.mjs";
+
+function seedReviewedRequest(db, batch, { reference, projectId, programId, maximumUnits }) {
+  return batch
+    .set(db.doc("projects/" + projectId), { programId })
+    .set(db.doc("fieldDistributionRequests/" + reference), {
+      reference, projectId, programId, maximumUnits, revision: 1, status: "approved",
+      preparedBy: "agent-accueil-fictif", reviewedBy: "controle-demande-fictif"
+    })
+    .set(db.doc("fieldDistributionRequestBalances/" + reference), { projectId, programId, distributed: 0 });
+}
 
 test("la distribution terrain de deux unités garde huit en stock et conserve un reçu unique", async () => {
   const app = initializeApp({ projectId: "wat-connect-staging" }, "terrain-distribution-fictive");
@@ -10,11 +21,12 @@ test("la distribution terrain de deux unités garde huit en stock et conserve un
     const db = getFirestore(app);
     const actorUid = "agent-terrain-fictif";
     const projectId = "projet-de-distribution-fictif";
+    const programId = "programme-distribution-fictif";
     const trackingRef = "dossier-assiste-confidentiel-fictif";
     const lotId = "lot-de-dix-fictif";
     const lot = db.doc("fieldStockLots/" + lotId);
     const access = db.doc("fieldTestAccess/" + actorUid);
-    await db.batch()
+    await seedReviewedRequest(db, db.batch(), { reference: trackingRef, projectId, programId, maximumUnits: 9 })
       .set(lot, { projectId, status: "open", received: 10, remaining: 10, revision: 1 })
       .set(access, { active: true, projectId })
       .set(db.doc("fieldTestEligibility/" + trackingRef), { active: true, projectId })
@@ -29,18 +41,26 @@ test("la distribution terrain de deux unités garde huit en stock et conserve un
         return eligibility?.active === true && eligibility.projectId === project;
       }
     });
-    const input = { actorUid, lotId, units: 2, trackingRef, expectedRevision: 1,
+    const input = { actorUid, lotId, units: 2, trackingRef, expectedRevision: 1, expectedRequestRevision: 1,
       operationId: "a87160d1-1f0a-4d4c-92b0-63e79f5322bc" };
     assert.deepEqual(await distribute({ ...input, actorUid: "hors-perimetre" }), { ok: false, reason: "permission_denied" });
     assert.deepEqual(await distribute({ ...input, trackingRef: "inconnu" }), { ok: false, reason: "permission_denied" });
+    const request = db.doc("fieldDistributionRequests/" + trackingRef);
+    const balance = db.doc("fieldDistributionRequestBalances/" + trackingRef);
+    await request.update({ reviewedBy: "agent-accueil-fictif" });
+    assert.deepEqual(await distribute(input), { ok: false, reason: "permission_denied" });
+    await request.update({ reviewedBy: "controle-demande-fictif" });
     const first = await distribute(input);
     assert.equal(first.ok, true);
     assert.equal(first.remaining, 8);
     assert.equal(first.revision, 2);
     assert.deepEqual(await distribute(input), { ...first, replayed: true });
+    assert.equal((await balance.get()).get("distributed"), 2);
     assert.deepEqual(await distribute({ ...input, units: 3 }), { ok: false, reason: "operation_conflict" });
     const next = { ...input, operationId: "b87160d1-1f0a-4d4c-92b0-63e79f5322bc" };
     assert.deepEqual(await distribute(next), { ok: false, reason: "revision_conflict" });
+    assert.deepEqual(await distribute({ ...next, expectedRevision: 2, expectedRequestRevision: 0 }),
+      { ok: false, reason: "request_revision_conflict" });
     assert.deepEqual(await distribute({ ...next, expectedRevision: 2, units: 9 }), { ok: false, reason: "stock_insufficient" });
     const history = await db.doc("fieldStockMovements/" + first.receiptReference).get();
     assert.equal(history.get("remaining"), 8);
@@ -55,6 +75,12 @@ test("la distribution terrain de deux unités garde huit en stock et conserve un
     assert.equal(attempts.filter(result => result.ok).length, 1);
     assert.equal(attempts.find(result => !result.ok)?.reason, "revision_conflict");
     assert.equal((await lot.get()).get("remaining"), 1);
+    assert.equal((await balance.get()).get("distributed"), 9);
+    const extra = { ...next, units: 1, expectedRevision: 3, operationId: "d87160d1-1f0a-4d4c-92b0-63e79f5322bc" };
+    assert.deepEqual(await distribute(extra), { ok: false, reason: "request_units_insufficient" });
+    await request.update({ status: "withdrawn", revision: 2 });
+    assert.deepEqual(await distribute(input), { ok: false, reason: "permission_denied" });
+    await request.update({ status: "approved", revision: 3 });
     await access.update({ active: false });
     assert.deepEqual(await distribute(input), { ok: false, reason: "permission_denied" });
     assert.equal((await db.collection("fieldStockMovements").where("lotId", "==", lotId).get()).size, 2);
@@ -70,10 +96,16 @@ test("F27-06 : un retour documenté rapproche le stock de 20 à 13 puis à 15", 
     const actorUid = "agent-logistique-f27";
     const projectId = "programme-f27";
     const lotId = "stock-f27-20";
+    const trackingRef = "dossier-f27-confidentiel";
     const stock = db.doc("fieldStockLots/" + lotId);
     const access = db.doc("fieldReturnTestRights/" + actorUid);
-    await db.batch()
-      .set(stock, { projectId, status: "open", received: 20, remaining: 20, revision: 1 })
+    const verifier = "controleur-retour-f27";
+    const reviewAccess = db.doc("fieldReturnTestReviewRights/" + verifier);
+    const originals = new Map();
+    let duringRead;
+    await seedReviewedRequest(db, db.batch(), { reference: trackingRef, projectId, programId: "programme-parent-f27", maximumUnits: 7 })
+      .set(stock, { projectId, status: "open", received: 20, remaining: 20, openingRevision: 1, revision: 1 })
+      .set(reviewAccess, { active: true, projectId })
       .set(access, { active: true, projectId }).commit();
     const distribute = createStagingDistributionRegister({
       app, getFirestore, receiptKey: await crypto.subtle.generateKey({ name: "HMAC", hash: "SHA-256" }, false, ["sign"]),
@@ -82,15 +114,24 @@ test("F27-06 : un retour documenté rapproche le stock de 20 à 13 puis à 15", 
         const grant = await read("fieldReturnTestRights/" + actor);
         return grant?.active === true && grant.projectId === project;
       },
-      async authorizeReturn({ actorUid: actor, projectId: project, lotId: lot, proofRef, distributionReference, units, read }) {
-        const [grant, document] = await Promise.all([
-          read("fieldReturnTestRights/" + actor), read("fieldReturnTestEvidence/" + proofRef)
-        ]);
-        return grant?.active === true && grant.projectId === project && document?.lotId === lot &&
-          document?.distributionReference === distributionReference && document?.units === units;
+      async authorizeReturn({ actorUid: actor, projectId: project, read }) {
+        const grant = await read("fieldReturnTestRights/" + actor);
+        return grant?.active === true && grant.projectId === project;
+      },
+      async authorizeProofReview({ actorUid: actor, projectId: project, read }) {
+        const grant = await read("fieldReturnTestReviewRights/" + actor);
+        return grant?.active === true && grant.projectId === project;
+      },
+      async readProofOriginal({ proofRef, revision }) {
+        await duringRead?.();
+        return originals.get(proofRef + "_" + revision);
+      },
+      async authorizeReport({ actorUid: actor, projectId: project, read }) {
+        const grant = await read("fieldReturnTestRights/" + actor);
+        return grant?.active === true && grant.projectId === project;
       }
     });
-    const initial = { actorUid, lotId, trackingRef: "dossier-f27-confidentiel", units: 7, expectedRevision: 1,
+    const initial = { actorUid, lotId, trackingRef, units: 7, expectedRevision: 1, expectedRequestRevision: 1,
       operationId: "11111111-1111-4111-8111-111111111111" };
     const distributed = await distribute(initial);
     assert.equal(distributed.remaining, 13);
@@ -99,20 +140,60 @@ test("F27-06 : un retour documenté rapproche le stock de 20 à 13 puis à 15", 
       { ok: false, reason: "stock_insufficient" });
     const distributionReference = distributed.receiptReference;
     const proof = "retour-documente-f27";
-    const restore = { actorUid, lotId, distributionReference, proofRef: proof, units: 2, expectedRevision: 2,
+    const original = Buffer.from("Retour fictif de deux unités");
+    const deposit = async (reference, revision, units, bytes) => {
+      const file = reference + "_" + revision;
+      originals.set(file, bytes);
+      await db.batch()
+        .set(db.doc("fieldReturnProofHeads/" + reference), { revision })
+        .create(db.doc("fieldReturnProofVersions/" + file), {
+          reference, revision, projectId, lotId, distributionReference, units, submittedBy: actorUid,
+          digest: createHash("sha256").update(bytes).digest("hex")
+        }).commit();
+    };
+    const verify = (proofRef, revision = 1, actorUid = verifier) => distribute.verifyReturnProof({ actorUid, proofRef, revision });
+    const restore = { actorUid, lotId, distributionReference, proofRef: proof, proofRevision: 1, units: 2, expectedRevision: 2,
       operationId: "33333333-3333-4333-8333-333333333333" };
-    assert.deepEqual(await distribute.returnUnits(restore), { ok: false, reason: "permission_denied" });
-    await db.doc("fieldReturnTestEvidence/" + proof).set({ lotId, distributionReference, units: 2 });
+    assert.deepEqual(await distribute.returnUnits(restore), { ok: false, reason: "proof_unverified" });
+    await deposit(proof, 1, 2, original);
+    assert.deepEqual(await verify(proof, 1, actorUid), { ok: false, reason: "permission_denied" });
+    originals.set(proof + "_1", Buffer.from("Autre scan fictif"));
+    assert.deepEqual(await verify(proof), { ok: false, reason: "proof_changed" });
+    originals.set(proof + "_1", original);
+    duringRead = () => reviewAccess.update({ active: false });
+    assert.deepEqual(await verify(proof), { ok: false, reason: "permission_denied" });
+    duringRead = undefined;
+    await reviewAccess.update({ active: true });
+    assert.deepEqual(await distribute.returnUnits(restore), { ok: false, reason: "proof_unverified" });
+    assert.deepEqual(await verify(proof), { ok: true, replayed: false });
+    assert.deepEqual(await verify(proof), { ok: true, replayed: true });
+    const proofRecord = db.doc("fieldReturnProofVersions/" + proof + "_1");
+    await proofRecord.update({ units: 3 });
+    assert.deepEqual(await verify(proof), { ok: false, reason: "proof_changed" });
+    assert.deepEqual(await distribute.returnUnits(restore), { ok: false, reason: "proof_unverified" });
+    await proofRecord.update({ units: 2 });
     const returned = await distribute.returnUnits(restore);
     assert.equal(returned.remaining, 15);
     assert.equal(returned.revision, 3);
+    assert.deepEqual(await distribute({ ...initial, units: 1, expectedRevision: 3,
+      operationId: "66666666-6666-4666-8666-666666666666" }), { ok: false, reason: "request_units_insufficient" });
     assert.deepEqual(await distribute.returnUnits(restore), { ...returned, replayed: true });
     assert.deepEqual(await distribute.returnUnits({ ...restore, expectedRevision: 3,
       operationId: "44444444-4444-4444-8444-444444444444" }), { ok: false, reason: "proof_already_used" });
+    const alias = "autre-reference-meme-original";
+    await deposit(alias, 1, 2, original);
+    assert.equal((await verify(alias)).ok, true);
+    assert.deepEqual(await distribute.returnUnits({ ...restore, proofRef: alias, expectedRevision: 3,
+      operationId: "77777777-7777-4777-8777-777777777777" }), { ok: false, reason: "proof_already_used" });
     const largerProof = "retour-trop-important";
-    await db.doc("fieldReturnTestEvidence/" + largerProof).set({ lotId, distributionReference, units: 6 });
+    await deposit(largerProof, 1, 6, Buffer.from("Autre retour fictif de six unités"));
+    assert.equal((await verify(largerProof)).ok, true);
+    await deposit(largerProof, 2, 6, Buffer.from("Révision du retour fictif de six unités"));
     assert.deepEqual(await distribute.returnUnits({ ...restore, expectedRevision: 3, proofRef: largerProof, units: 6,
-      operationId: "55555555-5555-4555-8555-555555555555" }), { ok: false, reason: "return_exceeds_distribution" });
+      operationId: "55555555-5555-4555-8555-555555555555" }), { ok: false, reason: "proof_unverified" });
+    assert.equal((await verify(largerProof, 2)).ok, true);
+    assert.deepEqual(await distribute.returnUnits({ ...restore, expectedRevision: 3, proofRef: largerProof, units: 6,
+      proofRevision: 2, operationId: "55555555-5555-4555-8555-555555555555" }), { ok: false, reason: "return_exceeds_distribution" });
     assert.equal((await stock.get()).get("remaining"), 15);
     const source = await db.doc("fieldStockMovements/" + distributionReference).get();
     const trace = await db.doc("fieldStockMovements/" + returned.receiptReference).get();
@@ -120,7 +201,23 @@ test("F27-06 : un retour documenté rapproche le stock de 20 à 13 puis à 15", 
     assert.equal(trace.get("type"), "return");
     assert.equal(trace.get("distributionReference"), distributionReference);
     assert.doesNotMatch(JSON.stringify(trace.data()), /dossier-f27-confidentiel|retour-documente-f27/);
+    const reportInput = { actorUid, projectId, lotId, expectedRevision: 3 };
+    const report = await distribute.report(reportInput);
+    assert.deepEqual(report, { ok: true, projectId, programId: "programme-parent-f27", lotId, revision: 3,
+      initial: 20, distributed: 7, returned: 2, remaining: 15, movementCount: 2 });
+    assert.doesNotMatch(JSON.stringify(report), /agent-logistique|dossier-f27|retour-documente/);
+    assert.deepEqual(await distribute.report({ ...reportInput, expectedRevision: 2 }),
+      { ok: false, reason: "revision_conflict" });
+    assert.deepEqual(await distribute.report({ ...reportInput, projectId: "autre-projet" }),
+      { ok: false, reason: "permission_denied" });
+    await stock.update({ remaining: 16 });
+    assert.deepEqual(await distribute.report(reportInput), { ok: false, reason: "stock_mismatch" });
+    await stock.update({ remaining: 15, revision: 502 });
+    assert.deepEqual(await distribute.report({ ...reportInput, expectedRevision: 502 }),
+      { ok: false, reason: "report_limit_exceeded" });
+    await stock.update({ revision: 3 });
     await access.update({ active: false });
+    assert.deepEqual(await distribute.report(reportInput), { ok: false, reason: "permission_denied" });
     assert.deepEqual(await distribute.returnUnits(restore), { ok: false, reason: "permission_denied" });
     assert.equal((await db.collection("fieldStockMovements").where("lotId", "==", lotId).get()).size, 2);
   } finally {
