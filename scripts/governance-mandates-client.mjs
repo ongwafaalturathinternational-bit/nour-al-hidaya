@@ -5,6 +5,7 @@ const roleNames = { presidence: "Présidence", secretariat_general: "Secrétaria
 const messages = {
   permission_denied: "Accès refusé pour ce profil.",
   invalid_request: "Vérifiez les dates, le titulaire et le périmètre du pouvoir.",
+  operation_conflict: "Cette tentative est déjà liée à un autre brouillon.",
   mandate_evidence_changed: "Pièce originale non vérifiée ou version devenue obsolète.",
   revision_conflict: "Le dossier a changé. Actualisez la liste avant de reprendre.",
   mandate_date_invalid: "Les dates du mandat ne permettent pas cette action.",
@@ -17,6 +18,7 @@ const actions = {
 };
 let generation = 0;
 let records = [];
+const pendingDrafts = new Map();
 
 function render() {
   const filter = $("filter").value;
@@ -80,13 +82,14 @@ async function refresh() {
   }
 }
 
-async function submit(command, button) {
+async function submit(command, button, draftKey) {
   if (button.disabled) return;
   const active = generation;
   const profile = $("profile").value;
   button.disabled = true;
   try {
     await request(profile, command);
+    if (draftKey) pendingDrafts.delete(draftKey);
     if (active === generation) await refresh();
   } catch (error) {
     if (active === generation) $("status").textContent = error.message;
@@ -99,7 +102,10 @@ $("prepare").addEventListener("submit", event => {
   event.preventDefault();
   const draft = Object.fromEntries(new FormData(event.currentTarget));
   draft.exclusion ||= null;
-  submit({ operation: "prepare", draft }, event.submitter);
+  const draftKey = JSON.stringify(draft);
+  const operationId = pendingDrafts.get(draftKey) ?? crypto.randomUUID();
+  pendingDrafts.set(draftKey, operationId);
+  submit({ operation: "prepare", operationId, draft }, event.submitter, draftKey);
 });
 $("profile").addEventListener("change", () => {
   $("prepare").reset();

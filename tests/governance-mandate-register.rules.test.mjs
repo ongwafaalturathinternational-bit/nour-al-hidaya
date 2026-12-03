@@ -24,11 +24,18 @@ test("les actes contrôlés, la séparation des profils et la révision protège
       holder: "president", type: "delegated", startsOn: "2026-12-01", endsOn: "2026-12-20",
       scope: "meeting.minutes.sign", exclusion: null
     };
-    assert.equal((await call("secretary", { operation: "prepare", draft: { ...draft, endsOn: "2027-01-01" } })).reason, "invalid_request");
-    assert.equal((await call("secretary", { operation: "prepare", draft: { ...draft, scope: "meeting.notice.issue" } })).reason, "invalid_request");
-    const prepared = await call("secretary", { operation: "prepare", draft });
+    const prepare = { operation: "prepare", operationId: "c87160d1-1f0a-4d4c-92b0-63e79f5322bc", draft };
+    assert.equal((await call("secretary", { ...prepare, operationId: null })).reason, "invalid_request");
+    assert.equal((await call("secretary", { ...prepare, draft: { ...draft, endsOn: "2027-01-01" } })).reason, "invalid_request");
+    assert.equal((await call("secretary", { ...prepare, draft: { ...draft, scope: "meeting.notice.issue" } })).reason, "invalid_request");
+    const preparations = await Promise.all([call("secretary", prepare), call("secretary", prepare)]);
+    assert.equal(preparations.filter(result => result.ok && result.replayed).length, 1);
+    const prepared = preparations.find(result => result.ok && !result.replayed);
     assert.equal(prepared.status, 200);
     const { id } = prepared.dossier;
+    assert.equal(preparations[0].dossier.id, preparations[1].dossier.id);
+    assert.equal((await call("secretary", { ...prepare, draft: { ...draft, endsOn: "2026-12-19" } })).reason, "operation_conflict");
+    assert.equal((await call("secretary")).dossiers.filter(dossier => dossier.id === id).length, 1);
     const act = (profile, operation, revision) => call(profile, { operation, id, revision });
     assert.deepEqual(await call("external"), { status: 403, ok: false, reason: "permission_denied" });
     assert.equal((await act("secretary", "review", 1)).status, 403);
