@@ -258,12 +258,23 @@ test("une création d’équipe interrompue retrouve la même identité et une s
     await auth.revokeRefreshTokens(actor);
     const authTime = Math.floor(Date.parse((await auth.getUser(actor)).tokensValidAfterTime) / 1000);
     await db.doc("staffAccess/" + actor).set({ active: true, scopes: ["staff.accounts.manage"] });
+    const mandate = db.doc("staffProvisioningTestMandates/" + actor);
+    await mandate.set({ active: true, roles: ["agent"], scopes: ["activities.read"] });
     let authCalls = 0;
+    let deliveries = 0;
     let transactionCount = 0;
     let interruptBefore = -1;
     let interruptAfter = -1;
     const service = createDemoStaffProvisioning({
-      app, appCheckAppId: appId, serverTimestamp: FieldValue.serverTimestamp, canGrant: () => true,
+      app, appCheckAppId: appId, serverTimestamp: FieldValue.serverTimestamp,
+      async canGrant({ role, scopes, read }) {
+        const current = await read("staffProvisioningTestMandates/" + actor);
+        return current?.active === true && current.roles.includes(role) &&
+          scopes.every(scope => current.scopes.includes(scope));
+      },
+      authorizeDelivery: () => true,
+      dispatchActionOnce() { deliveries += 1; return true; },
+      deliveryTtlMs: 60_000,
       receiptKey: await crypto.subtle.generateKey({ name: "HMAC", hash: "SHA-256" }, false, ["sign"]),
       getAuth: () => ({
         getUser: uid => auth.getUser(uid),
@@ -294,6 +305,16 @@ test("une création d’équipe interrompue retrouve la même identité et une s
     const receipt = db.doc("staffProvisioningReceipts/" + holder.uid.slice("staff-".length));
     assert.equal((await receipt.get()).get("stage"), "reserved");
     assert.equal((await access.get()).exists, false);
+    await mandate.update({ active: false });
+    assert.deepEqual(await create(), { ok: false, reason: "permission_denied" });
+    assert.equal((await receipt.get()).get("stage"), "reserved");
+    assert.equal((await access.get()).exists, false);
+    assert.equal(await auth.getUser(holder.uid).then(user => user.emailVerified), false);
+    assert.deepEqual(await service.deliverAction(context, {
+      uid: holder.uid, revision: 1, purpose: "invitation", operationId: crypto.randomUUID()
+    }), { ok: false, reason: "permission_denied" });
+    assert.equal(deliveries, 0);
+    await mandate.update({ active: true });
     interruptBefore = transactionCount + 2;
     assert.deepEqual(await create(), { ok: false, reason: "firestore_reconciliation_required" });
     assert.equal((await receipt.get()).get("stage"), "reserved");
