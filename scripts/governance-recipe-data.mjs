@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
-import { createStagingMeetingCircuits } from "../workers/governance-api/src/meeting-firestore.mjs";
+import { createStagingMeetingCircuits, decisionAdoptionIsCurrent, decisionAuthorizationEvidenceIsCurrent,
+  decisionMinutesAreCurrent } from "../workers/governance-api/src/meeting-firestore.mjs";
 import { createStagingMandateRegister } from "../workers/governance-api/src/mandate-register.mjs";
 import { createCorrespondenceRecipe } from "./governance-correspondence-data.mjs";
 
@@ -34,6 +35,7 @@ export async function createGovernanceRecipe({ app, getFirestore, serverTimestam
     signaturePresident: ["signature", "Signature fictive de la présidence"],
     signatureSecretary: ["signature", "Signature fictive du secrétariat"],
     adoption: ["decision", "Acte d’adoption fictif et distinct du PV"],
+    authorization: ["authorization", "Acte d’autorisation d’exécution fictif"],
     execution: ["execution", "Justificatif d’exécution fictif"]
   };
   function makeOriginal(key, minutesRevision) {
@@ -63,9 +65,11 @@ export async function createGovernanceRecipe({ app, getFirestore, serverTimestam
   let documentVersion = 1;
   let minutes;
   let signaturesDeposited = 0;
-  let decisionDeposited = 0;
+  let adoptionDeposited = 0;
+  let authorizationDeposited = 0;
   let signingFixturesReady = false;
   let qualified = false;
+  let adopted = false;
   let authorized = false;
   let executed = false;
   const present = [roles.president, roles.secretary];
@@ -78,7 +82,7 @@ export async function createGovernanceRecipe({ app, getFirestore, serverTimestam
     write(batch, "governanceOriginalHeads", id, { revision: 1 });
     write(batch, "governanceOriginalVersions", id + "_1", {
       id, kind, digest, authority, meetingId, revision: 1, submittedBy: roles.secretary,
-      ...(kind === "decision" || kind === "execution" ? { decisionId } : {})
+      ...(["decision", "authorization", "execution"].includes(kind) ? { decisionId } : {})
     });
   }
 
@@ -137,7 +141,7 @@ export async function createGovernanceRecipe({ app, getFirestore, serverTimestam
       pieces: initialPieces.map(key => ({ label: originals[key].label, verified: verified.has(key) })),
       minutesRevision: minutes?.revision ?? null,
       minutesObsolete: minutesObsolete(),
-      qualified, authorized, executed
+      qualified, adopted, authorized, executed
     };
   }
 
@@ -164,6 +168,7 @@ export async function createGovernanceRecipe({ app, getFirestore, serverTimestam
       if (result.ok) {
         minutes = result.record;
         qualified = false;
+        adopted = false;
         authorized = false;
         executed = false;
       }
@@ -229,23 +234,67 @@ export async function createGovernanceRecipe({ app, getFirestore, serverTimestam
     async adoption() {
       if (minutesObsolete()) return refuse("minutes_changed");
       if (!qualified) return refuse("signature_required");
-      if (authorized) return { ok: true, replayed: true };
+      if (adopted) return { ok: true, replayed: true };
       const adoption = makeOriginal("adoption", minutes.revision);
-      if (decisionDeposited !== minutes.revision) {
+      if (adoptionDeposited !== minutes.revision) {
         const batch = db.batch();
         deposit(batch, adoption);
-        deposit(batch, makeOriginal("execution", minutes.revision));
-        batch.set(db.doc("governanceDecisionHeads/" + decisionId), { revision: minutes.revision });
-        write(batch, "governanceDecisionAuthorizations", decisionId + "_" + minutes.revision, {
-          id: decisionId, authority, meetingId, revision: minutes.revision, status: "executable", responsibleUid: roles.executor,
-          minutesId: minutes.id, minutesRevision: minutes.revision, minutesDigest: minutes.evidenceDigest,
-          adoptionId: adoption.id, adoptionRevision: 1, adoptionDigest: adoption.digest,
-          effectiveOn: currentDate, expiresOn: "2026-12-20"
-        });
         await batch.commit();
-        decisionDeposited = minutes.revision;
+        adoptionDeposited = minutes.revision;
       }
-      const result = await verifyOriginal(adoption.id, 1);
+      const checked = await verifyOriginal(adoption.id, 1);
+      if (!checked.ok) return checked;
+      const suffix = decisionId + "_" + minutes.revision;
+      const result = await db.runTransaction(async transaction => {
+        const read = path => transaction.get(db.doc(path)).then(snapshot => snapshot.data());
+        const existing = await read("governanceDecisionAdoptions/" + suffix);
+        const record = {
+          id: decisionId, authority, meetingId, minutesId: minutes.id, minutesRevision: minutes.revision,
+          minutesDigest: minutes.evidenceDigest, responsibleUid: roles.executor,
+          adoptionId: adoption.id, adoptionRevision: 1, adoptionDigest: adoption.digest
+        };
+        if (!await decisionAdoptionIsCurrent(read, record)) return refuse("original_unverified");
+        if (!await decisionMinutesAreCurrent(read, record)) return refuse("minutes_changed");
+        if (existing && Object.keys(record).some(key => existing[key] !== record[key])) return refuse("adoption_conflict");
+        if (!existing) write(transaction, "governanceDecisionAdoptions", suffix, record);
+        return { ok: true, replayed: Boolean(existing) };
+      });
+      adopted = result.ok;
+      return result;
+    },
+    async authorization() {
+      if (minutesObsolete()) return refuse("minutes_changed");
+      if (!qualified) return refuse("signature_required");
+      if (!adopted) return refuse("adoption_required");
+      if (authorized) return { ok: true, replayed: true };
+      const authorization = makeOriginal("authorization", minutes.revision);
+      if (authorizationDeposited !== minutes.revision) {
+        const batch = db.batch();
+        deposit(batch, authorization);
+        deposit(batch, makeOriginal("execution", minutes.revision));
+        await batch.commit();
+        authorizationDeposited = minutes.revision;
+      }
+      const checked = await verifyOriginal(authorization.id, 1);
+      if (!checked.ok) return checked;
+      const suffix = decisionId + "_" + minutes.revision;
+      const result = await db.runTransaction(async transaction => {
+        const read = path => transaction.get(db.doc(path)).then(snapshot => snapshot.data());
+        const adoption = await read("governanceDecisionAdoptions/" + suffix);
+        const active = await read("governanceDecisionAuthorizations/" + suffix);
+        if (!adoption || !await decisionAdoptionIsCurrent(read, adoption)) return refuse("adoption_required");
+        if (!await decisionMinutesAreCurrent(read, adoption)) return refuse("minutes_changed");
+        const record = { ...adoption, revision: minutes.revision, status: "executable",
+          authorizationId: authorization.id, authorizationRevision: 1, authorizationDigest: authorization.digest,
+          effectiveOn: currentDate, expiresOn: "2026-12-20" };
+        if (!await decisionAuthorizationEvidenceIsCurrent(read, record)) return refuse("original_unverified");
+        if (active && Object.keys(record).some(key => active[key] !== record[key])) return refuse("authorization_conflict");
+        if (!active) {
+          transaction.set(db.doc("governanceDecisionHeads/" + decisionId), { revision: minutes.revision });
+          write(transaction, "governanceDecisionAuthorizations", suffix, record);
+        }
+        return { ok: true, replayed: Boolean(active) };
+      });
       authorized = result.ok;
       return result;
     },

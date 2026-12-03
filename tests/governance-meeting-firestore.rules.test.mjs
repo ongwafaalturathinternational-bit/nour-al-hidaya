@@ -163,14 +163,25 @@ test("un PV qualifié conserve les originaux contrôlés, les mandats et la trac
     await deposit("adoption-origine-fictive", "decision", 1, source, { decisionId });
     await deposit(execution.proof.id, "execution", 1, source, { decisionId });
     assert.equal((await verify("adoption-origine-fictive")).ok, true);
+    const adoption = {
+      id: decisionId, authority, meetingId, responsibleUid: executor,
+      minutesId: draft.id, minutesRevision: 1, minutesDigest: prepared.record.evidenceDigest,
+      adoptionId: "adoption-origine-fictive", adoptionRevision: 1, adoptionDigest: sourceDigest
+    };
+    await doc("governanceDecisionAdoptions", decisionId + "_1").set(adoption);
+    assert.equal((await readDecision()).adoption, "verified");
+    assert.equal((await readDecision()).authorization, "pending");
+    assert.deepEqual(await service.recordDecisionExecution(execution), { ok: false, reason: "decision_not_executable" });
+    const authorizationId = "autorisation-origine-fictive";
+    await deposit(authorizationId, "authorization", 1, source, { decisionId });
+    assert.equal((await verify(authorizationId)).ok, true);
     const authorization = doc("governanceDecisionAuthorizations", decisionId + "_1");
     await db.batch()
       .set(doc("governanceDecisionHeads", decisionId), { revision: 1 })
       .set(doc("governanceTestRights", executor), { active: true, authority, actions: ["recordDecisionExecution"] })
       .set(authorization, {
-        id: decisionId, authority, meetingId, revision: 1, status: "executable", responsibleUid: executor,
-        minutesId: draft.id, minutesRevision: 1, minutesDigest: prepared.record.evidenceDigest,
-        adoptionId: "adoption-origine-fictive", adoptionRevision: 1, adoptionDigest: sourceDigest,
+        ...adoption, revision: 1, status: "executable",
+        authorizationId, authorizationRevision: 1, authorizationDigest: sourceDigest,
         effectiveOn: "2026-12-02", expiresOn: "2026-12-20"
       }).commit();
     assert.equal((await readDecision()).authorization, "recorded");
@@ -192,6 +203,12 @@ test("un PV qualifié conserve les originaux contrôlés, les mandats et la trac
     const executed = await readDecision();
     assert.equal(executed.execution, "recorded");
     assert.doesNotMatch(JSON.stringify(executed), /agent-fictif|digest|action-origine-fictive/);
+    await doc("governanceOriginalWithdrawals", authorizationId + "_1").set({ recordedOn: serverDate });
+    const authorizationWithdrawn = await readDecision();
+    assert.equal(authorizationWithdrawn.adoption, "verified");
+    assert.equal(authorizationWithdrawn.authorization, "pending");
+    assert.equal(authorizationWithdrawn.execution, "recorded");
+    assert.deepEqual(await service.recordDecisionExecution(execution), { ok: false, reason: "decision_not_executable" });
     await deposit("adoption-origine-fictive", "decision", 2, source, { decisionId });
     assert.equal((await verify("adoption-origine-fictive", 2)).ok, true);
     assert.equal((await readDecision()).adoption, "unverified");

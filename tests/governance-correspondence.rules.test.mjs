@@ -29,7 +29,9 @@ test("le courrier réserve les pièces à son périmètre et le remplacement inv
     assert.equal((await act("secretary", "verify", 2)).status, 403);
     assert.equal((await act("verifier", "verify", 2)).dossier.status, "qualified");
     assert.equal((await act("secretary", "archive", 3)).dossier.status, "archived");
-    for (const step of ["pieces", "minutes", "signatures", "adoption"]) assert.equal((await recipe.dispatch(step)).ok, true, step);
+    for (const step of ["pieces", "minutes", "signatures", "adoption", "authorization"]) {
+      assert.equal((await recipe.dispatch(step)).ok, true, step);
+    }
 
     const content = "Pièce fictive de remplacement, journaux exempts de contenu.";
     const replaced = await call("secretary", { operation: "replace", revision: 4, content, classification: "restreint" });
@@ -61,7 +63,8 @@ test("le courrier réserve les pièces à son périmètre et le remplacement inv
     assert.equal((await recipe.dispatch("execution")).reason, "decision_not_executable");
     assert.equal((await recipe.dispatch("signatures")).state.qualified, true);
     assert.equal((await recipe.dispatch("execution")).reason, "decision_not_executable");
-    assert.equal((await recipe.dispatch("adoption")).state.authorized, true);
+    assert.equal((await recipe.dispatch("adoption")).state.authorized, false);
+    assert.equal((await recipe.dispatch("authorization")).state.authorized, true);
     assert.equal((await recipe.dispatch("execution")).state.executed, true);
     const db = getFirestore(app);
     const signed = (await db.collection("governanceQualifiedMinutes").get()).docs.map(doc => doc.data());

@@ -4,6 +4,7 @@ const errors = {
   original_unverified: "Vérifiez les pièces originales avant de préparer le PV.",
   minutes_required: "Préparez le procès-verbal.",
   signature_required: "Les signatures du PV doivent être qualifiées.",
+  adoption_required: "L’acte d’adoption doit être contrôlé avant l’autorisation.",
   decision_not_executable: "L’acte distinct d’autorisation doit être contrôlé avant l’exécution.",
   minutes_changed: "La pièce a changé. Préparez une nouvelle révision du procès-verbal.",
   step_pending: "Un contrôle est déjà en cours."
@@ -12,7 +13,7 @@ let state;
 
 function render() {
   if (!state) return;
-  const { meeting, pieces, minutesRevision, minutesObsolete, qualified, authorized, executed } = state;
+  const { meeting, pieces, minutesRevision, minutesObsolete, qualified, adopted, authorized, executed } = state;
   element("agenda").textContent = meeting.date + " · " + state.subject;
   element("attendance").textContent = meeting.present + " présents, " + meeting.proxies + " procuration. Vote : " +
     meeting.votes.for + " pour, " + meeting.votes.against + " contre, " + meeting.votes.abstain + " abstention.";
@@ -25,14 +26,17 @@ function render() {
     ? "Révision " + minutesRevision + (minutesObsolete ? " · Pièce remplacée, nouvelle instruction requise" :
       qualified ? " · Signatures qualifiées" : " · Signatures à contrôler")
     : "À préparer";
-  element("decision").textContent = minutesObsolete ? "Autorisation liée à l’ancienne version" :
+  element("decision").textContent = minutesObsolete && adopted ? "Adoption liée à l’ancienne version" :
+    adopted ? "Adoption fictive contrôlée" : "Adoption à contrôler";
+  element("authorization").textContent = minutesObsolete && authorized ? "Autorisation liée à l’ancienne version" :
     authorized ? "Autorisation fictive contrôlée" : "Autorisation à contrôler";
   element("execution").textContent = executed ? "Exécution fictive enregistrée" : "En attente";
   const unavailable = {
     pieces: pieces.every(piece => piece.verified),
     minutes: !pieces.every(piece => piece.verified) || Boolean(minutesRevision && !minutesObsolete),
     signatures: !minutesRevision || qualified || minutesObsolete,
-    adoption: !qualified || authorized || minutesObsolete,
+    adoption: !qualified || adopted || minutesObsolete,
+    authorization: !adopted || authorized || minutesObsolete,
     execution: !authorized || executed || minutesObsolete
   };
   for (const button of buttons) {

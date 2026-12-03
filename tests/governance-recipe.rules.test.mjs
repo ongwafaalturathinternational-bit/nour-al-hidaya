@@ -5,7 +5,7 @@ import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { createGovernanceRecipe } from "../scripts/governance-recipe-data.mjs";
 import { startGovernanceRecipeServer } from "../scripts/governance-recipe.mjs";
 
-test("la recette locale relie réunion, pièces, signatures, autorisation et exécution", async () => {
+test("la recette locale distingue signatures, adoption, autorisation et exécution", async () => {
   const app = initializeApp({ projectId: "wat-connect-staging" }, "gouvernance-recette-http");
   let server;
   try {
@@ -37,7 +37,12 @@ test("la recette locale relie réunion, pièces, signatures, autorisation et ex�
     assert.equal(signed.data.state.qualified, true);
     assert.equal(signed.data.state.authorized, false);
     assert.equal((await post("execution")).data.reason, "decision_not_executable");
-    assert.equal((await post("adoption")).data.state.authorized, true);
+    assert.equal((await post("authorization")).data.reason, "adoption_required");
+    const adopted = await post("adoption");
+    assert.equal(adopted.data.state.adopted, true);
+    assert.equal(adopted.data.state.authorized, false);
+    assert.equal((await post("execution")).data.reason, "decision_not_executable");
+    assert.equal((await post("authorization")).data.state.authorized, true);
     const executed = await post("execution");
     assert.equal(executed.status, 200, JSON.stringify(executed.data));
     assert.equal(executed.data.state.executed, true);
