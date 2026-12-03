@@ -27,10 +27,11 @@ test("la distribution conserve un résultat incertain sans réexpédier", async 
     ]);
     const db = {runTransaction:callback=>callback({
       get:async ref=>({id:ref.id,exists:documents.has(ref.id),data:()=>documents.get(ref.id)}),
-      create:(ref,value)=>documents.set(ref.id,value)
+      create:(ref,value)=>documents.set(ref.id,value),
+      update:(ref,value)=>documents.set(ref.id,value)
     })};
     let sent=0;
-    const receipts={doc:id=>({id,async update(value){documents.set(id,value)}})};
+    const receipts={doc:id=>({id})};
     const input={db,eventRef:{id:"event"},recipientRef:{id:"u1"},receipts,
       scheduled:{eventId:"event",revision:1,recipientUid:"u1",channel:"push"},
       send:async request=>{
@@ -429,8 +430,9 @@ test("un reçu non confirmé expose le résultat du transport sans réexpédier"
   const db = { runTransaction: callback => callback({
     get: async ref => ({ id: ref.id, exists: documents.has(ref.id), data: () => documents.get(ref.id) }),
     create: (ref, value) => documents.set(ref.id, value),
+    update() { throw Error("indisponible"); }
   }) };
-  const receipts = { doc: id => ({ id, async update() { throw Error("indisponible"); } }) };
+  const receipts = { doc: id => ({ id }) };
   let sends = 0;
   const input = {
     db, receipts, eventRef: { id: "event" }, recipientRef: { id: "member" },
