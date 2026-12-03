@@ -1,7 +1,9 @@
 import test, { after } from "node:test";
+import assert from "node:assert/strict";
 import fs from "node:fs";
+import vm from "node:vm";
 import { initializeTestEnvironment, assertFails, assertSucceeds } from "@firebase/rules-unit-testing";
-import { collection, doc, getDoc, getDocs, setDoc, updateDoc, serverTimestamp, writeBatch } from "firebase/firestore";
+import { collection, doc, getDoc, getDocFromServer, getDocs, setDoc, updateDoc, serverTimestamp, writeBatch } from "firebase/firestore";
 
 const env = await initializeTestEnvironment({
   projectId: "demo-wat-connect",
@@ -79,6 +81,57 @@ test("un candidat vérifié ne peut consulter que son propre dossier", async () 
   }).firestore();
   await assertFails(getDoc(doc(db, "volunteerApplications", "other-candidate")));
   await assertFails(getDocs(collection(db, "volunteerApplications")));
+});
+
+test("le suivi Club associe la confirmation Firestore et le dossier affiché à la session courante", async () => {
+  const first = { uid: "club-suivi-a", email: "club-suivi-a@example.invalid", emailVerified: true, getIdToken: async () => {} };
+  const second = { uid: "club-suivi-b", email: "club-suivi-b@example.invalid", emailVerified: true, getIdToken: async () => {} };
+  const clients = new Map([first, second].map(user => [user.uid, env.authenticatedContext(user.uid, {
+    email: user.email, email_verified: true
+  }).firestore()]));
+  await env.withSecurityRulesDisabled(async context => {
+    const store = context.firestore();
+    await writeBatch(store)
+      .set(doc(store, "volunteerApplications", first.uid), application(first.uid, first.email, { status: "acceptee", category: "engage" }))
+      .set(doc(store, "volunteerApplications", second.uid), application(second.uid, second.email, { status: "en_attente", category: "occasionnel" }))
+      .commit();
+  });
+  const html = fs.readFileSync(new URL("../club-khuddam-espace.html", import.meta.url), "utf8");
+  const page = html.match(/<script>\s*("use strict";[\s\S]+?)<\/script>/)?.[1];
+  assert.ok(page);
+  const elements = new Map();
+  const element = id => {
+    if (!elements.has(id)) elements.set(id, { addEventListener() {} });
+    return elements.get(id);
+  };
+  const auth = { currentUser: first };
+  let release;
+  let loading;
+  const blocked = new Promise(resolve => { release = resolve; });
+  const started = new Promise(resolve => { loading = resolve; });
+  const loadAccount = vm.runInNewContext(page + "\nloadAccount", {
+    document: { getElementById: element }, window: {}, console,
+    WATFirebase: {
+      auth, db: { collection: section => ({ doc: id => ({ async get(options) {
+        assert.equal(options.source, "server");
+        const client = clients.get(auth.currentUser.uid);
+        const snapshot = await getDocFromServer(doc(client, section, id));
+        if (id === first.uid) { loading(); await blocked; }
+        return { exists: snapshot.exists(), metadata: snapshot.metadata, data: () => snapshot.data() };
+      } }) }) }
+    }
+  });
+  const previous = loadAccount(first);
+  await started;
+  auth.currentUser = second;
+  await loadAccount(second);
+  assert.equal(element("status").textContent, "En attente d’examen");
+  assert.match(element("details").textContent, /Occasionnel/);
+  release();
+  await previous;
+  assert.equal(element("status").textContent, "En attente d’examen");
+  assert.doesNotMatch(element("details").textContent, /Engagé/);
+  await assertFails(getDocFromServer(doc(clients.get(second.uid), "volunteerApplications", first.uid)));
 });
 
 test("un compte non vérifié ne peut pas déposer une candidature", async () => {

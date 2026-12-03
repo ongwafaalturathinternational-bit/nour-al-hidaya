@@ -54,3 +54,9 @@ Compléter le premier bloc opérationnel WAT Connect en reliant les programmes, 
 ## Validation
 
 Le lot ne doit pas être fusionné ni déployé en production avant que les tests de règles Firestore, les tests de syntaxe, et une vérification manuelle avec des comptes de test aux périmètres distincts soient réussis.
+
+### Confirmation du dossier candidat
+
+Le formulaire de dépôt et l’espace de suivi exigent une réponse Firestore confirmée par le serveur. Une copie issue du cache, une écriture en attente ou des métadonnées de confirmation indisponibles laissent le statut masqué. Un ancien statut absent ou inconnu demande confirmation à l’équipe. La décision explicite du serveur et le compte courant restent les seules bases de l’affichage.
+
+La recette de changement de compte utilise deux dossiers fictifs. Retarder la réponse du premier profil pendant le passage au second. Après retour de la réponse, conserver uniquement l’état et la catégorie du second profil. Vérifier aussi le cas d’un dépôt incertain avant de proposer un second dépôt.
