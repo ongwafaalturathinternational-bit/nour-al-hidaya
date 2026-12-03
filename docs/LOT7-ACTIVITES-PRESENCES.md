@@ -49,10 +49,10 @@ Les présences sont dans une collection de premier niveau, et non dans une sous-
 Avec les dépendances de test installées, lancer depuis la racine du dépôt :
 
 ```sh
-npx firebase emulators:exec --only firestore --project demo-wat-connect "node scripts/assisted-attendance-recipe.mjs"
+npx firebase emulators:exec --only firestore,auth --project demo-wat-connect "node scripts/assisted-attendance-recipe.mjs"
 ```
 
-Ouvrir l’adresse locale affichée. Le serveur utilise une base éphémère par démarrage dans l’émulateur. Les deux admissions représentent deux homonymes fictifs. Le pointage affiche leurs références et les reçus, sans charger le dossier nominatif.
+Ouvrir l’adresse locale affichée. Le serveur utilise une base éphémère par démarrage dans l’émulateur. Il crée deux comptes fictifs dans l’émulateur Auth. Le profil sélectionné ouvre une session locale et chaque pointage vérifie le jeton et l’accès au projet. Les deux admissions représentent deux homonymes fictifs. Le pointage affiche leurs références et les reçus sans charger le dossier nominatif.
 
 1. Avec l’agent habilité, enregistrer une tentative pour l’admission A en révision 0. Couper le réseau dans les outils du navigateur avant de demander le reçu, puis rétablir la connexion et recharger le formulaire. Reprendre la tentative et relever le reçu en révision 1.
 2. Enregistrer une correction en révision 1, puis changer de profil. Vérifier que le second profil ne voit pas la tentative. Revenir à l’agent habilité et reprendre pour obtenir la révision 2.
