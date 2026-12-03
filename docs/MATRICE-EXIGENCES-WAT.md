@@ -358,3 +358,7 @@ La colonne « Preuve ciblée 040 » de MATURITE-WORK-037.csv complète huit crit
 #221 complète R05-04 et R18-03 avec une preuve sur émulateurs pour les droits personnels et d’équipe après suspension, la concurrence et le périmètre du gestionnaire. La recette du candidat intégrant ce correctif reste à exécuter.
 
 Dernier relevé 040 : #222 (36e9fc3, parent #221) ajoute un canal fictif de remise à destination approuvée, avec identifiant stable, accusé perdu puis rejeu dédupliqué et reçu expurgé. Le test et le service ont été examinés en lecture. CI Firestore 46963073307 en cours au relevé. Pour R05-04 et la séance L1, demander au futur canal autorisé les preuves de remise exclusive, expiration, consommation unique et récupération sans réactivation d’équipe. Aucun lien réel émis. Périmètre final : huit PR (#215–222), dix-sept workflows réussis et un en cours au relevé ; huit critères distincts enrichis.
+
+### Lot 041 · qualification ciblée
+
+Neuf des 237 lignes reçoivent une preuve 041 dans le CSV. Voir la fiche active du lot 041 dans REPRISE-ET-RECETTE-WORK-037.md pour le scénario associé, les limites d’intégration, les sept PR nouvelles et les prérequis PC/A12. Les onze parcours et les six livraisons conservent leurs références.
