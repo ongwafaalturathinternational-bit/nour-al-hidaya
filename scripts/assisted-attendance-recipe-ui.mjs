@@ -8,11 +8,17 @@ const attempts = createAttendanceAttempt({
   storage: sessionStorage,
   session: () => profile.value,
   online: () => navigator.onLine,
-  send: (profile, attempt) => fetch("/api/field/assisted-attendance", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: "Bearer " + profile },
-    body: JSON.stringify(attempt)
-  })
+  async send(selectedProfile, attempt) {
+    const login = await fetch("/api/session/" + encodeURIComponent(selectedProfile), { method: "POST" });
+    if (!login.ok) return Response.json({ reason: "authentication_required" }, { status: login.status });
+    const { token } = await login.json();
+    if (profile.value !== selectedProfile) throw new Error("La session de recette a changé.");
+    return fetch("/api/field/assisted-attendance", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+      body: JSON.stringify(attempt)
+    });
+  }
 });
 
 function showPending() {
