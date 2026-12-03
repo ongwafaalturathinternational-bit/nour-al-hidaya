@@ -83,3 +83,9 @@ Ne jamais demander au membre de créer lui-même son document `staffAccess`. Les
 8. Les données pédagogiques privées d'un apprenant restent invisibles aux autres apprenants et aux rôles qui n'en ont pas besoin.
 
 **Important :** les règles préparatoires de cette branche ne sont pas déployées dans Firebase. Il faut les compiler et exécuter les tests positifs et négatifs avant toute publication. La connexion réelle des membres d'équipe et les présences synchronisées restent bloquées jusqu'à la livraison complète de cette étape.
+
+## Point d’entrée de recette des comptes
+
+Sur les deux émulateurs du projet demo-wat-connect, le point d’entrée reçoit les commandes de création, de remise, d’acceptation et de changement d’habilitation. Le contexte de session vient du vérificateur injecté. Les droits courants, le mandat, la révision et l’adresse de remise restent contrôlés par le service. Le corps de requête ne peut fournir ni attestation, ni identité d’opérateur, ni adresse de remise. Les réponses privées portent sur le statut ou le reçu et sont exclues du cache HTTP.
+
+La recette automatisée utilise Firebase Auth local et Firestore local. L’attestation applicative et le canal de remise sont fictifs. L’ouverture du parcours distant exige la qualification d’App Check, du canal confidentiel et des profils autorisés.
