@@ -28,7 +28,8 @@
           <thead>
             <tr>
               <th scope="col" data-text="reference">Référence</th><th scope="col" data-text="minutes">Procès-verbal</th>
-              <th scope="col" data-text="authorization">Acte d’autorisation</th><th scope="col" data-text="execution">Trace d’exécution</th>
+              <th scope="col" data-text="adoption">Preuve d’adoption</th><th scope="col" data-text="authorization">Acte d’autorisation</th>
+              <th scope="col" data-text="execution">Trace d’exécution</th>
               <th scope="col" data-text="due">Échéance</th>
             </tr>
           </thead>
@@ -49,9 +50,10 @@
       fr: {
         back: "Retour au portail WAT Connect", language: "Langue", title: "Espace institutionnel", areas: "Périmètres autorisés",
         decisions: "Suivi des décisions", empty: "Aucune décision dans votre périmètre.", reference: "Référence",
-        minutes: "Procès-verbal", authorization: "Acte d’autorisation", execution: "Trace d’exécution",
+        minutes: "Procès-verbal", adoption: "Preuve d’adoption", authorization: "Acte d’autorisation", execution: "Trace d’exécution",
         due: "Échéance", refresh: "Actualiser", mandates: "Mandats et délégations", correspondence: "Courrier et GED",
         meetings: "Séances et procès-verbaux", signed: "Signé", pending: "En attente", recorded: "Enregistré", withdrawn: "Retiré",
+        verified: "Vérifiée", unverified: "Non vérifiée", scheduled: "À venir", expired: "Expiré",
         revision: "Révision", signIn: "Connectez-vous avec un compte vérifié depuis le portail.",
         loading: "Vérification de votre accès…", ready: "Périmètre actualisé.",
         denied: "Votre compte ne dispose pas d’un périmètre institutionnel actif.", unavailable: "L’espace institutionnel est indisponible."
@@ -59,9 +61,10 @@
       en: {
         back: "Back to the WAT Connect portal", language: "Language", title: "Institutional workspace", areas: "Authorised areas",
         decisions: "Decision tracking", empty: "There are no decisions in your area.", reference: "Reference",
-        minutes: "Meeting minutes", authorization: "Authorisation record", execution: "Execution record",
+        minutes: "Meeting minutes", adoption: "Adoption evidence", authorization: "Authorisation record", execution: "Execution record",
         due: "Due date", refresh: "Refresh", mandates: "Mandates and delegations", correspondence: "Correspondence and records",
         meetings: "Meetings and minutes", signed: "Signed", pending: "Pending", recorded: "Recorded", withdrawn: "Withdrawn",
+        verified: "Verified", unverified: "Unverified", scheduled: "Upcoming", expired: "Expired",
         revision: "Revision", signIn: "Sign in with a verified account through the portal.",
         loading: "Checking your access…", ready: "Access updated.",
         denied: "Your account has no active institutional access.", unavailable: "The institutional workspace is unavailable."
@@ -69,9 +72,10 @@
       ar: {
         back: "العودة إلى بوابة وات كونكت", language: "اللغة", title: "الفضاء المؤسسي", areas: "نطاقات الصلاحية",
         decisions: "متابعة القرارات", empty: "لا توجد قرارات في نطاق صلاحيتك.", reference: "المرجع",
-        minutes: "محضر الاجتماع", authorization: "وثيقة الإذن", execution: "سجل التنفيذ", due: "الموعد النهائي",
+        minutes: "محضر الاجتماع", adoption: "إثبات الاعتماد", authorization: "وثيقة الإذن", execution: "سجل التنفيذ", due: "الموعد النهائي",
         refresh: "تحديث", mandates: "التكليفات والتفويضات", correspondence: "المراسلات والوثائق",
         meetings: "الاجتماعات والمحاضر", signed: "موقّع", pending: "قيد الانتظار", recorded: "مسجّل", withdrawn: "مسحوب",
+        verified: "تم التحقق", unverified: "لم يتم التحقق", scheduled: "لم يبدأ بعد", expired: "منتهي الصلاحية",
         revision: "المراجعة", signIn: "سجّل الدخول من البوابة بحساب موثّق.",
         loading: "جارٍ التحقق من صلاحيتك…", ready: "تم تحديث نطاق الصلاحية.",
         denied: "لا يملك حسابك صلاحية مؤسسية سارية.", unavailable: "الفضاء المؤسسي غير متاح."
@@ -105,6 +109,7 @@
         const row = document.createElement("tr");
         const values = [
           item.reference, text[item.minutes] + " · " + text.revision + " " + item.minutesRevision,
+          text[item.adoption] ?? text.unverified,
           item.decisionRevision ? text[item.authorization] + " · " + text.revision + " " + item.decisionRevision : text[item.authorization],
           text[item.execution], item.dueOn ?? "—"
         ];

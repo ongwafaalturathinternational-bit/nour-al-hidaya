@@ -17,3 +17,9 @@ L’écran **Mandats et délégations** propose des profils fictifs. Préparer u
 L’écran **Courrier et GED** permet d’affecter la pièce fictive au contrôle indépendant, de la vérifier ou de la retourner, de l’archiver et de déposer une nouvelle version. Le test W016-02/03 vérifie la conservation de l’ancienne version et le blocage de l’exécution fondée sur le PV antérieur. Le contenu saisi appartient au banc local de recette; son stockage en mémoire est limité à la session de recette.
 
 Après le contrôle de la pièce de remplacement, revenir à la réunion et préparer une nouvelle révision du PV. Suivre ensuite les contrôles des nouvelles signatures et de l’acte distinct d’autorisation. Les signatures et actes de l’ancienne révision sont conservés avec elle.
+
+## Restitution des décisions dans le portail institutionnel
+
+La consultation en lecture seule distingue le PV signé, la preuve d’adoption dont l’original a été vérifié, l’autorisation d’exécution et la trace enregistrée. L’état de la preuve est non vérifié tant que le portail ne dispose pas d’une référence reliée et contrôlée pour la séance courante. Une preuve d’adoption vérifiée ne déclenche aucune action.
+
+Une autorisation contrôlée peut être à venir, en vigueur, expirée ou retirée. La trace d’une exécution antérieure reste visible après expiration ou retrait si elle correspond à la même décision. La restitution exclut les références d’originaux, les identités et les empreintes. Les périmètres et les restrictions d’environnement existants continuent de s’appliquer.

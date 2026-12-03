@@ -4,11 +4,11 @@ import { initializeApp, deleteApp } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
 import { createStagingInstitutionalReader } from "../workers/governance-api/src/portal-firestore.mjs";
 
-test("la consultation institutionnelle vérifie chaque périmètre et sépare signature, autorisation et exécution", async () => {
+test("la consultation institutionnelle sépare le PV, la preuve d’adoption, l’autorisation et l’exécution", async () => {
   const app = initializeApp({ projectId: "wat-connect-staging" }, "portal-institutionnel-fictif");
   try {
     const db = getFirestore(app);
-    const day = "2026-12-02";
+    let day = "2026-12-02";
     const uid = "portal-observateur-fictif";
     const authority = "portal-assemblee-fictive";
     const otherAuthority = "portal-autre-assemblee-fictive";
@@ -38,26 +38,67 @@ test("la consultation institutionnelle vérifie chaque périmètre et sépare si
     assert.deepEqual(signed, {
       areas: ["decisions", "meetings"],
       decisions: [{ reference: decisionRef, minutesRevision: 1, decisionRevision: null,
-        minutes: "signed", authorization: "pending", execution: "pending", dueOn: null }]
+        minutes: "signed", adoption: "unverified", authorization: "pending", execution: "pending", dueOn: null }]
     });
 
     const act = db.doc("governanceDecisionAuthorizations/" + decisionRef + "_2");
+    const meetingId = "portal-seance-fictive";
+    const holder = "identite-fictive-restreinte";
     await db.batch()
       .set(db.doc("governanceDecisionHeads/" + decisionRef), { revision: 2 })
-      .set(act, { id: decisionRef, revision: 2, authority, minutesId, minutesRevision: 1, minutesDigest: evidence,
+      .set(act, { id: decisionRef, revision: 2, authority, meetingId, minutesId, minutesRevision: 1, minutesDigest: evidence,
         adoptionId: "acte-fictif", adoptionRevision: 1, adoptionDigest: evidence, status: "executable",
-        expiresOn: "2026-12-20", responsibleUid: "identite-fictive-restreinte" })
+        effectiveOn: "2026-12-05", expiresOn: "2026-12-20", responsibleUid: holder })
       .set(db.doc("governanceDecisionExecutions/" + decisionRef + "_2"),
         { decisionId: decisionRef, revision: 2, minutesId, minutesRevision: 1, proof: { digest: evidence } })
       .commit();
     const incomplete = await read(uid);
+    assert.equal(incomplete.decisions[0].adoption, "unverified");
     assert.equal(incomplete.decisions[0].authorization, "pending");
     assert.equal(incomplete.decisions[0].execution, "pending");
     assert.equal(incomplete.decisions[0].decisionRevision, 2);
     assert.doesNotMatch(JSON.stringify(incomplete), /identite-fictive|digest|portal-decision-exclue/);
+    const originals = [
+      ["convocation-fictive", "notice"], ["quorum-fictif", "quorum"],
+      ["vote-fictif", "vote"], ["acte-fictif", "decision"]
+    ];
+    const originalBatch = db.batch();
+    for (const [id, kind] of originals) {
+      originalBatch.set(db.doc("governanceOriginalHeads/" + id), { revision: 1 });
+      originalBatch.set(db.doc("governanceOriginalVersions/" + id + "_1"),
+        { id, kind, revision: 1, authority, meetingId, decisionId: decisionRef, submittedBy: holder, digest: evidence });
+      originalBatch.set(db.doc("governanceOriginalContentChecks/" + id + "_1"),
+        { digest: evidence, verifiedBy: "controleur-fictif" });
+    }
+    await originalBatch
+      .set(db.doc("governanceMeetingVersions/" + minutesId + "_1"), {
+        id: minutesId, revision: 1, authority, meetingId, evidenceDigest: evidence,
+        noticeId: "convocation-fictive", quorumProofId: "quorum-fictif", represented: [], documents: [],
+        decisions: [{ id: decisionRef, responsibleUid: holder, voteProofId: "vote-fictif" }],
+        originals: originals.slice(0, 3).map(([id]) => ({ id, revision: 1, digest: evidence }))
+      }).commit();
+    const upcoming = (await read(uid)).decisions[0];
+    assert.equal(upcoming.adoption, "verified");
+    assert.equal(upcoming.authorization, "scheduled");
+    assert.equal(upcoming.execution, "pending");
+    assert.doesNotMatch(JSON.stringify(upcoming), /acte-fictif|controleur-fictif|identite-fictive|digest/);
+    day = "2026-12-05";
+    assert.equal((await read(uid)).decisions[0].authorization, "recorded");
+    await db.doc("governanceDecisionExecutions/" + decisionRef + "_2").update({
+      actorUid: holder, recordedOn: day, proof: { id: "preuve-execution", revision: 1, digest: evidence }
+    });
+    day = "2026-12-21";
+    const expired = (await read(uid)).decisions[0];
+    assert.equal(expired.adoption, "verified");
+    assert.equal(expired.authorization, "expired");
+    assert.equal(expired.execution, "recorded");
     await act.update({ status: "withdrawn" });
-    assert.equal((await read(uid)).decisions[0].authorization, "withdrawn");
-    assert.equal((await read(uid)).decisions[0].execution, "pending");
+    const withdrawn = (await read(uid)).decisions[0];
+    assert.equal(withdrawn.adoption, "verified");
+    assert.equal(withdrawn.authorization, "withdrawn");
+    assert.equal(withdrawn.execution, "recorded");
+    await db.doc("governanceOriginalWithdrawals/acte-fictif_1").set({ recordedOn: day });
+    assert.equal((await read(uid)).decisions[0].adoption, "unverified");
     await access.update({ authorities: [{ ...grant, revokedOn: day }] });
     assert.equal(await read(uid), null);
     await access.update({ authorities: [grant] });
