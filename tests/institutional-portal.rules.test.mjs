@@ -50,14 +50,14 @@ test("la consultation institutionnelle vérifie chaque périmètre et sépare si
       .set(db.doc("governanceDecisionExecutions/" + decisionRef + "_2"),
         { decisionId: decisionRef, revision: 2, minutesId, minutesRevision: 1, proof: { digest: evidence } })
       .commit();
-    const executed = await read(uid);
-    assert.equal(executed.decisions[0].authorization, "recorded");
-    assert.equal(executed.decisions[0].execution, "recorded");
-    assert.equal(executed.decisions[0].decisionRevision, 2);
-    assert.doesNotMatch(JSON.stringify(executed), /identite-fictive|digest|portal-decision-exclue/);
+    const incomplete = await read(uid);
+    assert.equal(incomplete.decisions[0].authorization, "pending");
+    assert.equal(incomplete.decisions[0].execution, "pending");
+    assert.equal(incomplete.decisions[0].decisionRevision, 2);
+    assert.doesNotMatch(JSON.stringify(incomplete), /identite-fictive|digest|portal-decision-exclue/);
     await act.update({ status: "withdrawn" });
     assert.equal((await read(uid)).decisions[0].authorization, "withdrawn");
-    assert.equal((await read(uid)).decisions[0].execution, "recorded");
+    assert.equal((await read(uid)).decisions[0].execution, "pending");
     await access.update({ authorities: [{ ...grant, revokedOn: day }] });
     assert.equal(await read(uid), null);
     await access.update({ authorities: [grant] });

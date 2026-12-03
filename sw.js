@@ -21,7 +21,9 @@
  *   écriture ; une réponse private/no-store/no-cache fait échouer l'installation
  *   sans laisser d'entrée partielle (rollback des écritures déjà effectuées) ;
  * - tout échec de `Cache.put` (quota, stockage indisponible, réponse non
- *   clonable) est absorbé : la réponse réseau déjà obtenue reste valide ;
+ *   clonable) est absorbé : la réponse réseau déjà obtenue reste valide.
+ *   En cas de quota, seules les anciennes entrées hors manifeste du cache
+ *   courant peuvent être retirées, par lots limités ;
  * - hors connexion sans ressource en cache, une réponse 503 explicite est
  *   renvoyée à la place d'une redirection arbitraire ; cette page est
  *   trilingue (français, anglais, arabe) et ne dépend d'aucune ressource réseau.
@@ -81,6 +83,9 @@ const EXTERNAL_ASSETS = [
 // Caches hérités dont ce service worker est propriétaire. Le motif est strict :
 // un cache tiers dont le nom commence seulement par le même préfixe est préservé.
 const OWNED_CACHE_NAME = /^(?:wat-connect-shell|nour-al-hidaya-shell)-v\d+(?:-embedded(?:-[a-f0-9]{16})?)?$/;
+const QUOTA_PRUNE_LIMIT = 8;
+const QUOTA_PRUNE_INTERVAL_MS = 60_000;
+let lastQuotaPrune = -Infinity;
 
 const OFFLINE_HTML = [
   "<!doctype html>",
@@ -263,15 +268,40 @@ async function matchAppCache(request) {
   }
 }
 
+async function optionalCacheUnderPressure() {
+  try {
+    const estimate = await self.navigator?.storage?.estimate?.();
+    return Number.isFinite(estimate?.usage) && Number.isFinite(estimate?.quota) &&
+      estimate.quota > 0 && estimate.usage >= 0.9 * estimate.quota;
+  } catch (error) {
+    return false;
+  }
+}
+
+async function pruneObsoleteEntries(cache) {
+  const now = Date.now();
+  if (now - lastQuotaPrune < QUOTA_PRUNE_INTERVAL_MS) return;
+  lastQuotaPrune = now;
+  const scope = new URL(self.registration.scope);
+  const current = new Set(APP_FILES.map(file => new URL(file, scope).href));
+  const obsolete = (await cache.keys()).filter(request => request.url.startsWith(scope.href) && !current.has(request.url));
+  await Promise.allSettled(obsolete.slice(0, QUOTA_PRUNE_LIMIT).map(request => cache.delete(request)));
+}
+
 // Écriture défensive : ne rejette jamais, ne consomme jamais la réponse rendue
 // à la page et n'interrompt pas la navigation en cas de quota insuffisant.
 function writeToCache(request, response, event) {
   if (!isStorableResponse(request, response)) return;
   const write = (async () => {
     try {
-      const cache = await openAppCache();
       const copy = response.clone();
-      await cache.put(request, copy);
+      if (isExternalSdk(request) && await optionalCacheUnderPressure()) return;
+      const cache = await openAppCache();
+      try {
+        await cache.put(request, copy);
+      } catch (error) {
+        if (error?.name === "QuotaExceededError") await pruneObsoleteEntries(cache);
+      }
     } catch (error) {
       // Quota dépassé, stockage indisponible, réponse non clonable : abandon
       // silencieux de l'écriture, la réponse réseau reste servie.
@@ -370,6 +400,7 @@ self.addEventListener("install", event => {
     caches.open(CACHE_NAME)
       .then(async cache => {
         await precacheAppShell(cache);
+        if (EXTERNAL_ASSETS.length && await optionalCacheUnderPressure()) return;
         await Promise.allSettled(EXTERNAL_ASSETS.map(async asset => {
           try {
             const response = await fetch(asset, { mode: "no-cors" });

@@ -1499,6 +1499,10 @@ function attestView(){
 
 /* ---------- synchronisation des résultats de quiz ---------- */
 const queueFlushes = new Map();
+function mutateLocalQueue(key, mutate) {
+ const locks = globalThis.navigator?.locks;
+ return locks ? locks.request("wat:nour:outbox-mutation:"+key,mutate) : mutate();
+}
 function flushQueuedWrites({key, isActive, read, save, send, onError, onConfirmed}) {
  const previous = queueFlushes.get(key);
  const flush = async () => {
@@ -1518,8 +1522,13 @@ function flushQueuedWrites({key, isActive, read, save, send, onError, onConfirme
    // La file peut avoir changé pendant l’écriture. Retirer seulement le contenu confirmé.
    let remaining;
    try {
-    remaining=read().filter(candidate=>JSON.stringify(candidate)!==serialized);
-    save(remaining);
+    remaining=await mutateLocalQueue(key,()=>{
+     if(!isActive())return null;
+     const next=read().filter(candidate=>JSON.stringify(candidate)!==serialized);
+     save(next);
+     return next;
+    });
+    if(!remaining)break;
    } catch(error) {
     onError(error);
     break;
@@ -1566,8 +1575,11 @@ function enqueueProgress(uid,lessonId,score,total){
  return writeProgressQueue(uid,items);
 }
 async function queueAndSyncProgress(uid,lessonId,score,total){
- if(!enqueueProgress(uid,lessonId,score,total)){toast("Impossible de mettre le résultat en file de synchronisation.");return}
- if(navigator.onLine)await syncPendingProgress(uid);
+ const generation=firebaseAuthGeneration;
+ const queued=await mutateLocalQueue(progressQueueKey(uid),()=>enqueueProgress(uid,lessonId,score,total));
+ if(!isCurrentFirebaseSession(uid,generation))return;
+ if(!queued){toast("Impossible de mettre le résultat en file de synchronisation.");return}
+ if(navigator.onLine)await syncPendingProgress(uid,generation);
 }
 async function syncPendingProgress(uid,generation=firebaseAuthGeneration){
  if(!uid||!navigator.onLine||!window.WATFirebase||!WATFirebase.ready||!isCurrentFirebaseSession(uid,generation))return 0;
@@ -1637,9 +1649,12 @@ function enqueueLearning(uid,recordId,data){
  items.push({recordId,data});return writeLearningQueue(uid,items);
 }
 async function queueAndSyncLearning(uid,recordId,data){
- if(!enqueueLearning(uid,recordId,data)){toast("Impossible de mettre la saisie en file de synchronisation.");return}
+ const generation=firebaseAuthGeneration;
+ const queued=await mutateLocalQueue(learningQueueKey(uid),()=>enqueueLearning(uid,recordId,data));
+ if(!isCurrentFirebaseSession(uid,generation))return;
+ if(!queued){toast("Impossible de mettre la saisie en file de synchronisation.");return}
  applyLearningRecord(uid,data,true);
- if(navigator.onLine)await syncPendingLearning(uid);
+ if(navigator.onLine)await syncPendingLearning(uid,generation);
 }
 async function syncPendingLearning(uid,generation=firebaseAuthGeneration){
  const user=window.WATFirebase&&WATFirebase.ready&&WATFirebase.auth.currentUser;
