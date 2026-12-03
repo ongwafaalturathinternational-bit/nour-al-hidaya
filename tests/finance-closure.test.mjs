@@ -1,6 +1,34 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { evaluateFinanceClosure, executeFinanceClosure } from "../lib/finance-closure.mjs";
+import { createStagingFinanceClosure } from "../workers/finance-api/src/closure-firestore.mjs";
+
+test("même avec le bon projet, la clôture exige le même émulateur local avant toute transaction", async t => {
+  const previous = process.env.FIRESTORE_EMULATOR_HOST;
+  t.after(() => {
+    if (previous === undefined) delete process.env.FIRESTORE_EMULATOR_HOST;
+    else process.env.FIRESTORE_EMULATOR_HOST = previous;
+  });
+  let connections = 0;
+  const options = {
+    app: { options: { projectId: "wat-connect-staging" } },
+    getFirestore() { connections++; return { runTransaction: () => assert.fail("Aucune transaction permise") }; },
+    authorizeClosure: () => assert.fail("Aucun droit à relire"),
+    serverTimestamp: () => assert.fail("Aucune écriture")
+  };
+  delete process.env.FIRESTORE_EMULATOR_HOST;
+  assert.throws(() => createStagingFinanceClosure(options), /émulateur Firestore local/);
+  process.env.FIRESTORE_EMULATOR_HOST = "firestore.googleapis.com:443";
+  assert.throws(() => createStagingFinanceClosure(options), /émulateur Firestore local/);
+  assert.equal(connections, 0);
+  process.env.FIRESTORE_EMULATOR_HOST = "127.0.0.1:8080";
+  const close = createStagingFinanceClosure(options);
+  process.env.FIRESTORE_EMULATOR_HOST = "127.0.0.1:8081";
+  assert.deepEqual(await close({}), { ok: false, reason: "closure_environment_changed" });
+  delete process.env.FIRESTORE_EMULATOR_HOST;
+  assert.deepEqual(await close({}), { ok: false, reason: "closure_environment_changed" });
+  assert.equal(connections, 1);
+});
 
 const businessDate = "2026-12-01";
 const account = { kind: "account", id: "caisse-test", expectedRevision: 4 };
@@ -62,6 +90,7 @@ test("le reçu empêche le double enregistrement et exige toujours les droits co
       canClose: async () => authorized,
       readReceipt: async () => { receiptReads++; return receipt; },
       readControl: async () => { controlReads++; return accountControl; },
+      verifyRegister: async () => ({ ok: true }),
       createClosure: async record => { writes++; receipt = record; }
     })
   };
@@ -89,6 +118,7 @@ test("une reprise de transaction relit la révision après une écriture concurr
         canClose: async () => true,
         readReceipt: async () => null,
         readControl: async () => accountControl,
+        verifyRegister: async () => ({ ok: true }),
         createClosure: async () => { proposed++; }
       };
       // La première tentative est abandonnée par l'adaptateur après conflit.

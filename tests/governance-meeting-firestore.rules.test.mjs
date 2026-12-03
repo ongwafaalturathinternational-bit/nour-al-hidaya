@@ -4,6 +4,7 @@ import test from "node:test";
 import { initializeApp, deleteApp } from "firebase-admin/app";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { createStagingMeetingCircuits } from "../workers/governance-api/src/meeting-firestore.mjs";
+import { createStagingInstitutionalReader } from "../workers/governance-api/src/portal-firestore.mjs";
 
 test("un PV qualifié conserve les originaux contrôlés, les mandats et la trace de sa version", async () => {
   assert.match(process.env.FIRESTORE_EMULATOR_HOST ?? "", /^(127\.0\.0\.1|localhost|\[::1\]):\d+$/);
@@ -142,6 +143,18 @@ test("un PV qualifié conserve les originaux contrôlés, les mandats et la trac
 
     const decisionId = "decision-originaux-fictive";
     const executor = "agent-fictif";
+    const observer = "observateur-seance-fictif";
+    const scopes = ["governance.decisions.read"];
+    await db.batch()
+      .set(doc("staffAccess", observer), { active: true, scopes })
+      .set(doc("governancePortalGrants", observer), { active: true, authorities: [{
+        authority, scopes, startsOn: "2026-01-01", endsOn: "2026-12-31",
+        decisionRefs: [{ reference: decisionId, minutesId: draft.id }]
+      }] }).commit();
+    const workspace = createStagingInstitutionalReader({ app, getFirestore, currentDate: () => serverDate });
+    const readDecision = async () => (await workspace(observer)).decisions[0];
+    assert.equal((await readDecision()).minutes, "signed");
+    assert.equal((await readDecision()).authorization, "pending");
     const execution = {
       actorUid: executor, decisionId, revision: 1,
       proof: { id: "action-origine-fictive", revision: 1, digest: sourceDigest }
@@ -160,6 +173,8 @@ test("un PV qualifié conserve les originaux contrôlés, les mandats et la trac
         adoptionId: "adoption-origine-fictive", adoptionRevision: 1, adoptionDigest: sourceDigest,
         effectiveOn: "2026-12-02", expiresOn: "2026-12-20"
       }).commit();
+    assert.equal((await readDecision()).authorization, "recorded");
+    assert.equal((await readDecision()).execution, "pending");
     assert.deepEqual(await service.recordDecisionExecution({ ...execution, actorUid: verifier }), { ok: false, reason: "permission_denied" });
     assert.deepEqual(await service.recordDecisionExecution(execution), { ok: false, reason: "execution_unverified" });
     assert.equal((await verify(execution.proof.id)).ok, true);
@@ -168,11 +183,22 @@ test("un PV qualifié conserve les originaux contrôlés, les mandats et la trac
       ok: false, reason: "decision_not_executable"
     });
     assert.equal((await doc("governanceDecisionExecutions", decisionId + "_1").get()).exists, false);
+    assert.equal((await readDecision()).authorization, "pending");
     serverDate = "2026-12-02";
     assert.deepEqual(await service.recordDecisionExecution(execution), { ok: true, replayed: false });
     assert.deepEqual(await service.recordDecisionExecution(execution), { ok: true, replayed: true });
+    const executed = await readDecision();
+    assert.equal(executed.execution, "recorded");
+    assert.doesNotMatch(JSON.stringify(executed), /agent-fictif|digest|action-origine-fictive/);
+    await deposit("adoption-origine-fictive", "decision", 2, source, { decisionId });
+    assert.equal((await verify("adoption-origine-fictive", 2)).ok, true);
+    assert.equal((await readDecision()).authorization, "pending");
+    assert.equal((await readDecision()).execution, "recorded");
+    assert.deepEqual(await service.recordDecisionExecution(execution), { ok: false, reason: "decision_not_executable" });
     await authorization.update({ status: "withdrawn" });
     assert.deepEqual(await service.recordDecisionExecution(execution), { ok: false, reason: "decision_not_executable" });
+    assert.equal((await readDecision()).authorization, "withdrawn");
+    assert.equal((await readDecision()).execution, "recorded");
     assert.equal((await doc("governanceDecisionExecutions", decisionId + "_1").get()).get("actorUid"), executor);
     assert.equal((await doc("governanceDecisionExecutions", decisionId + "_1").get()).get("recordedOn"), serverDate);
 

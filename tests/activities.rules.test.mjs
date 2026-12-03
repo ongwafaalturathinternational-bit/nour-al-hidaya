@@ -114,6 +114,35 @@ test("attendance.manage autorise la présence, lecture dédiée et aucune suppre
   await assertFails(deleteDoc(ref));
 });
 
+test("le registre assisté réserve l’écriture au service et laisse la feuille consultable", async () => {
+  const uid = "attendance-assisted-manager";
+  const reserved = "assisted-" + "a".repeat(64);
+  const activityId = "activity-assisted";
+  const controlPath = "fieldAssistedAttendanceControls/" + reserved;
+  const receiptPath = "fieldAssistedAttendanceReceipts/" + "b".repeat(64);
+  await seed(uid, ["attendance.manage"]);
+  await env.withSecurityRulesDisabled(async ctx => {
+    const admin = ctx.firestore();
+    await setDoc(doc(admin, "activities", activityId), activity("system"));
+    await setDoc(doc(admin, "attendance", reserved), attendance("system", {
+      activityId, participantRef: reserved, participantLabel: "Bénéficiaire", participantType: "beneficiaire"
+    }));
+    await setDoc(doc(admin, controlPath), { revision: 1, status: "present" });
+    await setDoc(doc(admin, receiptPath), { reference: reserved, revision: 1 });
+  });
+  const db = env.authenticatedContext(uid, { email_verified: true }).firestore();
+  const assisted = doc(db, "attendance", reserved);
+  await assertSucceeds(getDoc(assisted));
+  await assertFails(setDoc(assisted, { status: "excuse", updatedAt: serverTimestamp(), updatedBy: uid }, { merge: true }));
+  await assertFails(setDoc(doc(db, "attendance", "assisted-" + "c".repeat(64)), attendance(uid, { activityId })));
+  await assertFails(setDoc(doc(db, "attendance", "id-manuel"), attendance(uid, { activityId, participantRef: reserved })));
+  await assertSucceeds(setDoc(doc(db, "attendance", "id-manuel"), attendance(uid, { activityId })));
+  for (const path of [controlPath, receiptPath]) {
+    await assertFails(getDoc(doc(db, path)));
+    await assertFails(setDoc(doc(db, path), { revision: 2 }, { merge: true }));
+  }
+});
+
 test("un compte inactif ou sans scope ne peut pas lire les activités", async () => {
   await seed("activity-none", []);
   await seed("activity-inactive", ["activities.read", "activities.manage"], false);

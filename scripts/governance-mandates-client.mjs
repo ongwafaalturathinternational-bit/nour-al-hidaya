@@ -5,6 +5,7 @@ const roleNames = { presidence: "Présidence", secretariat_general: "Secrétaria
 const messages = {
   permission_denied: "Accès refusé pour ce profil.",
   invalid_request: "Vérifiez les dates, le titulaire et le périmètre du pouvoir.",
+  operation_conflict: "Cette tentative est déjà liée à un autre brouillon.",
   mandate_evidence_changed: "Pièce originale non vérifiée ou version devenue obsolète.",
   revision_conflict: "Le dossier a changé. Actualisez la liste avant de reprendre.",
   mandate_date_invalid: "Les dates du mandat ne permettent pas cette action.",
@@ -17,6 +18,27 @@ const actions = {
 };
 let generation = 0;
 let records = [];
+const pendingDrafts = new Map();
+
+async function reserveDraftAttempt(draft) {
+  const fields = Object.entries(draft).sort(([left], [right]) => left.localeCompare(right));
+  const bytes = new TextEncoder().encode(JSON.stringify(fields));
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+  const key = "wat:mandate-draft:v1:" + Array.from(digest, byte => byte.toString(16).padStart(2, "0")).join("");
+  let stored;
+  try { stored = sessionStorage.getItem(key); } catch {}
+  const existing = pendingDrafts.get(key) ?? stored;
+  const operationId = typeof existing === "string" && /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i.test(existing)
+    ? existing : crypto.randomUUID();
+  pendingDrafts.set(key, operationId);
+  try { sessionStorage.setItem(key, operationId); } catch {}
+  return { key, operationId };
+}
+
+function acknowledgeDraftAttempt({ key, operationId }) {
+  if (pendingDrafts.get(key) === operationId) pendingDrafts.delete(key);
+  try { if (sessionStorage.getItem(key) === operationId) sessionStorage.removeItem(key); } catch {}
+}
 
 function render() {
   const filter = $("filter").value;
@@ -86,7 +108,11 @@ async function submit(command, button) {
   const profile = $("profile").value;
   button.disabled = true;
   try {
+    const attempt = command.operation === "prepare" ? await reserveDraftAttempt(command.draft) : null;
+    if (active !== generation) return;
+    if (attempt) command = { ...command, operationId: attempt.operationId };
     await request(profile, command);
+    if (attempt) acknowledgeDraftAttempt(attempt);
     if (active === generation) await refresh();
   } catch (error) {
     if (active === generation) $("status").textContent = error.message;

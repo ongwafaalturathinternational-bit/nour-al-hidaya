@@ -41,9 +41,28 @@ test("l’export lit les droits et l’événement dans une réponse de l’ému
     assert.match(calendar, /SEQUENCE:1/);
     assert.doesNotMatch(calendar, /confidentielle|destinataire-lot/);
     assert.equal(reads, 1);
+    const event = db.doc("agendaEvents/" + id);
+    await event.update({
+      revision: 2, startsAt: new Date("2026-12-01T11:00:00Z"), endsAt: new Date("2026-12-01T12:00:00Z"),
+      updatedAt: new Date("2026-12-01T08:15:00Z")
+    });
+    const rescheduled = await worker.fetch(request, env);
+    assert.equal(rescheduled.status, 200);
+    const revision = await rescheduled.text();
+    assert.match(revision, /SEQUENCE:2/);
+    assert.match(revision, /DTSTART:20261201T110000Z/);
+    assert.equal(revision.match(/^UID:.+$/m)?.[0], calendar.match(/^UID:.+$/m)?.[0]);
+    await event.update({ revision: 3, status: "cancelled", updatedAt: new Date("2026-12-01T08:30:00Z") });
+    const cancellation = await worker.fetch(request, env);
+    assert.equal(cancellation.status, 200);
+    assert.equal(cancellation.headers.get("Cache-Control"), "private, no-store");
+    const cancelled = await cancellation.text();
+    assert.match(cancelled, /SEQUENCE:3/);
+    assert.match(cancelled, /STATUS:CANCELLED/);
+    assert.equal(cancelled.match(/^UID:.+$/m)?.[0], calendar.match(/^UID:.+$/m)?.[0]);
     await recipient.update({ active: false });
     assert.equal((await worker.fetch(request, env)).status, 404);
-    assert.equal(reads, 2);
+    assert.equal(reads, 4);
   } finally {
     await deleteApp(app);
   }
