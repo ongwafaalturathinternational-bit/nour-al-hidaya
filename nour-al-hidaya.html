@@ -2083,6 +2083,18 @@ function welcomeMsg(el,l){S.set.lang=l;save();document.documentElement.lang=l;do
  $("#wstart").onclick=()=>{S.set.welcomed=true;save();el.classList.add("out");setTimeout(()=>{el.remove();render()},400)}}
 
 /* ---------- événements ---------- */
+function returnToWatPortal(event){
+ const link=event.target.closest?.('a[href="./index.html#connexion"]');
+ if(!link||event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||
+    (link.target&&link.target!=="_self")||!document.referrer)return;
+ const prior=new URL(document.referrer);
+ const directory=new URL("./",location.href);
+ const portalPaths=[directory.pathname,new URL("index.html",directory).pathname,new URL("portail.html",directory).pathname];
+ if(prior.origin!==directory.origin||!portalPaths.includes(prior.pathname))return;
+ event.preventDefault();
+ location.replace(link.href);
+}
+document.addEventListener("click",returnToWatPortal);
 document.addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(!t||t.tagName==="TEXTAREA"||t.tagName==="SELECT"||(t.tagName==="INPUT"&&t.type!=="checkbox"))return;if(t.type==="checkbox"&&t.dataset.a==="refl")return;
  const f=A[t.dataset.a];if(!f)return;const result=f(t.dataset.v,t);if(result===false)return;
  if(result&&typeof result.then==="function"){t.disabled=true;result.then(shouldRender=>{if(shouldRender!==false)render()}).catch(error=>{console.error(error);toast("Une erreur est survenue.")}).finally(()=>{t.disabled=false});return}
