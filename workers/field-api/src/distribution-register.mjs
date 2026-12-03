@@ -23,7 +23,8 @@ async function readReturnProof(read, proofRef, revision) {
 
 // Le UID et l’autorisation proviennent du serveur de recette. Aucune route distante n’est ouverte.
 export function createStagingDistributionRegister({
-  app, getFirestore, authorize, authorizeReturn, authorizeReport, authorizeProofReview, readProofOriginal, authorizeFinanceReconciliation,
+  app, getFirestore, authorize, authorizeReturn, authorizeReport, authorizeProofReview, readProofOriginal,
+  authorizeFinanceReconciliation, authorizeFinanceLink,
   serverTimestamp, receiptKey
 }) {
   if (app?.options?.projectId !== "wat-connect-staging" ||
@@ -257,7 +258,7 @@ export function createStagingDistributionRegister({
     }, { readOnly: true });
   }
 
-  async function reconcileFinance({ actorUid, projectId, movementReference } = {}) {
+  async function financeReconciliation({ actorUid, projectId, movementReference } = {}, proposal) {
     if (typeof authorizeReport !== "function" || typeof authorizeFinanceReconciliation !== "function") {
       return refuse("reconciliation_unavailable");
     }
@@ -278,24 +279,50 @@ export function createStagingDistributionRegister({
           !count(movement.units) || movement.units === 0 || !["distribution", "return"].includes(movement.type)) {
         return refuse("movement_unavailable");
       }
-      const link = await read("fieldFinanceReconciliationLinks/" + movementReference);
+      const linkPath = "fieldFinanceReconciliationLinks/" + movementReference;
+      const existing = await read(linkPath);
+      const proposedEntry = proposal ? await read("financeTransactions/" + proposal.financeId) : null;
+      const link = proposal ? {
+        projectId, stockRevision: proposal.stockRevision, financeId: proposal.financeId,
+        fiscalYear: proposedEntry?.fiscalYear, evidenceRef: proposedEntry?.evidenceRef, financeRevision: proposal.financeRevision
+      } : existing;
       if (!link) return { ok: true, status: "unlinked", movementReference, stockRevision: movement.revision };
       if (link.projectId !== projectId || link.stockRevision !== movement.revision || !id(link.financeId) ||
           typeof link.evidenceRef !== "string" || !link.evidenceRef.trim() ||
           typeof link.fiscalYear !== "string" || !/^\d{4}$/.test(link.fiscalYear) ||
           !count(link.financeRevision)) return refuse("reconciliation_mismatch");
       const [entry, control] = await Promise.all([
-        read("financeTransactions/" + link.financeId), read("financeClosureControls/period_" + link.fiscalYear)
+        proposal ? proposedEntry : read("financeTransactions/" + link.financeId),
+        read("financeClosureControls/period_" + link.fiscalYear)
       ]);
       if (entry?.projectId !== projectId || entry.fiscalYear !== link.fiscalYear || entry.evidenceRef !== link.evidenceRef ||
           entry.status !== "validee" || !count(entry.amount) || entry.amount === 0 ||
           control?.kind !== "period" || control.id !== link.fiscalYear) return refuse("reconciliation_mismatch");
       if (control.revision !== link.financeRevision) return refuse("finance_revision_changed");
+      if (proposal) {
+        if (await authorizeFinanceLink({ actorUid, projectId, programId: project.programId, movementReference,
+          lotId: movement.lotId, ...proposal, evidenceRef: link.evidenceRef, read }) !== true) {
+          return refuse("permission_denied");
+        }
+        if (existing && Object.entries(link).some(([key, value]) => existing[key] !== value)) {
+          return refuse("reconciliation_already_linked");
+        }
+        if (!existing) transaction.create(db.doc(linkPath), { ...link, linkedBy: actorUid, linkedAt: serverTimestamp() });
+      }
       return { ok: true, status: "matched", movementReference, stockRevision: movement.revision,
         movementType: movement.type, units: movement.units, fiscalYear: link.fiscalYear,
-        financeRevision: control.revision, financeId: link.financeId, amountXof: entry.amount };
-    }, { readOnly: true });
+        financeRevision: control.revision, financeId: link.financeId, amountXof: entry.amount,
+        ...(proposal ? { replayed: !!existing } : {}) };
+    }, proposal ? {} : { readOnly: true });
   }
 
-  return Object.assign(distribute, { returnUnits, report, verifyReturnProof, reconcileFinance });
+  function linkFinance(input = {}) {
+    if (typeof authorizeFinanceLink !== "function") return refuse("reconciliation_unavailable");
+    const { financeId, stockRevision, financeRevision } = input;
+    if (!id(financeId) || !count(stockRevision) || !count(financeRevision)) return refuse("invalid_reconciliation");
+    return financeReconciliation(input, { financeId, stockRevision, financeRevision });
+  }
+
+  return Object.assign(distribute, { returnUnits, report, verifyReturnProof,
+    reconcileFinance: input => financeReconciliation(input), linkFinance });
 }
