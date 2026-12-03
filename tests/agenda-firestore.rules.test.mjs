@@ -4,6 +4,7 @@ import { initializeApp, deleteApp } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
 import { createAgendaFirestoreWorker } from "../workers/agenda-api/src/index.mjs";
 import { distributeReminder, reconcileReminderReceipt } from "../lib/wat-reminders.mjs";
+import { startAgendaCalendarRecipe } from "../scripts/agenda-calendar-recipe.mjs";
 
 test("l’export lit les droits et l’événement dans une réponse de l’émulateur Firestore", async () => {
   const host = process.env.FIRESTORE_EMULATOR_HOST ?? "";
@@ -123,5 +124,35 @@ test("le rapprochement d’un accusé Agenda confirme une remise unique même ap
     assert.equal(sends, 1);
   } finally {
     await deleteApp(app);
+  }
+});
+
+test("la recette Agenda remet le fichier iCalendar au compte invité et refuse le compte extérieur", async () => {
+  const { origin, eventId, close } = await startAgendaCalendarRecipe();
+  try {
+    const page = await fetch(origin);
+    assert.equal(page.status, 200);
+    assert.match(await page.text(), new RegExp(eventId));
+    const session = async (profile, source = origin) => fetch(origin + "/api/session/" + profile, {
+      method: "POST", headers: { Origin: source }
+    });
+    assert.equal((await session("invite", "http://127.0.0.1:1")).status, 403);
+    const calendar = token => fetch(origin + "/api/agenda/" + eventId + "/calendar.ics", {
+      headers: token ? { Authorization: "Bearer " + token } : {}
+    });
+    assert.equal((await calendar()).status, 401);
+    const external = await (await session("externe")).json();
+    assert.equal((await calendar(external.token)).status, 404);
+    const guest = await (await session("invite")).json();
+    const response = await calendar(guest.token);
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get("Content-Type"), /^text\/calendar/);
+    assert.equal(response.headers.get("Cache-Control"), "private, no-store");
+    const file = await response.text();
+    assert.match(file, /DTSTART:20261210T090000Z/);
+    assert.match(file, /SEQUENCE:1/);
+    assert.doesNotMatch(file, /confidentiel|externe|invite-/);
+  } finally {
+    await close();
   }
 });
