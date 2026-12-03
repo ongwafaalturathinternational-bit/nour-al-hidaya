@@ -53,16 +53,17 @@ test("la recette administrative applique le mandat courant et limite le retrait 
         const record = await read("staffTestDeliveryDestinations/" + uid);
         return record?.approved === true && record.email === email && remainingDestinationChecks-- > 0;
       },
-      async dispatchActionOnce({ to, deliveryId, purpose, expiresAt }) {
+      async dispatchActionOnce({ to, deliveryId, purpose, expiresAt, requiresEmailVerification }) {
         assert.ok(expiresAt > clock && expiresAt <= clock + ttl);
         if (!delivered.has(deliveryId)) {
-          if (purpose === "invitation") {
+          if (requiresEmailVerification) {
+            assert.equal(purpose, "invitation");
             const link = await auth.generateEmailVerificationLink(to);
             const code = new URL(link).searchParams.get("oobCode");
             assert.ok(code);
             privateInvitationCodes.set(deliveryId, code);
           }
-          delivered.set(deliveryId, { to, purpose, expiresAt });
+          delivered.set(deliveryId, { to, purpose, expiresAt, requiresEmailVerification });
         }
         if (loseAcknowledgement) {
           loseAcknowledgement = false;
@@ -132,7 +133,9 @@ test("la recette administrative applique le mandat courant et limite le retrait 
     assert.equal(deliveryResponse.status, 200);
     assert.deepEqual(await deliveryResponse.json(), { ok: true, state: "delivered" });
     assert.deepEqual(await service.deliverAction(context, invitation), { ok: true, state: "delivered" });
-    assert.deepEqual([...delivered.values()], [{ to: draft.email, purpose: "invitation", expiresAt: clock + ttl }]);
+    assert.deepEqual([...delivered.values()], [{
+      to: draft.email, purpose: "invitation", expiresAt: clock + ttl, requiresEmailVerification: true
+    }]);
     assert.equal((await service.deliverAction(context, { ...invitation, purpose: "recovery" })).reason, "operation_conflict");
     clock += ttl;
     assert.equal((await service.deliverAction(context, invitation)).reason, "delivery_expired");
@@ -172,7 +175,17 @@ test("la recette administrative applique le mandat courant et limite le retrait 
     assert.ok(Number.isSafeInteger(issued));
     const recipient = { auth: { uid, authTime: issued },
       app: { appId: appCheckAppId } };
-    const [oldDelivery, currentDelivery] = privateInvitationCodes.keys();
+    const [oldDelivery, expiredDelivery] = privateInvitationCodes.keys();
+    clock += ttl;
+    assert.equal((await service.acceptInvitation(recipient, { deliveryId: expiredDelivery })).reason, "invitation_unavailable");
+    const renewedInvitation = { ...validInvitation, operationId: "ba8af78e-194e-48bf-9e7a-7a175cdf1bb6" };
+    assert.deepEqual(await service.deliverAction(context, renewedInvitation), { ok: true, state: "delivered" });
+    const [currentDelivery, renewedDelivery] = [...delivered.entries()].at(-1);
+    assert.deepEqual(renewedDelivery, {
+      to: draft.email, purpose: "invitation", expiresAt: clock + ttl, requiresEmailVerification: false
+    });
+    assert.equal(privateInvitationCodes.size, 2);
+    assert.equal((await service.acceptInvitation(recipient, { deliveryId: expiredDelivery })).reason, "invitation_unavailable");
     assert.equal((await request("accept", { deliveryId: currentDelivery })).status, 403);
     assert.equal((await service.acceptInvitation(recipient, { deliveryId: oldDelivery })).reason, "invitation_unavailable");
     assert.equal((await service.acceptInvitation(context, { deliveryId: currentDelivery })).reason, "invitation_unavailable");
@@ -183,6 +196,10 @@ test("la recette administrative applique le mandat courant et limite le retrait 
     assert.equal(acceptances.filter(result => result.ok && !result.replayed).length, 1, JSON.stringify(acceptances));
     assert.equal(acceptances.filter(result => result.ok && result.replayed).length, 1);
     assert.equal((await db.doc("staffAccess/" + uid).get()).get("active"), false);
+    clock += ttl;
+    const duplicateInvitation = { ...validInvitation, operationId: "5f721a8d-7005-4ef3-8863-54d9975c1920" };
+    assert.equal((await service.deliverAction(context, duplicateInvitation)).reason, "invalid_transition");
+    assert.equal((await db.doc("staffDeliveryWindows/" + uid + "/actions/invitation").get()).get("deliveryId"), currentDelivery);
     await mandate.update({ active: false });
     assert.equal((await change("activate", 1)).reason, "permission_denied");
     assert.equal((await db.doc("staffAccess/" + uid).get()).get("active"), false);
@@ -225,9 +242,9 @@ test("la recette administrative applique le mandat courant et limite le retrait 
     const recovery = { uid, purpose: "recovery", revision: 6, operationId: "6fa963b9-cab2-4fad-b716-49aa2322aff9" };
     assert.deepEqual(await service.deliverAction(context, recovery), { ok: true, state: "delivered" });
     assert.equal((await db.doc("staffAccess/" + uid).get()).get("active"), false);
-    assert.equal(delivered.size, 3);
+    assert.equal(delivered.size, 4);
     const receipts = await db.collection("staffDeliveryReceipts").where("uid", "==", uid).get();
-    assert.equal(receipts.size, 3);
+    assert.equal(receipts.size, 4);
     assert.equal(receipts.docs.every(item => item.get("state") === "delivered"), true);
     assert.doesNotMatch(JSON.stringify(receipts.docs.map(item => item.data())), /@|https?:|confidentiel/);
     await assertFails(getDocFromServer(doc(client, "staffDeliveryReceipts", receipts.docs[0].id)));

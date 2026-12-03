@@ -36,6 +36,7 @@ Le build de qualification ajoute le SHA visible au pied du portail dans les nouv
 | DS003-A | Dans deux onglets, vérifier la réflexion récente après récupération du stockage et rechargement. Refaire le scénario avec et sans Web Locks. Relever séparément l’ordre des réponses et la valeur finale Firestore. |
 | #152 | Ouvrir un détail Finance avec A, puis changer de session depuis un autre onglet. Tester B sans accès puis avec un autre périmètre. Vérifier le dialogue, Ctrl+P, l’annulation de la boîte d’impression et une lecture tardive de A. |
 | #153 | Confirmer que le client refuse les clôtures directes sur staging, que les historiques restent lisibles et qu’une écriture concurrente ne peut être figée par un instantané du navigateur. La clôture reste suspendue en attendant le service serveur. |
+| Invitation d’équipe | Vérifier l’adresse dans Auth, laisser expirer l’invitation WAT, puis demander une nouvelle remise confidentielle avec un gestionnaire habilité. Vérifier qu’elle ne demande pas une seconde validation de l’adresse, que seul le reçu courant peut être accepté et que l’activation reste une décision séparée. Après acceptation, laisser passer l’échéance et vérifier qu’une nouvelle remise ne remplace pas la preuve déjà acquise. Ce scénario est disponible sur les émulateurs. Le canal distant reste à qualifier. |
 
 ## Publication staging et retour arrière
 
