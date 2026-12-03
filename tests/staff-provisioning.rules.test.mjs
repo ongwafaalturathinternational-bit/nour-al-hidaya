@@ -7,6 +7,8 @@ import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { assertFails, assertSucceeds, initializeTestEnvironment } from "@firebase/rules-unit-testing";
 import { doc, getDocFromServer } from "firebase/firestore";
 import { createDemoStaffProvisioning } from "../workers/staff-api/src/provisioning.mjs";
+import { createDemoStaffProvisioningHandler } from "../workers/staff-api/src/provisioning-http.mjs";
+import { createAssistedAttendanceEmulatorAuth } from "../scripts/assisted-attendance-recipe-auth.mjs";
 
 test("la recette administrative applique le mandat courant et limite le retrait à l’accès d’équipe", async () => {
   const local = /^(127\.0\.0\.1|localhost|\[::1\]):\d+$/;
@@ -20,9 +22,9 @@ test("la recette administrative applique le mandat courant et limite le retrait 
   try {
     const auth = getAuth(app);
     const db = getFirestore(app);
-    const admin = "administration-staff-fictive";
+    const localAccounts = createAssistedAttendanceEmulatorAuth({ app, getAuth });
+    const admin = await localAccounts.createProfile("administration-staff-fictive");
     const appCheckAppId = "appcheck-fictif";
-    await auth.createUser({ uid: admin, email: "administration-fictive@example.invalid", emailVerified: true, disabled: false });
     await auth.setCustomUserClaims(admin, { watAdmin: true });
     await auth.revokeRefreshTokens(admin);
     const authTime = Math.floor(Date.parse((await auth.getUser(admin)).tokensValidAfterTime) / 1000);
@@ -69,13 +71,41 @@ test("la recette administrative applique le mandat courant et limite le retrait 
         return true;
       }
     });
+    const handler = createDemoStaffProvisioningHandler({
+      app, service,
+      async verifyContext(request) {
+        const session = /^Bearer (\S+)$/.exec(request.headers.get("Authorization") ?? "")?.[1];
+        if (!session) return null;
+        try {
+          const claims = await auth.verifyIdToken(session, true);
+          return { auth: { uid: claims.uid, authTime: claims.auth_time, watAdmin: claims.watAdmin === true },
+            app: { appId: appCheckAppId } };
+        } catch {
+          return null;
+        }
+      }
+    });
+    const token = await localAccounts.tokenFor("administration-staff-fictive");
+    assert.equal(typeof token, "string");
+    const request = (route, input, session = token) => handler(new Request("http://127.0.0.1/api/staff/accounts/" + route, {
+      method: "POST", headers: { "Content-Type": "application/json", ...(session && { Authorization: "Bearer " + session }) },
+      body: JSON.stringify(input)
+    }));
     const draft = { email: "agent-fictif@example.invalid", displayName: "Agent fictif", role: "agent",
       scopes: ["activities.read"], operationId: "a87160d1-1f0a-4d4c-92b0-63e79f5322bc" };
     assert.equal((await service.create({ ...context, app: null }, draft)).reason, "permission_denied");
     assert.equal((await service.create({ ...context, auth: { ...context.auth, authTime: authTime - 1 } }, draft)).reason, "permission_denied");
     assert.equal((await service.create(context, { ...draft, scopes: ["staff.accounts.manage"] })).reason, "invalid_account");
     assert.equal((await service.create(context, { ...draft, role: "autre-role" })).reason, "permission_denied");
-    const pending = await service.create(context, draft);
+    assert.equal((await request("create", draft, null)).status, 401);
+    assert.equal((await request("create", { ...draft, auth: context.auth, app: context.app })).status, 400);
+    assert.equal((await request("create?debug=1", draft)).status, 400);
+    assert.equal((await request("create", { ...draft, displayName: "a".repeat(8192) })).status, 413);
+    const pendingResponse = await request("create", draft);
+    assert.equal(pendingResponse.status, 200);
+    assert.equal(pendingResponse.headers.get("Cache-Control"), "private, no-store");
+    const pending = await pendingResponse.json();
+    assert.deepEqual(Object.keys(pending).sort(), ["ok", "replayed", "revision", "status", "uid"]);
     assert.equal(pending.status, "pending_verification");
     const uid = pending.uid;
     assert.equal((await db.doc("staffAccess/" + uid).get()).get("active"), false);
@@ -85,6 +115,7 @@ test("la recette administrative applique le mandat courant et limite le retrait 
       operationId: "b87160d1-1f0a-4d4c-92b0-63e79f5322bc" })).reason, "identity_conflict");
     const invitation = { uid, purpose: "invitation", revision: 1,
       operationId: "33ddc3eb-ca3f-462d-8d71-46374d80ee00", to: "gestionnaire-fictif@example.invalid" };
+    assert.equal((await request("deliver", invitation)).status, 400);
     assert.equal((await service.deliverAction(context, invitation)).reason, "permission_denied");
     assert.equal(delivered.size, 0);
     await db.doc("staffTestDeliveryDestinations/" + uid).set({ approved: true, email: draft.email });
@@ -96,7 +127,10 @@ test("la recette administrative applique le mandat courant et limite le retrait 
     assert.equal(delivered.size, 1);
     const newInvitation = { ...invitation, operationId: "22ddc3eb-ca3f-462d-8d71-46374d80ee00" };
     assert.equal((await service.deliverAction(context, newInvitation)).reason, "delivery_active");
-    assert.deepEqual(await service.deliverAction(context, invitation), { ok: true, state: "delivered" });
+    const { to: _extraDestination, ...validInvitation } = invitation;
+    const deliveryResponse = await request("deliver", validInvitation);
+    assert.equal(deliveryResponse.status, 200);
+    assert.deepEqual(await deliveryResponse.json(), { ok: true, state: "delivered" });
     assert.deepEqual(await service.deliverAction(context, invitation), { ok: true, state: "delivered" });
     assert.deepEqual([...delivered.values()], [{ to: draft.email, purpose: "invitation", expiresAt: clock + ttl }]);
     assert.equal((await service.deliverAction(context, { ...invitation, purpose: "recovery" })).reason, "operation_conflict");
@@ -139,6 +173,7 @@ test("la recette administrative applique le mandat courant et limite le retrait 
     const recipient = { auth: { uid, authTime: issued },
       app: { appId: appCheckAppId } };
     const [oldDelivery, currentDelivery] = privateInvitationCodes.keys();
+    assert.equal((await request("accept", { deliveryId: currentDelivery })).status, 403);
     assert.equal((await service.acceptInvitation(recipient, { deliveryId: oldDelivery })).reason, "invitation_unavailable");
     assert.equal((await service.acceptInvitation(context, { deliveryId: currentDelivery })).reason, "invitation_unavailable");
     assert.equal((await service.acceptInvitation({ ...recipient, auth: { uid, authTime: issued - 1 } },
@@ -152,7 +187,9 @@ test("la recette administrative applique le mandat courant et limite le retrait 
     assert.equal((await change("activate", 1)).reason, "permission_denied");
     assert.equal((await db.doc("staffAccess/" + uid).get()).get("active"), false);
     await mandate.update({ active: true });
-    assert.equal((await change("activate", 1)).status, "active");
+    const activation = await request("change", { uid, operation: "activate", revision: 1 });
+    assert.equal(activation.status, 200);
+    assert.deepEqual(await activation.json(), { ok: true, uid, status: "active", revision: 2, replayed: false });
     assert.equal((await change("update", 1, draft)).reason, "revision_conflict");
     assert.equal((await change("update", 2, { role: "agent", scopes: ["attendance.read"] })).revision, 3);
     assert.deepEqual((await db.doc("staffAccess/" + uid).get()).get("scopes"), ["attendance.read"]);
@@ -202,6 +239,7 @@ test("la recette administrative applique le mandat courant et limite le retrait 
     assert.equal((await db.doc("staffAccountAudit/" + uid + "_6").get()).get("action"), "suspend");
     await auth.setCustomUserClaims(admin, {});
     assert.equal((await change("revoke", 7)).reason, "permission_denied");
+    assert.equal((await request("change", { uid, operation: "revoke", revision: 7 })).status, 403);
   } finally {
     await env.cleanup();
     await deleteApp(app);
@@ -220,12 +258,23 @@ test("une création d’équipe interrompue retrouve la même identité et une s
     await auth.revokeRefreshTokens(actor);
     const authTime = Math.floor(Date.parse((await auth.getUser(actor)).tokensValidAfterTime) / 1000);
     await db.doc("staffAccess/" + actor).set({ active: true, scopes: ["staff.accounts.manage"] });
+    const mandate = db.doc("staffProvisioningTestMandates/" + actor);
+    await mandate.set({ active: true, roles: ["agent"], scopes: ["activities.read"] });
     let authCalls = 0;
+    let deliveries = 0;
     let transactionCount = 0;
     let interruptBefore = -1;
     let interruptAfter = -1;
     const service = createDemoStaffProvisioning({
-      app, appCheckAppId: appId, serverTimestamp: FieldValue.serverTimestamp, canGrant: () => true,
+      app, appCheckAppId: appId, serverTimestamp: FieldValue.serverTimestamp,
+      async canGrant({ role, scopes, read }) {
+        const current = await read("staffProvisioningTestMandates/" + actor);
+        return current?.active === true && current.roles.includes(role) &&
+          scopes.every(scope => current.scopes.includes(scope));
+      },
+      authorizeDelivery: () => true,
+      dispatchActionOnce() { deliveries += 1; return true; },
+      deliveryTtlMs: 60_000,
       receiptKey: await crypto.subtle.generateKey({ name: "HMAC", hash: "SHA-256" }, false, ["sign"]),
       getAuth: () => ({
         getUser: uid => auth.getUser(uid),
@@ -256,6 +305,16 @@ test("une création d’équipe interrompue retrouve la même identité et une s
     const receipt = db.doc("staffProvisioningReceipts/" + holder.uid.slice("staff-".length));
     assert.equal((await receipt.get()).get("stage"), "reserved");
     assert.equal((await access.get()).exists, false);
+    await mandate.update({ active: false });
+    assert.deepEqual(await create(), { ok: false, reason: "permission_denied" });
+    assert.equal((await receipt.get()).get("stage"), "reserved");
+    assert.equal((await access.get()).exists, false);
+    assert.equal(await auth.getUser(holder.uid).then(user => user.emailVerified), false);
+    assert.deepEqual(await service.deliverAction(context, {
+      uid: holder.uid, revision: 1, purpose: "invitation", operationId: crypto.randomUUID()
+    }), { ok: false, reason: "permission_denied" });
+    assert.equal(deliveries, 0);
+    await mandate.update({ active: true });
     interruptBefore = transactionCount + 2;
     assert.deepEqual(await create(), { ok: false, reason: "firestore_reconciliation_required" });
     assert.equal((await receipt.get()).get("stage"), "reserved");
