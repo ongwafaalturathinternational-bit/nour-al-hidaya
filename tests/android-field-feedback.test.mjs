@@ -78,8 +78,28 @@ test("le sélecteur Nour annonce la langue et l’état actif de chaque bouton",
   for (const lang of ["fr", "en", "ar"]) {
     const output = render({ set: { lang } });
     assert.equal((output.match(/aria-pressed="true"/g) || []).length, 1);
+    assert.equal((output.match(/translate="no"/g) || []).length, 3);
     for (const code of ["fr", "en", "ar"]) {
       assert.match(output, new RegExp(`data-v="${code}"[^>]* lang="${code}" aria-pressed="${lang === code}"`));
     }
   }
+});
+
+test("Nour garde les noms de langues dans leur propre langue tout en traduisant le formulaire", () => {
+  const start = nour.indexOf("function tx(root)");
+  const end = nour.indexOf("/* ---------- état d'interface", start);
+  assert.ok(start >= 0 && end > start);
+  const nodes = [
+    { nodeValue: "Français", parentElement: { closest: selector => selector.includes("[translate='no']") } },
+    { nodeValue: "Français", parentElement: { closest: () => null } }
+  ];
+  const documents = { createTreeWalker() {
+    let index = -1;
+    return { nextNode: () => ++index < nodes.length, get currentNode() { return nodes[index]; } };
+  } };
+  const translate = vm.runInNewContext(nour.slice(start, end) + "\ntx", {
+    S: { set: { lang: "ar" } }, I18N: { ar: { Français: "الفرنسية" } }, document: documents
+  });
+  translate({ querySelectorAll: () => [] });
+  assert.deepEqual(nodes.map(node => node.nodeValue), ["Français", "الفرنسية"]);
 });
