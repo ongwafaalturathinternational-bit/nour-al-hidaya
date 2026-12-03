@@ -13,3 +13,9 @@ Pour la recette navigateur, comparer les résultats dans les deux configurations
 La recette sur téléphone et la confirmation des écritures avec des comptes autorisés dans `wat-connect-staging` restent à exécuter.
 
 La directive du Président suspend toute création et intégration de maquettes. Les propositions graphiques précédentes sont archivées par conservation des fichiers et branches existants. Aucun travail graphique n’est inclus ici.
+
+## Repli entre onglets sans Web Locks
+
+Sur un navigateur disposant d’IndexedDB, un bail renouvelé pendant l’envoi donne à un onglet le droit de vider une file Nour. Le bail expire au bout de deux minutes sans renouvellement. La suppression d’une saisie confirmée vérifie le titulaire du bail dans la même transaction locale que le retrait. Les saisies nouvelles et celles d’un autre compte restent dans leurs files. Le bail ne stocke aucun contenu pédagogique.
+
+Si la coordination est indisponible, la synchronisation suspend l’envoi et conserve les données locales. La reprise après une fermeture ou une panne peut retenter une écriture dont l’accusé n’a pas été reçu. L’essai Chrome PC impose l’absence de Web Locks et utilise un transport fictif. Il ne remplace pas la recette Android ou la qualification d’un accusé distant.
