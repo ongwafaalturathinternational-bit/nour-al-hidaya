@@ -35,6 +35,7 @@ test("la recette administrative applique le mandat courant et limite le retrait 
     await mandate.set({ active: true, roles: ["agent", "superviseur"], scopes: teamScopes });
     const delivered = new Map();
     let loseAcknowledgement = true;
+    let remainingDestinationChecks = Infinity;
     const ttl = 60_000;
     let clock = 1_000_000;
     const service = createDemoStaffProvisioning({
@@ -47,7 +48,7 @@ test("la recette administrative applique le mandat courant et limite le retrait 
       },
       async authorizeDelivery({ uid, email, read }) {
         const record = await read("staffTestDeliveryDestinations/" + uid);
-        return record?.approved === true && record.email === email;
+        return record?.approved === true && record.email === email && remainingDestinationChecks-- > 0;
       },
       async dispatchActionOnce({ to, deliveryId, purpose, expiresAt }) {
         assert.ok(expiresAt > clock && expiresAt <= clock + ttl);
@@ -78,6 +79,10 @@ test("la recette administrative applique le mandat courant et limite le retrait 
     assert.equal((await service.deliverAction(context, invitation)).reason, "permission_denied");
     assert.equal(delivered.size, 0);
     await db.doc("staffTestDeliveryDestinations/" + uid).set({ approved: true, email: draft.email });
+    remainingDestinationChecks = 1;
+    assert.deepEqual(await service.deliverAction(context, invitation), { ok: false, reason: "permission_denied" });
+    assert.equal(delivered.size, 0);
+    remainingDestinationChecks = Infinity;
     assert.deepEqual(await service.deliverAction(context, invitation), { ok: false, reason: "delivery_unconfirmed" });
     assert.equal(delivered.size, 1);
     const newInvitation = { ...invitation, operationId: "22ddc3eb-ca3f-462d-8d71-46374d80ee00" };

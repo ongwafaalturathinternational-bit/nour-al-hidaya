@@ -160,7 +160,7 @@ export function createDemoStaffProvisioning({
       });
       const path = "staffDeliveryReceipts/" + identity.receiptId;
       const windowPath = "staffDeliveryWindows/" + uid + "/actions/" + purpose;
-      const delivery = await transaction(actorUid, async (tx, read) => {
+      const checkDelivery = reserve => transaction(actorUid, async (tx, read) => {
         const record = await read("staffAccess/" + uid);
         const grants = permissions(record);
         if (!grants || record.managedBy !== managedBy || record.email !== target.email ||
@@ -169,6 +169,7 @@ export function createDemoStaffProvisioning({
           return refuse("permission_denied");
         }
         const [previous, window] = await Promise.all([read(path), read(windowPath)]);
+        if (!reserve && previous?.state !== "pending" && previous?.state !== "delivered") return refuse("delivery_unavailable");
         if (previous && previous.fingerprint !== identity.fingerprint) return refuse("operation_conflict");
         const now = deliveryClock();
         if (!Number.isSafeInteger(now) || now < 0 || !Number.isSafeInteger(now + deliveryTtlMs)) {
@@ -198,12 +199,15 @@ export function createDemoStaffProvisioning({
         }
         return { ok: true, state: "pending", expiresAt };
       });
+      const delivery = await checkDelivery(true);
       if (!delivery.ok || delivery.state === "delivered") return delivery;
       const latestTarget = await getIdentity(uid);
       if (await currentAdmin(context) !== actorUid || latestTarget?.email !== target.email ||
           latestTarget.disabled !== false || latestTarget.emailVerified !== target.emailVerified ||
           latestTarget.customClaims?.watAdmin === true) return refuse("permission_denied");
-      if (deliveryClock() >= delivery.expiresAt) return refuse("delivery_expired");
+      const confirmed = await checkDelivery(false);
+      if (!confirmed.ok || confirmed.state === "delivered") return confirmed;
+      if (deliveryClock() >= confirmed.expiresAt) return refuse("delivery_expired");
       try {
         const acknowledged = await dispatchActionOnce({
           uid, purpose, to: target.email, deliveryId: identity.receiptId, expiresAt: delivery.expiresAt
