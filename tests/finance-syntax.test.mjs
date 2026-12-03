@@ -660,13 +660,13 @@ test("une lecture Finance tardive ne remplace pas les données de la nouvelle se
 
 test("seule une erreur de la session Finance active est affichée", async () => {
   const html = readFileSync(new URL("../finance.html", import.meta.url), "utf8");
-  const observer = html.split("\n").find(line => line.includes("WATFirebase.auth.onAuthStateChanged"));
+  const observer = html.slice(html.indexOf("function observeFinanceAccess"), html.indexOf("if(window.WATFirebase&&WATFirebase.ready)observeFinanceAccess"));
   const failures = [];
   const messages = [];
   let notify;
-  const WATFirebase = { ready: true, auth: { onAuthStateChanged: callback => { notify = callback; } } };
+  const auth = { onAuthStateChanged: callback => { notify = callback; } };
   const context = {
-    window: { WATFirebase }, WATFirebase, financeSession: 0,
+    auth, financeSession: 0,
     init() {
       context.financeSession++;
       return new Promise((_, reject) => { failures.push(reject); });
@@ -674,7 +674,7 @@ test("seule une erreur de la session Finance active est affichée", async () => 
     say: message => messages.push(message),
     console: { error() {} }
   };
-  vm.runInNewContext(observer, context);
+  vm.runInNewContext(observer + "\nobserveFinanceAccess(auth, {})", context);
   notify({ uid: "former" });
   notify({ uid: "current" });
   failures[0](Error("former"));
@@ -683,6 +683,50 @@ test("seule une erreur de la session Finance active est affichée", async () => 
   failures[1](Error("current"));
   await Promise.resolve();
   assert.equal(messages.length, 1);
+});
+
+test("le registre Finance retire ses droits à la révocation, au cache et au changement de compte", () => {
+  const html = readFileSync(new URL("../finance.html", import.meta.url), "utf8");
+  const observer = html.slice(html.indexOf("function observeFinanceAccess"), html.indexOf("if(window.WATFirebase&&WATFirebase.ready)observeFinanceAccess"));
+  const calls = [];
+  const listeners = new Map();
+  let changeAccount;
+  const auth = { onAuthStateChanged(callback) { changeAccount = callback; } };
+  const db = { collection: () => ({ doc: uid => ({ onSnapshot(options, next, error) {
+    assert.equal(options.includeMetadataChanges, true);
+    const listener = { next, error, detached: false };
+    listeners.set(uid, listener);
+    return () => { listener.detached = true; };
+  } }) }) };
+  const context = {
+    auth, db, financeSession: 0, console, say() {},
+    async init(account, snapshot) {
+      context.financeSession++;
+      calls.push([account?.uid ?? null, snapshot?.data()?.active ?? null]);
+    }
+  };
+  vm.runInNewContext(observer + "\nobserveFinanceAccess(auth, db)", context);
+  const snapshot = (active, fromCache = false, scopes = ["finance.read"]) => ({
+    exists: true, metadata: { fromCache, hasPendingWrites: false }, data: () => ({ active, scopes })
+  });
+  changeAccount({ uid: "A", emailVerified: true });
+  const a = listeners.get("A");
+  a.next(snapshot(true, true));
+  a.next(snapshot(true));
+  a.next(snapshot(true));
+  a.next(snapshot(false));
+  a.next(snapshot(true));
+  a.next(snapshot(true, true));
+  a.next(snapshot(true));
+  changeAccount({ uid: "B", emailVerified: true });
+  assert.equal(a.detached, true);
+  a.next(snapshot(true));
+  a.error(Error("ancien accès"));
+  const b = listeners.get("B");
+  b.next(snapshot(true, false, ["finance.budgets.manage"]));
+  b.error(Error("accès retiré"));
+  assert.deepEqual(calls, [[null,null], ["A",true], ["A",false], ["A",true],
+    [null,null], ["A",true], [null,null], ["B",true], [null,null]]);
 });
 
 test("Finance utilise la déconnexion commune et signale un échec", async () => {
@@ -707,7 +751,7 @@ test("Finance utilise la déconnexion commune et signale un échec", async () =>
 test("la transition Finance efface le détail et la fiche avant toute lecture de droits", async () => {
   const html = readFileSync(new URL("../finance.html", import.meta.url), "utf8");
   const details = html.match(/let selectedTransaction=null;function clearPrintSheet[\s\S]*?(?=function showTransactionDetails)/)?.[0];
-  const init = html.match(/^async function init\(account\).*$/m)?.[0];
+  const init = html.match(/^async function init\(account,snap\).*$/m)?.[0];
   assert.ok(details);
   assert.ok(init);
   const elements = {
@@ -719,17 +763,16 @@ test("la transition Finance efface le détail et la fiche avant toute lecture de
   const context = {
     $: id => elements[id],
     financeSession: 1,
-    say() {},
-    WATFirebase: { db: { collection() {
-      assert.equal(elements.transactionDialog.open, false);
-      assert.equal(elements.transactionDetailContent.content, "");
-      assert.equal(elements.printSheet.content, "");
-      assert.equal(elements.printSheet.hidden, true);
-      return { doc: () => ({ get: async () => ({ exists: false }) }) };
-    } } }
+    say() {}
   };
   const run = vm.runInNewContext(details + init + "\ninit", context);
-  await run({ uid: "autre-compte", emailVerified: true });
+  await run({ uid: "autre-compte", emailVerified: true }, { exists: true, data() {
+    assert.equal(elements.transactionDialog.open, false);
+    assert.equal(elements.transactionDetailContent.content, "");
+    assert.equal(elements.printSheet.content, "");
+    assert.equal(elements.printSheet.hidden, true);
+    return { active: false };
+  } });
   assert.equal(context.financeSession, 2);
 });
 
