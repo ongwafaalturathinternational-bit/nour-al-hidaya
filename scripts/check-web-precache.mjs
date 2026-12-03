@@ -13,6 +13,11 @@ test("la recette fictive de présence assistée est exclue du paquet distribué"
   assert.equal(files.some(file => file.includes("assisted-attendance-recipe")), false);
 });
 
+test("le banc des comptes d’équipe est exclu du paquet distribué", () => {
+  const files = fs.readdirSync("web-dist", { recursive: true });
+  assert.equal(files.some(file => /staff-accounts-recipe|recette-comptes/.test(file)), false);
+});
+
 test("le nom du cache identifie les octets du paquet et change si une ressource change", () => {
   const files = fs.readdirSync("web-dist", { recursive: true })
     .filter(file => fs.statSync("web-dist/" + file).isFile()).map(file => file.replaceAll("\\", "/")).sort();
