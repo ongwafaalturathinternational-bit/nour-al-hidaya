@@ -61,3 +61,13 @@ Ouvrir l’adresse locale affichée. Le serveur utilise une base éphémère par
 La tentative locale est conservée par profil dans l’onglet pendant le rechargement. Garder le même onglet et le même serveur durant le scénario. Le test automatisé simule également la coupure après l’écriture serveur et vérifie que le même reçu revient sans incrémenter à nouveau la révision. Le formulaire et ses sessions fictives sont exclus des paquets web et Android.
 
 Les tests automatisés de règles Firestore, de syntaxe et de parcours applicatifs sont exécutés dans GitHub Actions. Ils ne remplacent pas la recette manuelle avec des comptes de test aux périmètres distincts ni les essais sur un appareil Android réel. Aucun test terrain ne doit utiliser de données réelles de bénéficiaires avant validation de la protection locale.
+
+### Recette locale de consultation Terrain–Finance
+
+Avec les dépendances de test, démarrer les deux émulateurs depuis la racine.
+
+```sh
+npx firebase emulators:exec --only firestore,auth --project demo-wat-connect "node scripts/terrain-finance-recipe.mjs"
+```
+
+Ouvrir l’adresse locale affichée. Le profil avec les deux droits voit sept unités et 31 500 XOF sur deux lignes distinctes, pour le mouvement rapproché. L’autre profil est refusé. Vérifier le mouvement sans lien, puis celui dont la révision Finance est périmée. La consultation masque les références de justificatifs, les identités et les écritures sources. Le banc est réservé aux émulateurs et ne modifie ni le registre ni une clôture.
