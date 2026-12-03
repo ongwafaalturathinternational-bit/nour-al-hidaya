@@ -1,0 +1,431 @@
+{
+  "version": "Work-027",
+  "statut": "simulation documentaire exécutée, hors produit",
+  "cas": [
+    {
+      "id": "F27-01",
+      "exigences": "FIN-07",
+      "entrees": {
+        "piece": "L1",
+        "créance": 10000,
+        "règlements": [
+          6000,
+          4000,
+          4000,
+          1
+        ],
+        "rejeu": "P2 au troisième règlement"
+      },
+      "attendu": [
+        [
+          "partiel",
+          4000
+        ],
+        [
+          "intégral",
+          0
+        ],
+        [
+          "rejeu",
+          0
+        ],
+        [
+          "excès refusé",
+          0
+        ]
+      ],
+      "observe": [
+        [
+          "partiel",
+          4000
+        ],
+        [
+          "intégral",
+          0
+        ],
+        [
+          "rejeu",
+          0
+        ],
+        [
+          "excès refusé",
+          0
+        ]
+      ],
+      "limite": "Joindre export et preuve de révision; aucune écriture réelle."
+    },
+    {
+      "id": "F27-02",
+      "exigences": "FIN-08/FIN-14",
+      "entrees": {
+        "valeur_amortissable": 120000,
+        "mois_utiles": 12,
+        "mois_qualifies": 3,
+        "hypothèse": "linéaire, résiduel nul, déjà visé dans le cas fictif"
+      },
+      "attendu": {
+        "dotation_mensuelle": 10000,
+        "cumul": 30000,
+        "net": 90000
+      },
+      "observe": {
+        "dotation_mensuelle": 10000,
+        "cumul": 30000,
+        "net": 90000
+      },
+      "limite": "Durée et méthode de WAT à viser. Relier immobilisation, 28 et dotation sans les agréger deux fois."
+    },
+    {
+      "id": "F27-03",
+      "exigences": "FIN-09/FIN-11",
+      "entrees": {
+        "fonds_fictif": 100000,
+        "essais": [
+          [
+            "éligible",
+            67000
+          ],
+          [
+            "hors objet",
+            4000
+          ],
+          [
+            "éligible",
+            34000
+          ]
+        ],
+        "convention": "usage limité au projet F-A"
+      },
+      "attendu": [
+        [
+          "admis",
+          33000
+        ],
+        [
+          "refus",
+          33000
+        ],
+        [
+          "refus",
+          33000
+        ]
+      ],
+      "observe": [
+        [
+          "admis",
+          33000
+        ],
+        [
+          "refus",
+          33000
+        ],
+        [
+          "refus",
+          33000
+        ]
+      ],
+      "limite": "Reliquat à instruire selon convention; aucun report ou remboursement automatique."
+    },
+    {
+      "id": "F27-04",
+      "exigences": "FIN-12",
+      "entrees": {
+        "minutes": [
+          120,
+          180,
+          60
+        ],
+        "taux_fictif_visé_pour_essai": 1500
+      },
+      "attendu": {
+        "heures": 6,
+        "valorisation_indicative": 9000,
+        "trésorerie": 0,
+        "paie": 0
+      },
+      "observe": {
+        "heures": 6,
+        "valorisation_indicative": 9000,
+        "trésorerie": 0,
+        "paie": 0
+      },
+      "limite": "Valorisation et présentation SYCEBNL soumises au visa; aucun mouvement automatique."
+    },
+    {
+      "id": "F27-05",
+      "exigences": "FIN-06",
+      "entrees": {
+        "supports_livre_et_preuve": [
+          [
+            "Banque fictive",
+            12000,
+            12500
+          ],
+          [
+            "Caisse fictive",
+            3000,
+            3000
+          ],
+          [
+            "Portefeuille fictif",
+            2000,
+            2000
+          ]
+        ],
+        "révision": "F27-R1",
+        "écart_antérieur_repris": true
+      },
+      "attendu": [
+        {
+          "support": "Banque fictive",
+          "écart": 500,
+          "statut": "instruction"
+        },
+        {
+          "support": "Caisse fictive",
+          "écart": 0,
+          "statut": "rapproché"
+        },
+        {
+          "support": "Portefeuille fictif",
+          "écart": 0,
+          "statut": "rapproché"
+        }
+      ],
+      "observe": [
+        {
+          "support": "Banque fictive",
+          "écart": 500,
+          "statut": "instruction"
+        },
+        {
+          "support": "Caisse fictive",
+          "écart": 0,
+          "statut": "rapproché"
+        },
+        {
+          "support": "Portefeuille fictif",
+          "écart": 0,
+          "statut": "rapproché"
+        }
+      ],
+      "limite": "Aucun ajustement ni report d’écart entre supports. 552 SMT en réserve."
+    },
+    {
+      "id": "F27-06",
+      "exigences": "FIN-10",
+      "entrees": {
+        "lot": "L1",
+        "article": "fictif",
+        "mouvements": [
+          [
+            "entrée",
+            "E1",
+            20
+          ],
+          [
+            "sortie",
+            "S1",
+            7
+          ],
+          [
+            "sortie",
+            "S1",
+            7
+          ],
+          [
+            "sortie",
+            "S2",
+            14
+          ],
+          [
+            "retour documenté",
+            "R1",
+            2
+          ]
+        ]
+      },
+      "attendu": [
+        [
+          "accepté",
+          20
+        ],
+        [
+          "accepté",
+          13
+        ],
+        [
+          "rejeu",
+          13
+        ],
+        [
+          "refus",
+          13
+        ],
+        [
+          "accepté",
+          15
+        ]
+      ],
+      "observe": [
+        [
+          "accepté",
+          20
+        ],
+        [
+          "accepté",
+          13
+        ],
+        [
+          "rejeu",
+          13
+        ],
+        [
+          "refus",
+          13
+        ],
+        [
+          "accepté",
+          15
+        ]
+      ],
+      "limite": "Vérifier historique, reçu, version et pièces. La valeur comptable requiert une méthode visée."
+    },
+    {
+      "id": "F27-07",
+      "exigences": "FIN-03/04/05/14/16",
+      "entrees": {
+        "base": "Journal fictif T25",
+        "journal": [
+          [
+            "J01",
+            "Ouverture fictive 01/01",
+            "F-A1",
+            "521",
+            10000,
+            0,
+            "Ouverture"
+          ],
+          [
+            "J01",
+            "Ouverture fictive 01/01",
+            "F-A1",
+            "101",
+            0,
+            10000,
+            "Ouverture"
+          ],
+          [
+            "J02",
+            "Cotisation encaissée",
+            "F-A2",
+            "571",
+            3000,
+            0,
+            "Cotisation"
+          ],
+          [
+            "J02",
+            "Cotisation encaissée",
+            "F-A2",
+            "701",
+            0,
+            3000,
+            "Cotisation"
+          ],
+          [
+            "J03",
+            "Fonds contrôlés détenus pour compte (hypothèse fictive validée)",
+            "F-A3",
+            "4711",
+            4000,
+            0,
+            "Recette"
+          ],
+          [
+            "J03",
+            "Fonds contrôlés détenus pour compte (hypothèse fictive validée)",
+            "F-A3",
+            "7041",
+            0,
+            4000,
+            "Recette"
+          ],
+          [
+            "J04",
+            "Achat activité réglé",
+            "F-A4",
+            "601",
+            2000,
+            0,
+            "Achat"
+          ],
+          [
+            "J04",
+            "Achat activité réglé",
+            "F-A4",
+            "521",
+            0,
+            2000,
+            "Achat"
+          ],
+          [
+            "J05",
+            "Remise des fonds au compte, facture et remise distinctes",
+            "F-A5",
+            "521",
+            4000,
+            0,
+            "Remise"
+          ],
+          [
+            "J05",
+            "Remise des fonds au compte, facture et remise distinctes",
+            "F-A5",
+            "4711",
+            0,
+            4000,
+            "Remise"
+          ],
+          [
+            "J06",
+            "Achats reçus et dette justifiée",
+            "F-A6",
+            "601",
+            1000,
+            0,
+            "Achat non payé"
+          ],
+          [
+            "J06",
+            "Achats reçus et dette justifiée",
+            "F-A6",
+            "4011",
+            0,
+            1000,
+            "Achat non payé"
+          ]
+        ]
+      },
+      "attendu": {
+        "débit": 24000,
+        "crédit": 24000,
+        "actif": 15000,
+        "passif": 15000,
+        "résultat_SN": 4000,
+        "résultat_SMT": 4000,
+        "remise_interne_exclue": true
+      },
+      "observe": {
+        "débit": 24000,
+        "crédit": 24000,
+        "actif": 15000,
+        "passif": 15000,
+        "résultat_SN": 4000,
+        "résultat_SMT": 4000,
+        "remise_interne_exclue": true
+      },
+      "limite": "États fictifs partiels, ventilation du don KA/KB à viser. Recalcul intégral et clôtures suspendues."
+    }
+  ]
+}
