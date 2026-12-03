@@ -40,7 +40,7 @@ test("la clôture Firestore conserve le registre, le reçu et l’audit en une t
     actorUid: "agent-fictif",
     businessDate: "2026-12-01"
   };
-  const register = { status: "actif", name: "Caisse de recette" };
+  const register = { status: "actif", name: "Caisse de recette", openingDate: "2026-01-01", openingBalance: 0 };
   const ready = {
     kind: "account", id, status: "open", revision: 6, reconciled: true,
     asOfDate: request.businessDate, balance: 0, pendingCount: 0, futureCount: 0
@@ -56,6 +56,10 @@ test("la clôture Firestore conserve le registre, le reçu et l’audit en une t
   await activation.update({ registerMigrationComplete: true });
   assert.deepEqual(await close(request), { ok: false, reason: "permission_denied" });
   await activation.update({ registerMutationsEnabled: true });
+  await account.update({ openingBalance: 500 });
+  assert.deepEqual(await close(request), { ok: false, reason: "register_mismatch" });
+  assert.equal((await receipt.get()).exists, false);
+  await account.update({ openingBalance: 0 });
   await audit.create({ kind: "test-conflict" });
   await assert.rejects(close(request));
   assert.deepEqual((await account.get()).data(), register);
@@ -91,7 +95,7 @@ test("un exercice historique reste immuable et une nouvelle clôture dérive du 
   const receipt = firestore.doc("financeClosureReceipts/" + operationId);
   const audit = firestore.doc("financeClosureAudit/" + operationId);
   const totals = {
-    receiptsCash: 120, receiptsInKind: 10, expenses: 50, validatedTransactionCount: 2,
+    receiptsCash: 120, receiptsInKind: 10, expenses: 50, validatedTransactionCount: 3,
     transferCount: 1, reconciliationCount: 0, accountCount: 1, budgetCount: 1
   };
   const request = {
@@ -110,6 +114,20 @@ test("un exercice historique reste immuable et une nouvelle clôture dérive du 
   assert.deepEqual(await close(request), { ok: false, reason: "unverified_control" });
   assert.deepEqual((await period.get()).data(), historical);
   await period.delete(); // Donnée fictive de cet émulateur uniquement.
+  assert.deepEqual(await close(request), { ok: false, reason: "register_mismatch" });
+  assert.equal((await receipt.get()).exists, false);
+  const source = firestore.batch();
+  for (const [suffix, type, paymentMethod, amount] of [
+    ["caisse", "recette", "especes", 120], ["nature", "recette", "nature", 10], ["charge", "depense", "especes", 50]
+  ]) {
+    source.create(firestore.doc("financeTransactions/cloture-2024-" + suffix), {
+      date: "2024-04-01", fiscalYear: id, status: "validee", type, paymentMethod, amount
+    });
+  }
+  await source
+    .create(firestore.doc("financeAccounts/cloture-2024-compte"), { status: "actif", openingDate: "2024-01-01", openingBalance: 0 })
+    .create(firestore.doc("financeTransfers/cloture-2024-transfert"), { fiscalYear: id, status: "validee" })
+    .create(firestore.doc("financeBudgets/cloture-2024-budget"), { year: 2024, status: "actif" }).commit();
   const result = await close(request);
   assert.equal(result.ok, true);
   assert.deepEqual((await period.get()).get("snapshot"), { ...totals, netCash: 70 });
@@ -246,9 +264,10 @@ test("les mutations concurrentes et la clôture partagent la même révision Fir
   const period = firestore.doc("financePeriods/" + year);
   const operationId = "concurrence-registre-cloture";
   const receipt = firestore.doc("financeClosureReceipts/" + operationId);
+  const accountCount = (await firestore.collection("financeAccounts").where("openingDate", "<=", year + "-12-31").count().get()).data().count;
   const totals = {
     receiptsCash: 0, receiptsInKind: 0, expenses: 0, validatedTransactionCount: 0,
-    transferCount: 0, reconciliationCount: 0, accountCount: 0, budgetCount: 0
+    transferCount: 0, reconciliationCount: 0, accountCount, budgetCount: 0
   };
   await firestore.batch()
     .set(activation, { enabled: true, registerMigrationComplete: true, registerMutationsEnabled: true })
