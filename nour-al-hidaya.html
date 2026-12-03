@@ -1585,7 +1585,8 @@ function flushQueuedWrites({key, isActive, read, save, send, onError, onConfirme
    try {
     if(!read().some(candidate=>JSON.stringify(candidate)===serialized))continue;
    } catch(error){onError(error);break}
-   try{await send(item)}
+   let confirmation;
+   try{confirmation=await send(item)}
    catch(error){if(isActive())onError(error);continue}
    if(!isActive())break;
    // La file peut avoir changé pendant l’écriture. Retirer seulement le contenu confirmé.
@@ -1603,7 +1604,7 @@ function flushQueuedWrites({key, isActive, read, save, send, onError, onConfirme
     break;
    }
    synced++;
-   onConfirmed?.(item,remaining);
+   onConfirmed?.(item,remaining,confirmation);
   }
   return synced;
  };
@@ -1630,6 +1631,30 @@ function readStoredQueue(key, isEntry, strict=false) {
  }
 }
 const progressQueueKey=uid=>"nh_progress_queue_"+uid;
+function nourWriteReceiptsEnabled(){
+ const config=globalThis.window?.WATFirebase;
+ return config?.environment==="staging"&&config.projectId==="wat-connect-staging"&&window.WAT_ENABLE_NOUR_WRITE_RECEIPTS===true;
+}
+function nourOperationFields(){
+ return nourWriteReceiptsEnabled()?{operationId:globalThis.crypto.randomUUID()}:{};
+}
+async function prepareNourWriteReceipts(key,read,save,isCurrent){
+ return mutateLocalQueue(key,()=>{
+  if(!isCurrent())return false;
+  const entries=read();
+  if(entries.some(item=>item.operationId===undefined)){
+   save(entries.map(item=>item.operationId===undefined?{...item,...nourOperationFields()}:item));
+  }
+  return true;
+ });
+}
+async function sendNourWithReceipt({uid,collection,recordId,operationId,data,isCurrent}){
+ const {writeNourWithReceipt}=await import("./lib/wat-nour-write-receipt.mjs");
+ return writeNourWithReceipt({
+  db:WATFirebase.db,uid,collection,recordId,operationId,data,isCurrent,
+  serverTimestamp:()=>firebase.firestore.FieldValue.serverTimestamp()
+ });
+}
 function readProgressQueue(uid,strict=false) {
  return readStoredQueue(progressQueueKey(uid), item =>
   (typeof item.lessonId === "string" || Number.isInteger(item.lessonId)) &&
@@ -1641,7 +1666,7 @@ function enqueueProgress(uid,lessonId,score,total){
  let items;
  try {items=readProgressQueue(uid,true).filter(x=>String(x.lessonId)!==String(lessonId))}
  catch(error){console.error("File locale de progression indisponible",error);return false}
- items.push({lessonId:String(lessonId),score:Number(score),total:Number(total)});
+ items.push({lessonId:String(lessonId),score:Number(score),total:Number(total),...nourOperationFields()});
  return writeProgressQueue(uid,items);
 }
 async function queueAndSyncProgress(uid,lessonId,score,total){
@@ -1654,16 +1679,33 @@ async function queueAndSyncProgress(uid,lessonId,score,total){
 }
 async function syncPendingProgress(uid,generation=firebaseAuthGeneration){
  if(!uid||!navigator.onLine||!window.WATFirebase||!WATFirebase.ready||!isCurrentFirebaseSession(uid,generation))return 0;
+ const key=progressQueueKey(uid);
+ const read=()=>readProgressQueue(uid,true);
+ const save=items=>localStorage.setItem(key,JSON.stringify(items));
+ const isActive=()=>navigator.onLine&&isCurrentFirebaseSession(uid,generation);
+ const onError=error=>console.error("Synchronisation progression :",error);
+ const withReceipt=nourWriteReceiptsEnabled();
+ if(withReceipt&&!await prepareNourWriteReceipts(key,read,save,isActive).catch(error=>{onError(error);return false}))return 0;
  return flushQueuedWrites({
-  key:progressQueueKey(uid),
-  isActive:()=>navigator.onLine&&isCurrentFirebaseSession(uid,generation),
-  read:()=>readProgressQueue(uid,true),
-  save:items=>localStorage.setItem(progressQueueKey(uid),JSON.stringify(items)),
-  send:item=>WATFirebase.db.collection("users").doc(uid).collection("progress").doc(String(item.lessonId)).set({
-    lessonId:String(item.lessonId),score:Number(item.score),total:Number(item.total),
-    updatedAt:firebase.firestore.FieldValue.serverTimestamp()
-  }),
-  onError:error=>console.error("Synchronisation progression :",error)
+  key,isActive,read,save,onError,
+  send(item){
+   const lessonId=String(item.lessonId);
+   const data={lessonId,score:Number(item.score),total:Number(item.total)};
+   if(withReceipt)return sendNourWithReceipt({uid,collection:"progress",recordId:lessonId,
+    operationId:item.operationId,data,isCurrent:isActive});
+   return WATFirebase.db.collection("users").doc(uid).collection("progress").doc(lessonId).set({
+    ...data,updatedAt:firebase.firestore.FieldValue.serverTimestamp()
+   });
+  },
+  onConfirmed(item,remaining,result){
+   if(!result?.replayed||remaining.some(entry=>String(entry.lessonId)===String(item.lessonId)))return;
+   const record=result.current,lessonId=Number(item.lessonId);
+   if(AVAIL.includes(lessonId)&&record&&Number.isFinite(record.score)&&Number.isFinite(record.total)){
+    S.done[uid]=S.done[uid]||{};
+    S.done[uid][lessonId]={s:record.score,t:record.total};
+    render();
+   }
+  }
  });
 }
 function applyPendingProgress(uid){
@@ -1717,7 +1759,7 @@ function enqueueLearning(uid,recordId,data){
  let items;
  try {items=readLearningQueue(uid,true).filter(x=>x.recordId!==recordId)}
  catch(error){console.error("File locale pédagogique indisponible",error);return false}
- items.push({recordId,data});return writeLearningQueue(uid,items);
+ items.push({recordId,data,...nourOperationFields()});return writeLearningQueue(uid,items);
 }
 async function queueAndSyncLearning(uid,recordId,data){
  const generation=firebaseAuthGeneration;
@@ -1731,18 +1773,25 @@ async function queueAndSyncLearning(uid,recordId,data){
 async function syncPendingLearning(uid,generation=firebaseAuthGeneration){
  const user=window.WATFirebase&&WATFirebase.ready&&WATFirebase.auth.currentUser;
  if(!uid||!navigator.onLine||!user||!user.emailVerified||!isCurrentFirebaseSession(uid,generation))return 0;
+ const key=learningQueueKey(uid);
+ const read=()=>readLearningQueue(uid,true);
+ const save=items=>localStorage.setItem(key,JSON.stringify(items));
+ const isActive=()=>navigator.onLine&&isCurrentFirebaseSession(uid,generation);
+ const onError=error=>console.error("Synchronisation pédagogique :",error);
+ const withReceipt=nourWriteReceiptsEnabled();
+ if(withReceipt&&!await prepareNourWriteReceipts(key,read,save,isActive).catch(error=>{onError(error);return false}))return 0;
  return flushQueuedWrites({
-  key:learningQueueKey(uid),
-  isActive:()=>navigator.onLine&&isCurrentFirebaseSession(uid,generation),
-  read:()=>readLearningQueue(uid,true),
-  save:items=>localStorage.setItem(learningQueueKey(uid),JSON.stringify(items)),
-  send:item=>WATFirebase.db.collection("users").doc(uid).collection("learning").doc(item.recordId).set({
+  key,isActive,read,save,onError,
+  send:item=>withReceipt?sendNourWithReceipt({uid,collection:"learning",recordId:item.recordId,
+   operationId:item.operationId,data:item.data,isCurrent:isActive})
+  :WATFirebase.db.collection("users").doc(uid).collection("learning").doc(item.recordId).set({
     ...item.data,updatedAt:firebase.firestore.FieldValue.serverTimestamp()
   }),
-  onError:error=>console.error("Synchronisation pédagogique :",error),
-  onConfirmed:(item,remaining)=>{
+  onConfirmed:(item,remaining,result)=>{
    if(!remaining.some(next=>next.recordId===item.recordId)){
-    applyLearningRecord(uid,item.data);
+    const record=result?.replayed?result.current:item.data;
+    if(!record)return;
+    applyLearningRecord(uid,record);
     render();
    }
   }
