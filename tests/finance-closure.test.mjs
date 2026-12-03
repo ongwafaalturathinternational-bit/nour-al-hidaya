@@ -90,6 +90,7 @@ test("le reçu empêche le double enregistrement et exige toujours les droits co
       canClose: async () => authorized,
       readReceipt: async () => { receiptReads++; return receipt; },
       readControl: async () => { controlReads++; return accountControl; },
+      verifyRegister: async () => ({ ok: true }),
       createClosure: async record => { writes++; receipt = record; }
     })
   };
@@ -117,6 +118,7 @@ test("une reprise de transaction relit la révision après une écriture concurr
         canClose: async () => true,
         readReceipt: async () => null,
         readControl: async () => accountControl,
+        verifyRegister: async () => ({ ok: true }),
         createClosure: async () => { proposed++; }
       };
       // La première tentative est abandonnée par l'adaptateur après conflit.
