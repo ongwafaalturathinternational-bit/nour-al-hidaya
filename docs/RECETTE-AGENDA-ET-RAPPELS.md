@@ -42,3 +42,15 @@ Le jeu [agenda-staging.json](../tests/fixtures/agenda-staging.json) fournit les 
 Le traitement serveur peut réconcilier une réservation ou un résultat incertain avec l’accusé du transport. Il relit uniquement la tentative correspondant à la clé de déduplication existante. Une réponse absente, incertaine ou associée à une autre tentative conserve l’état du reçu. Une acceptation déjà confirmée reste confirmée lorsqu’une autre écriture signale une perte de réponse.
 
 Le rapprochement ne déclenche aucun nouvel envoi, y compris après annulation de la séance ou retrait du consentement. Il confirme uniquement l’acceptation du rappel par le transport pour une tentative antérieure. La recette sur émulateur utilise un transport simulé et ne valide pas la notification sur appareil.
+
+## Téléchargement du calendrier dans le navigateur de recette
+
+Avec les dépendances de test installées, démarrer les émulateurs locaux depuis la racine.
+
+```sh
+npx firebase emulators:exec --only firestore,auth --project demo-wat-connect "node scripts/agenda-calendar-recipe.mjs"
+```
+
+Ouvrir l’adresse locale affichée. Le compte invité peut télécharger le fichier wat-agenda.ics. L’événement fictif commence à 10 h à Porto-Novo, soit 09 h UTC. Le fichier contient une référence stable et une révision, avec un titre générique. Le profil extérieur doit obtenir un refus sans raison nominative.
+
+Le client empêche l’enregistrement d’une réponse arrivée après un changement de session. Le banc de recette n’est pas intégré au paquet distribué. Le téléchargement ne valide pas l’import dans une application de calendrier sur Samsung A12.

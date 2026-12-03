@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="agenda-reference" content="RECETTE_REFERENCE_AGENDA">
+<title>Recette locale Agenda</title>
+<h1>Recette de téléchargement Agenda</h1>
+<p>Le calendrier appartient à une réunion fictive. Il ne contient aucun nom de participant.</p>
+<label>Profil de recette
+  <select id="profile">
+    <option value="invite">Compte invité</option>
+    <option value="externe">Compte hors audience</option>
+  </select>
+</label>
+<button type="button" id="download">Télécharger le calendrier iCalendar</button>
+<p id="result" role="status" aria-live="polite"></p>
+<script type="module" src="/agenda-calendar-recipe-ui.mjs"></script>
+</html>
