@@ -103,3 +103,27 @@ test("Nour garde les noms de langues dans leur propre langue tout en traduisant 
   translate({ querySelectorAll: () => [] });
   assert.deepEqual(nodes.map(node => node.nodeValue), ["Français", "الفرنسية"]);
 });
+
+test("le retour depuis Nour remplace seulement l’entrée issue du portail local", () => {
+  const start = nour.indexOf("function returnToWatPortal");
+  const end = nour.indexOf('document.addEventListener("click",returnToWatPortal)', start);
+  assert.ok(start >= 0 && end > start);
+  const replaced = [];
+  const document = { referrer: "https://localhost/index.html#programme" };
+  const location = { href: "https://localhost/nour-al-hidaya.html", replace: url => replaced.push(url) };
+  const handle = vm.runInNewContext(nour.slice(start, end) + "\nreturnToWatPortal", { document, location, URL });
+  const link = { href: "https://localhost/index.html#connexion", target: "" };
+  let prevented = 0;
+  const event = { button: 0, target: { closest: () => link }, preventDefault: () => { prevented++; } };
+  handle({ ...event, ctrlKey: true });
+  handle({ ...event, button: 1 });
+  document.referrer = "https://ailleurs.invalid/index.html";
+  handle(event);
+  document.referrer = "";
+  handle(event);
+  assert.equal(prevented, 0);
+  document.referrer = "https://localhost/portail.html";
+  handle(event);
+  assert.equal(prevented, 1);
+  assert.deepEqual(replaced, [link.href]);
+});
