@@ -1,20 +1,10 @@
 import { createFinanceLedgerReader } from "./register-ledger.mjs";
-import { recalculateFinanceControl } from "./register-balances.mjs";
+import { compareFinanceControl, recalculateFinanceControl } from "./register-balances.mjs";
 import { validFinanceDate } from "./register-validation.mjs";
 import { inspectMonetaryProjection } from "./monetary-projections.mjs";
 
 const validId = value => typeof value === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(value);
 const failure = reason => ({ ok: false, reason });
-
-function compareProjection(control, projection) {
-  const differences = Object.entries(projection)
-    .filter(([key, value]) => key !== "totals" && control[key] !== value)
-    .map(([key]) => key);
-  for (const [key, value] of Object.entries(projection.totals ?? {})) {
-    if (control.totals?.[key] !== value) differences.push("totals." + key);
-  }
-  return differences;
-}
 
 function compareValue(expected, observed, reason) {
   if (reason) return { expected, observed: null, difference: null, reason };
@@ -84,7 +74,7 @@ export function createFinanceRebuild({ app, getFirestore, authorizeRebuild, serv
       });
       if (ledger.capacityExceeded) return failure("register_capacity");
       if (!projection) return failure("unverified_control");
-      const differences = compareProjection(control, projection);
+      const differences = compareFinanceControl(control, projection);
       const baseline = await readDocument("financeMonetaryProjections/" + kind + "_" + id);
       const monetary = inspectMonetaryProjection({ baseline, kind, id, asOfDate, revision: expectedRevision, projection });
       const account = kind === "account" ? await readDocument("financeAccounts/" + id) : null;

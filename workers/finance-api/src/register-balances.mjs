@@ -71,3 +71,13 @@ export async function recalculateFinanceControl({ kind, id, readDocument, readLe
   const account = await readDocument("financeAccounts/" + id);
   return calculateFinanceAccount({ readLedger, id, account, asOfDate });
 }
+
+export function compareFinanceControl(control, projection) {
+  const differences = Object.entries(projection)
+    .filter(([key, value]) => key !== "totals" && control[key] !== value)
+    .map(([key]) => key);
+  for (const [key, value] of Object.entries(projection.totals ?? {})) {
+    if (control.totals?.[key] !== value) differences.push("totals." + key);
+  }
+  return differences;
+}
