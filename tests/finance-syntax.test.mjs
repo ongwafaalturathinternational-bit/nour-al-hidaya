@@ -776,6 +776,50 @@ test("la transition Finance efface le détail et la fiche avant toute lecture de
   assert.equal(context.financeSession, 2);
 });
 
+test("l’impression générale ne reprend pas une fiche Finance après une impression explicite", () => {
+  const html = readFileSync(new URL("../finance.html", import.meta.url), "utf8");
+  const details = html.match(/let selectedTransaction=null;function clearPrintSheet[\s\S]*?(?=function showTransactionDetails)/)?.[0];
+  const print = html.match(/let pendingPrintSelection = null;[\s\S]*?sheet\.hidden=false;\r?\n}/)?.[0];
+  assert.ok(details && print);
+  assert.match(html, /addEventListener\("beforeprint",prepareTransactionPrint\)/);
+  const element = () => ({
+    children: [],
+    append(...children) { this.children.push(...children); },
+    replaceChildren() { this.children = []; }
+  });
+  const sheet = element();
+  const transactionDialog = { open: true };
+  let simulatePrint;
+  const run = vm.runInNewContext(details + print + `
+    selectedTransaction = { session: 1, transaction: { id: "FICTIF", type: "recette" } };
+    ({ printTransaction, prepareTransactionPrint })
+  `, {
+    $: id => ({ printSheet: sheet, transactionDialog })[id],
+    canRead: true, user: { uid: "compte-fictif" }, financeSession: 1,
+    window: { print: () => simulatePrint() },
+    document: { createElement: element },
+    statusLabels: {}, dateLabel: String, money: String, categoryLabel: String
+  });
+  run.prepareTransactionPrint();
+  assert.equal(sheet.hidden, true);
+  simulatePrint = () => {
+    run.prepareTransactionPrint();
+    assert.equal(sheet.hidden, false);
+    assert.ok(sheet.children.some(item => item.textContent?.includes("FICTIF")));
+  };
+  run.printTransaction();
+  // Le scénario omet volontairement afterprint, comme après une impression interrompue.
+  run.prepareTransactionPrint();
+  assert.equal(sheet.hidden, true);
+  assert.equal(sheet.children.length, 0);
+  simulatePrint = () => {
+    transactionDialog.open = false;
+    run.prepareTransactionPrint();
+    assert.equal(sheet.hidden, true);
+  };
+  run.printTransaction();
+});
+
 test("les neuf écritures passent par la passerelle et le reçu suit la création après rechargement", async () => {
   const html = readFileSync(new URL("../finance.html", import.meta.url), "utf8");
   const pathways = [...html.matchAll(/await writeFinanceRegister\("(finance\w+)"/g)].map(match => match[1]);
