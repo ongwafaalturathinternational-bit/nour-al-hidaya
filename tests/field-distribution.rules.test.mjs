@@ -167,6 +167,11 @@ test("F27-06 : un retour documenté rapproche le stock de 20 à 13 puis à 15", 
     assert.deepEqual(await distribute.returnUnits(restore), { ok: false, reason: "proof_unverified" });
     assert.deepEqual(await verify(proof), { ok: true, replayed: false });
     assert.deepEqual(await verify(proof), { ok: true, replayed: true });
+    const proofRecord = db.doc("fieldReturnProofVersions/" + proof + "_1");
+    await proofRecord.update({ units: 3 });
+    assert.deepEqual(await verify(proof), { ok: false, reason: "proof_changed" });
+    assert.deepEqual(await distribute.returnUnits(restore), { ok: false, reason: "proof_unverified" });
+    await proofRecord.update({ units: 2 });
     const returned = await distribute.returnUnits(restore);
     assert.equal(returned.remaining, 15);
     assert.equal(returned.revision, 3);
