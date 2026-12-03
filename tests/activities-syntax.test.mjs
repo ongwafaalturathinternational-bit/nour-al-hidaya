@@ -47,6 +47,33 @@ test("la distribution conserve un résultat incertain sans réexpédier", async 
   }
 });
 
+test("la remise est bloquée si le consentement ou la séance change après la réservation", async () => {
+  for (const [target, update] of [
+    ["member", { optInChannels: [] }], ["member", { active: false }],
+    ["event", { status: "cancelled" }], ["event", { revision: 2 }], ["event", { audience: ["autre"] }]
+  ]) {
+    const documents = new Map([
+      ["event", { status: "published", revision: 1, audience: ["member"] }],
+      ["member", { active: true, optInChannels: ["push"] }]
+    ]);
+    const db = { async runTransaction(run) {
+      return run({
+        get: async ref => ({ id: ref.id, exists: documents.has(ref.id), data: () => documents.get(ref.id) }),
+        create(ref, value) {
+          documents.set(ref.id, value);
+          documents.set(target, { ...documents.get(target), ...update });
+        },
+        update: (ref, value) => documents.set(ref.id, value)
+      });
+    } };
+    const input = { db, eventRef: { id: "event" }, recipientRef: { id: "member" },
+      receipts: { doc: id => ({ id }) }, send: () => assert.fail("Aucun envoi autorisé"),
+      scheduled: { eventId: "event", revision: 1, recipientUid: "member", channel: "push" } };
+    assert.deepEqual(await distributeReminder(input), { status: "ineligible" });
+    assert.deepEqual(documents.get(encodeURIComponent('["event",1,"member","push"]')), { status: "ineligible" });
+  }
+});
+
 test("la réservation relit l’éligibilité et une seule tentative reçoit le rappel", async () => {
   const eventRef = "event";
   const recipientRef = "recipient";

@@ -1,16 +1,22 @@
 import { executeFinanceClosure } from "../../../lib/finance-closure.mjs";
 
+const localFirestore = /^(127\.0\.0\.1|localhost|\[::1\]):\d+$/;
+
 // Les dépendances sont fournies par le serveur de recette. Aucun point d'entrée HTTP.
 export function createStagingFinanceClosure({ app, getFirestore, authorizeClosure, serverTimestamp }) {
   if (app?.options?.projectId !== "wat-connect-staging") {
     throw new Error("La clôture de recette exige le projet wat-connect-staging.");
+  }
+  const emulatorHost = process.env.FIRESTORE_EMULATOR_HOST;
+  if (!localFirestore.test(emulatorHost ?? "")) {
+    throw new Error("La clôture de recette exige un émulateur Firestore local.");
   }
   if (typeof authorizeClosure !== "function" || typeof serverTimestamp !== "function") {
     throw new TypeError("Politique de clôture et horodatage serveur requis.");
   }
 
   const firestore = getFirestore(app);
-  return ({ command, actorUid, businessDate }) => executeFinanceClosure({
+  const applyClosure = ({ command, actorUid, businessDate }) => executeFinanceClosure({
     command,
     actorUid,
     businessDate,
@@ -63,4 +69,8 @@ export function createStagingFinanceClosure({ app, getFirestore, authorizeClosur
       });
     })
   });
+  return async input => {
+    if (process.env.FIRESTORE_EMULATOR_HOST !== emulatorHost) return { ok: false, reason: "closure_environment_changed" };
+    return applyClosure(input);
+  };
 }
