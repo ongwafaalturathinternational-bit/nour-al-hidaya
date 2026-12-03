@@ -3,6 +3,7 @@ import test from "node:test";
 import { initializeApp, deleteApp } from "firebase-admin/app";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { createAssistedAttendanceRecipe } from "../workers/field-api/src/assisted-attendance.mjs";
+import { createAssistedAttendanceHandler } from "../workers/field-api/src/assisted-attendance-http.mjs";
 
 test("la présence reprend le dossier assisté sans recréer la personne ni confondre deux homonymes", async () => {
   const app = initializeApp({ projectId: "wat-connect-staging" }, "terrain-presence-assistee");
@@ -34,9 +35,24 @@ test("la présence reprend le dossier assisté sans recréer la personne ni conf
     });
     const original = { actorUid, activityId, enrollmentId: "admission-a", status: "present", expectedRevision: 0,
       operationId: "a87160d1-1f0a-4d4c-92b0-63e79f5322bc" };
-    const first = await save(original);
+    const route = createAssistedAttendanceHandler({
+      authenticate: request => request.headers.get("Authorization") === "Bearer session-fictive" ? { uid: actorUid } : null,
+      saveAttendance: save
+    });
+    const call = (data, token, environment = "staging") => route(new Request("https://local.invalid/api/field/assisted-attendance", {
+      method: "POST", headers: { "Content-Type": "application/json", ...(token && { Authorization: "Bearer " + token }) },
+      body: JSON.stringify(data)
+    }), { WAT_ENV: environment, FIREBASE_PROJECT_ID: "wat-connect-staging" });
+    const { actorUid: _serverActor, ...body } = original;
+    assert.equal((await call(body, "session-fictive", "production")).status, 503);
+    assert.equal((await call(body)).status, 401);
+    assert.equal((await call(original, "session-fictive")).status, 400);
+    const response = await call(body, "session-fictive");
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("Cache-Control"), "private, no-store");
+    const first = await response.json();
     assert.equal(first.revision, 1);
-    assert.deepEqual(await save(original), { ...first, replayed: true });
+    assert.deepEqual(await save(original), { ...first, ok: true, replayed: true });
     assert.equal((await save({ ...original, status: "absent" })).reason, "operation_conflict");
     const other = await save({ ...original, enrollmentId: "admission-b", operationId: "b87160d1-1f0a-4d4c-92b0-63e79f5322bc" });
     assert.equal(other.ok, true);
