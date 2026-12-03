@@ -357,3 +357,65 @@ test("un dépôt Club en cours bloque une deuxième soumission de la même sessi
   assert.equal(elements.submitApplication.disabled, false);
   assert.deepEqual(messages, ["error"]);
 });
+
+test("un dépôt Club sans accusé vérifie le dossier serveur sans affecter une autre session", async () => {
+  const html = fs.readFileSync(new URL("../club-khuddam-inscription.html", import.meta.url), "utf8");
+  const start = html.indexOf("async function checkExisting");
+  const end = html.indexOf('$("registerForm").addEventListener', start);
+  const actor = { uid: "candidat-a" };
+  const form = { hidden: false };
+  const messages = [];
+  const links = [];
+  const expectedError = Error("Accusé indisponible");
+  let current = actor;
+  let answer;
+  let startedRead;
+  let exists = true;
+  let hasPendingWrites = false;
+  const calls = [];
+  const ref = {
+    async set() { throw expectedError; },
+    async get(options) {
+      calls.push(options.source);
+      if (answer) {
+        startedRead();
+        return answer;
+      }
+      return { exists, metadata: { hasPendingWrites } };
+    }
+  };
+  const context = {
+    WATFirebase: { db: { collection: name => {
+      assert.equal(name, "volunteerApplications");
+      return { doc: uid => { assert.equal(uid, actor.uid); return ref; } };
+    } } },
+    document: { createElement: () => ({ style: {} }) },
+    $: id => id === "applicationForm" ? form : { append: (...nodes) => links.push(nodes.at(-1)) },
+    isCurrentSession: user => current === user,
+    say: (_, level) => messages.push(level)
+  };
+  const submit = vm.runInNewContext(html.slice(start, end) + "\nsubmitClubApplication", context);
+  assert.equal(await submit(actor, 1, {}), false);
+  assert.equal(form.hidden, true);
+  assert.equal(links[0].href, "club-khuddam-espace.html");
+  assert.deepEqual(messages, ["success"]);
+  form.hidden = false;
+  hasPendingWrites = true;
+  await assert.rejects(submit(actor, 1, {}), error => error === expectedError);
+  assert.equal(form.hidden, false);
+  hasPendingWrites = false;
+  exists = false;
+  await assert.rejects(submit(actor, 1, {}), error => error === expectedError);
+  assert.equal(form.hidden, false);
+  let confirm;
+  const reading = new Promise(resolve => { startedRead = resolve; });
+  answer = new Promise(resolve => { confirm = resolve; });
+  const pending = submit(actor, 1, {});
+  await reading;
+  current = { uid: "candidat-b" };
+  confirm({ exists: true });
+  assert.equal(await pending, false);
+  assert.equal(form.hidden, false);
+  assert.deepEqual(messages, ["success"]);
+  assert.deepEqual(calls, ["server", "server", "server", "server"]);
+});

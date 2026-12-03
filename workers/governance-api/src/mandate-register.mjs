@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { isRegistrationOperationId } from "../../learning-api/src/registration-idempotency.js";
 import { mandateCovers } from "../../finance-api/src/institutional-approval.mjs";
 import { validFinanceDate } from "../../finance-api/src/register-validation.mjs";
 import { readVerifiedGovernanceOriginal } from "./meeting-firestore.mjs";
@@ -102,9 +102,9 @@ export function createStagingMandateRegister({
       const prepare = operation === "prepare";
       const rule = Object.hasOwn(transitions, operation) ? transitions[operation] : null;
       if (prepare ? profile !== "secretary" : !rule || rule[0] !== profile) return refuse("permission_denied");
-      if (prepare ? !isCandidate(command.draft) : !identifier(command.id) ||
+      if (prepare ? !isCandidate(command.draft) || !isRegistrationOperationId(command.operationId) : !identifier(command.id) ||
         !Number.isSafeInteger(command.revision) || command.revision < 1) return refuse("invalid_request");
-      const id = prepare ? randomUUID() : command.id;
+      const id = prepare ? "prep-" + command.operationId.toLowerCase() : command.id;
       return db.runTransaction(async transaction => {
         const date = currentDate();
         if (!validFinanceDate(date)) return refuse("verification_date_unavailable");
@@ -112,8 +112,17 @@ export function createStagingMandateRegister({
         let next;
         if (prepare) {
           const { holder, type, startsOn, endsOn, scope, exclusion } = command.draft;
+          const draft = { holder, type, startsOn, endsOn, scope, exclusion };
+          const existing = await read(transaction, path);
+          if (existing) {
+            if (Object.entries(draft).some(([field, value]) => existing[field] !== value)) {
+              return refuse("operation_conflict");
+            }
+            const evidence = existing.status === "active" ? await getEvidence(transaction, existing) : null;
+            return { ok: true, dossier: summarize(existing, date, sameEvidence(evidence, existing.evidence)), replayed: true };
+          }
           next = {
-            id, holder, type, startsOn, endsOn, scope, exclusion, revision: 1, status: "draft", recused: false,
+            id, ...draft, revision: 1, status: "draft", recused: false,
             revokedOn: null, evidence: null
           };
         } else {
@@ -133,7 +142,8 @@ export function createStagingMandateRegister({
           if (operation === "revoke") next.revokedOn = date;
           if (operation === "recuse") next.recused = true;
         }
-        transaction.set(db.doc(path), next);
+        if (prepare) transaction.create(db.doc(path), next);
+        else transaction.set(db.doc(path), next);
         transaction.create(db.doc(root + "/historique/" + id + "_" + next.revision),
           { ...next, profile, operation, recordedOn: date, recordedAt: serverTimestamp() });
         if (["activate", "revoke", "recuse"].includes(operation)) {
