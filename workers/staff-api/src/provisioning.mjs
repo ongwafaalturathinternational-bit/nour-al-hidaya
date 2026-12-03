@@ -225,6 +225,34 @@ export function createDemoStaffProvisioning({
       return { ok: true, state: "delivered" };
     },
 
+    async acceptInvitation(context, { deliveryId } = {}) {
+      const uid = context?.auth?.uid;
+      const issued = context?.auth?.authTime;
+      if (!id(uid) || !Number.isSafeInteger(issued) || issued < 0 || context.app?.appId !== appCheckAppId ||
+          typeof deliveryId !== "string" || !/^[a-f0-9]{64}$/.test(deliveryId)) return refuse("invitation_unavailable");
+      const target = await getIdentity(uid);
+      const validAfter = Date.parse(target?.tokensValidAfterTime);
+      if (target?.uid !== uid || target.emailVerified !== true || target.disabled !== false ||
+          target.customClaims?.watAdmin === true || !Number.isFinite(validAfter) || issued < Math.floor(validAfter / 1000)) {
+        return refuse("invitation_unavailable");
+      }
+      return db.runTransaction(async tx => {
+        const receiptRef = db.doc("staffDeliveryReceipts/" + deliveryId);
+        const [staff, window, receipt] = (await tx.getAll(
+          db.doc("staffAccess/" + uid), db.doc("staffDeliveryWindows/" + uid + "/actions/invitation"), receiptRef
+        )).map(doc => doc.data());
+        const now = deliveryClock();
+        if (staff?.managedBy !== managedBy || staff.status !== "pending_verification" || staff.email !== target.email ||
+            receipt?.uid !== uid || receipt.purpose !== "invitation" || receipt.state !== "delivered" ||
+            receipt.revision !== staff.revision || window?.deliveryId !== deliveryId ||
+            window.expiresAt !== receipt.expiresAt || !Number.isSafeInteger(receipt.expiresAt) ||
+            !Number.isSafeInteger(now) || now < 0 || now >= receipt.expiresAt) return refuse("invitation_unavailable");
+        if (receipt.acceptedAt) return { ok: true, replayed: true };
+        tx.update(receiptRef, { acceptedAt: serverTimestamp() });
+        return { ok: true, replayed: false };
+      });
+    },
+
     async change(context, input) {
       const actorUid = await currentAdmin(context);
       if (!actorUid || input?.uid === actorUid) return refuse("permission_denied");
@@ -273,6 +301,15 @@ export function createDemoStaffProvisioning({
         if (operation === "activate" && (record.status !== "pending_verification" ||
             target?.emailVerified !== true || target.disabled !== false || target.email !== record.email)) {
           return refuse("verification_required");
+        }
+        if (operation === "activate") {
+          const window = await read("staffDeliveryWindows/" + uid + "/actions/invitation");
+          const receipt = typeof window?.deliveryId === "string" && /^[a-f0-9]{64}$/.test(window.deliveryId)
+            ? await read("staffDeliveryReceipts/" + window.deliveryId) : null;
+          if (receipt?.uid !== uid || receipt.purpose !== "invitation" || receipt.state !== "delivered" ||
+              receipt.revision !== revision || receipt.expiresAt !== window.expiresAt || !receipt.acceptedAt) {
+            return refuse("invitation_acceptance_required");
+          }
         }
         const status = operation === "activate" ? "active" : nextStatus;
         // L'accès d'équipe dépend de staffAccess. L'identité et ses usages personnels restent distincts.

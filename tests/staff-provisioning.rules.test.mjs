@@ -131,6 +131,18 @@ test("la recette administrative applique le mandat courant et limite le retrait 
     assert.equal(repeatedConfirmation.status, 400);
     assert.equal((await repeatedConfirmation.json()).error.message, "INVALID_OOB_CODE");
     assert.equal((await db.doc("staffAccess/" + uid).get()).get("active"), false);
+    assert.equal((await change("activate", 1)).reason, "invitation_acceptance_required");
+    const authenticatedTarget = await auth.getUser(uid);
+    const recipient = { auth: { uid, authTime: Math.floor(Date.parse(authenticatedTarget.tokensValidAfterTime) / 1000) },
+      app: { appId: appCheckAppId } };
+    const [oldDelivery, currentDelivery] = privateInvitationCodes.keys();
+    assert.equal((await service.acceptInvitation(recipient, { deliveryId: oldDelivery })).reason, "invitation_unavailable");
+    assert.equal((await service.acceptInvitation(context, { deliveryId: currentDelivery })).reason, "invitation_unavailable");
+    const accept = () => service.acceptInvitation(recipient, { deliveryId: currentDelivery });
+    const acceptances = await Promise.all([accept(), accept()]);
+    assert.equal(acceptances.filter(result => result.ok && !result.replayed).length, 1);
+    assert.equal(acceptances.filter(result => result.ok && result.replayed).length, 1);
+    assert.equal((await db.doc("staffAccess/" + uid).get()).get("active"), false);
     await mandate.update({ active: false });
     assert.equal((await change("activate", 1)).reason, "permission_denied");
     assert.equal((await db.doc("staffAccess/" + uid).get()).get("active"), false);
