@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { createAgendaFirestoreWorker } from "../workers/agenda-api/src/index.mjs";
+import { createAgendaWorker } from "../workers/agenda-api/src/index.mjs";
 import { createAssistedAttendanceEmulatorAuth } from "./assisted-attendance-recipe-auth.mjs";
 
 export async function startAgendaCalendarRecipe() {
@@ -17,7 +17,6 @@ export async function startAgendaCalendarRecipe() {
   try {
     const accounts = createAssistedAttendanceEmulatorAuth({ app: authApp, getAuth });
     const [guest, outside] = await Promise.all([accounts.createProfile("invite"), accounts.createProfile("externe")]);
-    const host = process.env.FIRESTORE_EMULATOR_HOST;
     const eventId = "reunion-agenda-" + suffix;
     const db = getFirestore(dataApp);
     const event = db.doc("agendaEvents/" + eventId);
@@ -29,18 +28,22 @@ export async function startAgendaCalendarRecipe() {
         startsAt: new Date("2026-12-10T09:00:00Z"), endsAt: new Date("2026-12-10T10:00:00Z"),
         updatedAt: new Date("2026-12-03T08:00:00Z"), title: "Objet fictif confidentiel"
       }).commit();
-    const worker = createAgendaFirestoreWorker({
+    const worker = createAgendaWorker({ calendar: {
       authenticate: accounts.authenticate,
-      getAccessToken: async () => "owner",
-      fetchDocument(url, options) {
-        const target = new URL(url);
-        if (target.origin !== "https://firestore.googleapis.com" ||
-            target.pathname !== "/v1/projects/wat-connect-staging/databases/(default)/documents:batchGet") {
-          throw new Error("Lecture hors recette");
-        }
-        return fetch("http://" + host + target.pathname, options);
+      async readCalendarSnapshot(uid, id) {
+        if (id !== eventId || (uid !== guest && uid !== outside)) return null;
+        return db.runTransaction(async transaction => {
+          const [profile, meeting] = await transaction.getAll(db.doc("agendaRecipients/" + uid), event);
+          if (!profile.exists || !meeting.exists) return null;
+          const { startsAt, endsAt, updatedAt, audience, revision, status } = meeting.data();
+          const utc = timestamp => timestamp.toDate().toISOString().replace(/\.\d{3}Z$/, "Z");
+          return {
+            recipient: { uid, active: profile.get("active") },
+            event: { id, audience, revision, status, startsAt: utc(startsAt), endsAt: utc(endsAt), updatedAt: utc(updatedAt) }
+          };
+        }, { readOnly: true });
       }
-    });
+    } });
     const env = { WAT_ENV: "staging", FIREBASE_PROJECT_ID: projectId, WAT_ENABLE_AGENDA_EXPORT: "true" };
     const assets = new Map(await Promise.all([
       ["/", "./agenda-calendar-recipe.html", "text/html"],
