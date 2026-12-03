@@ -11,6 +11,7 @@ on:
       - 'sw.js'
       - 'firebase-init.js'
       - 'activites.html'
+      - 'nour-al-hidaya.html'
       - 'workers/governance-api/**'
       - 'finance.html'
       - 'lib/finance-create-attempts.mjs'
