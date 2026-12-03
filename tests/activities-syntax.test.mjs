@@ -173,7 +173,7 @@ test("le calendrier des activités affiche une répartition dynamique et accessi
 test("les fiches de présence peuvent être consultées et corrigées uniquement avec attendance.manage", () => {
   const html = readFileSync(new URL("../activites.html", import.meta.url), "utf8");
   assert.match(html, /async function updateAttendanceStatus\(/);
-  assert.match(html, /if\(canAttendanceManage\)/);
+  assert.match(html, /if\(canAttendanceManage&&!isAssistedAttendance\(x\)\)/);
   assert.match(html, /where\("activityId",\s*"==",\s*id\)/);
   assert.match(html, /L’historique est conservé/);
 });
@@ -336,6 +336,7 @@ test("une confirmation de présence conserve la saisie suivante et distingue un 
   const end = page.indexOf('$("attendanceSearch").addEventListener', start);
   assert.ok(start >= 0 && end > start);
   const handlers = page.slice(start, end);
+  const guard = page.slice(page.indexOf("function isAssistedAttendance"), page.indexOf("function renderAttendance()"));
   for (const scenario of ["edit", "activity-change", "refresh-error", "untouched"]) {
     const listeners = new Map();
     const values = {
@@ -370,6 +371,7 @@ test("une confirmation de présence conserve la saisie suivante et distingue un 
       const isCurrentStaffSession = () => true;
       const WATFirebase = { db };
       const firebase = { firestore: { FieldValue: { serverTimestamp: () => "test" } } };
+      ${guard}
       ${handlers}
     `, {
       db, $: id => fields[id], console: { error() {} },
@@ -381,6 +383,11 @@ test("une confirmation de présence conserve la saisie suivante et distingue un 
     });
     const submit = listeners.get("attendanceForm:submit");
     const event = { preventDefault() {} };
+    fields.participantRef.value = "assisted-" + "a".repeat(64);
+    await submit(event);
+    assert.equal(saved.length, 0);
+    assert.match(messages.at(-1), /réservée aux présences/);
+    fields.participantRef.value = "P1";
     const pending = submit(event);
     assert.equal(fields.saveAttendance.disabled, true);
     await submit(event);
