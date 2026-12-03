@@ -129,6 +129,10 @@ test("F27-06 : un retour documenté rapproche le stock de 20 à 13 puis à 15", 
       async authorizeReport({ actorUid: actor, projectId: project, read }) {
         const grant = await read("fieldReturnTestRights/" + actor);
         return grant?.active === true && grant.projectId === project;
+      },
+      async authorizeFinanceReconciliation({ actorUid: actor, projectId: project, read }) {
+        const grant = await read("fieldFinanceTestRights/" + actor);
+        return grant?.active === true && grant.projectId === project;
       }
     });
     const initial = { actorUid, lotId, trackingRef, units: 7, expectedRevision: 1, expectedRequestRevision: 1,
@@ -206,6 +210,35 @@ test("F27-06 : un retour documenté rapproche le stock de 20 à 13 puis à 15", 
     assert.deepEqual(report, { ok: true, projectId, programId: "programme-parent-f27", lotId, revision: 3,
       initial: 20, distributed: 7, returned: 2, remaining: 15, movementCount: 2 });
     assert.doesNotMatch(JSON.stringify(report), /agent-logistique|dossier-f27|retour-documente/);
+    const reconciliation = { actorUid, projectId, movementReference: distributionReference };
+    assert.deepEqual(await distribute.reconcileFinance(reconciliation), { ok: false, reason: "permission_denied" });
+    const financeGrant = db.doc("fieldFinanceTestRights/" + actorUid);
+    await financeGrant.set({ active: true, projectId });
+    assert.equal((await distribute.reconcileFinance(reconciliation)).status, "unlinked");
+    const financeId = "operation-fictive-f27";
+    const finance = db.doc("financeTransactions/" + financeId);
+    const period = db.doc("financeClosureControls/period_2097");
+    await db.batch()
+      .create(db.doc("fieldFinanceReconciliationLinks/" + distributionReference), {
+        projectId, stockRevision: 2, fiscalYear: "2097", financeRevision: 8, financeId, evidenceRef: "piece-privee-f27"
+      })
+      .create(finance, { projectId, fiscalYear: "2097", status: "validee", evidenceRef: "piece-privee-f27",
+        amount: 31500, counterparty: "tiers-fictif-prive" })
+      .create(period, { kind: "period", id: "2097", status: "open", revision: 8 }).commit();
+    const matched = await distribute.reconcileFinance(reconciliation);
+    assert.deepEqual(matched, { ok: true, status: "matched", movementReference: distributionReference, stockRevision: 2,
+      movementType: "distribution", units: 7, fiscalYear: "2097", financeRevision: 8, financeId, amountXof: 31500 });
+    assert.doesNotMatch(JSON.stringify(matched), /piece-privee|tiers-fictif|dossier-f27/);
+    await finance.update({ projectId: "autre-projet" });
+    assert.equal((await distribute.reconcileFinance(reconciliation)).reason, "reconciliation_mismatch");
+    await finance.update({ projectId });
+    await period.update({ revision: 9 });
+    assert.equal((await distribute.reconcileFinance(reconciliation)).reason, "finance_revision_changed");
+    await access.update({ active: false });
+    assert.equal((await distribute.reconcileFinance(reconciliation)).reason, "permission_denied");
+    await access.update({ active: true });
+    await financeGrant.update({ active: false });
+    assert.equal((await distribute.reconcileFinance(reconciliation)).reason, "permission_denied");
     assert.deepEqual(await distribute.report({ ...reportInput, expectedRevision: 2 }),
       { ok: false, reason: "revision_conflict" });
     assert.deepEqual(await distribute.report({ ...reportInput, projectId: "autre-projet" }),
