@@ -36,3 +36,9 @@ Le jeu [agenda-staging.json](../tests/fixtures/agenda-staging.json) fournit les 
 3. Créer des profils et événements fictifs dans `agendaRecipients` et `agendaEvents`. Utiliser un compte invité vérifié et actif, et un compte vérifié extérieur à l’audience. Pour le cas de révocation, utiliser une session distincte d’un compte fictif.
 4. Appeler `GET /api/agenda/{id}/calendar.ics` avec le jeton Firebase du compte de recette dans l’en-tête d’autorisation. Attendre un fichier iCalendar générique pour l’invité, une réponse 404 vide pour le compte hors audience et une réponse 401 vide pour la session révoquée. Vérifier `Cache-Control: private, no-store`.
 5. Consigner le SHA, les statuts HTTP, la date et les écarts. Exclure les jetons et la clé privée du rapport. La vérification de l’import sur Android physique fait l’objet d’une recette distincte.
+
+## Rapprochement des accusés après une interruption
+
+Le traitement serveur peut réconcilier une réservation ou un résultat incertain avec l’accusé du transport. Il relit uniquement la tentative correspondant à la clé de déduplication existante. Une réponse absente, incertaine ou associée à une autre tentative conserve l’état du reçu. Une acceptation déjà confirmée reste confirmée lorsqu’une autre écriture signale une perte de réponse.
+
+Le rapprochement ne déclenche aucun nouvel envoi, y compris après annulation de la séance ou retrait du consentement. Il confirme uniquement l’acceptation du rappel par le transport pour une tentative antérieure. La recette sur émulateur utilise un transport simulé et ne valide pas la notification sur appareil.

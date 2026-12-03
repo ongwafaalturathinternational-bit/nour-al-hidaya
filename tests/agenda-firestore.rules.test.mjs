@@ -3,6 +3,7 @@ import test from "node:test";
 import { initializeApp, deleteApp } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
 import { createAgendaFirestoreWorker } from "../workers/agenda-api/src/index.mjs";
+import { distributeReminder, reconcileReminderReceipt } from "../lib/wat-reminders.mjs";
 
 test("l’export lit les droits et l’événement dans une réponse de l’émulateur Firestore", async () => {
   const host = process.env.FIRESTORE_EMULATOR_HOST ?? "";
@@ -63,6 +64,63 @@ test("l’export lit les droits et l’événement dans une réponse de l’ému
     await recipient.update({ active: false });
     assert.equal((await worker.fetch(request, env)).status, 404);
     assert.equal(reads, 4);
+  } finally {
+    await deleteApp(app);
+  }
+});
+
+test("le rapprochement d’un accusé Agenda confirme une remise unique même après retrait du consentement", async () => {
+  assert.match(process.env.FIRESTORE_EMULATOR_HOST ?? "", /^(127\.0\.0\.1|localhost|\[::1\]):\d+$/);
+  const app = initializeApp({ projectId: "wat-connect-staging" }, "agenda-accuse-recette");
+  try {
+    const db = getFirestore(app, "agenda-accuse-recette");
+    const eventRef = db.doc("agendaEvents/reunion-accuse");
+    const recipientRef = db.doc("agendaRecipients/profil-accuse");
+    const receipts = db.collection("agendaReminderReceipts");
+    const scheduled = { eventId: eventRef.id, recipientUid: recipientRef.id, channel: "push", revision: 1 };
+    const input = { db, eventRef, recipientRef, receipts, scheduled };
+    await db.batch()
+      .set(eventRef, { status: "published", revision: 1, audience: [recipientRef.id] })
+      .set(recipientRef, { active: true, optInChannels: ["push"] }).commit();
+    let sends = 0;
+    let transportKey;
+    const send = async ({ idempotencyKey }) => {
+      sends += 1;
+      transportKey = idempotencyKey;
+      throw new Error("Réponse du transport fictivement perdue");
+    };
+    assert.deepEqual(await distributeReminder({ ...input, send }), { status: "uncertain" });
+    const receipt = receipts.doc(encodeURIComponent(transportKey));
+    assert.deepEqual((await receipt.get()).data(), { status: "uncertain" });
+    assert.deepEqual(await reconcileReminderReceipt({
+      ...input, readTransportReceipt: () => ({ idempotencyKey: "autre-rappel", accepted: true })
+    }), { status: "unconfirmed" });
+    await recipientRef.update({ optInChannels: [] });
+    await eventRef.update({ status: "cancelled", revision: 2 });
+    const readTransportReceipt = async ({ idempotencyKey }) => ({ idempotencyKey, accepted: idempotencyKey === transportKey });
+    for (const result of await Promise.all([
+      reconcileReminderReceipt({ ...input, readTransportReceipt }),
+      reconcileReminderReceipt({ ...input, readTransportReceipt })
+    ])) assert.deepEqual(result, { status: "accepted" });
+    assert.deepEqual((await receipt.get()).data(), { status: "accepted" });
+    assert.deepEqual(await distributeReminder({ ...input, send }), { status: "ineligible" });
+    assert.equal(sends, 1);
+
+    await recipientRef.update({ optInChannels: ["push"] });
+    await eventRef.update({ status: "published", revision: 3 });
+    const concurrent = { ...input, scheduled: { ...scheduled, revision: 3 } };
+    const lostResponse = await distributeReminder({
+      ...concurrent,
+      async send({ idempotencyKey }) {
+        assert.deepEqual(await reconcileReminderReceipt({
+          ...concurrent, readTransportReceipt: () => ({ idempotencyKey, accepted: true })
+        }), { status: "accepted" });
+        throw new Error("Réponse perdue après rapprochement");
+      }
+    });
+    assert.deepEqual(lostResponse, { status: "accepted" });
+    assert.deepEqual(await distributeReminder({ ...concurrent, send }), { status: "already-reserved" });
+    assert.equal(sends, 1);
   } finally {
     await deleteApp(app);
   }
