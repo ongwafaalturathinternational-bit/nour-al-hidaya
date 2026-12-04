@@ -41,6 +41,8 @@ Ce document sert à valider le lot Projets, Activités, Présences et Club Khudd
 
 Dans le banc local de pointage assisté, enregistrer une tentative avec un profil fictif, retarder le reçu après l’écriture, puis choisir un autre profil et revenir au profil initial. La réponse tardive ne confirme pas la nouvelle session et la tentative reste disponible. La reprise redemande le même reçu sans créer de seconde écriture.
 
+Pour l’inscription assistée Nour, la recette appelle le service sur une adresse locale avec un agent fictif habilité. La requête contient le nom fictif, le groupe, la référence de consentement et l’identifiant stable de tentative. Simuler la perte d’accusé après l’écriture et vérifier le retour du même identifiant de dossier en attente. La réponse exclut le nom et la preuve de consentement. Tester aussi le refus du groupe hors périmètre et l’absence de route sur le Worker distribué. La politique de consentement et l’ouverture d’un parcours distant restent soumises aux validations applicables.
+
 ## 5. Essai hors connexion — PWA
 
 À effectuer sur le téléphone Android qui servira aux équipes :
