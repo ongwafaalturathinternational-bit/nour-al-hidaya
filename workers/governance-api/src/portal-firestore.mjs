@@ -1,6 +1,6 @@
 import { validFinanceDate } from "../../finance-api/src/register-validation.mjs";
 import { decisionAdoptionIsCurrent, decisionAuthorizationEvidenceIsCurrent,
-  decisionAuthorizationInEffect, decisionMinutesAreCurrent } from "./meeting-firestore.mjs";
+  decisionAuthorizationInEffect, decisionMinutesAreCurrent, readDecisionAdoptionRecord } from "./meeting-firestore.mjs";
 
 const id = value => typeof value === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(value);
 const revision = value => Number.isSafeInteger(value) && value > 0;
@@ -26,7 +26,7 @@ async function readDecision(read, { reference, minutesId }, authority, date) {
   const act = suffix ? await read("governanceDecisionAuthorizations/" + suffix) : null;
   const linked = act?.authority === authority && act.id === reference && act.revision === head?.revision &&
     act.minutesId === minutesId && act.minutesRevision === minutesRevision && act.minutesDigest === signed?.evidenceDigest;
-  const adoptionRecord = await read("governanceDecisionAdoptions/" + reference + "_" + minutesRevision);
+  const adoptionRecord = await readDecisionAdoptionRecord(read, reference, minutesRevision);
   const source = adoptionRecord ?? (linked ? act : null);
   let adoption = "unverified";
   if (source?.id === reference && source.authority === authority && source.minutesId === minutesId &&
@@ -39,8 +39,7 @@ async function readDecision(read, { reference, minutesId }, authority, date) {
   let authorization = "pending";
   if (linked && act.status === "withdrawn") authorization = "withdrawn";
   if (linked && adoption === "verified" &&
-      ["adoptionId", "adoptionRevision", "adoptionDigest"].every(field => act[field] === source[field]) &&
-      decisionAuthorizationInEffect(act, act.expiresOn) && await decisionAuthorizationEvidenceIsCurrent(read, act) &&
+      decisionAuthorizationInEffect(act, act.expiresOn) && await decisionAuthorizationEvidenceIsCurrent(read, act, adoptionRecord) &&
       await decisionMinutesAreCurrent(read, act)) {
     authorization = date < act.effectiveOn ? "scheduled" : date > act.expiresOn ? "expired" : "recorded";
   }

@@ -173,17 +173,31 @@ test("un PV qualifié conserve les originaux contrôlés, les mandats et la trac
     assert.equal((await readDecision()).authorization, "pending");
     assert.deepEqual(await service.recordDecisionExecution(execution), { ok: false, reason: "decision_not_executable" });
     const authorizationId = "autorisation-origine-fictive";
-    await deposit(authorizationId, "authorization", 1, source, { decisionId });
-    assert.equal((await verify(authorizationId)).ok, true);
     const authorization = doc("governanceDecisionAuthorizations", decisionId + "_1");
     await db.batch()
       .set(doc("governanceDecisionHeads", decisionId), { revision: 1 })
       .set(doc("governanceTestRights", executor), { active: true, authority, actions: ["recordDecisionExecution"] })
       .set(authorization, {
         ...adoption, revision: 1, status: "executable",
-        authorizationId, authorizationRevision: 1, authorizationDigest: sourceDigest,
         effectiveOn: "2026-12-02", expiresOn: "2026-12-20"
       }).commit();
+    assert.equal((await readDecision()).authorization, "pending");
+    assert.deepEqual(await service.recordDecisionExecution(execution), { ok: false, reason: "decision_not_executable" });
+
+    await deposit(authorizationId, "authorization", 1, source, { decisionId });
+    assert.equal((await verify(authorizationId)).ok, true);
+    const alternateAdoptionId = "autre-acte-adoption-fictif";
+    await deposit(alternateAdoptionId, "decision", 1, source, { decisionId });
+    assert.equal((await verify(alternateAdoptionId)).ok, true);
+    await authorization.update({
+      authorizationId, authorizationRevision: 1, authorizationDigest: sourceDigest, adoptionId: alternateAdoptionId
+    });
+    assert.equal((await readDecision()).adoption, "verified");
+    assert.equal((await readDecision()).authorization, "pending");
+    assert.deepEqual(await service.recordDecisionExecution(execution), { ok: false, reason: "decision_not_executable" });
+    assert.equal((await doc("governanceDecisionExecutions", decisionId + "_1").get()).exists, false);
+
+    await authorization.update({ adoptionId: adoption.adoptionId });
     assert.equal((await readDecision()).authorization, "recorded");
     assert.equal((await readDecision()).execution, "pending");
     assert.deepEqual(await service.recordDecisionExecution({ ...execution, actorUid: verifier }), { ok: false, reason: "permission_denied" });
