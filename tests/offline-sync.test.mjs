@@ -596,6 +596,76 @@ test("DS003-A : le HTML historique réapplique la réflexion locale après récu
   assert.equal(state.reflect[uid + ":1"], "nouveau");
 });
 
+test("DS003-A : une progression confirmée pendant une lecture est relue même si la file redevient identique", async () => {
+  const state = { done: {} };
+  let stored = "[]";
+  const delayed = Promise.withResolvers();
+  const reads = [];
+  let written;
+  const db = {
+    collection() { return this; },
+    doc() { return this; },
+    get(options) {
+      reads.push(options?.source);
+      return options ? Promise.resolve([{ id: "1", data: () => written }]) : delayed.promise;
+    },
+    async set(data) { written = data; }
+  };
+  const WATFirebase = { ready: true, auth: { currentUser: { emailVerified: true } }, db };
+  const layer = vm.runInNewContext(
+    nour.slice(start, nour.indexOf("/* ---------- authentification Firebase", start)) +
+      "\n({loadFirebaseProgress,queueAndSyncProgress})",
+    {
+      S: state, AVAIL: [1], window: { WATFirebase }, WATFirebase, navigator: { onLine: true, locks: localLocks },
+      localStorage: { getItem: () => stored, setItem: (_key, value) => { stored = value; } },
+      firebase: { firestore: { FieldValue: { serverTimestamp() {} } } },
+      isCurrentFirebaseSession: () => true, firebaseAuthGeneration: 0, console
+    }
+  );
+  const loading = layer.loadFirebaseProgress("learner");
+  await layer.queueAndSyncProgress("learner", "1", 3, 3);
+  assert.equal(stored, "[]");
+  delayed.resolve([{ id: "1", data: () => ({ score: 1, total: 3 }) }]);
+  assert.equal(await loading, true);
+  assert.deepEqual(reads, [undefined, "server"]);
+  assert.equal(state.done.learner[1].s, 3);
+});
+
+test("DS003-A : une saisie confirmée dans un autre onglet écarte la lecture pédagogique antérieure", async () => {
+  const latest = { kind: "reflection", itemId: "1", value: "texte confirmé" };
+  const state = { reflect: {} };
+  const delayed = Promise.withResolvers();
+  const reads = [];
+  let stored = JSON.stringify([{ recordId: "reflection_1", data: latest }]);
+  let written;
+  const db = {
+    collection() { return this; },
+    doc() { return this; },
+    get(options) {
+      reads.push(options?.source);
+      return options ? Promise.resolve([{ data: () => written }]) : delayed.promise;
+    },
+    async set(data) { written = data; }
+  };
+  const WATFirebase = { ready: true, auth: { currentUser: { emailVerified: true } }, db };
+  const context = S => ({
+    S, window: { WATFirebase }, WATFirebase, navigator: { onLine: true, locks: localLocks }, render() {},
+    localStorage: { getItem: () => stored, setItem: (_key, value) => { stored = value; } },
+    firebase: { firestore: { FieldValue: { serverTimestamp() {} } } },
+    isCurrentFirebaseSession: () => true, firebaseAuthGeneration: 0, console
+  });
+  const code = nour.slice(start, nour.indexOf("/* ---------- authentification Firebase", start));
+  const load = vm.runInNewContext(code + "\nloadFirebaseLearning", context(state));
+  const send = vm.runInNewContext(code + "\nsyncPendingLearning", context({ reflect: {} }));
+  const loading = load("learner");
+  assert.equal(await send("learner"), 1);
+  assert.equal(stored, "[]");
+  delayed.resolve([{ data: () => ({ ...latest, value: "ancien texte" }) }]);
+  assert.equal(await loading, true);
+  assert.deepEqual(reads, [undefined, "server"]);
+  assert.equal(state.reflect["learner:1"], "texte confirmé");
+});
+
 test("un chargement de progression lent ne bloque pas la reprise des saisies pédagogiques", async () => {
   const startEntry = nour.indexOf("async function enterFirebaseUser");
   const user = { uid: "learner", emailVerified: true, async reload() {} };
