@@ -700,6 +700,10 @@ test("la reconstruction isole les écarts sur la révision exacte sans valider l
   assert.equal(result.comparison.supportId, id);
   assert.equal(result.comparison.period, year);
   assert.equal(result.comparison.revision, 4);
+  assert.deepEqual(result.comparison.parity, {
+    control: { amounts: "diverged", counts: "matches" },
+    incremental: { amounts: "diverged", counts: "incomplete" }
+  });
   assert.deepEqual(result.comparison.rows.find(row => row.field === "balance"), {
     field: "balance", unit: "XOF",
     control: { expected: 30, observed: 999, difference: "969", reason: "value_mismatch" },
@@ -716,6 +720,10 @@ test("la reconstruction isole les écarts sur la révision exacte sans valider l
   assert.deepEqual(record.get("comparison"), result.comparison);
   const later = await rebuild({ ...request, asOfDate: year + "-06-11" });
   const laterBalance = later.comparison.rows.find(row => row.field === "balance");
+  assert.deepEqual(later.comparison.parity, {
+    control: { amounts: "incomplete", counts: "incomplete" },
+    incremental: { amounts: "incomplete", counts: "incomplete" }
+  });
   assert.deepEqual(laterBalance.control, { expected: 30, observed: null, difference: null, reason: "date_mismatch" });
   assert.deepEqual(laterBalance.incremental, { expected: 30, observed: null, difference: null, reason: "projection_stale" });
   await firestore.doc("financeMonetaryProjections/account_" + id).update({
@@ -724,7 +732,15 @@ test("la reconstruction isole les écarts sur la révision exacte sans valider l
   const withCounts = await rebuild(request);
   assert.deepEqual(withCounts.comparison.rows.find(row => row.field === "pendingCount").incremental,
     { expected: 0, observed: 1, difference: "1", reason: "value_mismatch" });
+  const incremental = firestore.doc("financeMonetaryProjections/account_" + id);
+  await incremental.update({ values: { balance: 30 }, counts: { format: 1, values: { pendingCount: 0 } } });
+  const partial = await rebuild(request);
+  assert.deepEqual(partial.comparison.parity.incremental, { amounts: "matches", counts: "incomplete" });
+  await incremental.update({ "counts.values.futureCount": 0 });
+  const complete = await rebuild(request);
+  assert.deepEqual(complete.comparison.parity.incremental, { amounts: "matches", counts: "matches" });
+  assert.deepEqual((await control.get()).data(), state);
   await proof.update({ active: false });
   assert.deepEqual(await rebuild(request), { ok: false, reason: "permission_denied" });
-  assert.equal((await firestore.collection("financeRegisterRebuilds").where("id", "==", id).get()).size, 3);
+  assert.equal((await firestore.collection("financeRegisterRebuilds").where("id", "==", id).get()).size, 5);
 });

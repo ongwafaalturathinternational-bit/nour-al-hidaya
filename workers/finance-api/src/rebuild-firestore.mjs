@@ -13,32 +13,44 @@ function compareValue(expected, observed, reason) {
     reason: observed === expected ? "matches" : "value_mismatch" };
 }
 
+function summarizeParity(rows, unit, source) {
+  const relevant = rows.filter(row => row.unit === unit);
+  if (relevant.some(row => row[source].reason === "value_mismatch")) return "diverged";
+  if (relevant.length && relevant.every(row => row[source].reason === "matches")) return "matches";
+  return "incomplete";
+}
+
 function describeDiscrepancies({ kind, id, asOfDate, control, baseline, projection, monetary, supportType }) {
-  const rows = Object.entries(projection)
+  const values = Object.entries(projection)
     .filter(([, value]) => Number.isSafeInteger(value))
     .map(([field, expected]) => ({ field, expected, controlValue: control[field], monetaryValue: baseline?.values?.[field] }));
   for (const [field, expected] of Object.entries(projection.totals ?? {})) {
     if (Number.isSafeInteger(expected)) {
-      rows.push({ field: "totals." + field, expected, controlValue: control.totals?.[field], monetaryValue: baseline?.values?.[field] });
+      values.push({ field: "totals." + field, expected, controlValue: control.totals?.[field], monetaryValue: baseline?.values?.[field] });
     }
   }
   const monetaryFields = new Set(kind === "account" ? ["balance"] : ["totals.receiptsCash", "totals.receiptsInKind", "totals.expenses"]);
   const controlReason = kind === "account" && control.asOfDate !== asOfDate ? "date_mismatch" : null;
   const monetaryReason = ["missing", "stale"].includes(monetary.state) ? "projection_" + monetary.state : null;
+  const rows = values.map(({ field, expected, controlValue, monetaryValue }) => {
+    const amount = monetaryFields.has(field);
+    const count = baseline?.counts?.format === 1 ? baseline.counts.values?.[field.replace(/^totals\./, "")] : undefined;
+    return {
+      field, unit: amount ? "XOF" : "count",
+      control: compareValue(expected, controlValue, controlReason),
+      incremental: amount ? compareValue(expected, monetaryValue, monetaryReason) :
+        compareValue(expected, count, monetaryReason ?? (baseline?.counts?.format === 1 ? null : "not_covered"))
+    };
+  });
   return {
     kind, supportId: kind === "account" ? id : null, supportType: supportType ?? null,
     period: kind === "account" ? asOfDate.slice(0, 4) : id, asOfDate, revision: control.revision,
     sources: { control: kind + "_" + id, projection: kind + "_" + id },
-    rows: rows.map(({ field, expected, controlValue, monetaryValue }) => {
-      const amount = monetaryFields.has(field);
-      const count = baseline?.counts?.format === 1 ? baseline.counts.values?.[field.replace(/^totals\./, "")] : undefined;
-      return {
-        field, unit: amount ? "XOF" : "count",
-        control: compareValue(expected, controlValue, controlReason),
-        incremental: amount ? compareValue(expected, monetaryValue, monetaryReason) :
-          compareValue(expected, count, monetaryReason ?? (baseline?.counts?.format === 1 ? null : "not_covered"))
-      };
-    })
+    parity: Object.fromEntries(["control", "incremental"].map(source => [source, {
+      amounts: summarizeParity(rows, "XOF", source),
+      counts: summarizeParity(rows, "count", source)
+    }])),
+    rows
   };
 }
 
