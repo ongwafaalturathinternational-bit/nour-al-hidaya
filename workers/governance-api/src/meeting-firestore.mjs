@@ -63,10 +63,16 @@ export async function decisionAdoptionIsCurrent(readDocument, decision) {
   return proof?.digest === decision.adoptionDigest;
 }
 
-export async function decisionAuthorizationEvidenceIsCurrent(readDocument, decision) {
-  if ([decision.authorizationId, decision.authorizationRevision, decision.authorizationDigest].every(value => value === undefined)) {
-    return true;
-  }
+export async function readDecisionAdoptionRecord(readDocument, decisionId, minutesRevision) {
+  return readDocument("governanceDecisionAdoptions/" + key(decisionId, minutesRevision));
+}
+
+export async function decisionAuthorizationEvidenceIsCurrent(readDocument, decision, adoption) {
+  if (!adoption) return [decision.authorizationId, decision.authorizationRevision, decision.authorizationDigest]
+    .every(value => value === undefined);
+  const bindings = ["id", "authority", "meetingId", "minutesId", "minutesRevision", "minutesDigest",
+    "adoptionId", "adoptionRevision", "adoptionDigest"];
+  if (bindings.some(field => adoption[field] !== decision[field])) return false;
   if (!id(decision.authorizationId) || !version(decision.authorizationRevision) || !digest(decision.authorizationDigest)) return false;
   const proof = await readVerifiedGovernanceOriginal(readDocument, decision.authorizationId, {
     kind: "authorization", authority: decision.authority, meetingId: decision.meetingId,
@@ -280,8 +286,9 @@ export function createStagingMeetingCircuits({
             await allowed("recordDecisionExecution", decision.authority, decision.meetingId) !== true) return refusal("permission_denied");
 
         const scope = { authority: decision.authority, meetingId: decision.meetingId, decisionId };
+        const adoption = await readDecisionAdoptionRecord(readDocument, decisionId, decision.minutesRevision);
         if (!await decisionAdoptionIsCurrent(readDocument, decision) ||
-            !await decisionAuthorizationEvidenceIsCurrent(readDocument, decision)) return refusal("decision_not_executable");
+            !await decisionAuthorizationEvidenceIsCurrent(readDocument, decision, adoption)) return refusal("decision_not_executable");
         if (!await decisionMinutesAreCurrent(readDocument, decision)) return refusal("minutes_changed");
 
         if (!await matchesOriginal({ ...scope, kind: "execution", name: proof.id, revision: proof.revision, expectedDigest: proof.digest })) {

@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { createStagingMeetingCircuits, decisionAdoptionIsCurrent, decisionAuthorizationEvidenceIsCurrent,
-  decisionMinutesAreCurrent } from "../workers/governance-api/src/meeting-firestore.mjs";
+  decisionMinutesAreCurrent, readDecisionAdoptionRecord } from "../workers/governance-api/src/meeting-firestore.mjs";
 import { createStagingMandateRegister } from "../workers/governance-api/src/mandate-register.mjs";
 import { createCorrespondenceRecipe } from "./governance-correspondence-data.mjs";
 
@@ -247,7 +247,7 @@ export async function createGovernanceRecipe({ app, getFirestore, serverTimestam
       const suffix = decisionId + "_" + minutes.revision;
       const result = await db.runTransaction(async transaction => {
         const read = path => transaction.get(db.doc(path)).then(snapshot => snapshot.data());
-        const existing = await read("governanceDecisionAdoptions/" + suffix);
+        const existing = await readDecisionAdoptionRecord(read, decisionId, minutes.revision);
         const record = {
           id: decisionId, authority, meetingId, minutesId: minutes.id, minutesRevision: minutes.revision,
           minutesDigest: minutes.evidenceDigest, responsibleUid: roles.executor,
@@ -280,14 +280,14 @@ export async function createGovernanceRecipe({ app, getFirestore, serverTimestam
       const suffix = decisionId + "_" + minutes.revision;
       const result = await db.runTransaction(async transaction => {
         const read = path => transaction.get(db.doc(path)).then(snapshot => snapshot.data());
-        const adoption = await read("governanceDecisionAdoptions/" + suffix);
+        const adoption = await readDecisionAdoptionRecord(read, decisionId, minutes.revision);
         const active = await read("governanceDecisionAuthorizations/" + suffix);
         if (!adoption || !await decisionAdoptionIsCurrent(read, adoption)) return refuse("adoption_required");
         if (!await decisionMinutesAreCurrent(read, adoption)) return refuse("minutes_changed");
         const record = { ...adoption, revision: minutes.revision, status: "executable",
           authorizationId: authorization.id, authorizationRevision: 1, authorizationDigest: authorization.digest,
           effectiveOn: currentDate, expiresOn: "2026-12-20" };
-        if (!await decisionAuthorizationEvidenceIsCurrent(read, record)) return refuse("original_unverified");
+        if (!await decisionAuthorizationEvidenceIsCurrent(read, record, adoption)) return refuse("original_unverified");
         if (active && Object.keys(record).some(key => active[key] !== record[key])) return refuse("authorization_conflict");
         if (!active) {
           transaction.set(db.doc("governanceDecisionHeads/" + decisionId), { revision: minutes.revision });
