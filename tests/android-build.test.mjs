@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { createHash } from "node:crypto";
+import { androidStagingBuildProof } from "../scripts/android-staging-build-proof.mjs";
 
 const config = JSON.parse(fs.readFileSync("capacitor.config.json", "utf8"));
 const packageJson = JSON.parse(fs.readFileSync("package.json", "utf8"));
@@ -60,4 +62,23 @@ test("le build conserve un artefact web après vérification de Firebase staging
   const sync = workflow.indexOf("npx cap sync android");
   assert.ok(verification >= 0 && artifact > verification && sync > artifact);
   assert.match(workflow, /name: wat-connect-web-staging\s+path: web-dist\/\s+if-no-files-found: error/);
+});
+
+test("la preuve Android associe l’APK de recette à son commit et aux certificats de signature", () => {
+  const gitSha = "f".repeat(40);
+  const applicationId = "org.wafaalturath.watconnect.staging";
+  const signature = "5a".repeat(32);
+  const apk = Buffer.from("Paquet fictif");
+  const badging = `package: name='${applicationId}' versionCode='1'\napplication-debuggable\n`;
+  const signatures = `Signer #1 certificate SHA-256 digest: ${signature.toUpperCase()}\r\n` +
+    "Signer #1 public key SHA-256 digest: " + "b".repeat(64);
+  assert.deepEqual(androidStagingBuildProof({ gitSha, badging, signatures, apk }), {
+    gitSha, applicationId, buildType: "debug", apkSha256: createHash("sha256").update(apk).digest("hex"),
+    signingCertificateSha256: [signature]
+  });
+  assert.throws(() => androidStagingBuildProof({ gitSha, badging: badging.replace(".staging", ""), signatures, apk }));
+  assert.throws(() => androidStagingBuildProof({ gitSha, badging: badging.replace("application-debuggable", ""), signatures, apk }));
+  assert.throws(() => androidStagingBuildProof({ gitSha, badging, signatures: "Sans signature", apk }));
+  assert.match(workflow, /apksigner" verify --print-certs/);
+  assert.match(workflow, /name: wat-connect-android-staging-debug-apk[\s\S]+path: \|[\s\S]+wat-android-staging-proof\.json/);
 });

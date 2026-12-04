@@ -1,0 +1,32 @@
+import { createHash } from "node:crypto";
+import { readFileSync, writeFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
+
+const stagingPackage = "org.wafaalturath.watconnect.staging";
+
+export function androidStagingBuildProof({ gitSha, badging, signatures, apk }) {
+  if (!/^[0-9a-f]{40}$/.test(gitSha)) throw new Error("Révision du paquet Android invalide.");
+  const applicationId = badging.match(/^package: name='([^']+)'/m)?.[1];
+  if (applicationId !== stagingPackage || !/^application-debuggable\s*$/m.test(badging)) {
+    throw new Error("Le paquet ne correspond pas à l’application Android de recette.");
+  }
+  const certificateLines = signatures.split(/\r?\n/).filter(line => /^Signer #\d+ certificate SHA-256 digest: /.test(line));
+  const signingCertificateSha256 = certificateLines.map(line => line.split(": ").at(-1).toLowerCase());
+  if (!signingCertificateSha256.length || signingCertificateSha256.some(hash => !/^[a-f0-9]{64}$/.test(hash))) {
+    throw new Error("Empreinte du certificat Android indisponible.");
+  }
+  return {
+    gitSha, applicationId, buildType: "debug",
+    apkSha256: createHash("sha256").update(apk).digest("hex"),
+    signingCertificateSha256
+  };
+}
+
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+  const [gitSha, badgingPath, signaturePath, apkPath, outputPath] = process.argv.slice(2);
+  const metadata = androidStagingBuildProof({
+    gitSha, badging: readFileSync(badgingPath, "utf8"), signatures: readFileSync(signaturePath, "utf8"),
+    apk: readFileSync(apkPath)
+  });
+  writeFileSync(outputPath, JSON.stringify(metadata, null, 2) + "\n");
+}

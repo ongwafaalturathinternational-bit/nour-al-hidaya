@@ -27,6 +27,7 @@ on:
       - "capacitor.config.json"
       - "scripts/prepare-capacitor-web.mjs"
       - "scripts/check-web-precache.mjs"
+      - "scripts/android-staging-build-proof.mjs"
       - ".github/workflows/android-apk.yml"
 
 permissions:
@@ -118,10 +119,19 @@ jobs:
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging android/app/build/outputs/apk/debug/app-debug.apk > apk-badging.txt
           grep -Fq "package: name='org.wafaalturath.watconnect.staging'" apk-badging.txt
 
+      - name: Consigner le SHA et le certificat du paquet Android
+        run: |
+          apk=android/app/build/outputs/apk/debug/app-debug.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk" > apk-signers.txt
+          node scripts/android-staging-build-proof.mjs "$(git rev-parse HEAD)" apk-badging.txt apk-signers.txt \
+            "$apk" android/app/build/outputs/apk/debug/wat-android-staging-proof.json
+
       - name: Publier l'APK de test
         uses: actions/upload-artifact@v4
         with:
           name: wat-connect-android-staging-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            android/app/build/outputs/apk/debug/wat-android-staging-proof.json
           if-no-files-found: error
           retention-days: 14
