@@ -126,6 +126,28 @@
         return signOutInFlight;
       }
     };
+    if (environment === "staging" && hostname === "wat-connect-staging.ongwafaalturathinternational.workers.dev" &&
+        typeof window.WAT_APPCHECK_WEB_SITE_KEY === "string") {
+      const state = window.WATFirebase;
+      let webProbe;
+      state.probeWebAppCheck = async () => {
+        try {
+          if (!webProbe) {
+            const { createStagingWebAppCheckProbe } = await import("./lib/wat-appcheck-web.mjs");
+            webProbe ??= createStagingWebAppCheckProbe({
+              firebase: window.firebase, state, origin: window.location.origin,
+              siteKey: window.WAT_APPCHECK_WEB_SITE_KEY,
+              isNative: () => window.Capacitor?.isNativePlatform?.() === true,
+              debugEnabled: () => window.FIREBASE_APPCHECK_DEBUG_TOKEN !== undefined &&
+                window.FIREBASE_APPCHECK_DEBUG_TOKEN !== false
+            });
+          }
+          return await webProbe();
+        } catch {
+          return { status: "unavailable" };
+        }
+      };
+    }
     persistenceReady.then(() => window.WATRefreshNetworkNotice?.());
   } catch (error) {
     console.error("Initialisation Firebase impossible :", error);

@@ -14,6 +14,8 @@ const files = [
   "institutionnel.html",
   "lib/wat-institutional-client.mjs",
   "lib/wat-nour-write-receipt.mjs",
+  "lib/wat-appcheck-probe.mjs",
+  "lib/wat-appcheck-web.mjs",
   "finance.html",
   "lib/finance-create-attempts.mjs",
   "lib/finance-approval.mjs",
@@ -57,7 +59,14 @@ if (process["env"].WAT_FIREBASE_ENV === "staging") {
   const financeFlag = process["env"].WAT_FINANCE_REGISTER_STAGING === "true"
     ? "window.WAT_FINANCE_REGISTER_STAGING = true;\n"
     : "";
-  await fs.writeFile(firebaseInit, 'window.WAT_FIREBASE_ENV = "staging";\n' + financeFlag + source);
+  const appCheckSiteKey = process["env"].WAT_APPCHECK_WEB_SITE_KEY;
+  if (appCheckSiteKey && !/^[A-Za-z0-9_-]{20,128}$/.test(appCheckSiteKey)) {
+    throw new Error("Clé publique App Check Web staging invalide.");
+  }
+  const appCheckFlag = appCheckSiteKey
+    ? "window.WAT_APPCHECK_WEB_SITE_KEY = " + JSON.stringify(appCheckSiteKey) + ";\n"
+    : "";
+  await fs.writeFile(firebaseInit, 'window.WAT_FIREBASE_ENV = "staging";\n' + financeFlag + appCheckFlag + source);
   const portal = path.join(output, "index.html");
   const portalSource = await fs.readFile(portal, "utf8");
   if (!portalSource.includes("</footer>")) throw new Error("Pied de page de recette introuvable.");
