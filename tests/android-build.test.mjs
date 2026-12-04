@@ -82,3 +82,12 @@ test("la preuve Android associe l’APK de recette à son commit et aux certific
   assert.match(workflow, /apksigner" verify --print-certs/);
   assert.match(workflow, /name: wat-connect-android-staging-debug-apk[\s\S]+path: \|[\s\S]+wat-android-staging-proof\.json/);
 });
+
+test("la relance Android est bornée à une nouvelle tentative après 429 de Maven Central", () => {
+  const build = workflow.slice(workflow.indexOf("      - name: Construire l'APK de test"),
+    workflow.indexOf("      - name: Vérifier l'identifiant isolé de l'APK"));
+  assert.match(build, /shell: bash/);
+  assert.match(build, /if ! grep -Eq .*repo\\\.maven\\\.apache\\\.org.*Received status code 429/);
+  assert.match(build, /sleep 30\r?\n\s+\.\/gradlew --no-daemon assembleDebug/);
+  assert.equal([...build.matchAll(/\.\/gradlew --no-daemon assembleDebug/g)].length, 2);
+});

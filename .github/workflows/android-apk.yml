@@ -112,7 +112,19 @@ jobs:
         run: npx cap sync android
 
       - name: Construire l'APK de test
-        run: cd android && ./gradlew --no-daemon assembleDebug
+        shell: bash
+        working-directory: android
+        run: |
+          log="$(mktemp "$RUNNER_TEMP/wat-android-gradle.XXXXXX")"
+          if ./gradlew --no-daemon assembleDebug 2>&1 | tee "$log"; then
+            exit 0
+          fi
+          if ! grep -Eq 'https://repo\.maven\.apache\.org/maven2/.*Received status code 429' "$log"; then
+            exit 1
+          fi
+          echo "::warning::Maven Central limite temporairement les téléchargements. Nouvelle tentative dans 30 secondes."
+          sleep 30
+          ./gradlew --no-daemon assembleDebug
 
       - name: Vérifier l'identifiant isolé de l'APK
         run: |
