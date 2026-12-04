@@ -1,7 +1,7 @@
 import { readServerConfig } from "./config.js";
 import { createFirestoreRestClient } from "./firestore-rest.js";
 import { readRegistrationRequest } from "./registration-request.js";
-import { submitAgentRegistration } from "./registration-service.js";
+import { submitAgentRegistration, submitAssistedIntake } from "./registration-service.js";
 
 const json = (body, status = 200, extraHeaders = {}) =>
   new Response(JSON.stringify(body), {
@@ -27,12 +27,30 @@ const NOT_CONFIGURED = {
   message: "Les inscriptions en ligne ne sont pas encore disponibles.",
 };
 
-export function createLearningWorker({ agentRegistration } = {}) {
-  const agentEnabled = agentRegistration?.enabled === true &&
-    agentRegistration.config?.environment === "staging" &&
-    agentRegistration.config.firebaseProjectId === "wat-connect-staging" &&
-    typeof agentRegistration.options?.firestore?.runRegistrationTransaction === "function" &&
-    Boolean(agentRegistration.options.registrationKey);
+const assistedRecipePath = "/api/learning/registrations/assisted-intake";
+const loopback = new Set(["127.0.0.1", "localhost", "[::1]"]);
+
+function registrationEnabled(registration) {
+  return registration?.enabled === true && registration.config?.environment === "staging" &&
+    registration.config.firebaseProjectId === "wat-connect-staging" &&
+    typeof registration.options?.firestore?.runRegistrationTransaction === "function" &&
+    Boolean(registration.options.registrationKey);
+}
+
+async function serveRegistration(request, registration, submit) {
+  const decoded = await readRegistrationRequest(request);
+  if (!decoded.ok) return json({ error: decoded.error }, decoded.status);
+  const result = await submit(request, registration.config, decoded.data, registration.options);
+  return result.ok
+    ? json({ enrollmentId: result.enrollmentId, status: result.status })
+    : json({ error: result.error }, result.status);
+}
+
+export function createLearningWorker({ agentRegistration, assistedIntakeRecipe } = {}) {
+  const agentEnabled = registrationEnabled(agentRegistration);
+  const assistedEnabled = registrationEnabled(assistedIntakeRecipe) &&
+    assistedIntakeRecipe.options.assistedIntakeEnabled === true &&
+    typeof assistedIntakeRecipe.options.resolveIntakeConsent === "function";
   return {
     async fetch(request) {
       const url = new URL(request.url);
@@ -51,6 +69,17 @@ export function createLearningWorker({ agentRegistration } = {}) {
         });
       }
 
+      if (url.pathname === assistedRecipePath) {
+        if (!assistedEnabled || url.protocol !== "http:" || !url.port || !loopback.has(url.hostname)) {
+          return json({ error: "not_found" }, 404);
+        }
+        const origin = request.headers.get("origin");
+        if (origin !== null && origin !== url.origin) return json({ error: "permission_denied" }, 403);
+        if (method !== "POST") return json({ error: "method_not_allowed" }, 405, { allow: "POST" });
+        if (url.search) return json({ error: "registration_input_invalid" }, 400);
+        return serveRegistration(request, assistedIntakeRecipe, submitAssistedIntake);
+      }
+
       const routeMethod = ROUTES.get(url.pathname);
       const isParameterizedRoute =
         /^\/api\/learning\/registrations\/[^/]+\/(decision|duplicate-review)$/.test(url.pathname);
@@ -66,12 +95,7 @@ export function createLearningWorker({ agentRegistration } = {}) {
         }
 
         if (agentEnabled && url.pathname === "/api/learning/registrations/agent") {
-          const decoded = await readRegistrationRequest(request);
-          if (!decoded.ok) return json({ error: decoded.error }, decoded.status);
-          const result = await submitAgentRegistration(request, agentRegistration.config, decoded.data, agentRegistration.options);
-          return result.ok
-            ? json({ enrollmentId: result.enrollmentId, status: result.status })
-            : json({ error: result.error }, result.status);
+          return serveRegistration(request, agentRegistration, submitAgentRegistration);
         }
         return json(NOT_CONFIGURED, 503);
       }

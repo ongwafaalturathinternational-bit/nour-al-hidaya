@@ -1,4 +1,4 @@
-import { createLearningWorker } from "../workers/learning-api/src/index.js";
+import learningWorker, { createLearningWorker } from "../workers/learning-api/src/index.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { persistVerifiedRegistration, submitAgentRegistration, submitAssistedIntake } from "../workers/learning-api/src/registration-service.js";
@@ -82,15 +82,41 @@ test("assisted intake needs no beneficiary account and replays the same private 
   const input = { displayName: "Bénéficiaire fictif", groupId: "groupe-fictif", consentRef: "consentement-fictif",
     operationId: "a87160d1-1f0a-4d4c-92b0-63e79f5322bc" };
   const submit = (data = input, environment = config) => submitAssistedIntake(request, environment, data, options);
+  const url = "http://127.0.0.1:8789/api/learning/registrations/assisted-intake";
+  const assistedIntakeRecipe = {
+    enabled: true, config, options: {
+      ...options,
+      authorizeStaff: request => request.headers.get("Authorization") === "Bearer attestation-fictive"
+        ? options.authorizeStaff()
+        : { ok: false, status: 401, error: "authentication_required" }
+    }
+  };
+  const worker = createLearningWorker({ assistedIntakeRecipe });
+  const requestBody = (address = url, data = input, headers = {}) => new Request(address, {
+    method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer attestation-fictive", ...headers },
+    body: JSON.stringify(data)
+  });
+  assert.equal((await learningWorker.fetch(requestBody(), { WAT_ENABLE_ASSISTED_INTAKE: "true" })).status, 404);
+  assert.equal((await worker.fetch(requestBody(url.replace("127.0.0.1", "staging.invalid")))).status, 404);
+  assert.equal((await worker.fetch(requestBody(url, input, { Origin: "http://localhost:8789" }))).status, 403);
+  assert.equal((await worker.fetch(requestBody(url, input, { Authorization: "" }))).status, 401);
+  assert.equal((await worker.fetch(requestBody(url + "?consent=externe"))).status, 400);
+  assert.equal((await worker.fetch(new Request(url))).status, 405);
+  assert.equal((await worker.fetch(requestBody(url, { ...input, email: "fictif@example.invalid" }))).status, 400);
+  assert.equal((await worker.fetch(requestBody())).status, 409);
   assert.equal((await submit(input, { ...config, environment: "production" })).status, 503);
   assert.equal((await submit({ ...input, email: "exemple@example.invalid" })).status, 400);
   assert.equal((await submit()).error, "registration_consent_unverified");
   assert.equal(commits.length, 0);
   validConsent = true;
-  const first = await submit();
+  const response = await worker.fetch(requestBody());
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("Cache-Control"), "no-store");
+  const first = await response.json();
   assert.equal(first.status, "pending");
-  assert.deepEqual(Object.keys(first).sort(), ["enrollmentId", "ok", "status"]);
-  assert.deepEqual(await submit(), first);
+  assert.deepEqual(Object.keys(first).sort(), ["enrollmentId", "status"]);
+  assert.deepEqual(await (await worker.fetch(requestBody())).json(), first);
+  assert.deepEqual(await submit(), { ok: true, ...first });
   assert.equal(commits.length, 1);
   const [minimal, confidential, enrollment, receipt, audit] = commits[0];
   assert.equal(minimal.collection, "learningBeneficiaries");
@@ -104,6 +130,7 @@ test("assisted intake needs no beneficiary account and replays the same private 
   assert.equal((await submit({ ...input, displayName: "Autre personne fictive" })).status, 409);
   authorizedGroups = ["groupe-different"];
   assert.equal((await submit()).status, 403);
+  assert.equal((await worker.fetch(requestBody())).status, 403);
   authorizedGroups = assignment.groupIds;
   actor = "autre-agent-fictif";
   const distinct = await submit();
