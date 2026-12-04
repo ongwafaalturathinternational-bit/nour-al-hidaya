@@ -1499,6 +1499,7 @@ function attestView(){
 
 /* ---------- synchronisation des résultats de quiz ---------- */
 const queueFlushes = new Map();
+const queueConfirmations = new Map();
 const outboxLeaseDuration = 120000;
 let outboxDatabase;
 function openOutboxCoordination(){
@@ -1596,6 +1597,7 @@ function flushQueuedWrites({key, isActive, read, save, send, onError, onConfirme
      if(!isActive())return null;
      const next=read().filter(candidate=>JSON.stringify(candidate)!==serialized);
      save(next);
+     queueConfirmations.set(key,(queueConfirmations.get(key)??0)+1);
      return next;
     });
     if(!remaining)break;
@@ -1603,6 +1605,7 @@ function flushQueuedWrites({key, isActive, read, save, send, onError, onConfirme
     onError(error);
     break;
    }
+   if(!isActive())break;
    synced++;
    onConfirmed?.(item,remaining,confirmation);
   }
@@ -1629,6 +1632,28 @@ function readStoredQueue(key, isEntry, strict=false) {
   if(strict)throw error;
   return [];
  }
+}
+function queueReadState(key) {
+ const confirmed=queueConfirmations.get(key)??0;
+ try{return {confirmed,contents:localStorage.getItem(key)??null}}
+ catch{return {confirmed,contents:undefined}}
+}
+function queueChangedDuringRead(before,after) {
+ return before.confirmed!==after.confirmed||
+  (before.contents!==undefined&&after.contents!==undefined&&before.contents!==after.contents);
+}
+async function readNourSnapshot(uid,collection,key,generation) {
+ const query=WATFirebase.db.collection("users").doc(uid).collection(collection);
+ const before=queueReadState(key);
+ const snapshot=await query.get();
+ if(!isCurrentFirebaseSession(uid,generation))return null;
+ const after=queueReadState(key);
+ if(!queueChangedDuringRead(before,after))return snapshot;
+ if(!globalThis.navigator?.onLine)return null;
+ // L’ancienne lecture peut revenir après l’acquittement local, y compris depuis un autre onglet.
+ const fresh=await query.get({source:"server"});
+ if(!isCurrentFirebaseSession(uid,generation)||queueChangedDuringRead(after,queueReadState(key)))return null;
+ return fresh;
 }
 const progressQueueKey=uid=>"nh_progress_queue_"+uid;
 function nourWriteReceiptsEnabled(){
@@ -1720,14 +1745,14 @@ async function loadFirebaseProgress(uid,generation=firebaseAuthGeneration){
  applyPendingProgress(uid);
  let snap;
  try {
-  snap=await WATFirebase.db.collection("users").doc(uid).collection("progress").get();
+  snap=await readNourSnapshot(uid,"progress",progressQueueKey(uid),generation);
  } catch(error) {
   if(globalThis.navigator?.onLine&&isCurrentFirebaseSession(uid,generation))await syncPendingProgress(uid,generation);
   throw error;
  }
  if(!isCurrentFirebaseSession(uid,generation))return false;
  S.done[uid]=S.done[uid]||{};
- snap.forEach(doc=>{
+ snap?.forEach(doc=>{
   const p=doc.data(),lessonId=Number(doc.id);
   if(AVAIL.includes(lessonId)&&Number.isFinite(p.score)&&Number.isFinite(p.total)){
    S.done[uid][lessonId]={s:p.score,t:p.total};
@@ -1802,13 +1827,13 @@ async function loadFirebaseLearning(uid,generation=firebaseAuthGeneration){
  readLearningQueue(uid).forEach(item=>applyLearningRecord(uid,item.data,true));
  let snap;
  try {
-  snap=await WATFirebase.db.collection("users").doc(uid).collection("learning").get();
+  snap=await readNourSnapshot(uid,"learning",learningQueueKey(uid),generation);
  } catch(error) {
   if(globalThis.navigator?.onLine&&isCurrentFirebaseSession(uid,generation))await syncPendingLearning(uid,generation);
   throw error;
  }
  if(!isCurrentFirebaseSession(uid,generation))return false;
- snap.forEach(doc=>applyLearningRecord(uid,doc.data()));
+ snap?.forEach(doc=>applyLearningRecord(uid,doc.data()));
  const pending=readLearningQueue(uid);
  pending.forEach(item=>applyLearningRecord(uid,item.data,true));
  await syncPendingLearning(uid,generation);
