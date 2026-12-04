@@ -79,13 +79,22 @@ test("la présence reprend le dossier assisté sans recréer la personne ni conf
     let stored;
     let online = false;
     let loseReceipt = true;
+    let sessionProfile = actorUid;
+    let sessionRevision = 0;
+    let holdReceipt = false;
+    const receiptReady = Promise.withResolvers();
+    const releaseReceipt = Promise.withResolvers();
     const createAttempt = () => createAttendanceAttempt({
       storage: { getItem: () => stored, setItem: (_, value) => { stored = value; }, removeItem: () => { stored = null; } },
-      session: () => actorUid, online: () => online,
+      session: () => ({ profile: sessionProfile, revision: sessionRevision }), online: () => online,
       async send(profile, pending) {
         assert.equal(profile, actorUid);
         const response = await call(pending, token);
         if (loseReceipt) throw new Error("Liaison coupée après l’écriture");
+        if (holdReceipt) {
+          receiptReady.resolve();
+          await releaseReceipt.promise;
+        }
         return response;
       }
     });
@@ -95,7 +104,20 @@ test("la présence reprend le dossier assisté sans recréer la personne ni conf
     assert.deepEqual(await createAttempt().resume(), { state: "unconfirmed" });
     assert.equal((await db.doc("fieldAssistedAttendanceControls/" + first.reference).get()).data().revision, 3);
     loseReceipt = false;
-    assert.deepEqual(await createAttempt().resume(), { state: "confirmed",
+    holdReceipt = true;
+    const attempt = createAttempt();
+    const pending = attempt.pending();
+    const lateResponse = attempt.resume();
+    await receiptReady.promise;
+    sessionProfile = "autre-agent-fictif";
+    sessionRevision += 1;
+    sessionProfile = actorUid;
+    sessionRevision += 1;
+    releaseReceipt.resolve();
+    assert.deepEqual(await lateResponse, { state: "session_changed" });
+    assert.deepEqual(attempt.pending(), pending);
+    holdReceipt = false;
+    assert.deepEqual(await attempt.resume(), { state: "confirmed",
       receipt: { reference: first.reference, status: "present", revision: 3, replayed: true } });
     assert.equal(stored, null);
     assert.equal((await db.doc("fieldAssistedAttendanceControls/" + first.reference).get()).data().revision, 3);

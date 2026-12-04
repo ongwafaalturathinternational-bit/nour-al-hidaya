@@ -7,14 +7,21 @@ test("la tentative survit au rechargement et au reçu perdu, sans être visible 
   const storage = { getItem: key => records.get(key), setItem: (key, value) => records.set(key, value),
     removeItem: key => records.delete(key) };
   let profile = "agent-a";
+  let sessionRevision = 1;
   let online = false;
   let finish;
   const sent = [];
   const create = () => createAttendanceAttempt({
-    storage, session: () => profile, online: () => online,
-    send: (actingProfile, attempt) => {
+    storage, session: () => ({ profile, revision: sessionRevision }), online: () => online,
+    send: (actingProfile, attempt, isCurrentSession) => {
+      assert.equal(isCurrentSession(), true);
       sent.push({ actingProfile, attempt });
-      return new Promise(resolve => { finish = resolve; });
+      return new Promise(resolve => {
+        finish = (value, stillCurrent = true) => {
+          assert.equal(isCurrentSession(), stillCurrent);
+          resolve(value);
+        };
+      });
     }
   });
   const entry = { activityId: "activite-fictive", enrollmentId: "admission-a", status: "excuse", expectedRevision: 1 };
@@ -30,13 +37,15 @@ test("la tentative survit au rechargement et au reçu perdu, sans être visible 
   const request = current.resume();
   assert.deepEqual(await current.resume(), { state: "busy" });
   profile = "agent-b";
+  sessionRevision += 1;
   assert.equal(current.pending(), null);
   assert.deepEqual(await current.resume(), { state: "empty" });
   const receipt = { reference: "assisted-" + "a".repeat(64), revision: 2, status: "excuse", replayed: false };
-  finish(Response.json(receipt));
+  profile = "agent-a";
+  sessionRevision += 1;
+  finish(Response.json(receipt), false);
   assert.deepEqual(await request, { state: "session_changed" });
 
-  profile = "agent-a";
   assert.deepEqual(current.pending(), persisted);
   const invalid = current.resume();
   finish(Response.json({ ...receipt, revision: 9 }));

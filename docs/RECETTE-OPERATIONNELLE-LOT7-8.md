@@ -39,6 +39,8 @@ Ce document sert à valider le lot Projets, Activités, Présences et Club Khudd
 - Vérifier qu'un compte sans `attendance.manage` reste en lecture seule.
 - Vérifier qu'un compte sans `attendance.read` ne voit pas les feuilles de présence.
 
+Dans le banc local de pointage assisté, enregistrer une tentative avec un profil fictif, retarder le reçu après l’écriture, puis choisir un autre profil et revenir au profil initial. La réponse tardive ne confirme pas la nouvelle session et la tentative reste disponible. La reprise redemande le même reçu sans créer de seconde écriture.
+
 ## 5. Essai hors connexion — PWA
 
 À effectuer sur le téléphone Android qui servira aux équipes :
