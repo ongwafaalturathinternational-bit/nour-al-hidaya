@@ -820,6 +820,50 @@ test("l’impression générale ne reprend pas une fiche Finance après une impr
   run.printTransaction();
 });
 
+test("la confirmation Finance conserve le reçu quand la session change pendant le rechargement", async () => {
+  const html = readFileSync(new URL("../finance.html", import.meta.url), "utf8");
+  const source = html.slice(html.indexOf("async function confirmFinanceCreation"), html.indexOf("function dateLabel"));
+  const displayed = [];
+  let resetCount = 0;
+  let acknowledged = 0;
+  let session = 1;
+  let load = Promise.withResolvers();
+  const confirm = vm.runInNewContext(source + "\nconfirmFinanceCreation", {
+    load: () => load.promise, say: message => displayed.push(message)
+  });
+  const receipt = revision => ({
+    id: "recu-fictif",
+    isCurrent: () => session === revision,
+    async acknowledge() { acknowledged += 1; }
+  });
+  const reset = () => { resetCount += 1; };
+
+  const delayed = confirm("Opération soumise.", receipt(1), reset);
+  session = 2;
+  load.resolve();
+  await delayed;
+  assert.deepEqual(displayed, []);
+  assert.equal(acknowledged, 0);
+  await confirm("Opération soumise.", receipt(1), reset);
+  assert.equal(resetCount, 1);
+
+  load = Promise.withResolvers();
+  const failing = confirm("Opération soumise.", receipt(2), reset);
+  session = 3;
+  load.reject(new Error("Ancien chargement en échec"));
+  await failing;
+  assert.deepEqual(displayed, []);
+  assert.equal(acknowledged, 0);
+
+  load = Promise.withResolvers();
+  const resumed = confirm("Opération soumise.", receipt(3), reset);
+  load.resolve();
+  await resumed;
+  assert.deepEqual(displayed, ["Opération soumise. Reçu : recu-fictif"]);
+  assert.equal(acknowledged, 1);
+  assert.equal(resetCount, 3);
+});
+
 test("les neuf écritures passent par la passerelle et le reçu suit la création après rechargement", async () => {
   const html = readFileSync(new URL("../finance.html", import.meta.url), "utf8");
   const pathways = [...html.matchAll(/await writeFinanceRegister\("(finance\w+)"/g)].map(match => match[1]);
