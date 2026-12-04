@@ -187,11 +187,13 @@ test("F27-06 : un retour documenté rapproche le stock de 20 à 13 puis à 15", 
         const grant = await read("fieldFinanceTestRights/" + actor);
         return grant?.active === true && grant.projectId === project;
       },
-      async authorizeFinanceLink({ actorUid: actor, projectId: project, movementReference, financeId, evidenceRef, read }) {
+      async authorizeFinanceLink({ actorUid: actor, projectId: project, movementReference, financeId, evidenceRef,
+        fiscalYear, financeRevision, amountXof, read }) {
         const grant = await read("fieldFinanceTestLinkRights/" + actor);
         const reviewed = await read("fieldFinanceTestReviewedEvidence/" + movementReference);
         return grant?.active === true && grant.projectId === project && reviewed?.projectId === project &&
-          reviewed.financeId === financeId && reviewed.evidenceRef === evidenceRef;
+          reviewed.financeId === financeId && reviewed.evidenceRef === evidenceRef && reviewed.fiscalYear === fiscalYear &&
+          reviewed.financeRevision === financeRevision && reviewed.amountXof === amountXof;
       }
     });
     const initial = { actorUid, lotId, trackingRef, units: 7, expectedRevision: 1, expectedRequestRevision: 1,
@@ -240,6 +242,9 @@ test("F27-06 : un retour documenté rapproche le stock de 20 à 13 puis à 15", 
     assert.equal(returned.revision, 3);
     assert.deepEqual(await distribute({ ...initial, units: 1, expectedRevision: 3,
       operationId: "66666666-6666-4666-8666-666666666666" }), { ok: false, reason: "request_units_insufficient" });
+    assert.equal((await db.doc("fieldDistributionRequestBalances/" + trackingRef).get()).get("distributed"), 7);
+    assert.equal((await db.collection("fieldDistributionReceipts").where("lotId", "==", lotId).get()).size, 1);
+    assert.equal((await stock.get()).get("remaining"), 15);
     assert.deepEqual(await distribute.returnUnits(restore), { ...returned, replayed: true });
     assert.deepEqual(await distribute.returnUnits({ ...restore, expectedRevision: 3,
       operationId: "44444444-4444-4444-8444-444444444444" }), { ok: false, reason: "proof_already_used" });
@@ -287,7 +292,8 @@ test("F27-06 : un retour documenté rapproche le stock de 20 à 13 puis à 15", 
     assert.equal((await distribute.linkFinance(proposal)).reason, "permission_denied");
     await linkGrant.create({ active: true, projectId });
     assert.equal((await distribute.linkFinance(proposal)).reason, "permission_denied");
-    await reviewed.create({ projectId, financeId, evidenceRef: "piece-privee-f27" });
+    await reviewed.create({ projectId, financeId, evidenceRef: "piece-privee-f27", fiscalYear: "2097",
+      financeRevision: 8, amountXof: 31500 });
     assert.equal((await distribute.linkFinance({ ...proposal, financeRevision: 7 })).reason, "finance_revision_changed");
     const links = await Promise.all([distribute.linkFinance(proposal), distribute.linkFinance(proposal)]);
     assert.equal(links.filter(result => result.ok && !result.replayed).length, 1);
@@ -303,7 +309,27 @@ test("F27-06 : un retour documenté rapproche le stock de 20 à 13 puis à 15", 
     await finance.update({ projectId: "autre-projet" });
     assert.equal((await distribute.reconcileFinance(reconciliation)).reason, "reconciliation_mismatch");
     await finance.update({ projectId });
-    await period.update({ revision: 9 });
+    await db.batch().update(period, { revision: 9 }).update(finance, { amount: 32000 }).commit();
+    assert.equal((await distribute.reconcileFinance(reconciliation)).reason, "finance_revision_changed");
+    const nextProposal = { ...proposal, financeRevision: 9 };
+    await linkGrant.update({ active: true });
+    assert.equal((await distribute.linkFinance(nextProposal)).reason, "permission_denied");
+    await reviewed.update({ financeRevision: 9 });
+    assert.equal((await distribute.linkFinance(nextProposal)).reason, "permission_denied");
+    await reviewed.update({ amountXof: 32000 });
+    const renewals = await Promise.all([distribute.linkFinance(nextProposal), distribute.linkFinance(nextProposal)]);
+    assert.equal(renewals.filter(result => result.ok && !result.replayed).length, 1);
+    assert.equal(renewals.filter(result => result.ok && result.replayed).length, 1);
+    assert.deepEqual(await distribute.reconcileFinance(reconciliation), { ...matched, financeRevision: 9, amountXof: 32000 });
+    const binding = db.doc("fieldFinanceReconciliationLinks/" + distributionReference);
+    assert.equal((await binding.get()).get("financeRevision"), 8);
+    assert.equal((await binding.get()).get("reviewedFinanceRevision"), 9);
+    const reviews = await binding.collection("reviews").get();
+    assert.equal(reviews.size, 1);
+    assert.equal(reviews.docs[0].get("amountXof"), 32000);
+    assert.equal((await period.get()).get("revision"), 9);
+    assert.equal((await stock.get()).get("revision"), 3);
+    await period.update({ revision: 10 });
     assert.equal((await distribute.reconcileFinance(reconciliation)).reason, "finance_revision_changed");
     await access.update({ active: false });
     assert.equal((await distribute.reconcileFinance(reconciliation)).reason, "permission_denied");

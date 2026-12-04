@@ -281,11 +281,21 @@ export function createStagingDistributionRegister({
       }
       const linkPath = "fieldFinanceReconciliationLinks/" + movementReference;
       const existing = await read(linkPath);
+      const reviewedRevision = existing?.reviewedFinanceRevision;
+      let review;
+      if (reviewedRevision !== undefined) {
+        if (!count(existing.financeRevision) || !count(reviewedRevision) || reviewedRevision <= existing.financeRevision) {
+          return refuse("reconciliation_mismatch");
+        }
+        review = await read(linkPath + "/reviews/" + reviewedRevision);
+        if (review?.financeRevision !== reviewedRevision || !id(review.reviewedBy) ||
+            !count(review.amountXof) || review.amountXof === 0) return refuse("reconciliation_mismatch");
+      }
       const proposedEntry = proposal ? await read("financeTransactions/" + proposal.financeId) : null;
       const link = proposal ? {
         projectId, stockRevision: proposal.stockRevision, financeId: proposal.financeId,
         fiscalYear: proposedEntry?.fiscalYear, evidenceRef: proposedEntry?.evidenceRef, financeRevision: proposal.financeRevision
-      } : existing;
+      } : existing && { ...existing, financeRevision: reviewedRevision ?? existing.financeRevision };
       if (!link) return { ok: true, status: "unlinked", movementReference, stockRevision: movement.revision };
       if (link.projectId !== projectId || link.stockRevision !== movement.revision || !id(link.financeId) ||
           typeof link.evidenceRef !== "string" || !link.evidenceRef.trim() ||
@@ -299,20 +309,39 @@ export function createStagingDistributionRegister({
           entry.status !== "validee" || !count(entry.amount) || entry.amount === 0 ||
           control?.kind !== "period" || control.id !== link.fiscalYear) return refuse("reconciliation_mismatch");
       if (control.revision !== link.financeRevision) return refuse("finance_revision_changed");
+      if (review?.financeRevision === link.financeRevision && review.amountXof !== entry.amount) {
+        return refuse("reconciliation_mismatch");
+      }
+      let replayed = false;
       if (proposal) {
         if (await authorizeFinanceLink({ actorUid, projectId, programId: project.programId, movementReference,
-          lotId: movement.lotId, ...proposal, evidenceRef: link.evidenceRef, read }) !== true) {
+          lotId: movement.lotId, ...proposal, fiscalYear: link.fiscalYear,
+          amountXof: entry.amount, evidenceRef: link.evidenceRef, read }) !== true) {
           return refuse("permission_denied");
         }
-        if (existing && Object.entries(link).some(([key, value]) => existing[key] !== value)) {
-          return refuse("reconciliation_already_linked");
+        if (existing) {
+          const { financeRevision, ...binding } = link;
+          const previousRevision = reviewedRevision ?? existing.financeRevision;
+          if (Object.entries(binding).some(([key, value]) => existing[key] !== value) ||
+              !count(previousRevision) || financeRevision < previousRevision) {
+            return refuse("reconciliation_already_linked");
+          }
+          replayed = financeRevision === previousRevision;
+          if (!replayed) {
+            const at = serverTimestamp();
+            transaction.create(db.doc(linkPath + "/reviews/" + financeRevision), {
+              financeRevision, amountXof: entry.amount, reviewedBy: actorUid, reviewedAt: at
+            });
+            transaction.update(db.doc(linkPath), { reviewedFinanceRevision: financeRevision });
+          }
+        } else {
+          transaction.create(db.doc(linkPath), { ...link, linkedBy: actorUid, linkedAt: serverTimestamp() });
         }
-        if (!existing) transaction.create(db.doc(linkPath), { ...link, linkedBy: actorUid, linkedAt: serverTimestamp() });
       }
       return { ok: true, status: "matched", movementReference, stockRevision: movement.revision,
         movementType: movement.type, units: movement.units, fiscalYear: link.fiscalYear,
         financeRevision: control.revision, financeId: link.financeId, amountXof: entry.amount,
-        ...(proposal ? { replayed: !!existing } : {}) };
+        ...(proposal ? { replayed } : {}) };
     }, proposal ? {} : { readOnly: true });
   }
 
