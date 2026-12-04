@@ -50,6 +50,8 @@ const APP_FILES = [
   "./institutionnel.html",
   "./lib/wat-institutional-client.mjs",
   "./lib/wat-nour-write-receipt.mjs",
+  "./lib/wat-appcheck-probe.mjs",
+  "./lib/wat-appcheck-web.mjs",
   "./portail.html",
   "./site-institutionnel.html",
   "./nour-al-hidaya.html",

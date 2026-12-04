@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createAppCheckProbeClient } from "../lib/wat-appcheck-probe.mjs";
+import { createStagingWebAppCheckProbe } from "../lib/wat-appcheck-web.mjs";
 import { appCheckProbePath, createStagingAppCheckProbe } from "../workers/staff-api/src/appcheck-probe.mjs";
 
 const projectId = "wat-connect-staging";
@@ -8,6 +9,7 @@ const webId = "1:123:web:abcd";
 const androidId = "1:123:android:1234";
 const url = "https://recette.invalid" + appCheckProbePath;
 const env = { WAT_ENV: "staging", FIREBASE_PROJECT_ID: projectId, WAT_ENABLE_APPCHECK_PROBE: "true" };
+const stagingOrigin = "https://wat-connect-staging.ongwafaalturathinternational.workers.dev";
 
 test("la sonde staging lie session vérifiée, application autorisée et plateforme attendue", async t => {
   for (const name of ["FIREBASE_AUTH_EMULATOR_HOST", "FIREBASE_APPCHECK_EMULATOR_HOST"]) {
@@ -75,4 +77,71 @@ test("aucune attestation ne part pour une session remplacée ou pour la producti
   };
   assert.deepEqual(await createAppCheckProbeClient({ ...options, environment: "production" })("web"), { status: "unavailable" });
   assert.deepEqual(await createAppCheckProbeClient({ ...options, environment: "staging" })("web"), { status: "session-changed" });
+});
+
+test("App Check Web reste inactif sans origine, application et configuration de recette explicites", async () => {
+  const app = { options: { projectId } };
+  const state = { ready: true, environment: "staging", projectId, app, auth: {} };
+  const options = {
+    firebase: { app: () => app }, state, origin: stagingOrigin, siteKey: "cle-publique-fictive-recette",
+    isNative: () => false, debugEnabled: () => false,
+    loadAppCheckSdk: assert.fail, fetchProbe: assert.fail
+  };
+  for (const guard of [
+    { origin: "https://wat-connect-staging.ongwafaalturathinternational.workers.dev:8443" },
+    { siteKey: undefined },
+    { state: { ...state, environment: "production" } },
+    { state: { ...state, app: { options: { projectId } } } },
+    { debugEnabled: () => true },
+    { isNative: () => true }
+  ]) {
+    assert.deepEqual(await createStagingWebAppCheckProbe({ ...options, ...guard })(), { status: "unavailable" });
+  }
+  assert.deepEqual(await createStagingWebAppCheckProbe(options)(), { status: "sign-in" });
+});
+
+test("la sonde Web initialise le fournisseur à la demande, puis ignore une réponse d’attestation après changement de session", async () => {
+  const app = { options: { projectId } };
+  const newSession = () => ({ emailVerified: true, getIdToken: async () => "auth-fictive" });
+  const state = { ready: true, environment: "staging", projectId, app, auth: { currentUser: newSession() } };
+  const firebase = { app: () => app };
+  const siteKey = "cle-publique-fictive-recette";
+  let loads = 0;
+  let activations = 0;
+  let calls = 0;
+  let replaceSession = false;
+  const probe = createStagingWebAppCheckProbe({
+    firebase, state, origin: stagingOrigin, siteKey, isNative: () => false, debugEnabled: () => false,
+    async loadAppCheckSdk() {
+      loads += 1;
+      const instance = {
+        activate(provider, autoRefresh) {
+          activations += 1;
+          assert.equal(provider.key, siteKey);
+          assert.equal(autoRefresh, false);
+        },
+        async getToken() {
+          if (replaceSession) state.auth.currentUser = newSession();
+          return { token: "app-check-fictive" };
+        }
+      };
+      firebase.appCheck = () => instance;
+      firebase.appCheck.ReCaptchaEnterpriseProvider = class {
+        constructor(key) { this.key = key; }
+      };
+    },
+    async fetchProbe(route, options) {
+      calls += 1;
+      assert.equal(route, appCheckProbePath);
+      assert.deepEqual(options.headers, { Authorization: "Bearer auth-fictive", "X-Firebase-AppCheck": "app-check-fictive" });
+      return Response.json({ platform: "web" });
+    }
+  });
+  assert.equal(loads, 0);
+  assert.deepEqual(await Promise.all([probe(), probe()]), Array(2).fill({ status: "verified", platform: "web" }));
+  assert.equal(loads, 1);
+  assert.equal(activations, 1);
+  replaceSession = true;
+  assert.deepEqual(await probe(), { status: "session-changed" });
+  assert.equal(calls, 2);
 });
