@@ -28,7 +28,7 @@ export function editorialTransition(head, command, uid, scopes, prior) {
       prior?.id!==id || prior?.revision!==command.source)) return deny(409);
   const content = action==="draft" ? command.content : action==="restore" ? prior.content : head.content;
   if (!valid(content)) return deny(400);
-  if (action==="publish" && (!head.reviewer || head.reviewer===head.author)) return deny(403);
+  if (action==="publish" && (!head.reviewer || uid===head.reviewer || head.reviewer===head.author)) return deny(403);
   return {status:200,next:{id,revision:expected+1,state:states[action],content,
     author:edit?uid:head.author, originator:action==="restore" ? (prior.originator??prior.author) : action==="draft" ? uid : (head.originator??head.author), reviewer:edit?null:action==="approve"?uid:head.reviewer,
     actor:uid,action,source:command.source??null}};
@@ -64,6 +64,13 @@ export function createEditorialStore({app,getFirestore,clock=()=>new Date()}) {
           return {status:200,id,revision:n,current:head.revision,state:record.state,content:record.content,at:record.at};
         }
         const prior=cmd.action==="restore" && Number.isSafeInteger(cmd.source) ? (await tx.get(version(cmd.source))).data() : null;
+        if(cmd.action==="publish" && head?.state==="approved"){
+          if(!/^[A-Za-z0-9_-]{1,128}$/.test(head.reviewer)) return deny(403);
+          const reviewer=(await tx.get(db.doc("staffAccess/"+head.reviewer))).data();
+          const approval=(await tx.get(db.doc("editorialGrants/"+head.reviewer))).data();
+          if(![reviewer,approval].every(g=>g?.active===true && Array.isArray(g.scopes) && g.scopes.includes("editorial.approve")) ||
+             !(Date.parse(approval.start)<=Date.parse(at) && Date.parse(at)<Date.parse(approval.end))) return deny(403);
+        }
         const result=editorialTransition(head,cmd,uid,scopes,prior);
         if (!result.next) return result;
         const next={...result.next,at};

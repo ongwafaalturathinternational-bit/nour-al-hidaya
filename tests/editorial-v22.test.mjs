@@ -11,7 +11,7 @@ const run=(head,action,uid,extra={},prior)=>step(head,{action,id,expected:head?.
 const draft=run(null,"draft","a",{content}).next;
 const submitted=run(draft,"submit","a").next;
 const approved=run(submitted,"approve","b").next;
-const published=run(approved,"publish","b").next;
+const published=run(approved,"publish","c").next;
 
 test("V22 accepte le flux trilingue projeté sans champs internes",()=>{
   const html=readFileSync("site-institutionnel.html","utf8");
@@ -25,6 +25,7 @@ test("V22 accepte le flux trilingue projeté sans champs internes",()=>{
 test("Refus de publication directe, auto-approbation et écrasement concurrent",()=>{
   assert.equal(run(draft,"publish","b").status,409);
   assert.equal(run(submitted,"approve","a").status,403);
+  assert.equal(run(approved,"publish","b").status,403);
   assert.equal(run(approved,"publish","a").status,403);
   assert.equal(run(approved,"publish","b",{expected:2}).status,409);
   assert.equal(run(approved,"publish","b",{content}).status,400);

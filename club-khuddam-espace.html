@@ -146,4 +146,4 @@ $("refreshApplication").addEventListener("click",()=>{
 });
 $("logout").addEventListener("click",async()=>{try{await WATFirebase.signOutSafely();}catch(e){say(e.message||"Déconnexion impossible.","error");}});
 if(window.WATFirebase&&WATFirebase.ready){WATFirebase.auth.onAuthStateChanged(user=>{if(user)loadAccount(user);else showAuth();});}else say("Le service sécurisé est temporairement indisponible.","error");
-</script></body></html>
+</script><script src="lib/wat-navigation.js"></script></body></html>

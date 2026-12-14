@@ -99,11 +99,15 @@ jobs:
           const file = "capacitor.config.json";
           const config = JSON.parse(readFileSync(file, "utf8"));
           if (config.appId !== "org.wafaalturath.watconnect") throw new Error("Identifiant de base inattendu");
-          config.appId += ".staging";
-          config.appName += " Staging";
+          const run = process.env.GITHUB_RUN_NUMBER;
+          const attempt = process.env.GITHUB_RUN_ATTEMPT;
+          if (!/^[1-9]\d*$/.test(run) || !/^[1-9]\d*$/.test(attempt)) throw Error("Run invalide");
+          config.appId += ".staging.essai" + run + "r" + attempt;
+          config.appName += " Essai " + run + "." + attempt;
           writeFileSync(file, JSON.stringify(config, null, 2) + "\n");
           NODE
           npx cap add android
+          node scripts/android-pilot.mjs version "$GITHUB_RUN_NUMBER"
 
       - name: Générer les icônes natives Android
         run: npx @capacitor/assets generate --android --iconBackgroundColor '#103047' --iconBackgroundColorDark '#103047' --splashBackgroundColor '#103047'
@@ -129,7 +133,7 @@ jobs:
       - name: Vérifier l'identifiant isolé de l'APK
         run: |
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging android/app/build/outputs/apk/debug/app-debug.apk > apk-badging.txt
-          grep -Fq "package: name='org.wafaalturath.watconnect.staging'" apk-badging.txt
+          grep -Fq "package: name='org.wafaalturath.watconnect.staging.essai${GITHUB_RUN_NUMBER}r${GITHUB_RUN_ATTEMPT}'" apk-badging.txt
 
       - name: Consigner le SHA et le certificat du paquet Android
         run: |
