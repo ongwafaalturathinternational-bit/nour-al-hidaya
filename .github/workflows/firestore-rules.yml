@@ -79,3 +79,9 @@ jobs:
 
       - name: Tester Firestore et le cycle des comptes locaux
         run: npx firebase emulators:exec --only firestore,auth --project demo-wat-connect "node --test tests/*.test.mjs"
+
+      - name: Parcours réel du navigateur sur émulateurs locaux, données fictives
+        run: |
+          python -m pip install playwright==1.56.0
+          WAT_FIREBASE_ENV=staging node scripts/prepare-capacitor-web.mjs
+          npx firebase emulators:exec --only firestore,auth --project demo-wat-connect "python scripts/recette-pilotage.py"
