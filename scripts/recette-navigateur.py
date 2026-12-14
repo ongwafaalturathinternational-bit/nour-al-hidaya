@@ -1,4 +1,5 @@
 """Contrôle de l'artefact Web uniquement. Aucun identifiant ni accès distant."""
+import hashlib
 import functools, json, shutil, sys, threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -7,6 +8,7 @@ from playwright.sync_api import sync_playwright
 sha=sys.argv[1]
 out=Path("preuves")
 out.mkdir(exist_ok=True)
+(out/"empreintes.json").write_text(json.dumps({str(f.relative_to("web-dist")):hashlib.sha256(f.read_bytes()).hexdigest() for f in Path("web-dist").rglob("*") if f.is_file()},indent=2))
 assert 'data-wat-staging-revision="'+sha+'"' in Path("web-dist/index.html").read_text()
 assert Path("web-dist/firebase-init.js").read_text().startswith('window.WAT_FIREBASE_ENV = "staging";')
 class Quiet(SimpleHTTPRequestHandler):
@@ -44,6 +46,14 @@ with sync_playwright() as pw:
                     assert page.evaluate("document.body.innerText.trim().length")>0
                     assert page.evaluate("document.documentElement.lang")==language
                     assert page.evaluate("getComputedStyle(document.documentElement).direction")==("rtl" if language=="ar" else "ltr")
+                    if key=="portal":
+                        panel=page.locator("#connexion")
+                        assert panel.get_by_text({"fr":"Quel compte utiliser ?","en":"Which account should I use?","ar":"أيّ حساب أستخدم؟"}[language],exact=True).count()==1
+                        if language!="fr":
+                            for phrase in ["Les espaces privés","Un accès centralisé","Quel compte utiliser","Candidats au Club","Se connecter","Les candidats au Club"]:
+                                assert phrase not in panel.inner_text(),phrase
+                        page.locator("#forgotButton").click()
+                        page.get_by_text({"fr":"Saisissez d’abord","en":"Enter your email","ar":"أدخل بريدك"}[language]).first.wait_for(timeout=2000)
                     row["overflow"]=page.evaluate("Math.max(0,document.documentElement.scrollWidth-innerWidth)")
                     row["ok"]=True
                     if key=="portal": page.screenshot(path=str(out/f"portail-{width}-{language}.png"))

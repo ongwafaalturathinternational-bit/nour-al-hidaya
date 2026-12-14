@@ -4,6 +4,9 @@ on:
   pull_request:
     paths:
       - "index.html"
+      - "lib/wat-navigation.js"
+      - "lib/wat-edition.mjs"
+      - "scripts/android-pilot.mjs"
       - "site-institutionnel.html"
       - "nour-al-hidaya.html"
       - "administration.html"
