@@ -77,6 +77,7 @@ test("le raccourci Nour suit le profil accepté par le parcours apprenant", () =
   const links = [];
   const show = vm.runInNewContext(source + "\nshow", {
     roles: {},
+    WATSpace: { show() {} },
     WATFirebase: { environment: "staging", projectId: "wat-connect-staging" },
     window: { WAT_ENABLE_INSTITUTIONAL_READ: true },
     $: id => elements[id] ??= {},
