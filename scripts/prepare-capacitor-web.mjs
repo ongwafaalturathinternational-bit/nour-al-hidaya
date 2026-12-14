@@ -16,6 +16,11 @@ const files = [
   "lib/wat-edition.mjs",
   "lib/wat-navigation.js",
   "lib/wat-pilotage.js",
+  "wat-connect.png",
+  "wat-ong.png",
+  "wat-launch.webp",
+  "lib/espace.css",
+  "lib/espace.js",
   "lib/wat-nour-write-receipt.mjs",
   "lib/wat-appcheck-probe.mjs",
   "lib/wat-appcheck-web.mjs",
@@ -80,7 +85,7 @@ if (process["env"].WAT_FIREBASE_ENV === "staging") {
   const portalSource = await fs.readFile(portal, "utf8");
   if (!portalSource.includes("</footer>")) throw new Error("Pied de page de recette introuvable.");
   await fs.writeFile(portal, portalSource.replace("</footer>",
-    `<small data-wat-staging-revision="${revision}">Staging · ${revision.slice(0, 12)}</small></footer>`));
+    `<small data-wat-staging-revision="${revision}">Recette</small></footer>`));
 }
 
 const assets = path.join(root, "assets");
