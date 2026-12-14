@@ -98,11 +98,11 @@ test("le suivi des affectations exige les périmètres projets et bénévoles da
 
 test("le site institutionnel est une page publique distincte et reprend les trois axes officiels", () => {
   const html = readFileSync(new URL("../site-institutionnel.html", import.meta.url), "utf8");
-  for (const fragment of ["ONG Wafa Al-Turath", "Éduquer", "Servir", "Préserver", "Nour Al-Hidaya", "Club Khuddam Al-Turath", 'href="index.html"']) {
+  for (const fragment of ["ONG Wafa Alturath", "Éduquer", "Servir", "Préserver", "Nour Al-Hidaya", "Club Khuddam Al-Turath", '"portal": "index.html#connexion"', 'portal-open']) {
     assert.ok(html.includes(fragment), "élément du site institutionnel absent : " + fragment);
   }
-  assert.match(html, /<a class="skip-link" href="#main">/);
-  assert.match(html, /<main id="main">/);
+  assert.match(html, /<a class="v8-skip" href="#accueil"/);
+  assert.match(html, /<main id="wat-home">/);
   assert.match(html, /prefers-reduced-motion:\s*reduce/);
   assert.match(html, /name="theme-color" content="#103047"/);
   assert.match(html, /property="og:title"/);
@@ -112,7 +112,7 @@ test("le site institutionnel est une page publique distincte et reprend les troi
 test("la vitrine ne présente pas un monogramme provisoire comme logo officiel", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.doesNotMatch(html, /class="logo">WAT<|class="orbit-mark">WAT</);
-  assert.match(html, /Portail numérique de l’ONG Wafa Al-Turath/);
+  assert.match(html, /Portail numérique de l’ONG Wafa Alturath/);
   assert.ok(html.includes('<div class="orbit-mark"></div>'));
 });
 

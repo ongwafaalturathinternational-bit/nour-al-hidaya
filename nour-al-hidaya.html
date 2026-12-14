@@ -324,6 +324,11 @@ if(!S.files)S.files=[{id:"f1",name:"Module 1 - Les fondements de la foi.pdf",siz
 if(!S.courses)S.courses=[];if(!S.ovr)S.ovr={};
 if(!S.acc)S.acc={};if(!S.rules)S.rules={v:"1.0",date:dayISO(-40),txt:{}};
 if(!S.set.rem)S.set.rem={};if(!S.set.pray)S.set.pray={on:true,beep:true,vib:true,Fajr:true,Dhuhr:true,Asr:true,Maghrib:true,Isha:true};
+try {
+ const preferred = localStorage.getItem("wat-v9-language");
+ if (["fr","en","ar"].includes(preferred)) S.set.lang = preferred;
+} catch {}
+function rememberLanguage(value){try{localStorage.setItem("wat-v9-language",value)}catch{}}
 if(!S.set.lang)S.set.lang=guessLang();if(!S.set.mode)S.set.mode="groupe";
 
 /* ---------- calculs ---------- */
@@ -1926,7 +1931,7 @@ loginid(){if(!DEMO_MODE){toast("La connexion réelle sera activée avec l’auth
  gfo(v,e){S.groups[+v].fo=e.value;save();return false},
  gsl(v,e){S.groups[+v].slot=e.value;save();return false},
  gpar(v,e){if(e.value)S.par[v]=e.value;else delete S.par[v];save();return false},
-  lang(v){S.set.lang=v;save()},
+  lang(v){rememberLanguage(v);S.set.lang=v;save()},
  async loginFirebase(){
   const email=$("#liemail").value.trim().toLowerCase(),password=$("#lipass").value;
   if(!email||!password){toast("Saisissez votre adresse e-mail et votre mot de passe");return false}
@@ -2222,7 +2227,7 @@ function showSplash(first){const el=document.createElement("div");el.id="splash"
  let done=false;const go=()=>{if(done)return;done=true;if(first)welcomeLang(el);else{el.classList.add("out");setTimeout(()=>el.remove(),400)}};el.addEventListener("click",go);setTimeout(go,first?2000:1500)}
 function welcomeLang(el){el.innerHTML=`<div class="wel">${ARCH}<div class="spl sm"><img src="${LOGO}" alt=""></div><div class="wlq" lang="ar" dir="rtl">اختاروا لغتكم</div><div class="wlq">Choose your language · Choisissez votre langue</div><div class="wbtns"><button class="wbtn" data-w="ar" lang="ar">العربية</button><button class="wbtn" data-w="en">English</button><button class="wbtn" data-w="fr">Français</button></div></div>`;
  el.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>welcomeMsg(el,b.dataset.w))}
-function welcomeMsg(el,l){S.set.lang=l;save();document.documentElement.lang=l;document.documentElement.dir=l==="ar"?"rtl":"ltr";
+function welcomeMsg(el,l){rememberLanguage(l);S.set.lang=l;save();document.documentElement.lang=l;document.documentElement.dir=l==="ar"?"rtl":"ltr";
  const blk=(k,big)=>{const w=WEL[k];return `<section class="wb ${big?"big":""}" dir="${w.dir}" lang="${k}"><div class="whi">${w.hi}</div><p>${w.w}</p><ul>${w.l.map(x=>`<li>${x}</li>`).join("")}</ul><p class="wq">${w.q}</p></section>`};
  const others=["fr","en","ar"].filter(k=>k!==l);
  el.scrollTop=0;el.innerHTML=`<div class="wel">${ARCH}<div class="wdiv"></div>${blk(l,true)}<div class="wdiv"></div>${others.map(k=>blk(k,false)).join("")}<button class="wbtn go" id="wstart" dir="${WEL[l].dir}">${WEL[l].b}</button></div>`;
