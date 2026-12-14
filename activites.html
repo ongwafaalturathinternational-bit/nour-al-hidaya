@@ -141,4 +141,4 @@ function renderActivityDistribution(){const root=$("activityDistribution");root.
 
 function showActivityDetails(a){const dialog=$("detailDialog"),content=$("detailContent");content.replaceChildren();const rows=[["Catégorie",categoryLabels[a.category]||a.category],["Date",a.activityDate||"Non définie"],["Lieu",a.location||"Non défini"],["Projet associé",linkedProjects.find(p=>p.id===a.projectId)?.name||"Aucun"],["Statut",statusLabels[a.status]||a.status],["Description",a.description||"Aucune description"]];for(const [label,value] of rows){const dt=document.createElement("dt"),dd=document.createElement("dd");dt.textContent=label;dd.textContent=value;content.append(dt,dd)}dialog.showModal()}
 $("closeDetails").addEventListener("click",()=>$("detailDialog").close());
-</script></body></html>
+</script><script src="lib/wat-navigation.js"></script></body></html>

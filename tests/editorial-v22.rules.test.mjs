@@ -8,8 +8,8 @@ test("Émulateur : publication atomique, retrait de droit, concurrence et retrai
   const app=initializeApp({projectId:"wat-connect-staging"},"editorial-v22");
   try{
     const store=createEditorialStore({app,getFirestore,clock:()=>new Date("2027-05-01T00:00:00Z")});
-    const db=getFirestore(app), id="redaction-0001", author="redaction-a", reviewer="redaction-b";
-    for(const uid of [author,reviewer]){
+    const db=getFirestore(app), id="redaction-0001", author="redaction-a", reviewer="redaction-b",publisher="redaction-c";
+    for(const uid of [author,reviewer,publisher]){
       const scopes=["read","draft","submit","approve","publish","archive","restore"].map(x=>"editorial."+x);
       await db.doc("staffAccess/"+uid).set({active:true,scopes});
       await db.doc("editorialGrants/"+uid).set({active:true,scopes,start:"2027-01-01",end:"2028-01-01"});
@@ -29,8 +29,10 @@ test("Émulateur : publication atomique, retrait de droit, concurrence et retrai
     await access.update({active:false});
     assert.equal((await read(1)).status,403);
     assert.equal((await send(reviewer,"publish",3)).status,403);
+    assert.equal((await send(publisher,"publish",3)).status,403);
     await access.update({active:true});
-    const results=await Promise.all([send(reviewer,"publish",3),send(reviewer,"publish",3)]);
+    assert.equal((await send(reviewer,"publish",3)).status,403);
+    const results=await Promise.all([send(publisher,"publish",3),send(publisher,"publish",3)]);
     assert.deepEqual(results.map(x=>x.status).sort(),[200,409]);
     assert.deepEqual((await store.read()).records,[{...content,id,revision:4}]);
     await send(author,"draft",4,{content:{...content,title:{...title,fr:"Révision"}}});

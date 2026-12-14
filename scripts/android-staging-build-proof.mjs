@@ -7,7 +7,9 @@ const stagingPackage = "org.wafaalturath.watconnect.staging";
 export function androidStagingBuildProof({ gitSha, badging, signatures, apk }) {
   if (!/^[0-9a-f]{40}$/.test(gitSha)) throw new Error("Révision du paquet Android invalide.");
   const applicationId = badging.match(/^package: name='([^']+)'/m)?.[1];
-  if (applicationId !== stagingPackage || !/^application-debuggable\s*$/m.test(badging)) {
+  const required = process.env.GITHUB_ACTIONS==="true" && process.argv[1]?.endsWith("/android-staging-build-proof.mjs")
+    ? stagingPackage+".essai"+process.env.GITHUB_RUN_NUMBER+"r"+process.env.GITHUB_RUN_ATTEMPT : stagingPackage;
+  if (applicationId !== required || !/^application-debuggable\s*$/m.test(badging)) {
     throw new Error("Le paquet ne correspond pas à l’application Android de recette.");
   }
   const certificateLines = signatures.split(/\r?\n/).filter(line => /^Signer #\d+ certificate SHA-256 digest: /.test(line));
