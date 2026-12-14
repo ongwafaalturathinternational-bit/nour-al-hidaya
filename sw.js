@@ -51,6 +51,7 @@ const APP_FILES = [
   "./lib/wat-institutional-client.mjs",
   "./lib/wat-edition.mjs",
   "./lib/wat-navigation.js",
+  "./lib/wat-pilotage.js",
   "./lib/wat-nour-write-receipt.mjs",
   "./lib/wat-appcheck-probe.mjs",
   "./lib/wat-appcheck-web.mjs",

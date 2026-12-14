@@ -326,6 +326,30 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time && request.resource.data.updatedBy == request.auth.uid;
       allow delete: if false;
 
+      // R06-02 à R06-05. Un relevé par jalon et date, sans écrasement.
+      match /milestones/{entry} {
+        function validEntry(d) {
+          return d.keys().hasOnly(["date","code","objective","indicator","target","actual","risk","response","source","createdBy","createdAt"])
+            && validFinanceDate(d.date) && d.code.matches("^[A-Z0-9-]{2,32}$")
+            && entry == d.date + "_" + d.code
+            && d.objective is string && d.objective.size() >= 3 && d.objective.size() <= 320
+            && d.indicator is string && d.indicator.size() >= 2 && d.indicator.size() <= 120
+            && d.target is int && d.target > 0 && d.target <= 1000000000
+            && (d.actual == null || (d.actual is int && d.actual >= 0 && d.actual <= 1000000000))
+            && d.risk is string && d.risk.size() <= 250
+            && d.response is string && d.response.size() <= 250
+            && (d.risk.size() == 0 || d.response.size() > 0)
+            && d.source is string && d.source.size() <= 120
+            && (d.actual == null || d.source.size() >= 2)
+            && d.createdBy == request.auth.uid && d.createdAt == request.time;
+        }
+        allow read: if staffHasScope("projects.read") || staffHasScope("projects.manage");
+        allow create: if staffHasScope("projects.manage")
+          && get(/databases/$(database)/documents/projects/$(projectId)).data.status in ["planifie","en_cours"]
+          && validEntry(request.resource.data);
+        allow update, delete: if false;
+      }
+
       match /volunteers/{assignmentId} {
         // Les affectations exposent des noms de bénévoles : un droit projet seul ne suffit pas.
         allow read: if (staffHasScope("projects.read") || staffHasScope("projects.manage"))

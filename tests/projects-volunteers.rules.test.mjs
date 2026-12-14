@@ -272,3 +272,25 @@ test("la lecture des affectations exige simultanément un scope projet et un sco
   await assertFails(getDoc(doc(projectOnly, ...assignmentPath)));
   await assertFails(getDoc(doc(clubOnly, ...assignmentPath)));
 });
+
+test("R06 : jalon conservé, zéro distinct d'une absence de mesure, refus de doublon et de modification", async()=>{
+  const uid="pilotage-test";
+  await seed(uid,["projects.manage"]);
+  const db=env.authenticatedContext(uid,{email_verified:true}).firestore();
+  const path="projects/pilotage-essai";
+  await assertSucceeds(setDoc(doc(db,path),project(uid)));
+  const item={date:"2027-03-01",code:"B1",objective:"Livraison",indicator:"Kits",target:30,
+    actual:0,risk:"Retard",response:"Replanifier",source:"PV-01",createdAt:serverTimestamp(),createdBy:uid};
+  const ref=doc(db,path+"/milestones/2027-03-01_B1");
+  await assertFails(setDoc(ref,{...item,source:""}));
+  await assertFails(setDoc(ref,{...item,createdBy:"autre"}));
+  await assertSucceeds(setDoc(ref,item));
+  await assertFails(setDoc(ref,{...item,actual:25}));
+  assert.equal((await getDoc(ref)).data().actual,0);
+  await assertSucceeds(setDoc(doc(db,path+"/milestones/2027-03-01_B2"),{...item,code:"B2",actual:null,source:""}));
+  await seed(uid,["projects.read"]);
+  await assertSucceeds(getDoc(ref));
+  await assertFails(setDoc(doc(db,path+"/milestones/2027-03-01_B3"),{...item,code:"B3"}));
+  await seed(uid,["projects.manage"],false);
+  await assertFails(getDoc(ref));
+});
