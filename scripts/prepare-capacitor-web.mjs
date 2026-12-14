@@ -54,6 +54,12 @@ for (const file of files) {
 if (process["env"].WAT_FIREBASE_ENV === "staging") {
   const revision = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
   if (!/^[a-f0-9]{40}$/.test(revision)) throw new Error("SHA de recette invalide.");
+  const site = path.join(output, "site-institutionnel.html");
+  const original = await fs.readFile(site, "utf8");
+  const marker = 'id="wat211-config">null';
+  if (!original.includes(marker)) throw new Error("Configuration vitrine introuvable");
+  const config = { environment: "staging", origin: "https://wat-connect-staging.ongwafaalturathinternational.workers.dev", revision };
+  await fs.writeFile(site, original.replace(marker, 'id="wat211-config">' + JSON.stringify(config)));
   const firebaseInit = path.join(output, "firebase-init.js");
   const source = await fs.readFile(firebaseInit, "utf8");
   const financeFlag = process["env"].WAT_FINANCE_REGISTER_STAGING === "true"
@@ -87,6 +93,18 @@ const sdkFiles = [
 ];
 for (const file of sdkFiles) {
   const url = `https://www.gstatic.com/firebasejs/11.10.0/${file}`;
+  const cache = process["env"].WAT_FIREBASE_SDK_DIR;
+  if (cache) {
+    const hashes = {
+      "firebase-app-compat.js": "16fc846e94d74deed335af1fa0edef0b744f62cbcf6b797449e77de7ef161054",
+      "firebase-auth-compat.js": "93880bbf2d89094d62df8ece3719516c2b7c748e95a47bcfc01aa9e98dba22d8",
+      "firebase-firestore-compat.js": "435c1f0992c3d7ece244e7b13f2ff518ec7a788bae56bb57048c56f1e3223c8c"
+    };
+    const bytes = await fs.readFile(path.join(cache, file));
+    if (createHash("sha256").update(bytes).digest("hex") !== hashes[file]) throw new Error("SDK invalide " + file);
+    await fs.writeFile(path.join(vendor, file), bytes);
+    continue;
+  }
   const response = await fetch(url);
   if (!response.ok) throw new Error(`Téléchargement Firebase impossible : ${file} (${response.status})`);
   await fs.writeFile(path.join(vendor, file), Buffer.from(await response.arrayBuffer()));
