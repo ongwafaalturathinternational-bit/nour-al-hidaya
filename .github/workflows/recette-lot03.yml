@@ -1,0 +1,32 @@
+name: Recette navigateur du paquet f7c2fac
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/recette-lot03.yml'
+      - 'scripts/recette-navigateur.py'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  navigation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 49233754363
+          github-token: ${{ github.token }}
+          name: wat-connect-web-staging
+          path: web-dist
+      - run: python -m pip install playwright==1.56.0
+      - run: python scripts/recette-navigateur.py f7c2faceb1f58f4bf47e6435a5bd4f083b5773e0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: recette-navigation-f7c2fac
+          path: preuves/
+          retention-days: 7
