@@ -15,7 +15,14 @@ export function androidStagingBuildProof({ gitSha, badging, signatures, apk }) {
   if (!signingCertificateSha256.length || signingCertificateSha256.some(hash => !/^[a-f0-9]{64}$/.test(hash))) {
     throw new Error("Empreinte du certificat Android indisponible.");
   }
+  const minimum = badging.match(/^sdkVersion:'(\d+)'/m)?.[1];
+  const target = badging.match(/^targetSdkVersion:'(\d+)'/m)?.[1];
+  const version = badging.match(/^package: .*versionCode='(\d+)'/m)?.[1];
+  const abis = badging.match(/^native-code: (.*)$/m)?.[1]?.replaceAll("'", "").trim().split(/ +/) ?? [];
+  if (minimum && Number(minimum)>31) throw new Error("Android 12 exclu par le SDK minimum");
   return {
+    ...(minimum ? {minSdk:Number(minimum), targetSdk:target?Number(target):null,
+      versionCode:version?Number(version):null, nativeAbis:abis} : {}),
     gitSha, applicationId, buildType: "debug",
     apkSha256: createHash("sha256").update(apk).digest("hex"),
     signingCertificateSha256

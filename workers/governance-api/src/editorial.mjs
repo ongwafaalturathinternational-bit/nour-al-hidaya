@@ -17,12 +17,12 @@ const identifier = x => typeof x==="string" && /^[A-Za-z0-9-]{8,80}$/.test(x);
 export function editorialTransition(head, command, uid, scopes, prior) {
   const {action,id,expected} = command;
   const shape = action==="draft" ? "action,content,expected,id" : action==="restore" ? "action,expected,id,source" : "action,expected,id";
-  if (!keys(command,shape) || !identifier(id) || !Object.hasOwn(steps,action) ||
+  if ((head && head.id!==id) || typeof action!=="string" || !keys(command,shape) || !identifier(id) || !Object.hasOwn(steps,action) ||
       !Number.isSafeInteger(expected) || expected<0 || expected>=Number.MAX_SAFE_INTEGER) return deny(400);
   if (!scopes.includes("editorial."+action)) return deny(403);
   if ((head?.revision ?? 0)!==expected || !steps[action].includes(head?.state ?? null)) return deny(409);
   if (["submit","draft"].includes(action) && head && head.author!==uid) return deny(403);
-  if (["approve","publish"].includes(action) && head.author===uid) return deny(403);
+  if (["approve","publish"].includes(action) && (head.author===uid || head.originator===uid)) return deny(403);
   const edit = action==="draft" || action==="restore";
   if (action==="restore" && (!Number.isSafeInteger(command.source) || command.source<1 || command.source>=expected ||
       prior?.id!==id || prior?.revision!==command.source)) return deny(409);
@@ -30,7 +30,7 @@ export function editorialTransition(head, command, uid, scopes, prior) {
   if (!valid(content)) return deny(400);
   if (action==="publish" && (!head.reviewer || head.reviewer===head.author)) return deny(403);
   return {status:200,next:{id,revision:expected+1,state:states[action],content,
-    author:edit?uid:head.author, reviewer:edit?null:action==="approve"?uid:head.reviewer,
+    author:edit?uid:head.author, originator:action==="restore" ? (prior.originator??prior.author) : action==="draft" ? uid : (head.originator??head.author), reviewer:edit?null:action==="approve"?uid:head.reviewer,
     actor:uid,action,source:command.source??null}};
 }
 
@@ -53,6 +53,16 @@ export function createEditorialStore({app,getFirestore,clock=()=>new Date()}) {
            !(Date.parse(grant.start)<=Date.parse(at) && Date.parse(at)<Date.parse(grant.end))) return deny(403);
         const scopes=staff.scopes.filter(s=>grant.scopes.includes(s));
         const head=(await tx.get(ref)).data();
+        if(cmd.action==="read"){
+          if(!scopes.includes("editorial.read")) return deny(403);
+          if(!keys(cmd,"action,id") && !keys(cmd,"action,id,revision")) return deny(400);
+          if(!head) return deny(404);
+          const n=cmd.revision??head.revision;
+          if(!Number.isSafeInteger(n)||n<1||n>head.revision) return deny(400);
+          const record=n===head.revision?head:(await tx.get(version(n))).data();
+          if(record?.id!==id || record.revision!==n || !valid(record.content)) return deny(409);
+          return {status:200,id,revision:n,current:head.revision,state:record.state,content:record.content,at:record.at};
+        }
         const prior=cmd.action==="restore" && Number.isSafeInteger(cmd.source) ? (await tx.get(version(cmd.source))).data() : null;
         const result=editorialTransition(head,cmd,uid,scopes,prior);
         if (!result.next) return result;
@@ -62,7 +72,7 @@ export function createEditorialStore({app,getFirestore,clock=()=>new Date()}) {
           if (cmd.action==="archive" && !current.records.some(r=>r.id===id)) return deny(409);
           const records=current.records.filter(r=>r.id!==id);
           if(cmd.action==="publish") records.push({id,revision:next.revision,...next.content});
-          if(records.length>40 || Buffer.byteLength(JSON.stringify(records))>850000) return deny(409);
+          if(records.length>40 || new TextEncoder().encode(JSON.stringify(records)).length>850000) return deny(409);
           tx.set(feed,{...empty(),revision:current.revision+1,records});
         }
         tx.create(version(next.revision),next);

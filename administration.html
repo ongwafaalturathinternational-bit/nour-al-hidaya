@@ -34,6 +34,7 @@ label{display:block;font-size:.82rem;font-weight:700;margin:12px 0 5px}input,sel
 <section class="panel"><h2>Répertoire</h2><div class="tools"><input id="search" placeholder="Rechercher un nom, une fonction…"></div><div class="count" id="count"></div><div class="table-wrap"><table><thead><tr><th>Nom</th><th>Catégorie / fonction</th><th>Contact</th><th>Statut</th><th id="actionHead" hidden>Action</th></tr></thead><tbody id="rows"></tbody></table></div><div class="empty" id="empty" hidden>Aucune fiche ne correspond à la recherche.</div></section>
 </div>
 <div class="note">L’accès à cet annuaire est contrôlé côté serveur par les règles Firestore. Les fiches sont désactivées plutôt que supprimées afin de préserver l’historique.</div>
+<section class="panel" id="wat-edition" hidden style="margin-top:1.25rem"></section>
 </main>
 <script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore-compat.js"></script><script src="firebase-init.js"></script>
 <script>
@@ -69,4 +70,4 @@ $("memberForm").addEventListener("submit",async e=>{e.preventDefault();const act
 $("search").addEventListener("input",render);
 $("logout").addEventListener("click",async()=>{if(window.WATFirebase&&WATFirebase.ready)await WATFirebase.signOutSafely();else location.href="index.html"});
 if(window.WATFirebase&&WATFirebase.ready){WATFirebase.auth.onAuthStateChanged(account=>{const generation=++authGeneration;clearPrivateView();init(account,generation).catch(e=>{console.error(e);if(generation===authGeneration)say("Impossible de charger l’annuaire. Vérifiez vos accès et votre connexion.","error")})})}else say("Le service sécurisé est indisponible. Réessayez plus tard.","error");
-</script></body></html>
+</script><script type="module" src="./lib/wat-edition.mjs"></script></body></html>
