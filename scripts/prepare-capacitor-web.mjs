@@ -13,6 +13,7 @@ const files = [
   "administration.html",
   "institutionnel.html",
   "lib/wat-institutional-client.mjs",
+  "lib/wat-edition.mjs",
   "lib/wat-nour-write-receipt.mjs",
   "lib/wat-appcheck-probe.mjs",
   "lib/wat-appcheck-web.mjs",

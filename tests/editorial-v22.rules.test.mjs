@@ -10,7 +10,7 @@ test("Émulateur : publication atomique, retrait de droit, concurrence et retrai
     const store=createEditorialStore({app,getFirestore,clock:()=>new Date("2027-05-01T00:00:00Z")});
     const db=getFirestore(app), id="redaction-0001", author="redaction-a", reviewer="redaction-b";
     for(const uid of [author,reviewer]){
-      const scopes=["draft","submit","approve","publish","archive","restore"].map(x=>"editorial."+x);
+      const scopes=["read","draft","submit","approve","publish","archive","restore"].map(x=>"editorial."+x);
       await db.doc("staffAccess/"+uid).set({active:true,scopes});
       await db.doc("editorialGrants/"+uid).set({active:true,scopes,start:"2027-01-01",end:"2028-01-01"});
     }
@@ -18,12 +18,16 @@ test("Émulateur : publication atomique, retrait de droit, concurrence et retrai
     const title={fr:"Exemple",ar:"مثال",en:"Example"};
     const content={type:"news",programme:"",title,body:title,date:"2027-05-01"};
     assert.equal((await send(author,"draft",0,{content})).revision,1);
+    const read=async revision=>store.execute(reviewer,{action:"read",id,revision});
+    assert.deepEqual((await read(1)).content,content);
+    assert.equal((await read(2)).status,400);
     await send(author,"submit",1);
     assert.equal((await send(author,"approve",2)).status,403);
     await send(reviewer,"approve",2);
     assert.equal((await store.read()).records.length,0);
     const access=db.doc("staffAccess/"+reviewer);
     await access.update({active:false});
+    assert.equal((await read(1)).status,403);
     assert.equal((await send(reviewer,"publish",3)).status,403);
     await access.update({active:true});
     const results=await Promise.all([send(reviewer,"publish",3),send(reviewer,"publish",3)]);
@@ -35,6 +39,8 @@ test("Émulateur : publication atomique, retrait de droit, concurrence et retrai
     assert.equal((await store.read()).records.length,0);
     assert.equal((await send(author,"restore",6,{source:4})).state,"draft");
     assert.equal((await store.read()).records.length,0);
+    assert.equal((await read(4)).current,7);
+    assert.equal((await read(4)).actor,undefined);
     assert.equal((await db.doc("editorialHistory/"+id+"_4").get()).data().state,"published");
   }finally{await deleteApp(app)}
 });

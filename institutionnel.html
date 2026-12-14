@@ -122,7 +122,14 @@
         $("decision-rows").append(row);
       }
     }
-    $("language").addEventListener("change", render);
+    try {
+      const preferred=localStorage.getItem("wat-v9-language");
+      if(["fr","en","ar"].includes(preferred)) $("language").value=preferred;
+    } catch {}
+    $("language").addEventListener("change", () => {
+      try { localStorage.setItem("wat-v9-language",$("language").value) } catch {}
+      render();
+    });
     const firebase = window.WATFirebase;
     if (firebase?.ready && firebase.environment === "staging" && firebase.projectId === "wat-connect-staging" &&
         window.WAT_ENABLE_INSTITUTIONAL_READ === true) {
