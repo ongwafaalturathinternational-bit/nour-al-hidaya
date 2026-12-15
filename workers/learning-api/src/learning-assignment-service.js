@@ -11,6 +11,7 @@ const ID = /^[A-Za-z0-9_-]{1,128}$/;
 const GRANTABLE_SCOPES = new Set([
   "learning.structures.read", "learning.sites.read", "learning.groups.read", "learning.groups.manage",
   "learning.beneficiaries.create", "learning.beneficiaries.read", "learning.beneficiaries.update", "learning.beneficiaries.review",
+  "learning.beneficiaries.consent.capture", "learning.beneficiaries.consent.verify",
   "learning.beneficiaries.private.read", "learning.enrollments.read", "learning.enrollments.review", "learning.enrollments.decide",
   "learning.enrollments.duplicate.review",
   "learning.profiles.read", "learning.sessions.read", "learning.sessions.manage",

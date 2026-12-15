@@ -2,6 +2,7 @@ import { readServerConfig } from "./config.js";
 import { readLearningAppIds, verifyLearningAppCheck } from "./app-check.js";
 import { decideLearningAdmission, reviewDuplicateAdmission } from "./admission-service.js";
 import { createIntakeConsentReader } from "./intake-consent.js";
+import { captureLearningConsent, verifyLearningConsent } from "./consent-workflow.js";
 import { scheduleLearningSession, recordLearningAttendance } from "./teaching-service.js";
 import { listLearningGroupEnrollments } from "./enrollment-directory.js";
 import { authorizeLearningEnrollmentReview } from "./learning-authorization.js";
@@ -25,6 +26,8 @@ const agentPath = "/api/learning/registrations/agent";
 const decisionPattern = /^\/api\/learning\/registrations\/([A-Za-z0-9_-]{1,112})\/decision$/;
 const duplicatePattern = /^\/api\/learning\/registrations\/([A-Za-z0-9_-]{1,112})\/duplicate-review$/;
 const sessionsPath = "/api/learning/sessions";
+const consentCapturePath = "/api/learning/consents/capture";
+const consentVerifyPath = "/api/learning/consents/verify";
 const attendancePattern = /^\/api\/learning\/sessions\/([A-Za-z0-9_-]{1,128})\/attendance$/;
 const directoryPattern = /^\/api\/learning\/groups\/([A-Za-z0-9_-]{1,128})\/enrollments$/;
 const ROUTES = new Map([
@@ -46,6 +49,8 @@ const remoteFlags = new Map([
   [assistedRecipePath, "WAT_ENABLE_ASSISTED_INTAKE"],
   [reviewPath, "WAT_ENABLE_ADMISSION_REVIEW"],
   [sessionsPath, "WAT_ENABLE_LEARNING_SESSIONS"],
+  [consentCapturePath, "WAT_ENABLE_NOUR_CONSENT_CAPTURE"],
+  [consentVerifyPath, "WAT_ENABLE_NOUR_CONSENT_VERIFY"],
 ]);
 export function privateLearningRoute(pathname) {
   return remoteFlags.get(pathname) ?? (decisionPattern.test(pathname) ? "WAT_ENABLE_ADMISSION_DECISION"
@@ -203,7 +208,9 @@ export default {
     const createsRegistration = url.pathname === agentPath || url.pathname === assistedRecipePath;
     const attendance = attendancePattern.exec(url.pathname);
     const teaching = url.pathname === sessionsPath || attendance;
-    const needsKey = createsRegistration || teaching;
+    const consentOperation = url.pathname === consentCapturePath ? captureLearningConsent
+      : url.pathname === consentVerifyPath ? verifyLearningConsent : null;
+    const needsKey = createsRegistration || teaching || consentOperation;
     if (!config.ok || !appIds.length ||
         (needsKey && (typeof secret !== "string" || !/^[a-f0-9]{64}$/i.test(secret)))) {
       return disabledWorker.fetch(request);
@@ -223,6 +230,12 @@ export default {
     ) : undefined;
     const firestore = createFirestoreRestClient(config.config);
     const options = { registrationKey, firestore };
+    if (consentOperation) {
+      const decoded = await readRegistrationRequest(request, 2048);
+      if (!decoded.ok) return json({ error: decoded.error }, decoded.status);
+      const result = await consentOperation(request, config.config, decoded.data, options);
+      return result.ok ? json(result) : json({ error: result.error }, result.status);
+    }
     if (directory) {
       const result = await listLearningGroupEnrollments(request, config.config, directory[1], options);
       return result.ok ? json({ enrollments: result.enrollments, after: result.after }) : json({ error: result.error }, result.status);

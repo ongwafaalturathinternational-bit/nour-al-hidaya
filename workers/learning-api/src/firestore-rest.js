@@ -2,7 +2,8 @@ import { createGoogleAccessToken } from "./google-auth.js";
 import { validateLearningEnrollment } from "./learning-schema.js";
 
 const API_ROOT = "https://firestore.googleapis.com/v1";
-const READ_ONLY_COLLECTIONS = new Set(["programs", "learningStructures", "learningSites", "learningConsentProofs"]);
+const READ_ONLY_COLLECTIONS = new Set(["programs", "learningStructures", "learningSites"]);
+const CONSENT_COLLECTIONS = new Set(["learningConsentRequests", "learningConsentProofs"]);
 const COLLECTIONS = new Set([
   "staffAccess",
   "learningBeneficiaries",
@@ -21,11 +22,12 @@ const COLLECTIONS = new Set([
   "staffDevices",
   "syncReceipts",
   "learningAuditLogs",
+  ...CONSENT_COLLECTIONS,
  ]);
 const WRITABLE_COLLECTIONS = new Set([...COLLECTIONS].filter((name) => name !== "staffAccess"));
 const APPEND_ONLY_COLLECTIONS = new Set(["learningAuditLogs", "learningRegistrationReceipts", "learningAssignmentReceipts", "syncReceipts"]);
 const UPDATABLE_COLLECTIONS = new Set([...WRITABLE_COLLECTIONS].filter((name) => !APPEND_ONLY_COLLECTIONS.has(name)));
-const TRANSACTION_ONLY = new Set(["learningEnrollments", "learningSessions", "learningAttendance"]);
+const TRANSACTION_ONLY = new Set(["learningEnrollments", "learningSessions", "learningAttendance", ...CONSENT_COLLECTIONS]);
 
 function assertDocumentTarget(collection, documentId, allowedCollections = COLLECTIONS) {
   if (!(allowedCollections.has(collection) || (allowedCollections === COLLECTIONS && READ_ONLY_COLLECTIONS.has(collection)))) throw new Error("firestore_collection_not_allowed");
@@ -216,6 +218,26 @@ export function createFirestoreRestClient(config, options = {}) {
       }
       const registration = writes.some(write =>
         write?.collection === "learningEnrollments" || write?.collection === "learningRegistrationReceipts");
+      const consent = writes.find(write => CONSENT_COLLECTIONS.has(write?.collection));
+      if (consent) {
+        const createsProof = consent.collection === "learningConsentProofs";
+        const action = createsProof ? "consent.verify" : "consent.capture";
+        const audit = writes.find(write => write?.collection === "learningAuditLogs");
+        const fields = createsProof ? "evidenceId,expiresAt,fingerprint,revision,status,verifiedBy"
+          : "actorUid,evidenceId,fingerprint,groupId,occurredAt,operationId";
+        const actor = createsProof ? consent.fields?.verifiedBy : consent.fields?.actorUid;
+        if (!transaction || writes.length !== 2 || writes.some(write => write?.operation !== "create") ||
+            !/^[a-f0-9]{64}$/.test(consent.id ?? "") || !/^[a-f0-9]{64}$/.test(consent.fields?.fingerprint ?? "") ||
+            !/^[A-Za-z0-9_-]{1,128}$/.test(actor ?? "") || !/^[A-Za-z0-9_-]{1,128}$/.test(consent.fields.evidenceId ?? "") ||
+            Object.keys(consent.fields).sort().join() !== fields || audit?.id !== action.replace(".", "-") + "-" + consent.id ||
+            audit.fields?.action !== action || audit.fields?.targetId !== consent.id || audit.fields?.actorUid !== actor ||
+            !(audit.fields.occurredAt instanceof Date) ||
+            Object.keys(audit.fields).sort().join() !== "action,actorUid,occurredAt,targetId" ||
+            (createsProof && (consent.fields.status !== "verified" || consent.fields.revision !== 1 ||
+              !(consent.fields.expiresAt instanceof Date)))) {
+          throw new Error("firestore_consent_commit_invalid");
+        }
+      }
       const teachingRecord = writes.find(write =>
         write?.collection === "learningSessions" || write?.collection === "learningAttendance");
       if (teachingRecord) {
@@ -263,10 +285,11 @@ export function createFirestoreRestClient(config, options = {}) {
           throw new Error("firestore_admission_commit_invalid");
         }
       }
-      if (transaction && !registration && !teachingRecord) throw new Error("firestore_transaction_target_invalid");
+      if (transaction && !registration && !teachingRecord && !consent) throw new Error("firestore_transaction_target_invalid");
       const intake = registration && writes.some(write => write?.collection === "learningBeneficiaries" ||
         write?.collection === "learningBeneficiaryPrivate");
-      const allowed = teachingRecord ? [teachingRecord.collection, "syncReceipts", "learningAuditLogs"]
+      const allowed = consent ? [consent.collection, "learningAuditLogs"]
+        : teachingRecord ? [teachingRecord.collection, "syncReceipts", "learningAuditLogs"]
         : decision ? ["learningEnrollments", "learningAuditLogs"] : registration
         ? ["learningEnrollments", "learningRegistrationReceipts", "learningAuditLogs",
           ...(intake ? ["learningBeneficiaries", "learningBeneficiaryPrivate"] : [])]

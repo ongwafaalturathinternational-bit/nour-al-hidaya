@@ -27,6 +27,34 @@
     <h1 data-copy="title">Admissions Nour Al-Hidaya</h1>
     <p id="office-status" role="status" aria-live="polite"></p>
     <button id="office-retry" type="button" class="btn secondary" data-copy="retry" hidden>Synchroniser la saisie en attente</button>
+    <details id="office-queue-tools" hidden>
+      <summary data-copy="queueTools">Saisie chiffrée sur cet appareil</summary>
+      <label class="field"><span data-copy="queuePhrase">Phrase de reprise personnelle, au moins 12 caractères</span><input id="office-queue-phrase" type="password" autocomplete="off"></label>
+      <button type="button" class="btn secondary" id="office-queue-save" data-copy="queueSave">Conserver la saisie en attente</button>
+      <button type="button" class="btn secondary" id="office-queue-open" data-copy="queueOpen">Reprendre la saisie conservée</button>
+    </details>
+    <section id="office-consent-capture" class="panel" hidden>
+      <h2 data-copy="consentCapture">Consigner un consentement</h2>
+      <form data-action="consentCapture" autocomplete="off">
+        <input name="operationId" type="hidden">
+        <label class="field"><span data-copy="name">Nom du bénéficiaire</span><input name="displayName" required maxlength="120" dir="auto"></label>
+        <label class="field"><span data-copy="email">E-mail facultatif</span><input name="email" type="email" maxlength="254" dir="ltr"></label>
+        <label class="field"><span data-copy="group">Référence du groupe</span><input name="groupId" required maxlength="128" pattern="[A-Za-z0-9_-]+" dir="ltr"></label>
+        <label class="field"><span data-copy="evidence">Référence du justificatif original</span><input name="evidenceId" required maxlength="128" pattern="[A-Za-z0-9_-]+" dir="ltr"></label>
+        <button class="btn" data-copy="consentCapture">Consigner un consentement</button>
+      </form>
+    </section>
+    <section id="office-consent-verify" class="panel" hidden>
+      <h2 data-copy="consentVerify">Vérifier le justificatif de consentement</h2>
+      <form data-action="consentVerify" autocomplete="off">
+        <label class="field"><span data-copy="consent">Référence de la preuve de consentement</span><input name="reference" required minlength="64" maxlength="64" dir="ltr"></label>
+        <label class="field"><span data-copy="name">Nom du bénéficiaire</span><input name="displayName" required maxlength="120" dir="auto"></label>
+        <label class="field"><span data-copy="email">E-mail facultatif</span><input name="email" type="email" maxlength="254" dir="ltr"></label>
+        <label class="field"><span data-copy="group">Référence du groupe</span><input name="groupId" required maxlength="128" pattern="[A-Za-z0-9_-]+" dir="ltr"></label>
+        <label class="field"><span data-copy="expiry">Expiration selon le justificatif</span><input name="expiresAt" type="datetime-local" required></label>
+        <button class="btn" data-copy="consentVerify">Vérifier le justificatif de consentement</button>
+      </form>
+    </section>
     <section id="office-intake" class="panel" hidden>
       <h2 data-copy="intake">Inscription assistée</h2>
       <form data-action="intake" autocomplete="off">
