@@ -19,8 +19,8 @@ test("les scripts JavaScript du portail WAT Connect sont syntaxiquement valides"
 test("la vitrine publique présente les missions, programmes et appels à participation", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   for (const fragment of [
-    'id="engagements"',
-    'id="programmes"',
+    'data-action="v23:site"',
+    'data-action="go:login"',
     'id="connexion"',
     'Nour Al-Hidaya',
     'Club Khuddam Al-Turath',
@@ -30,8 +30,8 @@ test("la vitrine publique présente les missions, programmes et appels à partic
     'club-khuddam-inscription.html',
     'id="loginForm"',
     'id="workspace"',
-    'site-institutionnel.html',
-    'Éduquer · Servir · Préserver',
+
+    'Éduquer – Servir – Préserver',
     'Il n’existe pas d’inscription libre au portail interne.'
   ]) assert.ok(html.includes(fragment), "élément de vitrine absent : " + fragment);
 });
@@ -39,7 +39,9 @@ test("la vitrine publique présente les missions, programmes et appels à partic
 test("la vitrine conserve une navigation accessible et respecte les préférences de mouvement réduit", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.match(html, /<nav[^>]+aria-label="Navigation principale"/);
-  assert.ok(html.includes("@media(prefers-reduced-motion:reduce)"));
+  const entry=readFileSync(new URL("../lib/espace.js",import.meta.url),"utf8");
+  assert.ok(entry.includes("prefers-reduced-motion: reduce"));
+  assert.ok(entry.includes('location.assign("site-institutionnel.html")'));
   assert.match(html, /name="description"/);
   assert.match(html, /property="og:title"/);
 });
@@ -112,8 +114,8 @@ test("le site institutionnel est une page publique distincte et reprend les troi
 test("la vitrine ne présente pas un monogramme provisoire comme logo officiel", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.doesNotMatch(html, /class="logo">WAT<|class="orbit-mark">WAT</);
-  assert.match(html, /Portail numérique de l’ONG Wafa Alturath/);
-  assert.ok(html.includes('<div class="orbit-mark"></div>'));
+  assert.match(html, /ONG Wafa Alturath/);
+  assert.ok(html.includes('<img class="wat-entry-logo" src="wat-connect.png"'));
 });
 
 test("le portail public propose un seul point d'entrée principal vers le Club", () => {

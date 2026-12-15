@@ -48,6 +48,7 @@ with sync_playwright() as pw:
                     assert page.evaluate("getComputedStyle(document.documentElement).direction")==("rtl" if language=="ar" else "ltr")
                     if key=="portal":
                         panel=page.locator("#connexion")
+                        assert page.evaluate("Math.abs(document.body.offsetWidth-document.documentElement.clientWidth)<=1"),"Marges d’impression appliquées au portail"
                         assert panel.get_by_text({"fr":"Quel compte utiliser ?","en":"Which account should I use?","ar":"أيّ حساب أستخدم؟"}[language],exact=True).count()==1
                         if language!="fr":
                             for phrase in ["Les espaces privés","Un accès centralisé","Quel compte utiliser","Candidats au Club","Se connecter","Les candidats au Club"]:
