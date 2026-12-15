@@ -1154,7 +1154,7 @@ let lastPr="";setInterval(()=>{if(!S.role||!S.set.pray.on)return;const n=new Dat
 const REM={apprenant:[["cours","Rappel avant mon cours (1 h avant)"],["exo","Exercice à faire"],["devoir","Devoir à rendre (2 jours avant)"]],agent:[["attente","Demandes d’inscription à confirmer"]],formateur:[["seance","Séance du jour"],["corr","Devoirs à corriger"],["abs","Absents à relancer"]],parrain:[["rdv","Rendez-vous avec mes filleuls"]],responsable:[["valid","Niveaux proposés à valider"],["cours","Cours en brouillon"]],bureau:[["sig","Nouveaux signalements"],["insc","Nouvelles inscriptions"]]};
 const remOn=k=>S.set.rem[S.role+"."+k]!==false;
 function todos(){const t=[],r=S.role;
- if(r==="apprenant"){const u=CUR();S.hw.filter(h=>!S.subs.find(x=>x.hw===h.id&&x.u===u)).forEach(h=>{const n=Math.ceil((new Date(h.due)-new Date(dayISO()))/864e5);if(remOn("devoir")&&n<=7)t.push(n<0?`Devoir « ${h.title} » en retard`:`Devoir « ${h.title} » à rendre dans ${n} jour${n>1?"s":""}`)});
+ if(r==="apprenant"){const u=CUR();if(DEMO_MODE)S.hw.filter(h=>!S.subs.find(x=>x.hw===h.id&&x.u===u)).forEach(h=>{const n=Math.ceil((new Date(h.due)-new Date(dayISO()))/864e5);if(remOn("devoir")&&n<=7)t.push(n<0?`Devoir « ${h.title} » en retard`:`Devoir « ${h.title} » à rendre dans ${n} jour${n>1?"s":""}`)});
   const nx=AVAIL.find(n=>!(S.done[u]&&S.done[u][n]));if(nx&&remOn("exo"))t.push(`Leçon ${nx} à faire : ${(S.ovr[nx]&&S.ovr[nx].title)||LESSONS[nx].title}`)}
  if(r==="agent"&&remOn("attente")){const n=S.learners.filter(l=>l.st==="attente"&&l.mosq==="p1").length;if(n)t.push(`${n} demande${n>1?"s":""} d’inscription à confirmer`)}
  if(r==="formateur"){if(remOn("corr")){const n=S.subs.filter(x=>x.status==="rendu").length;if(n)t.push(`${n} devoir${n>1?"s":""} à corriger`)}
@@ -1245,6 +1245,17 @@ function vParcours(){
  <div class="note">Dans la version finale, les leçons sont téléchargées par module pour être suivies <b>sans connexion</b>, et la leçon suivante s’ouvre selon les règles choisies par l’ONG.</div>`}
 function sessionCard(){
  const u=me();
+ if(!DEMO_MODE&&u?.by==="firebase"){
+  const copy=u.st==="attente"
+   ?{fr:["Accompagnement demandé","Votre préférence figure dans votre dossier. Aucune séance confirmée n’est disponible ici."],
+     en:["Support requested","Your preference is on file. No confirmed session is available here."],
+     ar:["تم طلب المرافقة","تفضيلك مسجل في ملفك. لا توجد حصة مؤكدة معروضة هنا."]}
+   :{fr:["Parcours autonome","Vous pouvez suivre les leçons à votre rythme."],
+     en:["Self-paced learning","You can follow the lessons at your own pace."],
+     ar:["التعلّم الذاتي","يمكنك متابعة الدروس حسب وتيرتك."]};
+  const [title,detail]=copy[S.set.lang]||copy.fr;
+  return `<div class="card"><h3>${esc(title)}</h3><p class="small muted" style="margin:6px 0 0">${esc(detail)}</p></div>`;
+ }
  if(u&&u.st==="attente")return `<div class="card" style="border-color:var(--gold)"><div class="row"><h3 class="sp">Demande d’accompagnement envoyée</h3><span class="tag warn">En attente</span></div><p class="small muted" style="margin:6px 0 0">${u.mosq?"L’agent de "+esc(mosqName(u.mosq))+" va vous contacter pour confirmer votre inscription.":"L’équipe de l’ONG va vous contacter pour vous proposer un groupe en ligne."} En attendant, vous pouvez déjà suivre les leçons ci-dessous.</p></div>`;
  if(S.set.mode==="seul")return `<div class="card"><h3>Vous apprenez à votre rythme</h3><p class="small muted" style="margin:4px 0 8px">Les exercices se corrigent tout seuls. Pour être accompagné(e), vous pouvez rejoindre un groupe en ligne quand vous le souhaitez.</p><button class="btn ghost sm" data-a="mode2">Rejoindre un groupe en ligne</button></div>`;
  const d=new Date();d.setUTCDate(d.getUTCDate()+((6-d.getUTCDay()+7)%7||7));d.setUTCHours(15,0,0,0);
@@ -1252,6 +1263,17 @@ function sessionCard(){
  return `<div class="card"><div class="lbl">Prochaine séance en ligne</div><h3 style="margin:2px 0 4px">${esc(mine)}</h3><p class="small muted" style="margin:0">Cette heure est affichée dans votre fuseau horaire. À Cotonou : 16 h 00.</p></div>`}
 function vDevoirsL(){
  const u=me();
+ if(!DEMO_MODE&&u?.by==="firebase"){
+  const copy={
+   fr:["Mes devoirs","Aucun devoir attribué vérifié.","Réponse enregistrée","En attente de synchronisation"],
+   en:["My assignments","No verified assignment is available.","Saved response","Awaiting sync"],
+   ar:["واجباتي","لا يوجد واجب مكلّف به تم التحقق منه.","إجابة محفوظة","في انتظار المزامنة"]
+  };
+  const [title,notice,saved,pending]=copy[S.set.lang]||copy.fr;
+  const responses=S.subs.filter(item=>item.u===u.id&&typeof item.text==="string");
+  return `<h2>${esc(title)}</h2><p class="note">${esc(notice)}</p><div class="list">${responses.map(item=>
+    `<details class="card"><summary>${esc(item.pending?pending:saved)} · ${esc(item.date)} · ${esc(item.hw)}</summary><p class="prose">${esc(item.text)}</p></details>`).join("")}</div>`;
+ }
  return `<h2>Mes devoirs</h2><div class="list">${S.hw.map(h=>{const s=S.subs.find(x=>x.hw===h.id&&x.u===u.id);
   const st=s?(s.status==="corrigé"?`<span class="tag ok">Corrigé</span>`:s.pending?`<span class="tag warn">En attente d’envoi</span>`:`<span class="tag gold">Rendu</span>`):(h.due<dayISO()?`<span class="tag bad">En retard</span>`:`<span class="tag">À faire</span>`);
   return `<button class="item" data-a="hw" data-v="${h.id}"><span class="sp"><b>${esc(h.title)}</b><br><span class="small muted">${h.type==="text"?"Réponse écrite":h.type==="audio"?"Enregistrement audio":"Photo du cahier"} · pour le ${fmtS(h.due)}</span></span>${st}</button>`}).join("")}</div>`}
@@ -1868,7 +1890,7 @@ async function enterFirebaseUser(user,generation){
   const p=snap.data();
   let l=learner(id);
   if(!l){l={id,name:p.displayName||"Apprenant",sex:"",age:"",level:1,cc:p.country||"BJ",mosq:p.mosque||"",st:p.learningMode==="seul"?"libre":"attente",by:"firebase",volet:p.interest||"C"};S.learners.push(l)}
-  else{l.name=p.displayName||l.name;l.cc=p.country||l.cc;l.mosq=p.mosque||l.mosq}
+  else{l.name=p.displayName||l.name;l.cc=p.country||l.cc;l.mosq=p.mosque||l.mosq;l.st=p.learningMode==="seul"?"libre":"attente";l.by="firebase"}
   S.cur=id;S.role="apprenant";S.access=null;S.done[id]=S.done[id]||{};
    const [progress,learning]=await Promise.allSettled([
      loadFirebaseProgress(id,generation),
@@ -1876,7 +1898,10 @@ async function enterFirebaseUser(user,generation){
    ]);
    if(progress.status==="rejected")console.error("Chargement progression distante :",progress.reason);
    if(learning.status==="rejected")console.error("Chargement donnees pedagogiques :",learning.reason);
-   if(!isCurrentFirebaseSession(id,generation))return false;R.signup=false;R.tab=null;save();render();return true;
+   if(!isCurrentFirebaseSession(id,generation))return false;
+   const requestedTab=globalThis.location?.hash?.slice(1);
+   R.signup=false;R.tab=["parcours","devoirs","progres","moi"].includes(requestedTab)?requestedTab:null;
+   save();render();return true;
 }
 /* ---------- actions ---------- */
 function finishLessonScore(){const{id,q}=R.lesson;(S.done[CUR()]=S.done[CUR()]||{})[id]={s:q.score,t:LESSONS[id].quiz.length};save();const user=window.WATFirebase&&WATFirebase.ready&&WATFirebase.auth.currentUser;if(user&&user.emailVerified)queueAndSyncProgress(user.uid,id,q.score,LESSONS[id].quiz.length)}
@@ -1936,7 +1961,7 @@ loginid(){if(!DEMO_MODE){toast("La connexion réelle sera activée avec l’auth
   const email=$("#liemail").value.trim().toLowerCase(),password=$("#lipass").value;
   if(!email||!password){toast("Saisissez votre adresse e-mail et votre mot de passe");return false}
   if(!window.WATFirebase||!WATFirebase.ready){toast("Le service sécurisé est momentanément indisponible");return false}
-  try{const credential=await WATFirebase.auth.signInWithEmailAndPassword(email,password);await enterFirebaseUser(credential.user)}
+  try{await WATFirebase.auth.signInWithEmailAndPassword(email,password)}
   catch(error){console.error("Connexion Firebase :",error);const messages={"auth/invalid-credential":"Adresse e-mail ou mot de passe incorrect.","auth/user-disabled":"Ce compte est désactivé.","auth/too-many-requests":"Trop de tentatives. Réessayez plus tard.","auth/network-request-failed":"Connexion Internet indisponible."};toast(messages[error.code]||"Connexion impossible. Vérifiez vos identifiants.");return false}
 },
  async forgotPassword(){
