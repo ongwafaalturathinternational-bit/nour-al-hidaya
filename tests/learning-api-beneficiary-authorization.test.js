@@ -235,10 +235,12 @@ test("pending enrollment review requires its dedicated scope and matching truste
 });
 
 function admissionRecipe({ status = "pending", structureId = "structure-a", environment = "staging",
-  firebaseProjectId = "wat-connect-staging", decisionsEnabled = false, submitter = "staff-b" } = {}) {
-  const scope = decisionsEnabled ? "learning.enrollments.decide" : "learning.enrollments.review";
+  firebaseProjectId = "wat-connect-staging", decisionsEnabled = false, duplicatesEnabled = false, submitter = "staff-b" } = {}) {
+  const scope = duplicatesEnabled ? "learning.enrollments.duplicate.review"
+    : decisionsEnabled ? "learning.enrollments.decide" : "learning.enrollments.review";
   const documents = {
     "learningEnrollments/enrollment-a": { ...records["learningEnrollments/enrollment-a"], status },
+    "learningEnrollments/enrollment-kept": { ...records["learningEnrollments/enrollment-a"], status: "active" },
     "staffAccess/staff-a": { active: true, role: "formateur", scopes: [scope] },
     "learningStaffAssignments/staff-a": { active: true, assignments: [
       { ...baseAssignment, structureIds: [structureId], scopeGrants: [scope] },
@@ -267,6 +269,7 @@ function admissionRecipe({ status = "pending", structureId = "structure-a", envi
   const worker = createLearningWorker({ admissionReviewRecipe: {
     enabled: true,
     decisionsEnabled,
+    duplicatesEnabled,
     config: { environment, firebaseProjectId },
     options: {
       firestore: db,
@@ -345,4 +348,18 @@ test("local decisions refuse the applicant's agent, unverified submissions and r
   assert.equal((await remote.worker.fetch(decisionRequest("admit", "https://example.test"))).status, 503);
   assert.equal(own.writes + unknown.writes + remote.writes, 0);
   assert.deepEqual(remote.db.calls, []);
+});
+
+test("a confirmed duplicate closes only the pending enrollment, with an idempotent reference to the active one", async () => {
+  const fixture = admissionRecipe({ duplicatesEnabled: true });
+  const request = () => new Request("http://127.0.0.1:8787/api/learning/registrations/enrollment-a/duplicate-review", {
+    method: "POST", headers: { authorization: "Bearer token-token-token-123456", "content-type": "application/json" },
+    body: JSON.stringify({ canonicalEnrollmentId: "enrollment-kept" }),
+  });
+  assert.deepEqual(await (await fixture.worker.fetch(request())).json(), {
+    enrollmentId: "enrollment-a", status: "rejected", replayed: false,
+  });
+  assert.equal((await (await fixture.worker.fetch(request())).json()).replayed, true);
+  assert.equal(fixture.writes, 1);
+  assert.equal((await fixture.db.getDocument("learningEnrollments", "enrollment-kept")).fields.status.stringValue, "active");
 });

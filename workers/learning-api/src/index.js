@@ -1,8 +1,9 @@
 import { readServerConfig } from "./config.js";
 import { readLearningAppIds, verifyLearningAppCheck } from "./app-check.js";
-import { decideLearningAdmission } from "./admission-service.js";
+import { decideLearningAdmission, reviewDuplicateAdmission } from "./admission-service.js";
 import { createIntakeConsentReader } from "./intake-consent.js";
 import { scheduleLearningSession, recordLearningAttendance } from "./teaching-service.js";
+import { listLearningGroupEnrollments } from "./enrollment-directory.js";
 import { authorizeLearningEnrollmentReview } from "./learning-authorization.js";
 import { createFirestoreRestClient } from "./firestore-rest.js";
 import { readRegistrationRequest } from "./registration-request.js";
@@ -22,8 +23,10 @@ const json = (body, status = 200, extraHeaders = {}) =>
 const reviewPath = "/api/learning/registrations/review";
 const agentPath = "/api/learning/registrations/agent";
 const decisionPattern = /^\/api\/learning\/registrations\/([A-Za-z0-9_-]{1,112})\/decision$/;
+const duplicatePattern = /^\/api\/learning\/registrations\/([A-Za-z0-9_-]{1,112})\/duplicate-review$/;
 const sessionsPath = "/api/learning/sessions";
 const attendancePattern = /^\/api\/learning\/sessions\/([A-Za-z0-9_-]{1,128})\/attendance$/;
+const directoryPattern = /^\/api\/learning\/groups\/([A-Za-z0-9_-]{1,128})\/enrollments$/;
 const ROUTES = new Map([
   ["/api/learning/registrations/public", "POST"],
   [agentPath, "POST"],
@@ -46,7 +49,9 @@ const remoteFlags = new Map([
 ]);
 export function privateLearningRoute(pathname) {
   return remoteFlags.get(pathname) ?? (decisionPattern.test(pathname) ? "WAT_ENABLE_ADMISSION_DECISION"
-    : attendancePattern.test(pathname) ? "WAT_ENABLE_LEARNING_ATTENDANCE" : null);
+    : duplicatePattern.test(pathname) ? "WAT_ENABLE_ADMISSION_DUPLICATES"
+    : attendancePattern.test(pathname) ? "WAT_ENABLE_LEARNING_ATTENDANCE"
+    : directoryPattern.test(pathname) ? "WAT_ENABLE_NOUR_DIRECTORY" : null);
 }
 const loopback = new Set(["127.0.0.1", "localhost", "[::1]"]);
 
@@ -127,6 +132,7 @@ export function createLearningWorker({
 
       const routeMethod = ROUTES.get(url.pathname);
       const decisionRoute = decisionPattern.exec(url.pathname);
+      const duplicateRoute = duplicatePattern.exec(url.pathname);
       const isParameterizedRoute =
         /^\/api\/learning\/registrations\/[^/]+\/(decision|duplicate-review)$/.test(url.pathname);
       const allowedMethod = routeMethod ?? (isParameterizedRoute ? "POST" : null);
@@ -151,14 +157,16 @@ export function createLearningWorker({
         if (admission && url.pathname === reviewPath) {
           return serveReview(request, url, admission);
         }
-        if (admission?.decisionsEnabled === true && decisionRoute) {
+        if ((admission?.decisionsEnabled === true && decisionRoute) ||
+            (admission?.duplicatesEnabled === true && duplicateRoute)) {
           const origin = request.headers.get("origin");
           if (origin !== null && origin !== url.origin) return json({ error: "permission_denied" }, 403);
           if (url.search) return json({ error: "admission_input_invalid" }, 400);
           const decoded = await readRegistrationRequest(request, 1024);
           if (!decoded.ok) return json({ error: decoded.error }, decoded.status);
-          const result = await decideLearningAdmission(
-            request, admission.config, decisionRoute[1], decoded.data, admission.options,
+          const apply = duplicateRoute ? reviewDuplicateAdmission : decideLearningAdmission;
+          const result = await apply(
+            request, admission.config, (duplicateRoute ?? decisionRoute)[1], decoded.data, admission.options,
           );
           return result.ok
             ? json({ enrollmentId: result.enrollmentId, status: result.status, replayed: result.replayed })
@@ -184,9 +192,10 @@ export default {
     if (url.origin !== stagingOrigin || (origin !== null && origin !== stagingOrigin)) {
       return disabledWorker.fetch(request);
     }
-    const method = url.pathname === reviewPath ? "GET" : "POST";
+    const directory = directoryPattern.exec(url.pathname);
+    const method = url.pathname === reviewPath || directory ? "GET" : "POST";
     if (request.method !== method) return json({ error: "method_not_allowed" }, 405, { allow: method });
-    if (url.pathname !== reviewPath && url.search) return json({ error: "registration_input_invalid" }, 400);
+    if (method === "POST" && url.search) return json({ error: "registration_input_invalid" }, 400);
 
     const config = readServerConfig(env, { requireTurnstile: false });
     const secret = env.WAT_REGISTRATION_HMAC_HEX;
@@ -214,6 +223,10 @@ export default {
     ) : undefined;
     const firestore = createFirestoreRestClient(config.config);
     const options = { registrationKey, firestore };
+    if (directory) {
+      const result = await listLearningGroupEnrollments(request, config.config, directory[1], options);
+      return result.ok ? json({ enrollments: result.enrollments, after: result.after }) : json({ error: result.error }, result.status);
+    }
     if (teaching) {
       const decoded = await readRegistrationRequest(request, 2048);
       if (!decoded.ok) return json({ error: decoded.error }, decoded.status);
@@ -230,6 +243,7 @@ export default {
       } : undefined,
       remoteAdmission: createsRegistration ? undefined : {
         config: config.config, options, decisionsEnabled: flag === "WAT_ENABLE_ADMISSION_DECISION",
+        duplicatesEnabled: flag === "WAT_ENABLE_ADMISSION_DUPLICATES",
       },
     }).fetch(request);
   },

@@ -44,3 +44,14 @@ test("Nour fails closed if the origin differs or the session changes while getti
   };
   await assert.rejects(createNourOfficeClient({ origin, state, fetcher })("review", { enrollmentId: "admission-1" }), /session/);
 });
+
+test("group directory requests only the selected group's bounded page", async () => {
+  const request = createNourOfficeClient({ origin, state: makeState(), async fetcher(url, init) {
+    assert.equal(url, "/api/learning/groups/group-a/enrollments?after=enrollment-1");
+    assert.equal(init.method, "GET");
+    return Response.json({ enrollments: [{ enrollmentId: "enrollment-2", status: "pending" }], after: null });
+  } });
+  assert.deepEqual(await request("directory", { groupId: "group-a", after: "enrollment-1" }), {
+    enrollments: [{ enrollmentId: "enrollment-2", status: "pending" }], after: null,
+  });
+});

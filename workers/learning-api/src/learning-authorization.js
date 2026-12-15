@@ -96,9 +96,9 @@ export function authorizeLearningEnrollmentReview(request, config, enrollmentId,
   );
 }
 
-export function authorizeLearningEnrollmentDecision(request, config, enrollmentId, options) {
+export function authorizeLearningEnrollmentDecision(request, config, enrollmentId, options, { duplicate = false } = {}) {
   return authorizeResolvedResource(
-    request, config, "learning.enrollments.decide", enrollmentId, options,
+    request, config, duplicate ? "learning.enrollments.duplicate.review" : "learning.enrollments.decide", enrollmentId, options,
     resolveEnrollmentForDecision, "enrollment-decision",
   );
 }

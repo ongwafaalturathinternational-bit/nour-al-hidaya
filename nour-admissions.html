@@ -7,6 +7,11 @@
   <title>Admissions — Nour Al-Hidaya</title>
   <link rel="stylesheet" href="lib/espace.css">
   <link rel="icon" href="nour-icon-192.png">
+  <style>
+    main form { display: grid; gap: .65rem; min-width: 0; }
+    main .panel { margin-block: 1rem; }
+    #office-status, #office-dossier, #office-directory-items { overflow-wrap: anywhere; }
+  </style>
 </head>
 <body>
   <main class="welcome">
@@ -36,13 +41,17 @@
     <section id="office-review" class="panel" hidden>
       <h2 data-copy="review">Consulter une admission en attente</h2>
       <form data-action="review" autocomplete="off">
-        <label class="field"><span data-copy="reference">Référence du dossier</span><input name="enrollmentId" required maxlength="112" pattern="[A-Za-z0-9_-]+" dir="ltr"></label>
+        <label class="field"><span data-copy="reference">Référence du dossier</span><input name="enrollmentId" required maxlength="128" pattern="[A-Za-z0-9_-]+" dir="ltr"></label>
         <button class="btn" data-copy="open">Consulter</button>
       </form>
       <dl id="office-dossier" class="detail"></dl>
       <form data-action="decision" hidden>
         <button class="btn" name="decision" value="admit" data-copy="admit">Admettre</button>
         <button class="btn secondary" name="decision" value="reject" data-copy="reject">Refuser</button>
+      </form>
+      <form data-action="duplicate" hidden autocomplete="off">
+        <label class="field"><span data-copy="retain">Référence de l’inscription active à conserver</span><input name="canonicalEnrollmentId" required maxlength="112" pattern="[A-Za-z0-9_-]+" dir="ltr"></label>
+        <button class="btn secondary" data-copy="duplicate">Clore le doublon vérifié</button>
       </form>
     </section>
     <section id="office-session" class="panel" hidden>
@@ -68,6 +77,17 @@
         </select></label>
         <button class="btn" data-copy="recordAttendance">Enregistrer la présence</button>
       </form>
+    </section>
+    <section id="office-directory" class="panel" hidden>
+      <h2 data-copy="directoryHeading">Registre du groupe</h2>
+      <form data-action="directory" autocomplete="off">
+        <label class="field"><span data-copy="group">Référence du groupe</span><input name="groupId" maxlength="128" required pattern="[A-Za-z0-9_-]+" dir="ltr"></label>
+        <button class="btn" data-copy="search">Rechercher</button>
+      </form>
+      <p id="office-directory-count"></p>
+      <ul id="office-directory-items"></ul>
+      <button id="office-directory-next" type="button" class="btn secondary" data-copy="next" hidden>Page suivante</button>
+      <button id="office-directory-export" type="button" class="btn secondary" data-copy="export" hidden>Exporter cette page</button>
     </section>
   </main>
   <script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-app-compat.js"></script>

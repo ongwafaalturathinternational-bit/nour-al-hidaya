@@ -122,6 +122,34 @@ export function createFirestoreRestClient(config, options = {}) {
 
   const operationsUrl = API_ROOT + "/projects/wat-connect-staging/databases/(default)/documents:";
   const client = Object.freeze({
+    async listGroupEnrollments(groupId, cursor, limit = 41) {
+      assertDocumentTarget("learningGroups", groupId);
+      if (cursor !== null) assertDocumentTarget("learningEnrollments", cursor);
+      if (!Number.isSafeInteger(limit) || limit < 1 || limit > 41) throw new Error("firestore_enrollment_page_invalid");
+      const documentRoot = "projects/wat-connect-staging/databases/(default)/documents";
+      const structuredQuery = {
+        from: [{ collectionId: "learningEnrollments", allDescendants: false }],
+        select: { fields: ["groupId","programId","structureId","siteId","periodId","status"].map(fieldPath => ({ fieldPath })) },
+        where: { fieldFilter: { field: { fieldPath: "groupId" }, op: "EQUAL", value: { stringValue: groupId } } },
+        orderBy: [{ field: { fieldPath: "__name__" }, direction: "ASCENDING" }],
+        limit,
+        ...(cursor ? { startAt: { values: [{ referenceValue: documentRoot + "/learningEnrollments/" + cursor }], before: false } } : {}),
+      };
+      const rows = await parseResponse(await authorizedRequest(operationsUrl + "runQuery", {
+        method: "POST", body: JSON.stringify({ structuredQuery }),
+      }));
+      if (!Array.isArray(rows) || rows.length > limit + 1) throw new Error("firestore_enrollment_page_invalid");
+      const prefix = documentRoot + "/learningEnrollments/";
+      return rows.flatMap(row => {
+        if (!row.document) return [];
+        const { name, fields } = row.document;
+        if (typeof name !== "string" || !name.startsWith(prefix)) throw new Error("firestore_enrollment_document_invalid");
+        const id = name.slice(prefix.length);
+        assertDocumentTarget("learningEnrollments", id);
+        return [{ id, fields }];
+      });
+    },
+
     async getDocument(collection, id, transaction) {
       const url = documentUrl(collection, id, true);
       const response = await authorizedRequest(transaction ? url + "?transaction=" + encodeURIComponent(transaction) : url);
@@ -213,18 +241,25 @@ export function createFirestoreRestClient(config, options = {}) {
         }
       }
       const decision = writes.some(write => write?.collection === "learningAuditLogs" &&
-        write.fields?.action === "registration.decision");
+        ["registration.decision", "registration.duplicate_review"].includes(write.fields?.action));
       if (decision) {
         const update = writes.find(write => write?.collection === "learningEnrollments");
         const audit = writes.find(write => write?.collection === "learningAuditLogs");
+        const duplicate = audit?.fields?.action === "registration.duplicate_review";
+        const auditFields = duplicate
+          ? "action,actorUid,assignmentId,duplicateOf,occurredAt,outcome,targetId"
+          : "action,actorUid,assignmentId,occurredAt,outcome,targetId";
         if (!transaction || writes.length !== 2 || update?.operation !== "update" || audit?.operation !== "create" ||
             audit.id !== "decision-" + update.id || audit.fields?.targetId !== update.id ||
-            audit.fields.action !== "registration.decision" || !["active", "rejected"].includes(update.fields?.status) ||
+            !["registration.decision", "registration.duplicate_review"].includes(audit.fields.action) ||
+            !["active", "rejected"].includes(update.fields?.status) ||
+            (duplicate && (update.fields.status !== "rejected" || audit.fields.duplicateOf === update.id ||
+              !/^[A-Za-z0-9_-]{1,112}$/.test(audit.fields.duplicateOf ?? ""))) ||
             Object.keys(update.fields).join() !== "status" || update.fields.status !== audit.fields.outcome ||
             !/^[A-Za-z0-9_-]{1,128}$/.test(audit.fields.actorUid ?? "") ||
             !/^[A-Za-z0-9_-]{1,128}$/.test(audit.fields.assignmentId ?? "") ||
             !(audit.fields.occurredAt instanceof Date) ||
-            Object.keys(audit.fields).sort().join() !== "action,actorUid,assignmentId,occurredAt,outcome,targetId") {
+            Object.keys(audit.fields).sort().join() !== auditFields) {
           throw new Error("firestore_admission_commit_invalid");
         }
       }

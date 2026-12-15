@@ -49,7 +49,7 @@ export function createStagingRuntime({ buildInstitutional = institutionalDepende
       if (!url.pathname.startsWith("/api/")) return edge.fetch(request, env);
       const learningFlag = privateLearningRoute(url.pathname);
       if (learningFlag) {
-        if (url.search && learningFlag !== "WAT_ENABLE_ADMISSION_REVIEW") return empty(400);
+        if (url.search && !["WAT_ENABLE_ADMISSION_REVIEW", "WAT_ENABLE_NOUR_DIRECTORY"].includes(learningFlag)) return empty(400);
         try { return await learningApi.fetch(request, env); }
         catch { return empty(503); }
       }
