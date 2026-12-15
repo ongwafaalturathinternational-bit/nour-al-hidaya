@@ -25,3 +25,7 @@ Autorisation limitée au commit bd441eb4bba702bfafd300d8c10e2544fc517bf5 de #292
 Contrôles effectués sur les 15 empreintes Git modifiées, reconstruction à révision fixe, SDK vérifiés, zéro ressource réclamée par la session Cloudflare, accueil et 42/42 ressources distantes identiques. Le service statique seul est confirmé. Ni session Firebase privée ni appareil physique vérifiés. Ne pas écraser cette révision avec la tête de branche.
 
 Source V2.5 SHA-256 36d0b67523a58db3c5f9c99a41be92bcd77e94005b2fede5e7c5a2c945e69641. Conserver la vitrine Welfare V22, les logos et animations. Registre historique docs/WAT_WORK_PROGRESS.md sur work/suivi-qualite-wat, lot 041. Coordination horaire enregistrée le 15 à 01 h 02 Bénin. #291 Android distincte. Poursuivre les lots intégrés sans nouvelle maquette, avec données fictives et coût nul. Prochain contrôle sur les responsabilités, la reprise des lettres et les indicateurs. WAFIKRA reste isolé.
+
+## 15 décembre — décision de la Présidence après essai Samsung A12
+
+Non-validation graphique et fonctionnelle de bd441eb4. Le déploiement technique est reconnu. Conserver la V2.5 originale et reprendre ses composants sans substitution. Le DOM déployé omet notamment les onglets et les priorités. Les sélecteurs #main du tableau de bord ne ciblent pas le bon écran. Vérifier les 15 profils de référence, les données manquantes et les trois langues sur mobile et ordinateur. Aucune nouvelle activation autorisée. Coordination horaire relue à la reprise, dernière exécution enregistrée à 06 h 08 Bénin.
