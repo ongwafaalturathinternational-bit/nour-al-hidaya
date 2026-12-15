@@ -40,7 +40,9 @@ test("la vitrine conserve une navigation accessible et respecte les préférence
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.match(html, /<nav[^>]+aria-label="Navigation principale"/);
   const entry=readFileSync(new URL("../lib/espace.js",import.meta.url),"utf8");
-  assert.ok(entry.includes("prefers-reduced-motion: reduce"));
+  assert.match(html, /prefers-reduced-motion: reduce/);
+  assert.ok(html.indexOf('dataset.watLaunch = ""') < html.indexOf('id="splash"'));
+  assert.doesNotMatch(entry, /location\.reload\(\)/);
   assert.ok(entry.includes('location.assign("site-institutionnel.html")'));
   assert.match(html, /name="description"/);
   assert.match(html, /property="og:title"/);
@@ -129,6 +131,27 @@ test("Nour Al-Hidaya offre toujours un retour au portail après navigation ou d�
   const html = readFileSync(new URL("../nour-al-hidaya.html", import.meta.url), "utf8");
   assert.match(html, /class="portal-link" href="\.\/index\.html#connexion"/);
   assert.match(html, /location\.assign\("\.\/index\.html#connexion"\)/);
+});
+
+test("les quinze profils V2.5 ont un libellé dans les trois langues", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const selector = html.match(/<select id="loginProfile"[^>]*>([\s\S]*?)<\/select>/)[1];
+  const profiles = [...selector.matchAll(/<option value="([^"]+)"([^>]*)>([^<]+)<\/option>/g)];
+  assert.equal(profiles.length, 15);
+  assert.equal(new Set(profiles.map(profile => profile[1])).size, 15);
+  for (const [, , attributes, french] of profiles) {
+    assert.ok(french.trim());
+    assert.match(attributes, /data-en="[^"]+"/);
+    assert.match(attributes, /data-ar="[^"]*[\u0600-\u06FF][^"]*"/);
+  }
+});
+
+test("Nour reprend la langue explicite de WAT et démarre en français sans préférence", () => {
+  const html = readFileSync(new URL("../nour-al-hidaya.html", import.meta.url), "utf8");
+  assert.match(html, /getItem\("wat-v9-language"\)/);
+  assert.match(html, /if \(\["fr","en","ar"\].includes\(preferred\)\) S.set.lang = preferred/);
+  assert.match(html, /set:\{fs:1,discreet:false,lang:"fr"/);
+  assert.doesNotMatch(html, /navigator\.language/);
 });
 
 

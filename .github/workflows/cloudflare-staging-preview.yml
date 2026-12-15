@@ -5,6 +5,9 @@ on:
   pull_request:
     paths:
       - '.github/workflows/cloudflare-staging-preview.yml'
+      - 'index.html'
+      - 'lib/espace.js'
+      - 'lib/espace.css'
       - 'wrangler.staging.json'
       - 'scripts/prepare-capacitor-web.mjs'
       - 'scripts/check-web-precache.mjs'

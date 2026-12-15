@@ -298,10 +298,9 @@ function seed(){
   val:{u7:{date:dayISO(-20),no:"NH-N1-0001"},u8:{date:dayISO(-20),no:"NH-N1-0002"}},
   rdv:[{u:"u2",date:dayISO(-9),note:"Premier échange, à l’aise. Questions sur la prière du vendredi."},{u:"u4",date:dayISO(-16),note:"A du mal à venir le soir (travail). À proposer le week-end."}],
   reports:[{code:"SG-2026-001",date:dayISO(-12),type:"Inquiétude sur le comportement d’un adulte",facts:"Exemple fictif de signalement, pour la démonstration.",urgent:false,status:"En cours"}],
-  sat:[5,4,5,4,4],set:{fs:1,discreet:false,lang:guessLang(),mode:"groupe"}
+  sat:[5,4,5,4,4],set:{fs:1,discreet:false,lang:"fr",mode:"groupe"}
  };
 }
-function guessLang(){const l=(navigator.language||"fr").slice(0,2);return["fr","en","ar"].includes(l)?l:"fr"}
 let S=store()||seed();
 // Ne jamais restaurer un ancien rôle local hors du mode de démonstration : seul Firebase authentifie les comptes réels.
 if(!DEMO_MODE){S.role=null;S.access=null;}
@@ -317,7 +316,7 @@ if(!S.accounts)S.accounts=[
  {code:"BE-001",pin:"271846",role:"bureau",name:"Bureau exécutif (exemple)",active:true,since:dayISO(-30)}];
 if(!S.feed)S.feed=[];
 const feed=(l,how)=>{S.feed.unshift({t:new Date().toISOString(),code:l.code,how});S.feed=S.feed.slice(0,30)};
-if(!S.set)S.set={fs:1,discreet:false,lang:guessLang(),mode:"groupe"};
+if(!S.set)S.set={fs:1,discreet:false,lang:"fr",mode:"groupe"};
 if(!S.par)S.par={u2:"PA-001",u4:"PA-001"};
 if(!S.prop)S.prop={u3:{date:dayISO(-1),by:"FO-001"}};
 if(!S.files)S.files=[{id:"f1",name:"Module 1 - Les fondements de la foi.pdf",size:"1,2 Mo",cat:"Cours",by:"RP-001",date:dayISO(-20)},{id:"f2",name:"Cartes wudu et salat.pdf",size:"0,6 Mo",cat:"Cours",by:"RP-001",date:dayISO(-18)},{id:"f3",name:"Audio - Sourate Al-Fatiha.mp3",size:"2,1 Mo",cat:"Audio",by:"RP-001",date:dayISO(-10)}];
@@ -329,7 +328,7 @@ try {
  if (["fr","en","ar"].includes(preferred)) S.set.lang = preferred;
 } catch {}
 function rememberLanguage(value){try{localStorage.setItem("wat-v9-language",value)}catch{}}
-if(!S.set.lang)S.set.lang=guessLang();if(!S.set.mode)S.set.mode="groupe";
+if(!["fr","en","ar"].includes(S.set.lang))S.set.lang="fr";if(!S.set.mode)S.set.mode="groupe";
 
 /* ---------- calculs ---------- */
 const learner=id=>S.learners.find(l=>l.id===id);

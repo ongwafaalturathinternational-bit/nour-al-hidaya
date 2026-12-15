@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createLearningWorker } from "../workers/learning-api/src/index.js";
 import {
   resolveLearningBeneficiary, resolveLearningBeneficiaryPrivate, resolveLearningProfile,
 } from "../workers/learning-api/src/learning-resource-resolver.js";
@@ -231,4 +232,67 @@ test("pending enrollment review requires its dedicated scope and matching truste
   });
   assert.equal(denied.ok, false);
   assert.equal(denied.error, "learning_assignment_scope_denied");
+});
+
+function admissionRecipe({ status = "pending", structureId = "structure-a", environment = "staging",
+  firebaseProjectId = "wat-connect-staging" } = {}) {
+  const scope = "learning.enrollments.review";
+  const db = firestore({
+    "learningEnrollments/enrollment-a": { ...records["learningEnrollments/enrollment-a"], status },
+    "staffAccess/staff-a": { active: true, role: "formateur", scopes: [scope] },
+    "learningStaffAssignments/staff-a": { active: true, assignments: [
+      { ...baseAssignment, structureIds: [structureId], scopeGrants: [scope] },
+    ] },
+  });
+  const worker = createLearningWorker({ admissionReviewRecipe: {
+    enabled: true,
+    config: { environment, firebaseProjectId },
+    options: {
+      firestore: db,
+      verifyToken: async () => ({ uid: "staff-a", emailVerified: true, claims: { auth_time: 1_800_000_000 } }),
+      lookupAuthUser: async (uid) => ({ uid, disabled: false, emailVerified: true, validSince: 1_700_000_000 }),
+      now: new Date("2026-11-22T12:00:00Z"),
+    },
+  } });
+  return { worker, db };
+}
+
+const reviewUrl = "http://127.0.0.1:8787/api/learning/registrations/review?enrollmentId=enrollment-a";
+const reviewRequest = (url = reviewUrl, extraHeaders = {}) => new Request(url, {
+  headers: { authorization: request.headers.get("authorization"), ...extraHeaders },
+});
+
+test("local admission review returns the pending enrollment without personal fields", async () => {
+  const { worker, db } = admissionRecipe();
+  const response = await worker.fetch(reviewRequest());
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  assert.deepEqual(await response.json(), {
+    enrollmentId: "enrollment-a", programId: "program-a", structureId: "structure-a",
+    siteId: "site-a", groupId: "group-a", periodId: "period-a", status: "pending",
+  });
+  assert.ok(db.calls.includes("staffAccess/staff-a"));
+  assert.ok(db.calls.includes("learningStaffAssignments/staff-a"));
+  assert.ok(db.calls.every(path => !path.startsWith("learningBeneficiar")));
+});
+
+test("local admission review denies unsigned requests, mismatched assignments and active enrollments", async () => {
+  const unauthenticated = admissionRecipe();
+  assert.equal((await unauthenticated.worker.fetch(new Request(reviewUrl))).status, 401);
+  assert.deepEqual(unauthenticated.db.calls, []);
+  const outside = admissionRecipe({ structureId: "structure-other" });
+  assert.equal((await outside.worker.fetch(reviewRequest())).status, 403);
+  const active = admissionRecipe({ status: "active" });
+  assert.equal((await active.worker.fetch(reviewRequest())).status, 404);
+});
+
+test("admission review remains closed remotely and outside staging with no Firestore reads", async () => {
+  const local = admissionRecipe();
+  assert.equal((await local.worker.fetch(reviewRequest(reviewUrl.replace("http://127.0.0.1:8787", "https://example.test")))).status, 503);
+  assert.equal((await local.worker.fetch(reviewRequest(reviewUrl, { origin: "https://example.test" }))).status, 403);
+  assert.equal((await local.worker.fetch(reviewRequest(reviewUrl + "&enrollmentId=another"))).status, 400);
+  assert.deepEqual(local.db.calls, []);
+  const production = admissionRecipe({ environment: "production", firebaseProjectId: "wat-connect" });
+  assert.equal((await production.worker.fetch(reviewRequest())).status, 503);
+  assert.deepEqual(production.db.calls, []);
 });
