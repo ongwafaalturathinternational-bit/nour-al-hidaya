@@ -1,5 +1,12 @@
 # WAT Connect — rapport de progression
 
+## App Check Web staging — reprise de #303
+
+- Le paquet staging inclut le SDK App Check et la clé publique du site reCAPTCHA Enterprise de l’application Web staging. Le démarrage active le fournisseur avant Auth et Firestore, avec renouvellement automatique sur l’origine canonique. La sonde réutilise cette instance. Production, émulateur, mode debug et application Android native restent exclus de ce fournisseur Web.
+- L’inscription agent est limitée côté Worker à l’origine staging canonique, avec rejet d’un en-tête Origin tiers. La vérification du jeton et des habilitations côté serveur demeure obligatoire.
+- 18 tests ciblés du démarrage et de la passerelle réussis. Paquet local contrôlé avec quatre SDK et six tests de précache. Le fournisseur reste en Surveillance. Les métriques du staging ne valideront ce changement qu’après publication de la révision autorisée et utilisation réelle du portail.
+- Les trois HTTP 404 institutionnelles viennent de l’hébergement statique de #302. Le raccordement requiert un runtime privé identifiable, des secrets staging injectés hors dépôt et des limites d’exécution adaptées à Workers Free. Ne pas confondre une attestation obtenue par le navigateur avec l’autorisation d’accéder aux données privées.
+
 ## Nour — premières décisions d’admission et attestation du service
 
 - Base GitHub `6f8ceb1fa90387227778383cdad31f4d881d17c9` (#302). Le staging reste sur ce candidat Web et la V2.5 est inchangée.

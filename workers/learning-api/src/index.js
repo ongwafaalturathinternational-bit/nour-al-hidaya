@@ -153,10 +153,15 @@ export function createLearningWorker({ agentRegistration, assistedIntakeRecipe, 
 }
 
 const disabledWorker = createLearningWorker();
+const stagingOrigin = "https://wat-connect-staging.ongwafaalturathinternational.workers.dev";
 
 export default {
   async fetch(request, env) {
     if (env?.WAT_ENABLE_AGENT_REGISTRATION !== "true") return disabledWorker.fetch(request);
+    const origin = request.headers.get("origin");
+    if (new URL(request.url).origin !== stagingOrigin || (origin !== null && origin !== stagingOrigin)) {
+      return disabledWorker.fetch(request);
+    }
 
     const config = readServerConfig(env, { requireTurnstile: false });
     const secret = env.WAT_REGISTRATION_HMAC_HEX;

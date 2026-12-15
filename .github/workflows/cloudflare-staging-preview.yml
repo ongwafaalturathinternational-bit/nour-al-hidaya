@@ -45,6 +45,7 @@ jobs:
       - name: Construire les ressources web
         env:
           WAT_FIREBASE_ENV: staging
+          WAT_APPCHECK_WEB_SITE_KEY: ${{ vars.WAT_APPCHECK_WEB_SITE_KEY }}
         run: |
           npm install --no-audit --no-fund
           npm run build:android:web
@@ -87,6 +88,7 @@ jobs:
       - name: Construire les ressources web
         env:
           WAT_FIREBASE_ENV: staging
+          WAT_APPCHECK_WEB_SITE_KEY: ${{ vars.WAT_APPCHECK_WEB_SITE_KEY }}
         run: |
           npm install --no-audit --no-fund
           npm run build:android:web

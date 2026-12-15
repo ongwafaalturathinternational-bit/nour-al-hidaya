@@ -76,6 +76,7 @@ jobs:
       - name: Préparer les fichiers web avec Firebase staging
         env:
           WAT_FIREBASE_ENV: staging
+          WAT_APPCHECK_WEB_SITE_KEY: ${{ vars.WAT_APPCHECK_WEB_SITE_KEY }}
         run: npm run build:android:web
 
       - name: Vérifier le routage Firebase staging de l'APK

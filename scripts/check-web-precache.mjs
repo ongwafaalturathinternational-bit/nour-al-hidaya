@@ -5,6 +5,7 @@ import test from "node:test";
 import vm from "node:vm";
 
 const sdkFiles = ["app", "auth", "firestore"].map(sdk => "vendor/firebase-" + sdk + "-compat.js");
+if (fs.existsSync("web-dist/vendor/firebase-app-check-compat.js")) sdkFiles.push("vendor/firebase-app-check-compat.js");
 const origin = "https://staging.example/";
 const cacheName = /const CACHE_NAME = "([^"]+)";/.exec(fs.readFileSync("web-dist/sw.js", "utf8"))?.[1];
 
@@ -127,15 +128,17 @@ test("la migration embarquée supprime les anciens caches WAT mais préserve les
   assert.deepEqual([...h.names].sort(), [cacheName, "foreign-cache", "wat-connect-shell-v6-embedded-other"].sort());
 });
 
-test("les pages Firebase du paquet chargent les trois SDK du précache", () => {
+test("les pages Firebase du paquet chargent les SDK du précache avant leur initialisation", () => {
   const expected = sdkFiles.map(file => "./" + file);
   let checked = 0;
   for (const page of fs.readdirSync("web-dist").filter(file => file.endsWith(".html"))) {
     const html = fs.readFileSync("web-dist/" + page, "utf8");
     const sources = [...html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["']/gi)].map(match => match[1]);
-    const sdkSources = sources.filter(source => /firebase-(app|auth|firestore)-compat\.js(?:[?#].*)?$/.test(source));
+    const sdkSources = sources.filter(source => /firebase-(app|auth|firestore|app-check)-compat\.js(?:[?#].*)?$/.test(source));
     if (!sources.some(source => /(?:^|\/)firebase-init\.js(?:[?#].*)?$/.test(source)) && sdkSources.length === 0) continue;
     assert.deepEqual(sdkSources, expected, page);
+    const bootstrap = sources.findIndex(source => /(?:^|\/)firebase-init\.js(?:[?#].*)?$/.test(source));
+    assert.ok(bootstrap < 0 || sources.indexOf(expected.at(-1)) < bootstrap, page);
     checked++;
   }
   assert.ok(checked > 0, "Aucune page Firebase vérifiée");

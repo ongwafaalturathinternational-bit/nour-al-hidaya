@@ -104,8 +104,9 @@ test("le point d’entrée Worker exige une activation explicite et les paramèt
     WAT_REGISTRATION_HMAC_HEX: "ab".repeat(32),
     WAT_LEARNING_APPCHECK_APP_IDS: "1:180737630773:web:abc123",
   };
-  const request = () => new Request("https://example.test/api/learning/registrations/agent", {
-    method: "POST", headers: { "content-type": "application/json" }, body: "{",
+  const staging = "https://wat-connect-staging.ongwafaalturathinternational.workers.dev";
+  const request = (url = staging, origin = staging) => new Request(url + "/api/learning/registrations/agent", {
+    method: "POST", headers: { "content-type": "application/json", origin }, body: "{",
   });
   for (const overrides of [
     { WAT_ENABLE_AGENT_REGISTRATION: "false" },
@@ -118,6 +119,8 @@ test("le point d’entrée Worker exige une activation explicite et les paramèt
   ]) {
     assert.equal((await worker.fetch(request(), { ...env, ...overrides })).status, 503);
   }
+  assert.equal((await worker.fetch(request("https://example.test"), env)).status, 503);
+  assert.equal((await worker.fetch(request(staging, "https://example.test"), env)).status, 503);
   const response = await worker.fetch(request(), env);
   assert.equal(response.status, 401);
   assert.deepEqual(await response.json(), { error: "app_check_required" });
