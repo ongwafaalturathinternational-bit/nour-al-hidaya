@@ -2,8 +2,57 @@
 <html lang="fr" translate="no">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102746">
+<style>
+html[data-wat-launch] body > :not(#splash) { visibility: hidden }
+html[data-wat-direct-login] #entryMain { display: none }
+</style>
+<script>
+if (location.hash === "#connexion") document.documentElement.dataset.watDirectLogin = "";
+if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  document.documentElement.dataset.watLaunch = "";
+}
+</script>
 <meta name="description" content="Découvrez l’ONG Wafa Alturath, ses engagements éducatifs et humanitaires, ses programmes et son portail numérique WAT Connect."><meta property="og:title" content="WAT Connect — ONG Wafa Alturath"><meta property="og:description" content="Apprendre, servir et agir ensemble. Découvrez les programmes et rejoignez la dynamique de Wafa Alturath."><meta property="og:type" content="website"><link rel="manifest" href="manifest.json"><link rel="icon" href="wat-icon-192.png"><title>WAT Connect — ONG Wafa Alturath</title><link rel="stylesheet" href="lib/espace.css"></head><body>
-<div class="wat-splash" hidden id="splash"><img alt="WAT Connect"><button id="skip">Passer</button></div>
+<div class="wat-splash" hidden id="splash"><img alt="WAT Connect"><button type="button" id="skip">Passer</button></div>
+<script>
+(() => {
+  const root = document.documentElement;
+  if (!root.hasAttribute("data-wat-launch")) return;
+  const splash = document.getElementById("splash");
+  const image = splash.querySelector("img");
+  const skip = document.getElementById("skip");
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  try {
+    const lang = localStorage.getItem("wat-v9-language");
+    skip.textContent = { en: "Skip", ar: "تخطي" }[lang] || "Passer";
+    if (lang === "ar") splash.dir = "rtl";
+    if (lang === "ar" || lang === "en") splash.lang = lang;
+  } catch {}
+  let timer = setTimeout(finish, 8000);
+  function finish() {
+    clearTimeout(timer);
+    image.onload = image.onerror = null;
+    motion.removeEventListener?.("change", onMotionChange);
+    splash.hidden = true;
+    image.removeAttribute("src");
+    delete root.dataset.watLaunch;
+    if (document.activeElement === skip) {
+      const target = document.getElementById(location.hash === "#connexion" ? "loginMain" : "entryMain");
+      if (target && !target.hidden) {
+        target.tabIndex = -1;
+        target.focus({ preventScroll: true });
+      }
+    }
+  }
+  function onMotionChange(event) { if (event.matches) finish(); }
+  motion.addEventListener?.("change", onMotionChange);
+  skip.onclick = finish;
+  image.onload = () => { clearTimeout(timer); timer = setTimeout(finish, 2400); };
+  image.onerror = finish;
+  splash.hidden = false;
+  image.src = "wat-launch.webp";
+})();
+</script>
 <header class="top" id="header"><button type="button" class="ico menu5" title="Menu" aria-label="Menu" data-action="menu5" id="drawer" hidden aria-expanded="false" aria-controls="sidebar"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6h18M3 12h18M3 18h18"></path></svg></button><button class="wat-entry-ngo" data-action="v23:site" title="Découvrir l’ONG" aria-label="Ouvrir la vitrine de l’ONG Wafa Alturath"><img src="wat-ong.png" alt="ONG Wafa Alturath"></button><button class="brand" id="brand" hidden><img src="wat-connect.png" alt="WAT Connect"></button><span class="top-title" id="context" hidden></span><div class="tools" id="tools"><button type="button" class="ico" title="Rechercher" aria-label="Rechercher" data-action="search"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6"></circle><path d="m15 15 6 6"></path></svg></button><button type="button" class="ico" title="Notifications" aria-label="Notifications" data-action="notifications"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 17h14l-2-3V9a5 5 0 0 0-10 0v5zm5 3a2 2 0 0 0 4 0"></path></svg></button><button type="button" class="ico" title="Présidence" aria-label="Profil : Présidence" data-action="profile"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"></circle><path d="M4 21v-2a8 8 0 0 1 16 0v2"></path></svg></button><div class="wat-entry-tools"><div class="wat-entry-langs notranslate" translate="no" role="group" aria-label="Langue"><button data-action="lang:fr" aria-pressed="true">FR</button><button data-action="lang:en" aria-pressed="false">EN</button><button data-action="lang:ar" aria-pressed="false">AR</button></div><button type="button" class="ico" title="Accessibilité" aria-label="Accessibilité" data-action="access9"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="4" r="2"></circle><path d="M4 8l8 2 8-2M12 10v6m0 0-5 6m5-6 5 6"></path></svg></button></div></div></header><div id="public"><main id="entryMain" class="wat-entry" tabindex="-1">
 <section class="wat-entry-centre"><img class="wat-entry-logo" src="wat-connect.png" alt="WAT Connect"><p class="wat-entry-sub">Siège numérique institutionnel</p><h1 class="wat-entry-mission">Éduquer – Servir – Préserver</h1><button type="button" class="btn" data-action="go:login"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 5 7 7-7 7"></path></svg>Se connecter</button></section></main><main id="loginMain" class="welcome focus-target" hidden>
 <section id="connexion" class="panel login" hidden>
@@ -86,6 +135,7 @@
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
+const tr=WATSpace.translate;
 function message(text,type=""){const el=$("message");el.textContent=text;el.className="message "+type;el.hidden=false}
 const roles={president:"Présidence / Direction",administrateur_systeme:"Administration système",responsable_administratif:"Responsable administratif",responsable_financier:"Responsable financier",responsable_programme:"Responsable de programme",coordonnateur:"Coordination",formateur:"Formateur",agent:"Agent terrain",commissaire_aux_comptes:"Commissaire aux comptes",bureau:"Bureau exécutif"};
 function addModule(icon,title,desc,status,url){if(url)WATSpace.link(title,status,url)}
@@ -99,15 +149,18 @@ const scopes=Array.isArray(staff.scopes)?staff.scopes:[];if(scopes.includes("fin
 else if(application){addModule("♡","Mon espace candidat","Consulter le statut de votre candidature au Club Khuddam Al-Turath.","Suivre ma candidature","club-khuddam-espace.html")}
 else{addModule("⌂","Nour Al-Hidaya","Programme pilote : cours, progression, notes et devoirs.","Ouvrir le programme","nour-al-hidaya.html");addModule("▤","Mes démarches WAT","Consulter les programmes ouverts et les modalités de participation.","Consulter les démarches","site-institutionnel.html#/services")}
 }
-async function access(user,generation=authGeneration){await WATFirebase.persistenceReady;if(generation!==authGeneration||WATFirebase.auth.currentUser?.uid!==user.uid)return;if(!user.emailVerified){await WATFirebase.signOutSafely();message("Votre adresse e-mail doit être vérifiée avant l’accès.","error");return}const [u,s,a]=await Promise.all([WATFirebase.db.collection("users").doc(user.uid).get({source:"server"}),WATFirebase.db.collection("staffAccess").doc(user.uid).get({source:"server"}),WATFirebase.db.collection("volunteerApplications").doc(user.uid).get({source:"server"})]);if(generation!==authGeneration||WATFirebase.auth.currentUser?.uid!==user.uid)return;const profile=u.exists?u.data():{};const staff=s.exists?s.data():null;const application=a.exists?a.data():null;if(staff&&staff.active===true&&typeof staff.role==="string"){show(user,profile,staff,null);return}if(application){show(user,profile,null,application);return}if(profile.role==="apprenant"){show(user,profile,null,null);return}await WATFirebase.signOutSafely();throw Error("Aucun accès WAT actif n’est associé à ce compte. Si vous avez candidaté au Club, ouvrez votre espace candidat; sinon contactez l’administration de l’ONG.")}
-$("loginForm").addEventListener("submit",async e=>{e.preventDefault();if(!window.WATFirebase||!WATFirebase.ready){message("Service sécurisé indisponible. Réessayez plus tard.","error");return}const b=$("loginButton");b.disabled=true;const label=$("loginButtonLabel");const original=label.textContent;label.textContent=WATSpace.signingIn;let signedIn=false;try{await WATFirebase.auth.signInWithEmailAndPassword($("email").value.trim().toLowerCase(),$("password").value);signedIn=true}catch(err){console.error("WAT Connect",err);message(err.message&&(/accès WAT|adresse e-mail doit/.test(err.message))?err.message:({"auth/invalid-credential":"Adresse e-mail ou mot de passe incorrect. Vérifiez que le compte existe dans Firebase staging.","auth/user-disabled":"Ce compte est désactivé.","auth/too-many-requests":"Trop de tentatives. Réessayez plus tard.","auth/network-request-failed":"Connexion Internet indisponible."}[err.code]||"Connexion impossible. Vérifiez vos identifiants et l’activation du compte."),"error")}finally{if(signedIn)$("password").value="";b.disabled=false;label.textContent=original}});
-$("forgotButton").addEventListener("click",async()=>{const email=$("email").value.trim().toLowerCase();if(!/^\S+@\S+\.\S+$/.test(email)){message("Saisissez d’abord votre adresse e-mail.","error");return}if(!window.WATFirebase||!WATFirebase.ready){message("Service sécurisé indisponible.","error");return}try{await WATFirebase.auth.sendPasswordResetEmail(email);message("Si cette adresse possède un compte, un lien de réinitialisation vient d’être envoyé.","success")}catch(e){message("Impossible d’envoyer le lien. Réessayez plus tard.","error")}});
-$("logoutButton").addEventListener("click",async()=>{try{await WATFirebase.signOutSafely()}catch(e){message(e.message||"Déconnexion impossible.","error")}});
+async function access(user,generation=authGeneration){await WATFirebase.persistenceReady;if(generation!==authGeneration||WATFirebase.auth.currentUser?.uid!==user.uid)return;if(!user.emailVerified){await WATFirebase.signOutSafely();message(tr("Votre adresse e-mail doit être vérifiée avant l’accès.","Verify your email address before signing in.","تحقق من بريدك الإلكتروني قبل تسجيل الدخول."),"error");return}const [u,s,a]=await Promise.all([WATFirebase.db.collection("users").doc(user.uid).get({source:"server"}),WATFirebase.db.collection("staffAccess").doc(user.uid).get({source:"server"}),WATFirebase.db.collection("volunteerApplications").doc(user.uid).get({source:"server"})]);if(generation!==authGeneration||WATFirebase.auth.currentUser?.uid!==user.uid)return;if([u,s,a].some(snapshot=>snapshot.metadata.fromCache||snapshot.metadata.hasPendingWrites)){
+  throw Error(WATSpace.translate("Impossible de vérifier les accès sur le serveur.","Unable to verify access on the server.","تعذر التحقق من الصلاحيات على الخادم."));
+}
+const profile=u.exists?u.data():{};const staff=s.exists?s.data():null;const application=a.exists?a.data():null;if(staff&&staff.active===true&&typeof staff.role==="string"){show(user,profile,staff,null);return}if(application){show(user,profile,null,application);return}if(profile.role==="apprenant"){show(user,profile,null,null);return}await WATFirebase.signOutSafely();throw Error(tr("Aucun accès WAT actif n’est associé à ce compte. Si vous avez candidaté au Club, ouvrez votre espace candidat; sinon contactez l’administration de l’ONG.","This account has no active WAT access. If you applied to the Club, open your application workspace. Otherwise, contact WAT administration.","لا توجد صلاحية نشطة لهذا الحساب. إذا تقدمت إلى النادي فافتح مساحة الترشح، وإلا فاتصل بإدارة المنظمة."))}
+$("loginForm").addEventListener("submit",async e=>{e.preventDefault();if(!window.WATFirebase||!WATFirebase.ready){message(tr("Service sécurisé indisponible. Réessayez plus tard.","Secure service unavailable. Try again later.","الخدمة الآمنة غير متاحة. حاول مجددًا لاحقًا."),"error");return}const b=$("loginButton");b.disabled=true;const label=$("loginButtonLabel");label.textContent=WATSpace.signingIn;let signedIn=false;try{await WATFirebase.auth.signInWithEmailAndPassword($("email").value.trim().toLowerCase(),$("password").value);signedIn=true}catch(err){console.error("WAT Connect",err);message(err.message&&(/accès WAT|adresse e-mail doit/.test(err.message))?err.message:({"auth/invalid-credential":tr("Adresse e-mail ou mot de passe incorrect. Vérifiez que le compte existe dans Firebase staging.","Incorrect email or password. Check that the account exists in the test environment.","البريد الإلكتروني أو كلمة المرور غير صحيحة. تحقق من وجود الحساب في بيئة الاختبار."),"auth/user-disabled":tr("Ce compte est désactivé.","This account is disabled.","هذا الحساب معطل."),"auth/too-many-requests":tr("Trop de tentatives. Réessayez plus tard.","Too many attempts. Try again later.","محاولات كثيرة. حاول مجددًا لاحقًا."),"auth/network-request-failed":tr("Connexion Internet indisponible.","Internet connection unavailable.","اتصال الإنترنت غير متاح.")}[err.code]||tr("Connexion impossible. Vérifiez vos identifiants et l’activation du compte.","Unable to sign in. Check your credentials and account activation.","تعذر تسجيل الدخول. تحقق من بيانات الدخول وتفعيل الحساب.")),"error")}finally{if(signedIn)$("password").value="";b.disabled=false;WATSpace.signInLabel(label)}});
+$("forgotButton").addEventListener("click",async()=>{const email=$("email").value.trim().toLowerCase();if(!/^\S+@\S+\.\S+$/.test(email)){message(tr("Saisissez d’abord votre adresse e-mail.","Enter your email address first.","أدخل بريدك الإلكتروني أولًا."),"error");return}if(!window.WATFirebase||!WATFirebase.ready){message("Service sécurisé indisponible.","error");return}try{await WATFirebase.auth.sendPasswordResetEmail(email);message(tr("Si cette adresse possède un compte, un lien de réinitialisation vient d’être envoyé.","If this address has an account, a reset link has been sent.","إذا كان هناك حساب بهذا البريد، فقد أُرسل رابط إعادة التعيين."),"success")}catch(e){message(tr("Impossible d’envoyer le lien. Réessayez plus tard.","Unable to send the link. Try again later.","تعذر إرسال الرابط. حاول مجددًا لاحقًا."),"error")}});
+$("logoutButton").addEventListener("click",async()=>{try{await WATFirebase.signOutSafely()}catch(e){message(e.message||tr("Déconnexion impossible.","Unable to sign out.","تعذر تسجيل الخروج."),"error")}});
 let authGeneration=0;function clearWorkspace(){WATSpace.reset(); globalThis.WATPilotage?.clear();$("workspace").hidden=true;$("modules").replaceChildren();$("welcome").textContent="";$("accountType").textContent="";$("password").value="";$("public").hidden=false;}
 if(window.WATFirebase&&WATFirebase.ready){
 const loginFields=[$("email"),$("password"),$("loginButton")];
 for(const control of loginFields)control.disabled=true;
-WATFirebase.auth.onAuthStateChanged(async user=>{const generation=++authGeneration;clearWorkspace();if(generation===1)for(const control of loginFields)control.disabled=false;if(!user)return;try{await access(user,generation)}catch(e){console.error(e);if(generation===authGeneration)message(e.message||"Accès non autorisé.","error")}});
+WATFirebase.auth.onAuthStateChanged(async user=>{const generation=++authGeneration;clearWorkspace();if(generation===1)for(const control of loginFields)control.disabled=false;if(!user)return;try{await access(user,generation)}catch(e){console.error(e);if(generation===authGeneration)message(e.message||tr("Accès non autorisé.","Access denied.","الوصول غير مصرح به."),"error")}});
 }
 </script>
 <script>
