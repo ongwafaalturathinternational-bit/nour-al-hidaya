@@ -1,5 +1,14 @@
 # WAT Connect — rapport de progression
 
+## Candidat commun #300 et #301
+
+- Parents GitHub `a077048f4fff29ed2fdf2087aa09f73b161c59a7` (stabilisation multi-appareils) et `b21976e6f03fb6335ff965c5f3606ef96daba7be` (lecture d’une admission Nour). Les deux PR sources restent en brouillon. Les sources V2.5, les composants du portail stabilisés et leurs styles sont conservés.
+- Nour reprend le français à la première utilisation, puis la langue explicitement choisie. Les tests vérifient aussi les libellés FR/EN/AR des 15 options de profil. Les écrans métier et chacun des rôles nécessitent encore une recette trilingue complète.
+- Le banc local vérifie le compte agent, l’affectation et le droit de lire une admission en attente. Il refuse la lecture hors périmètre. Les routes distantes de revue et décision restent fermées. Le prochain lot doit lier l’inscription assistée et la décision à l’affectation, puis éprouver l’enseignement, la présence et le rejeu de synchronisation sur données fictives. Aucun mécanisme de démonstration ne confère un accès opérationnel.
+- Recette multi-appareils après autorisation de la publication staging du SHA commun. Utiliser l’URL canonique `wat-connect-staging`, le compte de recette existant avec son adresse vérifiée et les habilitations déjà attribuées. Se connecter indépendamment sur chaque appareil, vérifier le profil et les données de test, puis vérifier la reconnexion, la déconnexion et la reprise des écritures. Les mots de passe restent hors du journal. L’APK doit porter le même SHA que le Web.
+- Autorisation de publication distincte pour la bascule du Web statique staging, avec conservation de la version précédente. Autorisation ciblée préalable pour un éventuel compte fictif supplémentaire ou une modification d’Auth/App Check. Autorisation ciblée préalable pour raccorder les routes privées Nour sur staging, après revue de leurs droits, du stockage et de l’isolation. Les règles Firebase restent inchangées durant cette livraison. Aucune modification de production, de facturation ou du compte fondateur.
+- Preuve de la bascule précédente et version de retour arrière documentées dans le journal de la [PR #300](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/pull/300). Le staging public sert toujours #298.
+
 ## Stabilisation multi-appareils après #298
 
 - Candidat issu du SHA `84c58b26cb0d470469c0764281b03f12da03ea2d`. Les composants V2.5, les visuels et les droits Firebase sont conservés. Le masquage initial précède les scripts Firebase. La préférence de réduction des mouvements, le bouton Passer et le repli si l’image échoue sont pris en charge.
