@@ -9,12 +9,20 @@ const base64url = (bytes) => {
   return btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
 };
 const encodeJson = (value) => base64url(encoder.encode(JSON.stringify(value)));
-const decodeJson = (value) => {
+export const decodeJson = (value) => {
   if (typeof value !== "string" || !/^[A-Za-z0-9_-]+$/.test(value)) throw new Error("firebase_token_encoding_invalid");
   const decoded = JSON.parse(atob(value.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - value.length % 4) % 4)));
   if (!decoded || typeof decoded !== "object" || Array.isArray(decoded)) throw new Error("firebase_token_payload_invalid");
   return decoded;
 };
+
+export async function verifyRs256Signature(parts, jwk) {
+  const key = await crypto.subtle.importKey(
+    "jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"],
+  );
+  const signature = Uint8Array.from(atob(parts[2].replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - parts[2].length % 4) % 4)), (c) => c.charCodeAt(0));
+  return crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, signature, encoder.encode(parts[0] + "." + parts[1]));
+}
 
 function pemToBytes(pem) {
   const body = pem.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g, "");
@@ -161,12 +169,7 @@ export async function verifyFirebaseIdToken(token, projectId, options = {}) {
   }
   if (!jwk) throw new Error("firebase_signing_key_not_found");
 
-  const publicKey = await crypto.subtle.importKey(
-    "jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"],
-  );
-  const signature = Uint8Array.from(atob(parts[2].replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - parts[2].length % 4) % 4)), (c) => c.charCodeAt(0));
-  const valid = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", publicKey, signature, encoder.encode(parts[0] + "." + parts[1]));
-  if (!valid) throw new Error("firebase_token_signature_invalid");
+  if (!await verifyRs256Signature(parts, jwk)) throw new Error("firebase_token_signature_invalid");
 
   if (claims.aud !== projectId || claims.iss !== FIREBASE_ISSUER + projectId) throw new Error("firebase_token_project_invalid");
   if (typeof claims.sub !== "string" || claims.sub.length === 0 || claims.sub.length > 128) throw new Error("firebase_token_subject_invalid");

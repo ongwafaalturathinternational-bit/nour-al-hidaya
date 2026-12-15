@@ -1,7 +1,7 @@
 const STAGING_PROJECT_ID = "wat-connect-staging";
 const STAGING_SERVICE_ACCOUNT_DOMAIN = STAGING_PROJECT_ID + ".iam.gserviceaccount.com";
 
-export function readServerConfig(env = {}) {
+export function readServerConfig(env = {}, { requireTurnstile = true } = {}) {
   const errors = [];
 
   if (env.WAT_ENV !== "staging") {
@@ -27,7 +27,7 @@ export function readServerConfig(env = {}) {
   }
 
   const turnstileSecret = String(env.TURNSTILE_SECRET_KEY ?? "").trim();
-  if (turnstileSecret.length < 16) {
+  if (requireTurnstile && turnstileSecret.length < 16) {
     errors.push("TURNSTILE_SECRET_KEY is missing");
   }
 

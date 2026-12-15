@@ -86,7 +86,8 @@ async function resolveLearningEnrollmentWithStatus(firestore, enrollmentId, expe
   const enrollment = await read(firestore, "learningEnrollments", enrollmentId);
   const check = validateLearningEnrollment(enrollment);
   if (!check.ok) throw new Error(check.error);
-  if (enrollment.status !== expectedStatus) throw new Error(expectedStatus === "active"
+  const allowedStatuses = Array.isArray(expectedStatus) ? expectedStatus : [expectedStatus];
+  if (!allowedStatuses.includes(enrollment.status)) throw new Error(expectedStatus === "active"
     ? "enrollment_not_active" : "enrollment_not_pending");
 
   const [structure, program] = await Promise.all([
@@ -132,6 +133,10 @@ export function resolveLearningEnrollment(firestore, enrollmentId) {
 /** Pending-only resolver reserved for administrative review. */
 export function resolvePendingLearningEnrollment(firestore, enrollmentId) {
   return resolveLearningEnrollmentWithStatus(firestore, enrollmentId, "pending");
+}
+
+export function resolveEnrollmentForDecision(firestore, enrollmentId) {
+  return resolveLearningEnrollmentWithStatus(firestore, enrollmentId, ["pending", "active", "rejected"]);
 }
 
 

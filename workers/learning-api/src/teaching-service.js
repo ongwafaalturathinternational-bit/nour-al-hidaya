@@ -1,0 +1,112 @@
+import { validFinanceDate } from "../../finance-api/src/register-validation.mjs";
+import { authorizeLearningEnrollment, authorizeLearningGroup } from "./learning-authorization.js";
+import { isRegistrationOperationId, registrationOperation } from "./registration-idempotency.js";
+
+const id = value => typeof value === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(value);
+const hash = /^[a-f0-9]{64}$/;
+const outcomes = new Set(["present", "absent", "excused"]);
+const fail = (status, error) => ({ ok: false, status, error });
+const create = (collection, id, fields) => ({ operation: "create", collection, id, fields, precondition: { exists: false } });
+
+async function read(firestore, collection, id) {
+  try {
+    return (await firestore.getDocument(collection, id))?.fields;
+  } catch (error) {
+    if (error?.message === "firestore_document_not_found") return null;
+    throw error;
+  }
+}
+
+async function mutate(config, options, run) {
+  if (config?.environment !== "staging" || config.firebaseProjectId !== "wat-connect-staging" ||
+      !options?.registrationKey || typeof options.firestore?.runRegistrationTransaction !== "function") {
+    return fail(503, "teaching_unavailable");
+  }
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      return await options.firestore.runRegistrationTransaction(run);
+    } catch (error) {
+      if (error?.message !== "firestore_document_conflict") return fail(503, "teaching_unavailable");
+    }
+  }
+  return fail(409, "teaching_conflict");
+}
+
+async function persist(firestore, { key, operationId, action, actor, collection, payload, targetId, now }) {
+  const identity = await registrationOperation({ namespace: action + ":" + actor, operationId, key, payload });
+  const receipt = await read(firestore, "syncReceipts", identity.receiptId);
+  if (receipt) {
+    const recordedId = receipt.targetId?.stringValue;
+    if (receipt.fingerprint?.stringValue !== identity.fingerprint || !hash.test(recordedId ?? "") ||
+        (targetId && recordedId !== targetId)) return fail(409, "teaching_operation_conflict");
+    if (!await read(firestore, collection, recordedId)) return fail(503, "teaching_unavailable");
+    return { ok: true, id: recordedId, replayed: true };
+  }
+  if (targetId && await read(firestore, collection, targetId)) return fail(409, "attendance_already_recorded");
+
+  const entityId = targetId ?? identity.receiptId;
+  await firestore.commitDocuments([
+    create(collection, entityId, { ...payload, actorUid: actor, occurredAt: now }),
+    create("syncReceipts", identity.receiptId, { targetId: entityId, fingerprint: identity.fingerprint }),
+    create("learningAuditLogs", "teaching-" + identity.receiptId, {
+      action, actorUid: actor, targetId: entityId, occurredAt: now,
+    }),
+  ]);
+  return { ok: true, id: entityId, replayed: false };
+}
+
+export async function scheduleLearningSession(request, config, input, options) {
+  if (!input || Object.keys(input).sort().join() !== "groupId,lesson,operationId,sessionDate" ||
+      !id(input.groupId) || !isRegistrationOperationId(input.operationId) || !validFinanceDate(input.sessionDate) ||
+      typeof input.lesson !== "string" || !input.lesson.trim() || input.lesson.length > 120) {
+    return fail(400, "session_input_invalid");
+  }
+  return mutate(config, options, async firestore => {
+    const authorized = await authorizeLearningGroup(request, config, "learning.sessions.manage", input.groupId, { ...options, firestore });
+    if (!authorized.ok) return authorized;
+    const { groupId, programId, structureId, siteId = null, periodId } = authorized.resource;
+    if (!periodId) return fail(409, "session_group_period_required");
+    return persist(firestore, {
+      collection: "learningSessions", action: "session.schedule", actor: authorized.principal.uid,
+      key: options.registrationKey, operationId: input.operationId, now: options.now ?? new Date(),
+      payload: { groupId, programId, structureId, siteId, periodId, lesson: input.lesson.trim(),
+        sessionDate: input.sessionDate, status: "scheduled" },
+    });
+  });
+}
+
+export async function recordLearningAttendance(request, config, sessionId, input, options) {
+  if (!id(sessionId) || !input || Object.keys(input).sort().join() !== "enrollmentId,operationId,status" ||
+      !id(input.enrollmentId) || !isRegistrationOperationId(input.operationId) || !outcomes.has(input.status)) {
+    return fail(400, "attendance_input_invalid");
+  }
+  return mutate(config, options, async firestore => {
+    const authorized = await authorizeLearningEnrollment(
+      request, config, "learning.attendance.manage", input.enrollmentId, { ...options, firestore },
+    );
+    if (!authorized.ok) return authorized;
+    const session = await read(firestore, "learningSessions", sessionId);
+    if (!session) return fail(404, "session_unavailable");
+    const status = session.status?.stringValue;
+    const date = session.sessionDate?.stringValue;
+    const now = options.now ?? new Date();
+    const today = new Date(now.getTime() + 3600000).toISOString().slice(0, 10);
+    if (status !== "scheduled" || !validFinanceDate(date) || date > today) return fail(409, "session_attendance_unavailable");
+
+    const { groupId, programId, structureId, siteId = null, periodId } = authorized.resource;
+    if (!groupId || ["groupId", "programId", "structureId", "periodId"].some(
+      field => session[field]?.stringValue !== authorized.resource[field],
+    ) || (siteId === null ? session.siteId?.nullValue !== null : session.siteId?.stringValue !== siteId)) {
+      return fail(403, "attendance_session_perimeter_denied");
+    }
+    const identity = JSON.stringify([sessionId, input.enrollmentId]);
+    const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(identity)));
+    const targetId = Array.from(digest, byte => byte.toString(16).padStart(2, "0")).join("");
+    return persist(firestore, {
+      collection: "learningAttendance", action: "attendance.record", actor: authorized.principal.uid, targetId,
+      key: options.registrationKey, operationId: input.operationId, now,
+      payload: { sessionId, enrollmentId: input.enrollmentId, groupId, programId, structureId, siteId, periodId,
+        status: input.status, sessionDate: date },
+    });
+  });
+}

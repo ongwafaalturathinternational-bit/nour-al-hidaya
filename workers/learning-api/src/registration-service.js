@@ -71,7 +71,7 @@ export async function persistVerifiedRegistration({
       ] : []),
       create("learningEnrollments",enrollmentId,pending),
       create(receipts,identity.receiptId,{enrollmentId,fingerprint:identity.fingerprint}),
-      create("learningAuditLogs",crypto.randomUUID(),{
+      create("learningAuditLogs","submission-"+enrollmentId,{
         action:"registration.submit",targetId:enrollmentId,occurredAt:new Date(),
         ...(actorUid ? { actorUid } : {})
       })
@@ -134,7 +134,7 @@ async function submitInTransaction(request, config, input, options) {
   });
 }
 
-const intakeKeys = ["displayName", "groupId", "operationId", "consentRef"];
+const intakeKeys = ["displayName", "groupId", "operationId", "consentRef", "email"];
 
 // Recette interne. La politique de consentement et le raccordement HTTP restent conditionnels.
 export async function submitAssistedIntake(request, config, input, options = {}) {
@@ -146,6 +146,13 @@ export async function submitAssistedIntake(request, config, input, options = {})
       !isRegistrationOperationId(input.operationId)) return { ok: false, status: 400, error: "registration_input_invalid" };
 
   const displayName = input.displayName.trim();
+  if (input.email !== undefined && input.email !== null && typeof input.email !== "string") {
+    return { ok: false, status: 400, error: "registration_email_invalid" };
+  }
+  const email = input.email?.trim() || null;
+  if (email && (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
+    return { ok: false, status: 400, error: "registration_email_invalid" };
+  }
   return runRegistrationTransaction(options, async firestore => {
     const destination = await authorizeLearningGroup(
       request, config, "learning.beneficiaries.create", input.groupId, { ...options, firestore }
@@ -155,7 +162,8 @@ export async function submitAssistedIntake(request, config, input, options = {})
     const { groupId, programId, structureId, siteId, periodId } = destination.resource;
     if (!periodId) return { ok: false, status: 409, error: "registration_group_period_required" };
     const consent = await options.resolveIntakeConsent({
-      firestore, reference: input.consentRef, displayName, actorUid, groupId, operationId: input.operationId.toLowerCase()
+      firestore, reference: input.consentRef, displayName, ...(email ? { email } : {}),
+      actorUid, groupId, operationId: input.operationId.toLowerCase()
     });
     if (consent?.verified !== true || consent.reference !== input.consentRef ||
         !Number.isSafeInteger(consent.revision) || consent.revision < 1) {
@@ -168,7 +176,7 @@ export async function submitAssistedIntake(request, config, input, options = {})
     return persistVerifiedRegistration({
       firestore, namespace: "assisted-intake:" + actorUid, operationId: input.operationId, key, actorUid, retryTransaction: true,
       enrollment: { beneficiaryId: identity.receiptId, groupId, programId, structureId, siteId, periodId },
-      intake: { displayName, consentProofId: consent.reference, consentProofRevision: consent.revision }
+      intake: { displayName, ...(email ? { email } : {}), consentProofId: consent.reference, consentProofRevision: consent.revision }
     });
   });
 }

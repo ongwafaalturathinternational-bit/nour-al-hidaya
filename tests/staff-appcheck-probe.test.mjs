@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
 import test from "node:test";
 import { createAppCheckProbeClient } from "../lib/wat-appcheck-probe.mjs";
 import { createStagingWebAppCheckProbe } from "../lib/wat-appcheck-web.mjs";
@@ -144,4 +146,34 @@ test("la sonde Web initialise le fournisseur à la demande, puis ignore une rép
   replaceSession = true;
   assert.deepEqual(await probe(), { status: "session-changed" });
   assert.equal(calls, 2);
+});
+test("le démarrage Web staging active App Check avant Firestore et Auth", () => {
+  const source = readFileSync(new URL("../firebase-init.js", import.meta.url), "utf8");
+  const expectedHost = new URL(stagingOrigin).hostname;
+  for (const [host, extra, activates] of [
+    [expectedHost, {}, true],
+    [expectedHost, { FIREBASE_APPCHECK_DEBUG_TOKEN: true }, false],
+    [expectedHost, { Capacitor: { isNativePlatform: () => true } }, false],
+    ["preview.example.invalid", {}, false],
+  ]) {
+    const calls = [];
+    const instance = { activate: (_provider, refresh) => calls.push(["app-check", refresh]) };
+    const firebase = {
+      apps: [],
+      initializeApp: options => ({ options }),
+      firestore: () => { calls.push(["firestore"]); return {}; },
+      auth: () => { calls.push(["auth"]); return {}; },
+      appCheck: () => instance,
+    };
+    firebase.appCheck.ReCaptchaEnterpriseProvider = class {};
+    const window = {
+      ...extra, firebase, WAT_FIREBASE_ENV: "staging", WAT_APPCHECK_WEB_SITE_KEY: "public-site-key-for-test-only",
+      location: { origin: "https://" + host, hostname: host, pathname: "/nour-al-hidaya.html" },
+      addEventListener() {},
+    };
+    runInNewContext(source, { window, document: { readyState: "loading", addEventListener() {} }, console });
+    assert.equal(window.WATFirebase.ready, true);
+    assert.deepEqual(calls, activates ? [["app-check", true], ["firestore"], ["auth"]] : [["firestore"], ["auth"]]);
+    assert.equal(window.WATFirebase.webAppCheck, activates ? instance : undefined);
+  }
 });

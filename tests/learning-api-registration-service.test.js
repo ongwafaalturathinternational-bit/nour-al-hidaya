@@ -102,10 +102,10 @@ test("assisted intake needs no beneficiary account and replays the same private 
   assert.equal((await worker.fetch(requestBody(url, input, { Authorization: "" }))).status, 401);
   assert.equal((await worker.fetch(requestBody(url + "?consent=externe"))).status, 400);
   assert.equal((await worker.fetch(new Request(url))).status, 405);
-  assert.equal((await worker.fetch(requestBody(url, { ...input, email: "fictif@example.invalid" }))).status, 400);
+  assert.equal((await worker.fetch(requestBody(url, { ...input, email: "fictif-sans-adresse" }))).status, 400);
   assert.equal((await worker.fetch(requestBody())).status, 409);
   assert.equal((await submit(input, { ...config, environment: "production" })).status, 503);
-  assert.equal((await submit({ ...input, email: "exemple@example.invalid" })).status, 400);
+  assert.equal((await submit({ ...input, email: "exemple@example.invalid" })).status, 409);
   assert.equal((await submit()).error, "registration_consent_unverified");
   assert.equal(commits.length, 0);
   validConsent = true;
@@ -133,10 +133,13 @@ test("assisted intake needs no beneficiary account and replays the same private 
   assert.equal((await worker.fetch(requestBody())).status, 403);
   authorizedGroups = assignment.groupIds;
   actor = "autre-agent-fictif";
-  const distinct = await submit();
+  const distinct = await submit({ ...input, email: "contact@example.invalid" });
   assert.equal(distinct.ok, true);
   assert.notEqual(distinct.enrollmentId, first.enrollmentId);
   assert.equal(commits.length, 2);
+  assert.equal(commits[1][1].fields.email, "contact@example.invalid");
+  assert.doesNotMatch(JSON.stringify(commits[1].filter(row => row.collection !== "learningBeneficiaryPrivate")),
+    /contact@example\.invalid/);
 });
 
 test("agent registration checks both perimeters and uses the server group period", async () => {

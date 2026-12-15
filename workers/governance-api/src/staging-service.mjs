@@ -6,7 +6,7 @@ import {createDraftHandler,draftExchange} from "./correspondence-drafts.mjs";
 
 // Backend privé, dépendances Firebase Admin fournies par le runtime de recette.
 export function createPrivateService(deps){
-  if (process.env.FIRESTORE_EMULATOR_HOST || process.env.FIRESTORE_HOST ||
+  if (globalThis.process?.env?.FIRESTORE_EMULATOR_HOST || globalThis.process?.env?.FIRESTORE_HOST ||
       deps.app?.options?.projectId !== "wat-connect-staging") throw Error("staging_required");
   const verifyStaffContext = createStagingStaffContextVerifier(deps);
   const probe = createStagingAppCheckProbe(deps);

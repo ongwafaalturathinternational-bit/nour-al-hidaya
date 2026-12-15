@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { authorizeLearningGroup, authorizeLearningEnrollment } from "../workers/learning-api/src/learning-authorization.js";
+import { listLearningGroupEnrollments } from "../workers/learning-api/src/enrollment-directory.js";
 
 const principal = { uid: "staff-1", role: "formateur", scopes: ["learning.beneficiaries.read"] };
 const assignment = {
@@ -61,6 +62,29 @@ test("authorizes only after resolving group perimeter from Firestore", async () 
   assert.deepEqual(deps.calls, [
     "learningGroups", "learningStructures", "programs", "learningSites", "learningStaffAssignments",
   ]);
+});
+
+test("the roster page omits private fields and enrollments outside the canonical group", async () => {
+  const scope = "learning.enrollments.read";
+  const deps = setup({
+    staff: { ok: true, principal: { ...principal, scopes: [scope] } },
+    assignments: { fields: { active: encode(true), assignments: encode([{ ...assignment, scopeGrants: [scope] }]) } },
+  });
+  deps.firestore.listGroupEnrollments = async (group, cursor, limit) => {
+    assert.deepEqual([group, cursor, limit], ["group-a", "page-cursor", 41]);
+    const fields = {
+      groupId: encode("group-a"), programId: encode("program-a"), structureId: encode("structure-a"),
+      siteId: encode("site-a"), status: encode("active"), email: encode("fictitious@example.invalid"),
+    };
+    return [
+      { id: "enrollment-a", fields },
+      { id: "wrong-site", fields: { ...fields, siteId: encode("site-b") } },
+    ];
+  };
+  const response = await listLearningGroupEnrollments(
+    new Request("https://example.invalid/registry?after=page-cursor"), {}, "group-a", deps,
+  );
+  assert.deepEqual(response, { ok: true, enrollments: [{ enrollmentId: "enrollment-a", status: "active" }], after: null });
 });
 
 test("does not bypass failed staff authorization", async () => {

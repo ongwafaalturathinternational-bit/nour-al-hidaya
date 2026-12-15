@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Admissions — Nour Al-Hidaya</title>
+  <link rel="stylesheet" href="lib/espace.css">
+  <link rel="icon" href="nour-icon-192.png">
+  <style>
+    main form { display: grid; gap: .65rem; min-width: 0; }
+    main .panel { margin-block: 1rem; }
+    #office-status, #office-dossier, #office-directory-items { overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <main class="welcome">
+    <header class="panel-head">
+      <a class="btn secondary" href="index.html#connexion" data-copy="back">WAT Connect</a>
+      <nav aria-label="Langue" class="wat-entry-langs">
+        <button type="button" data-lang="fr" lang="fr">FR</button>
+        <button type="button" data-lang="en" lang="en">EN</button>
+        <button type="button" data-lang="ar" lang="ar">AR</button>
+      </nav>
+    </header>
+    <img class="wat-entry-logo" src="wat-nour.png" alt="Nour Al-Hidaya">
+    <h1 data-copy="title">Admissions Nour Al-Hidaya</h1>
+    <p id="office-status" role="status" aria-live="polite"></p>
+    <button id="office-retry" type="button" class="btn secondary" data-copy="retry" hidden>Synchroniser la saisie en attente</button>
+    <section id="office-intake" class="panel" hidden>
+      <h2 data-copy="intake">Inscription assistée</h2>
+      <form data-action="intake" autocomplete="off">
+        <label class="field"><span data-copy="name">Nom du bénéficiaire</span><input name="displayName" required maxlength="120" dir="auto"></label>
+        <label class="field"><span data-copy="email">E-mail facultatif</span><input name="email" type="email" maxlength="254" dir="ltr"></label>
+        <label class="field"><span data-copy="group">Référence du groupe</span><input name="groupId" required maxlength="128" pattern="[A-Za-z0-9_-]+" dir="ltr"></label>
+        <label class="field"><span data-copy="consent">Référence de la preuve de consentement</span><input name="consentRef" required maxlength="128" pattern="[A-Za-z0-9_-]+" dir="ltr"></label>
+        <label class="field"><span data-copy="operation">Identifiant d’opération de la preuve</span><input name="operationId" required minlength="36" maxlength="36" dir="ltr"></label>
+        <button class="btn" data-copy="submit">Enregistrer l’inscription</button>
+      </form>
+    </section>
+    <section id="office-review" class="panel" hidden>
+      <h2 data-copy="review">Consulter une admission en attente</h2>
+      <form data-action="review" autocomplete="off">
+        <label class="field"><span data-copy="reference">Référence du dossier</span><input name="enrollmentId" required maxlength="128" pattern="[A-Za-z0-9_-]+" dir="ltr"></label>
+        <button class="btn" data-copy="open">Consulter</button>
+      </form>
+      <dl id="office-dossier" class="detail"></dl>
+      <form data-action="decision" hidden>
+        <button class="btn" name="decision" value="admit" data-copy="admit">Admettre</button>
+        <button class="btn secondary" name="decision" value="reject" data-copy="reject">Refuser</button>
+      </form>
+      <form data-action="duplicate" hidden autocomplete="off">
+        <label class="field"><span data-copy="retain">Référence de l’inscription active à conserver</span><input name="canonicalEnrollmentId" required maxlength="112" pattern="[A-Za-z0-9_-]+" dir="ltr"></label>
+        <button class="btn secondary" data-copy="duplicate">Clore le doublon vérifié</button>
+      </form>
+    </section>
+    <section id="office-session" class="panel" hidden>
+      <h2 data-copy="teaching">Planifier un enseignement</h2>
+      <form data-action="schedule" autocomplete="off">
+        <input name="operationId" type="hidden">
+        <label class="field"><span data-copy="group">Référence du groupe</span><input name="groupId" maxlength="128" required pattern="[A-Za-z0-9_-]+" dir="ltr"></label>
+        <label class="field"><span data-copy="lesson">Intitulé du cours</span><input name="lesson" maxlength="120" required dir="auto"></label>
+        <label class="field"><span data-copy="date">Date</span><input name="sessionDate" type="date" required></label>
+        <button class="btn" data-copy="schedule">Enregistrer la séance</button>
+      </form>
+    </section>
+    <section id="office-attendance" class="panel" hidden>
+      <h2 data-copy="attendanceHeading">Présences</h2>
+      <form data-action="attendance" autocomplete="off">
+        <input name="operationId" type="hidden">
+        <label class="field"><span data-copy="sessionReference">Référence de la séance</span><input name="sessionId" required maxlength="128" pattern="[A-Za-z0-9_-]+" dir="ltr"></label>
+        <label class="field"><span data-copy="reference">Référence du dossier</span><input name="enrollmentId" maxlength="112" required pattern="[A-Za-z0-9_-]+" dir="ltr"></label>
+        <label class="field"><span data-copy="state">État</span><select name="status" required>
+          <option value="present" data-copy="present">Présent</option>
+          <option value="absent" data-copy="absent">Absent</option>
+          <option value="excused" data-copy="excused">Excusé</option>
+        </select></label>
+        <button class="btn" data-copy="recordAttendance">Enregistrer la présence</button>
+      </form>
+    </section>
+    <section id="office-directory" class="panel" hidden>
+      <h2 data-copy="directoryHeading">Registre du groupe</h2>
+      <form data-action="directory" autocomplete="off">
+        <label class="field"><span data-copy="group">Référence du groupe</span><input name="groupId" maxlength="128" required pattern="[A-Za-z0-9_-]+" dir="ltr"></label>
+        <button class="btn" data-copy="search">Rechercher</button>
+      </form>
+      <p id="office-directory-count"></p>
+      <ul id="office-directory-items"></ul>
+      <button id="office-directory-next" type="button" class="btn secondary" data-copy="next" hidden>Page suivante</button>
+      <button id="office-directory-export" type="button" class="btn secondary" data-copy="export" hidden>Exporter cette page</button>
+    </section>
+  </main>
+  <script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore-compat.js"></script>
+  <script src="firebase-init.js"></script>
+  <script type="module" src="lib/wat-nour-office.mjs"></script>
+</body>
+</html>

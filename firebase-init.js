@@ -74,6 +74,21 @@
       throw new Error("La configuration Firebase active ne correspond pas à l’environnement attendu.");
     }
     const app = existingApp || window.firebase.initializeApp(firebaseConfig);
+    let webAppCheck;
+    if (environment === "staging" && window.location.origin === "https://wat-connect-staging.ongwafaalturathinternational.workers.dev" &&
+        !window.Capacitor?.isNativePlatform?.() &&
+        (window.FIREBASE_APPCHECK_DEBUG_TOKEN === undefined || window.FIREBASE_APPCHECK_DEBUG_TOKEN === false) &&
+        typeof window.WAT_APPCHECK_WEB_SITE_KEY === "string" && /^[A-Za-z0-9_-]{20,128}$/.test(window.WAT_APPCHECK_WEB_SITE_KEY) &&
+        typeof window.firebase.appCheck?.ReCaptchaEnterpriseProvider === "function") {
+      try {
+        const provider = new window.firebase.appCheck.ReCaptchaEnterpriseProvider(window.WAT_APPCHECK_WEB_SITE_KEY);
+        const instance = window.firebase.appCheck(app);
+        instance.activate(provider, true);
+        webAppCheck = instance;
+      } catch {
+        console.warn("Attestation App Check Web indisponible.");
+      }
+    }
     const db = window.firebase.firestore();
     const offlinePages = new Set(["", "index.html", "administration.html", "programmes.html", "activites.html", "projets.html", "club-khuddam.html"]);
     const pageName = window.location.pathname.split("/").pop();
@@ -116,6 +131,7 @@
       projectId: firebaseConfig.projectId,
       environment: environment,
       persistenceReady: persistenceReady,
+      webAppCheck,
       get persistenceEnabled() { return persistenceEnabled; },
       get persistenceStatus() { return persistenceStatus; },
       signOutSafely() {

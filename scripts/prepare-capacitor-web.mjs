@@ -6,10 +6,13 @@ import sharp from "sharp";
 
 const root = process.cwd();
 const output = path.join(root, "web-dist");
+const stagingAppCheckKey = process["env"].WAT_FIREBASE_ENV === "staging"
+  ? process["env"].WAT_APPCHECK_WEB_SITE_KEY || "6LfLziouAAAAAPiLIT0cr4ybQJmvq5NSCkLyqElR" : undefined;
 const files = [
   "index.html",
   "site-institutionnel.html",
   "nour-al-hidaya.html",
+  "nour-admissions.html",
   "administration.html",
   "institutionnel.html",
   "lib/wat-institutional-client.mjs",
@@ -26,6 +29,7 @@ const files = [
   "lib/wat-nour-write-receipt.mjs",
   "lib/wat-appcheck-probe.mjs",
   "lib/wat-appcheck-web.mjs",
+  "lib/wat-nour-office.mjs",
   "finance.html",
   "lib/finance-create-attempts.mjs",
   "lib/finance-approval.mjs",
@@ -75,7 +79,7 @@ if (process["env"].WAT_FIREBASE_ENV === "staging") {
   const financeFlag = process["env"].WAT_FINANCE_REGISTER_STAGING === "true"
     ? "window.WAT_FINANCE_REGISTER_STAGING = true;\n"
     : "";
-  const appCheckSiteKey = process["env"].WAT_APPCHECK_WEB_SITE_KEY;
+  const appCheckSiteKey = stagingAppCheckKey;
   if (appCheckSiteKey && !/^[A-Za-z0-9_-]{20,128}$/.test(appCheckSiteKey)) {
     throw new Error("Clé publique App Check Web staging invalide.");
   }
@@ -87,7 +91,8 @@ if (process["env"].WAT_FIREBASE_ENV === "staging") {
   const appCheckFlag = appCheckSiteKey
     ? "window.WAT_APPCHECK_WEB_SITE_KEY = " + JSON.stringify(appCheckSiteKey) + ";\n"
     : "";
-  await fs.writeFile(firebaseInit, 'window.WAT_FIREBASE_ENV = "staging";\n' + financeFlag + appCheckFlag + institutionalFlags + source);
+  const nourOffice = process["env"].WAT_ENABLE_NOUR_OFFICE === "true" ? "window.WAT_ENABLE_NOUR_OFFICE = true;\n" : "";
+  await fs.writeFile(firebaseInit, 'window.WAT_FIREBASE_ENV = "staging";\n' + financeFlag + appCheckFlag + institutionalFlags + nourOffice + source);
   const portal = path.join(output, "index.html");
   const portalSource = await fs.readFile(portal, "utf8");
   if (!portalSource.includes("</footer>")) throw new Error("Pied de page de recette introuvable.");
@@ -106,6 +111,7 @@ const sdkFiles = [
   "firebase-auth-compat.js",
   "firebase-firestore-compat.js"
 ];
+if (stagingAppCheckKey) sdkFiles.push("firebase-app-check-compat.js");
 for (const file of sdkFiles) {
   const url = `https://www.gstatic.com/firebasejs/11.10.0/${file}`;
   const cache = process["env"].WAT_FIREBASE_SDK_DIR;
@@ -113,7 +119,8 @@ for (const file of sdkFiles) {
     const hashes = {
       "firebase-app-compat.js": "16fc846e94d74deed335af1fa0edef0b744f62cbcf6b797449e77de7ef161054",
       "firebase-auth-compat.js": "93880bbf2d89094d62df8ece3719516c2b7c748e95a47bcfc01aa9e98dba22d8",
-      "firebase-firestore-compat.js": "435c1f0992c3d7ece244e7b13f2ff518ec7a788bae56bb57048c56f1e3223c8c"
+      "firebase-firestore-compat.js": "435c1f0992c3d7ece244e7b13f2ff518ec7a788bae56bb57048c56f1e3223c8c",
+      "firebase-app-check-compat.js": "cef431ccd7878dcf16b9cab8127a60cc3f13211c85a4adcd8f75cecf557f812e"
     };
     const bytes = await fs.readFile(path.join(cache, file));
     if (createHash("sha256").update(bytes).digest("hex") !== hashes[file]) throw new Error("SDK invalide " + file);
@@ -146,6 +153,10 @@ for (const file of htmlFiles) {
   let html = await fs.readFile(target, "utf8");
   for (const sdk of sdkFiles) {
     html = html.replaceAll(`https://www.gstatic.com/firebasejs/11.10.0/${sdk}`, `./vendor/${sdk}`);
+  }
+  if (stagingAppCheckKey) {
+    html = html.replace(/<script\b[^>]*\bsrc=["'](?:\.\/)?firebase-init\.js["'][^>]*>/i,
+      tag => '<script src="./vendor/firebase-app-check-compat.js"></script>' + tag);
   }
   await fs.writeFile(target, html);
 }
