@@ -1,3 +1,4 @@
+import { createDraftHandler } from "./correspondence-drafts.mjs";
 import { createAgendaSessionVerifier } from "../../agenda-api/src/firebase-session.mjs";
 
 const path = "/api/institutional/workspace";
@@ -6,15 +7,17 @@ const json = (status, data) => Response.json(data, {
 });
 
 export function createInstitutionalPortalWorker({
-  config, verifyFirebaseIdToken, lookupFirebaseAuthUser, readWorkspace
+  config, verifyFirebaseIdToken, lookupFirebaseAuthUser, readWorkspace, verifyStaffContext, exchange
 } = {}) {
   const authenticate = config?.environment === "staging" && config.firebaseProjectId === "wat-connect-staging" &&
     [verifyFirebaseIdToken, lookupFirebaseAuthUser, readWorkspace].every(dependency => typeof dependency === "function")
     ? createAgendaSessionVerifier({ config, verifyFirebaseIdToken, lookupFirebaseAuthUser })
     : null;
+  const drafts=createDraftHandler({verifyStaffContext,exchange});
   return {
     async fetch(request, env) {
       const url = new URL(request.url);
+      if (url.pathname === "/api/institutional/draft") return drafts(request,env);
       if (url.pathname !== path) return json(404, { reason: "not_found" });
       if (!authenticate || env?.WAT_ENV !== "staging" || env.FIREBASE_PROJECT_ID !== "wat-connect-staging" ||
           env.WAT_ENABLE_INSTITUTIONAL_READ !== "true") return json(503, { reason: "institutional_workspace_unavailable" });
