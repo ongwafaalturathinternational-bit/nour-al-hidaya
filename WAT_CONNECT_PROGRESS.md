@@ -1,5 +1,12 @@
 # WAT Connect — rapport de progression
 
+## Nour — enseignements, présences et reprise de transmission
+
+- Le bureau Nour peut planifier une séance dans un groupe et marquer la présence d’un apprenant déjà admis. Les droits de gestion des séances et des présences restent distincts des droits d’admission. Le serveur vérifie le groupe, le programme, la structure, le site, la période et l’état de l’inscription. Il refuse les présences pour une séance future ou hors périmètre.
+- La séance ou la présence, le reçu de synchronisation et l’audit sont écrits dans une seule transaction. Une inscription ne peut recevoir qu’une présence initiale par séance. Le rejeu du même identifiant restitue le reçu. Une rectification future devra suivre un circuit dédié plutôt que réécrire silencieusement le relevé.
+- Une saisie d’enseignement ou de présence interrompue peut être retransmise automatiquement au retour du réseau tant que la fenêtre et la session restent ouvertes. La saisie en attente reste en mémoire et le navigateur avertit avant fermeture. Les inscriptions et décisions exigent une connexion. La file persistante sécurisée, les fusions de doublons, la gestion des niveaux, les listes et l’export du registre restent à terminer.
+- 174 tests ciblés réussis. Le Worker privé et l’interface sont livrés en brouillon. Les nouvelles routes des séances et présences exigent une activation explicite et restent fermées sur le staging public #302.
+
 ## Staging privé, admissions Nour et préparatifs de campagne
 
 - Le fichier wrangler.private.staging.json cible le Worker staging existant. Seules les routes /api/* entrent dans le script en priorité. Les trois routes institutionnelles réutilisent les vérificateurs de session, les mandats, les lecteurs de décisions et le stockage de brouillons existants. L’adaptateur REST plafonne à 32 lectures Firestore par transaction et écrit le brouillon avec son historique append-only. Le brouillon staging est limité à 64 Kio au niveau de la route. Les options de routes restent fermées par défaut. La compilation Wrangler à blanc ne mesure pas le CPU des invocations Workers Free.

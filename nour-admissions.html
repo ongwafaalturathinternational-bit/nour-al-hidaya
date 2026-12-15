@@ -21,6 +21,7 @@
     <img class="wat-entry-logo" src="wat-nour.png" alt="Nour Al-Hidaya">
     <h1 data-copy="title">Admissions Nour Al-Hidaya</h1>
     <p id="office-status" role="status" aria-live="polite"></p>
+    <button id="office-retry" type="button" class="btn secondary" data-copy="retry" hidden>Synchroniser la saisie en attente</button>
     <section id="office-intake" class="panel" hidden>
       <h2 data-copy="intake">Inscription assistée</h2>
       <form data-action="intake" autocomplete="off">
@@ -42,6 +43,30 @@
       <form data-action="decision" hidden>
         <button class="btn" name="decision" value="admit" data-copy="admit">Admettre</button>
         <button class="btn secondary" name="decision" value="reject" data-copy="reject">Refuser</button>
+      </form>
+    </section>
+    <section id="office-session" class="panel" hidden>
+      <h2 data-copy="teaching">Planifier un enseignement</h2>
+      <form data-action="schedule" autocomplete="off">
+        <input name="operationId" type="hidden">
+        <label class="field"><span data-copy="group">Référence du groupe</span><input name="groupId" maxlength="128" required pattern="[A-Za-z0-9_-]+" dir="ltr"></label>
+        <label class="field"><span data-copy="lesson">Intitulé du cours</span><input name="lesson" maxlength="120" required dir="auto"></label>
+        <label class="field"><span data-copy="date">Date</span><input name="sessionDate" type="date" required></label>
+        <button class="btn" data-copy="schedule">Enregistrer la séance</button>
+      </form>
+    </section>
+    <section id="office-attendance" class="panel" hidden>
+      <h2 data-copy="attendanceHeading">Présences</h2>
+      <form data-action="attendance" autocomplete="off">
+        <input name="operationId" type="hidden">
+        <label class="field"><span data-copy="sessionReference">Référence de la séance</span><input name="sessionId" required maxlength="128" pattern="[A-Za-z0-9_-]+" dir="ltr"></label>
+        <label class="field"><span data-copy="reference">Référence du dossier</span><input name="enrollmentId" maxlength="112" required pattern="[A-Za-z0-9_-]+" dir="ltr"></label>
+        <label class="field"><span data-copy="state">État</span><select name="status" required>
+          <option value="present" data-copy="present">Présent</option>
+          <option value="absent" data-copy="absent">Absent</option>
+          <option value="excused" data-copy="excused">Excusé</option>
+        </select></label>
+        <button class="btn" data-copy="recordAttendance">Enregistrer la présence</button>
       </form>
     </section>
   </main>

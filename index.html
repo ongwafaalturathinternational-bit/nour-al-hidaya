@@ -146,7 +146,7 @@ if(WATFirebase.environment==="staging"&&WATFirebase.projectId==="wat-connect-sta
  addModule("▤","Espace institutionnel","Consulter le suivi des décisions et vos périmètres institutionnels.","Ouvrir l’espace institutionnel","institutionnel.html");
 }
 if(window.WAT_ENABLE_NOUR_OFFICE===true&&WATFirebase.webAppCheck&&Array.isArray(staff.scopes)&&
-  staff.scopes.some(scope=>["learning.beneficiaries.create","learning.enrollments.review","learning.enrollments.decide"].includes(scope))){
+  staff.scopes.some(scope=>["learning.beneficiaries.create","learning.enrollments.review","learning.enrollments.decide","learning.sessions.manage","learning.attendance.manage"].includes(scope))){
   addModule("",tr("Admissions Nour","Nour admissions","قبول نور الهداية"),"",
     tr("Ouvrir les admissions","Open admissions","فتح القبول"),"nour-admissions.html");
 }

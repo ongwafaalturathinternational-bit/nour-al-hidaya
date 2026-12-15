@@ -25,6 +25,7 @@ const COLLECTIONS = new Set([
 const WRITABLE_COLLECTIONS = new Set([...COLLECTIONS].filter((name) => name !== "staffAccess"));
 const APPEND_ONLY_COLLECTIONS = new Set(["learningAuditLogs", "learningRegistrationReceipts", "learningAssignmentReceipts", "syncReceipts"]);
 const UPDATABLE_COLLECTIONS = new Set([...WRITABLE_COLLECTIONS].filter((name) => !APPEND_ONLY_COLLECTIONS.has(name)));
+const TRANSACTION_ONLY = new Set(["learningEnrollments", "learningSessions", "learningAttendance"]);
 
 function assertDocumentTarget(collection, documentId, allowedCollections = COLLECTIONS) {
   if (!(allowedCollections.has(collection) || (allowedCollections === COLLECTIONS && READ_ONLY_COLLECTIONS.has(collection)))) throw new Error("firestore_collection_not_allowed");
@@ -128,7 +129,7 @@ export function createFirestoreRestClient(config, options = {}) {
     },
 
     async createDocument(collection, id, fields) {
-      if (collection === "learningEnrollments") throw new Error("firestore_enrollment_transaction_required");
+      if (TRANSACTION_ONLY.has(collection)) throw new Error("firestore_learning_transaction_required");
       assertDocumentTarget(collection, id, WRITABLE_COLLECTIONS);
       const encodedFields = encodeFields(fields);
       const url = API_ROOT + "/projects/wat-connect-staging/databases/(default)/documents/" +
@@ -141,7 +142,7 @@ export function createFirestoreRestClient(config, options = {}) {
     },
 
     async updateDocument(collection, id, fields) {
-      if (collection === "learningEnrollments") throw new Error("firestore_enrollment_transaction_required");
+      if (TRANSACTION_ONLY.has(collection)) throw new Error("firestore_learning_transaction_required");
       assertDocumentTarget(collection, id, UPDATABLE_COLLECTIONS);
       const encodedFields = encodeFields(fields);
       const url = documentUrl(collection, id) + "?" +
@@ -187,6 +188,30 @@ export function createFirestoreRestClient(config, options = {}) {
       }
       const registration = writes.some(write =>
         write?.collection === "learningEnrollments" || write?.collection === "learningRegistrationReceipts");
+      const teachingRecord = writes.find(write =>
+        write?.collection === "learningSessions" || write?.collection === "learningAttendance");
+      if (teachingRecord) {
+        const receipt = writes.find(write => write?.collection === "syncReceipts");
+        const audit = writes.find(write => write?.collection === "learningAuditLogs");
+        const schedule = teachingRecord.collection === "learningSessions";
+        const expected = schedule ? "actorUid,groupId,lesson,occurredAt,periodId,programId,sessionDate,siteId,status,structureId"
+          : "actorUid,enrollmentId,groupId,occurredAt,periodId,programId,sessionDate,sessionId,siteId,status,structureId";
+        if (!transaction || writes.length !== 3 || writes.some(write => write?.operation !== "create") ||
+            !receipt || !audit || audit.id !== "teaching-" + receipt.id ||
+            !/^[a-f0-9]{64}$/.test(teachingRecord.id) || !/^[a-f0-9]{64}$/.test(receipt.id) ||
+            !/^[a-f0-9]{64}$/.test(receipt.fields?.fingerprint ?? "") ||
+            receipt.fields?.targetId !== teachingRecord.id || audit.fields?.targetId !== teachingRecord.id ||
+            Object.keys(receipt.fields).sort().join() !== "fingerprint,targetId" ||
+            audit.fields?.action !== (schedule ? "session.schedule" : "attendance.record") ||
+            !/^[A-Za-z0-9_-]{1,128}$/.test(teachingRecord.fields?.actorUid ?? "") ||
+            audit.fields.actorUid !== teachingRecord.fields.actorUid ||
+            !(audit.fields.occurredAt instanceof Date) ||
+            Object.keys(audit.fields).sort().join() !== "action,actorUid,occurredAt,targetId" ||
+            Object.keys(teachingRecord.fields).sort().join() !== expected ||
+            !(schedule ? teachingRecord.fields.status === "scheduled" : ["present", "absent", "excused"].includes(teachingRecord.fields.status))) {
+          throw new Error("firestore_teaching_commit_invalid");
+        }
+      }
       const decision = writes.some(write => write?.collection === "learningAuditLogs" &&
         write.fields?.action === "registration.decision");
       if (decision) {
@@ -203,10 +228,11 @@ export function createFirestoreRestClient(config, options = {}) {
           throw new Error("firestore_admission_commit_invalid");
         }
       }
-      if (transaction && !registration) throw new Error("firestore_transaction_target_invalid");
+      if (transaction && !registration && !teachingRecord) throw new Error("firestore_transaction_target_invalid");
       const intake = registration && writes.some(write => write?.collection === "learningBeneficiaries" ||
         write?.collection === "learningBeneficiaryPrivate");
-      const allowed = decision ? ["learningEnrollments", "learningAuditLogs"] : registration
+      const allowed = teachingRecord ? [teachingRecord.collection, "syncReceipts", "learningAuditLogs"]
+        : decision ? ["learningEnrollments", "learningAuditLogs"] : registration
         ? ["learningEnrollments", "learningRegistrationReceipts", "learningAuditLogs",
           ...(intake ? ["learningBeneficiaries", "learningBeneficiaryPrivate"] : [])]
         : ["learningStaffAssignments", "learningAssignmentReceipts", "learningAuditLogs"];

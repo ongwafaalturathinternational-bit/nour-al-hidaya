@@ -2,6 +2,7 @@ import { readServerConfig } from "./config.js";
 import { readLearningAppIds, verifyLearningAppCheck } from "./app-check.js";
 import { decideLearningAdmission } from "./admission-service.js";
 import { createIntakeConsentReader } from "./intake-consent.js";
+import { scheduleLearningSession, recordLearningAttendance } from "./teaching-service.js";
 import { authorizeLearningEnrollmentReview } from "./learning-authorization.js";
 import { createFirestoreRestClient } from "./firestore-rest.js";
 import { readRegistrationRequest } from "./registration-request.js";
@@ -21,6 +22,8 @@ const json = (body, status = 200, extraHeaders = {}) =>
 const reviewPath = "/api/learning/registrations/review";
 const agentPath = "/api/learning/registrations/agent";
 const decisionPattern = /^\/api\/learning\/registrations\/([A-Za-z0-9_-]{1,112})\/decision$/;
+const sessionsPath = "/api/learning/sessions";
+const attendancePattern = /^\/api\/learning\/sessions\/([A-Za-z0-9_-]{1,128})\/attendance$/;
 const ROUTES = new Map([
   ["/api/learning/registrations/public", "POST"],
   [agentPath, "POST"],
@@ -39,9 +42,11 @@ const remoteFlags = new Map([
   [agentPath, "WAT_ENABLE_AGENT_REGISTRATION"],
   [assistedRecipePath, "WAT_ENABLE_ASSISTED_INTAKE"],
   [reviewPath, "WAT_ENABLE_ADMISSION_REVIEW"],
+  [sessionsPath, "WAT_ENABLE_LEARNING_SESSIONS"],
 ]);
 export function privateLearningRoute(pathname) {
-  return remoteFlags.get(pathname) ?? (decisionPattern.test(pathname) ? "WAT_ENABLE_ADMISSION_DECISION" : null);
+  return remoteFlags.get(pathname) ?? (decisionPattern.test(pathname) ? "WAT_ENABLE_ADMISSION_DECISION"
+    : attendancePattern.test(pathname) ? "WAT_ENABLE_LEARNING_ATTENDANCE" : null);
 }
 const loopback = new Set(["127.0.0.1", "localhost", "[::1]"]);
 
@@ -187,8 +192,11 @@ export default {
     const secret = env.WAT_REGISTRATION_HMAC_HEX;
     const appIds = readLearningAppIds(env.WAT_LEARNING_APPCHECK_APP_IDS);
     const createsRegistration = url.pathname === agentPath || url.pathname === assistedRecipePath;
+    const attendance = attendancePattern.exec(url.pathname);
+    const teaching = url.pathname === sessionsPath || attendance;
+    const needsKey = createsRegistration || teaching;
     if (!config.ok || !appIds.length ||
-        (createsRegistration && (typeof secret !== "string" || !/^[a-f0-9]{64}$/i.test(secret)))) {
+        (needsKey && (typeof secret !== "string" || !/^[a-f0-9]{64}$/i.test(secret)))) {
       return disabledWorker.fetch(request);
     }
     const token = request.headers.get("x-firebase-appcheck");
@@ -197,7 +205,7 @@ export default {
       return json({ error: "authentication_required" }, 401);
     }
     if (!await verifyLearningAppCheck(token, appIds)) return json({ error: "app_check_required" }, 401);
-    const registrationKey = createsRegistration ? await crypto.subtle.importKey(
+    const registrationKey = needsKey ? await crypto.subtle.importKey(
       "raw",
       Uint8Array.from(secret.match(/../g), byte => parseInt(byte, 16)),
       { name: "HMAC", hash: "SHA-256" },
@@ -206,6 +214,14 @@ export default {
     ) : undefined;
     const firestore = createFirestoreRestClient(config.config);
     const options = { registrationKey, firestore };
+    if (teaching) {
+      const decoded = await readRegistrationRequest(request, 2048);
+      if (!decoded.ok) return json({ error: decoded.error }, decoded.status);
+      const result = attendance
+        ? await recordLearningAttendance(request, config.config, attendance[1], decoded.data, options)
+        : await scheduleLearningSession(request, config.config, decoded.data, options);
+      return result.ok ? json({ id: result.id, replayed: result.replayed }) : json({ error: result.error }, result.status);
+    }
     return createLearningWorker({
       agentRegistration: url.pathname === agentPath ? { enabled: true, config: config.config, options } : undefined,
       remoteIntake: url.pathname === assistedRecipePath ? {
