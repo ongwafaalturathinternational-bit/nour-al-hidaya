@@ -1,3 +1,4 @@
+import {createHash} from "node:crypto";
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -32,8 +33,11 @@ test("les parcours d’accès Nour traduisent leurs commandes et leurs erreurs",
 });
 
 test("WAT Connect affiche son identité visuelle dans l’en-tête", () => {
-  assert.match(portal, /class="wat-logo" src="wat-icon-192\.png"/);
-  assert.match(portal, /\.identity \.wat-logo/);
+  assert.match(portal, /class="wat-entry-logo" src="wat-connect.png"/);
+  assert.ok(portal.includes('src="wat-ong.png"'));
+  for(const [file,digest] of Object.entries({'wat-ong.png': '6a70c8bd6c50cad0cb4ec0192e8ad66af11769cbc6632de3acfd92ce910941a5', 'wat-connect.png': '0091fb24856b0fef936782157b65c9fb358497bea422144d61c790293791b5bd', 'wat-launch.webp': 'd2d885505fe546614d41f2dfb3d47762210ddb01c89fe2cc51301be4a7f48fed'})){
+    assert.equal(createHash("sha256").update(fs.readFileSync(file)).digest("hex"),digest);
+  }
 });
 
 test("l’échec de connexion conserve le mot de passe pour permettre une nouvelle tentative", () => {

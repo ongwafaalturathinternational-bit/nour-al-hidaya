@@ -12,6 +12,12 @@ const areas = {
   decisions: "governance.decisions.read"
 };
 
+export function activePortalGrant(grant,date) {
+  return id(grant?.authority) && Array.isArray(grant.scopes) && validFinanceDate(grant.startsOn) &&
+    validFinanceDate(grant.endsOn) && grant.startsOn <= date && grant.endsOn >= date &&
+    (grant.revokedOn == null || (validFinanceDate(grant.revokedOn) && grant.revokedOn > date));
+}
+
 async function readDecision(read, { reference, minutesId }, authority, date) {
   const minutesHead = await read("governanceMeetingHeads/" + minutesId);
   if (minutesHead?.authority !== authority || !revision(minutesHead.revision)) return null;
@@ -63,6 +69,10 @@ export function createStagingInstitutionalReader({ app, getFirestore, currentDat
     throw new Error("Lecture institutionnelle réservée à l’émulateur local staging.");
   }
   const db = getFirestore(app);
+  return workspaceReader(db,currentDate);
+}
+
+export function workspaceReader(db,currentDate) {
   return async uid => {
     if (!id(uid)) return null;
     return db.runTransaction(async transaction => {
@@ -82,9 +92,7 @@ export function createStagingInstitutionalReader({ app, getFirestore, currentDat
       const available = new Set();
       const decisions = new Map();
       for (const grant of access.authorities) {
-        if (!id(grant?.authority) || !Array.isArray(grant.scopes) || !validFinanceDate(grant.startsOn) ||
-            !validFinanceDate(grant.endsOn) || grant.startsOn > date || grant.endsOn < date ||
-            (grant.revokedOn != null && (!validFinanceDate(grant.revokedOn) || grant.revokedOn <= date))) continue;
+        if (!activePortalGrant(grant,date)) continue;
         for (const [area, scope] of Object.entries(areas)) {
           if (!grant.scopes.includes(scope) || !staff.scopes.includes(scope)) continue;
           available.add(area);
