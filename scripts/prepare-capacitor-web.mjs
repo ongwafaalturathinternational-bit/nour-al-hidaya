@@ -18,6 +18,8 @@ const files = [
   "lib/wat-pilotage.js",
   "wat-connect.png",
   "wat-ong.png",
+  "wat-nour.png",
+  "wat-khuddam.png",
   "wat-launch.webp",
   "lib/espace.css",
   "lib/espace.js",

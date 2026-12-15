@@ -29,3 +29,13 @@ Source V2.5 SHA-256 36d0b67523a58db3c5f9c99a41be92bcd77e94005b2fede5e7c5a2c945e6
 ## 15 décembre — décision de la Présidence après essai Samsung A12
 
 Non-validation graphique et fonctionnelle de bd441eb4. Le déploiement technique est reconnu. Conserver la V2.5 originale et reprendre ses composants sans substitution. Le DOM déployé omet notamment les onglets et les priorités. Les sélecteurs #main du tableau de bord ne ciblent pas le bon écran. Vérifier les 15 profils de référence, les données manquantes et les trois langues sur mobile et ordinateur. Aucune nouvelle activation autorisée. Coordination horaire relue à la reprise, dernière exécution enregistrée à 06 h 08 Bénin.
+
+### Lot Work 2 — branche uniquement
+
+La version active reste bd441eb4. Référence V2.5 lue dans Chromium. En-tête, onglets, pilotage, composition, icônes et deux logos de navigation repris du DOM et des ressources d’origine. Comparaison 360/1366. Navigation selon les accès, aucun choix de rôle à la connexion. Les 15 profils de référence ont des libellés de présentation. Les identifiants absents de la matrice réelle ne créent aucune habilitation. Les rubriques sans route restent désactivées. Vérifier les correspondances avec les mandats avant toute activation.
+
+Projets en cours, priorités, alertes de retard et échéances limités aux projets lisibles. Activités filtrées par mois et statuts réels planifiée, annulée et réalisée. Au-delà de 200 ou hors lecture serveur fiable, pas de total consolidé. Budget, ménages, dossiers, campagnes restent indisponibles. L’espace des décisions utilise le client institutionnel uniquement si le drapeau staging déjà prévu est actif. Aucun changement de ce drapeau. La GED, les validations et la signature ne sont pas opérationnelles.
+
+Rédaction locale pour Présidence, responsable administratif et Secrétariat général. Une copie locale chiffrée par projet, utilisateur et rôle sur demande, phrase distincte non conservée. Pour reprendre après reconnexion, ouvrir la rédaction et saisir la phrase de la copie. La perte de la phrase ou l’effacement des données navigateur ne permet pas la récupération. Aucun dépôt distant.
+
+Contrôles locaux sur réponses fictives : 200 tests Node, navigation 54/54 et scripts/recette-espaces.py sur 21 configurations × 3 langues × 3 largeurs. Reprise et isolation de brouillon, retrait, refus, cache et dépassement testés. Aucun essai authentifié réel de ce lot. À poursuivre : comparaison visuelle de chaque métier, droits effectifs des profils, calendrier complet et GED, traductions métier, App Check, canal Android #291 et contrôle physique. WAFIKRA : trois Workers observés séparément en lecture seule, dernier lot Navigateur-Continuité à reprendre sans appel IA.

@@ -155,7 +155,7 @@ html[data-wat21-public="true"] .site8 .public-card8{min-width:0;overflow-wrap:an
 html[data-contrast=high] h1{color:var(--strong)}
 html[data-wat-entry="yes"] body{background:#fff}html[data-wat-entry="yes"] #header{position:relative;min-height:82px;padding:14px clamp(16px,4vw,44px);display:flex;align-items:center;justify-content:space-between;gap:8px;border:0;direction:ltr;flex-wrap:nowrap}
 .wat-entry-ngo{background:none;border:0;padding:0;display:inline-flex;align-items:center;min-width:44px;min-height:44px}.wat-entry-ngo img{width:64px;height:64px;object-fit:contain}.wat-entry-tools{display:flex;align-items:center;gap:12px}.wat-entry-langs{display:flex;align-items:center;gap:2px}.wat-entry-langs button{background:none;color:var(--muted);border:0;border-radius:4px;padding:5px 8px;font-size:.82rem;font-weight:600;min-width:35px;min-height:44px}.wat-entry-langs button[aria-pressed=true]{color:var(--blue);box-shadow:inset 0 -2px var(--gold)}.wat-entry-tools .ico{border:0;background:none;color:var(--blue);width:44px;min-height:44px}
-#main.wat-entry{min-height:calc(100dvh - var(--header-height));display:grid;grid-template-rows:1fr auto;max-width:none;width:100%;padding:clamp(12px,4vw,32px);margin:0}.wat-entry-centre{align-self:center;justify-self:center;width:min(100%,760px);display:flex;flex-direction:column;align-items:center;text-align:center;gap:clamp(17px,3vh,34px);padding:clamp(20px,5vh,56px) 0}.wat-entry-logo{width:min(90%,560px);height:auto;max-height:24vh;object-fit:contain}.wat-entry-sub{color:var(--ink);font-size:clamp(15px,2vw,20px)}.wat-entry-mission{color:var(--strong);font-size:clamp(20px,3vw,28px);line-height:1.4}.wat-entry-centre .btn{min-width:174px;padding:13px 24px}.wat-entry-demo{font-size:12px;color:var(--muted);text-align:center;margin:0 0 8px}.wat-splash{position:fixed;inset:0;background:white;z-index:10000;display:grid;place-items:center}.wat-splash[hidden]{display:none}.wat-splash img{width:min(54vw,300px);height:auto;display:block}.wat-splash button{position:absolute;bottom:24px;inset-inline-end:24px;background:white;border:1px solid var(--line);border-radius:6px;color:var(--blue);padding:6px 15px}.wat-splash:focus{outline:none}
+#entryMain.wat-entry{min-height:calc(100dvh - var(--header-height));display:grid;grid-template-rows:1fr auto;max-width:none;width:100%;padding:clamp(12px,4vw,32px);margin:0}.wat-entry-centre{align-self:center;justify-self:center;width:min(100%,760px);display:flex;flex-direction:column;align-items:center;text-align:center;gap:clamp(17px,3vh,34px);padding:clamp(20px,5vh,56px) 0}.wat-entry-logo{width:min(90%,560px);height:auto;max-height:24vh;object-fit:contain}.wat-entry-sub{color:var(--ink);font-size:clamp(15px,2vw,20px)}.wat-entry-mission{color:var(--strong);font-size:clamp(20px,3vw,28px);line-height:1.4}.wat-entry-centre .btn{min-width:174px;padding:13px 24px}.wat-entry-demo{font-size:12px;color:var(--muted);text-align:center;margin:0 0 8px}.wat-splash{position:fixed;inset:0;background:white;z-index:10000;display:grid;place-items:center}.wat-splash[hidden]{display:none}.wat-splash img{width:min(54vw,300px);height:auto;display:block}.wat-splash button{position:absolute;bottom:24px;inset-inline-end:24px;background:white;border:1px solid var(--line);border-radius:6px;color:var(--blue);padding:6px 15px}.wat-splash:focus{outline:none}
 #wat-v23-site{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:white;overflow:hidden;z-index:1000}#wat-v23-site::backdrop{background:white}#wat-v23-site[open]{display:flex;flex-direction:column}.wat-sitebar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 14px;border-bottom:1px solid var(--line);background:white;color:var(--strong)}#wat-v23-frame{flex:1;width:100%;border:0;min-height:0;background:white}.wat-islam-dashboard{margin-block:16px;border-top:3px solid var(--gold)}.wat-islam-dashboard .action-grid{grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr))}.wat-islam-dashboard h2{margin-bottom:6px;color:var(--blue)}.wat-islam-role{font-weight:600;margin-bottom:8px;color:var(--strong)}.wat-islam-dashboard .kpis{margin:16px 0;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))}.wat-islam-dashboard .kpi{min-width:0}.wat-islam-dashboard .knum{color:var(--blue)}
 @media(max-width:480px){html[data-wat-entry="yes"] #header{min-height:70px;padding:8px 12px}.wat-entry-ngo img{width:54px;height:54px}.wat-entry-tools{gap:4px}.wat-entry-langs button{padding:4px 5px;min-width:33px}.wat-entry-centre{gap:24px}.wat-entry-logo{width:95%}}
 
@@ -174,7 +174,7 @@ html[data-wat-entry="yes"] body{background:#fff}html[data-wat-entry="yes"] #head
 #header .top-title{border:0;padding-inline-start:0}
 #header .tools .ico,#header .menu5{border:0;box-shadow:none}
 html[data-wat-entry=yes] #header{min-height:64px}
-#main.wat-entry{grid-template-rows:1fr}
+#entryMain.wat-entry{grid-template-rows:1fr}
 /* Consistent dashboard titles, one white visual language for all roles. */
 #main .pagehead{margin:0 0 14px;align-items:center;gap:12px}
 #main .pagehead h1{font-size:clamp(1.35rem,2.5vw,1.9rem);line-height:1.22;color:var(--strong);margin:0;overflow-wrap:anywhere}
@@ -204,11 +204,11 @@ body .btn.secondary:hover,body .ghost:hover,body .action:hover,body .ico:hover{b
 body .btn.secondary:focus-visible,body button:focus-visible,body summary:focus-visible{outline:2px solid var(--blue)!important;outline-offset:2px}
 body button:disabled{opacity:.55;cursor:not-allowed}
 body button[aria-pressed=true].secondary{background:var(--light);color:var(--blue)}
-#main .login{border:0;box-shadow:none;padding:clamp(16px,4vw,28px);margin-inline:auto}
-#main .login .btn[data-action="go:welcome"]{background:transparent;color:var(--blue);border:0;box-shadow:none;width:auto;margin:10px auto 0;display:flex}
-#main .login .crumb .ghost{border:0;background:none}
-#main .login .wat24-local{font-size:.78rem;color:var(--muted);line-height:1.5}
-#main .login .moduleicon{border:0}
+#loginMain .login{border:0;box-shadow:none;padding:clamp(16px,4vw,28px);margin-inline:auto}
+#loginMain .login .btn[data-action="go:welcome"]{background:transparent;color:var(--blue);border:0;box-shadow:none;width:auto;margin:10px auto 0;display:flex}
+#loginMain .login .crumb .ghost{border:0;background:none}
+#loginMain .login .wat24-local{font-size:.78rem;color:var(--muted);line-height:1.5}
+#loginMain .login .moduleicon{border:0}
 #dialog .wat24-editor{margin:6px 0 14px;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .wat24-editor .wat24-editor-tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}
 .wat24-editor-tools select{max-width:100%;min-height:40px}.wat24-editor textarea{min-height:220px;resize:vertical;font:inherit;line-height:1.65;white-space:pre-wrap}
@@ -222,9 +222,9 @@ body button[aria-pressed=true].secondary{background:var(--light);color:var(--blu
 
 
 
-#main .login #demoRole{border:1px solid #b8c6ce!important;box-shadow:none!important;outline:none!important;accent-color:#076b90}
-#main .login #demoRole:focus-visible{outline:2px solid #076b90!important;outline-offset:2px}
-#main .login .moduleicon{display:none!important}
+#loginMain .login #demoRole{border:1px solid #b8c6ce!important;box-shadow:none!important;outline:none!important;accent-color:#076b90}
+#loginMain .login #demoRole:focus-visible{outline:2px solid #076b90!important;outline-offset:2px}
+#loginMain .login .moduleicon{display:none!important}
 #wat25-search-results .action{text-align:start;justify-content:flex-start}
 
 [hidden]{display:none!important}
@@ -232,7 +232,7 @@ body button[aria-pressed=true].secondary{background:var(--light);color:var(--blu
 #modules a[hidden]{display:none!important}
 #workspace main{min-width:0}
 #workspace .kpi{overflow-wrap:anywhere}
-#header .brand img{max-width:125px;max-height:44px}
+
 #connexion .info{margin:12px 0}
 #connexion label,#connexion input{display:block;width:100%;margin-block:10px}
 #connexion input,#find{padding:12px;border:1px solid #8296a4;border-radius:8px}
@@ -247,3 +247,13 @@ footer{text-align:center;font-size:.8rem}
 #workspace .profile-card5 button{color:inherit}
 @media(max-width:763px){#workspace aside.open{display:flex;position:fixed;inset-block:0;inset-inline-start:0;z-index:300;background:white;width:min(88vw,310px)}}
 #writing label{display:block;margin-block:10px}#writing :is(input,textarea){display:block;width:100%;padding:10px;color:inherit;background:transparent;border:1px solid var(--line);border-radius:8px;font:inherit}#writing textarea{resize:vertical}
+
+#presBoard button:disabled,#writing button:disabled{cursor:default;color:var(--muted)}
+#main :is(#dates,#warnings,#priorities,#decisionRows,.missing){overflow-wrap:anywhere;color:var(--muted);padding-block:12px}
+#main .panel:focus{outline:2px solid var(--blue)}
+#header #tools.entryTools{display:contents}
+#main #find{margin-block:8px}
+#main #presBoard,#presTabs{display:contents}
+#modules a{align-items:center;gap:10px}
+
+#main [hidden],#header [hidden],#loginMain[hidden]{display:none!important}
