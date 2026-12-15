@@ -39,3 +39,11 @@ Projets en cours, priorités, alertes de retard et échéances limités aux proj
 Rédaction locale pour Présidence, responsable administratif et Secrétariat général. Une copie locale chiffrée par projet, utilisateur et rôle sur demande, phrase distincte non conservée. Pour reprendre après reconnexion, ouvrir la rédaction et saisir la phrase de la copie. La perte de la phrase ou l’effacement des données navigateur ne permet pas la récupération. Aucun dépôt distant.
 
 Contrôles locaux sur réponses fictives : 200 tests Node, navigation 54/54 et scripts/recette-espaces.py sur 21 configurations × 3 langues × 3 largeurs. Reprise et isolation de brouillon, retrait, refus, cache et dépassement testés. Aucun essai authentifié réel de ce lot. À poursuivre : comparaison visuelle de chaque métier, droits effectifs des profils, calendrier complet et GED, traductions métier, App Check, canal Android #291 et contrôle physique. WAFIKRA : trois Workers observés séparément en lecture seule, dernier lot Navigateur-Continuité à reprendre sans appel IA.
+
+### Suite du lot 9bc8770 — contrôle des profils
+
+Sur 9bc8770, la CI Firestore s’arrêtait dans le test de purge du filtre de période (élément sans propriété options). Remise à zéro par la longueur native du sélecteur. Les 26 contrôles du fichier concerné passent parmi 226 tests locaux. L’APK 9bc8770 a échoué au téléchargement Maven Central HTTP 429. Ne pas fournir d’APK non vérifiée.
+
+Comparaisons de première vue sur 15 profils en français à 360 et 1366 px avec réponses fictives. Titres et rubriques repris, cartes métier trilingues, indicateurs de formation, raccourcis selon accès. 189 configurations d’affichage rejouées. Le champ de profil simulé est exclu. Les statuts, l’identité connectée, les rubriques inaccessibles, certains boutons et les pages métier restent différents. Contrôler les affectations et libellés réels des profils et les écrans secondaires avant toute décision. Aucune nouvelle demande de déploiement.
+
+WAFIKRA, sans rattacher son code au dépôt : 361 empreintes vérifiées dans le lot de continuité navigateur. Attente des deux articles de conversation avant fermeture du profil initial. Six scénarios locaux réussis sur trois profils Chromium temporaires et base fictive, sans accès au fondateur ni inférence distante. Vérification sur appareils et continuité distante restent ouvertes.

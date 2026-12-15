@@ -47,7 +47,9 @@ with sync_playwright() as pw:
                 assert p.locator('#heading').inner_text()
                 assert p.locator('#presBoard .pilot5').is_visible()==(role=='president')
                 assert p.evaluate('document.documentElement.scrollWidth<=innerWidth'), (width,role,language)
-                assert p.locator('#writing').is_visible()==(role in ['president','responsable_administratif','secretaire_general'])
+                assert (p.locator('#writing form').count()==1)==(role in ['president','responsable_administratif','secretaire_general'])
+                if role=='responsable_formation_islamique':
+                    assert p.locator('#education .kpi').count()==4
                 if role=='president':
                     assert p.locator('.pilot5 .knum').first.inner_text() in ['1','١']
                     p.select_option('#chartPeriod5','2026-12')
