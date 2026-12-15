@@ -53,3 +53,33 @@ a{ text-underline-offset:3px }
     linear-gradient(125deg,transparent 0 76%,rgba(210,183,95,.2) 76.2% 90%,transparent 90.2%);
 }
 .table-wrap[role="region"][tabindex="0"]:focus-visible{outline:3px solid var(--wat-gold-light);outline-offset:3px;border-radius:10px}
+
+/* Commandes partagées avec l’en-tête de l’espace V2.5. */
+header.wat-module{background:white!important;border-bottom:1px solid #d9e2e4!important;color:#222b30}
+.wat-module .head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px clamp(12px,2.5vw,28px);min-height:62px}
+.wat-module .identity,.wat-module .brand{display:flex;gap:12px;align-items:center;flex:1 1 auto;min-width:0}
+.wat-module .identity .logo{display:none}
+.wat-module .brand img{max-width:150px;height:auto;max-height:40px;object-fit:contain}
+.wat-module .top-title{font-size:.9rem;color:#495964}
+.wat-module .wat-entry-tools,.wat-module .wat-entry-langs{display:flex;align-items:center;gap:0}
+.wat-module .wat-entry-tools{gap:4px;margin-inline-start:auto}
+.wat-module .wat-entry-tools button{background:transparent;border:0;border-radius:0;min-width:30px;min-height:40px;padding:4px 5px;font-size:.78rem;color:#495964;width:auto}
+.wat-module .wat-entry-langs button[aria-pressed=true]{color:#076b90;box-shadow:inset 0 -2px #c49f5e}
+.wat-module .wat-entry-tools .ico svg{width:20px;height:20px;stroke:#076b90;fill:none;stroke-width:1.8;stroke-linecap:round}
+.wat-module .module-nav{background:white!important;display:flex;gap:4px;flex-wrap:wrap}
+.wat-module a{color:#076b90!important;background:transparent!important;border:0!important}
+.wat-module a[aria-current=page]{box-shadow:inset 0 -2px #076b90}
+html[data-contrast=high] .wat-module :is(a,button,.top-title),html[data-contrast=high] main :is(h1,h2,label,.muted){color:#000!important;text-decoration-thickness:2px}
+@media(max-width:600px){
+  .wat-module .brand img{max-width:112px}
+  .wat-module .top-title{display:none}
+  .wat-module .head{gap:3px;padding:6px 10px}
+  .wat-module .head>a{order:3;font-size:.8rem}
+}
+html:has(header.wat-module) body{
+  font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+  background:#fff;color:#414141;--line:#dce3e7;--muted:#64737b;--navy:#222b30
+}
+header.wat-module~main h1{font-size:clamp(1.35rem,2.5vw,1.9rem);line-height:1.22;color:#222b30;margin:0;overflow-wrap:anywhere}
+header.wat-module~main :is(.panel,.card){border-radius:10px;box-shadow:0 2px 9px #16465c06}
+.wat-module :is(a,button):focus-visible{outline:3px solid #076b90;outline-offset:2px}
