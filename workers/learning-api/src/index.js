@@ -1,4 +1,5 @@
 import { readServerConfig } from "./config.js";
+import { authorizeLearningEnrollmentReview } from "./learning-authorization.js";
 import { createFirestoreRestClient } from "./firestore-rest.js";
 import { readRegistrationRequest } from "./registration-request.js";
 import { submitAgentRegistration, submitAssistedIntake } from "./registration-service.js";
@@ -14,10 +15,11 @@ const json = (body, status = 200, extraHeaders = {}) =>
     },
   });
 
+const reviewPath = "/api/learning/registrations/review";
 const ROUTES = new Map([
   ["/api/learning/registrations/public", "POST"],
   ["/api/learning/registrations/agent", "POST"],
-  ["/api/learning/registrations/review", "GET"],
+  [reviewPath, "GET"],
   ["/api/learning/registrations/:id/decision", "POST"],
   ["/api/learning/registrations/:id/duplicate-review", "POST"],
 ]);
@@ -46,11 +48,33 @@ async function serveRegistration(request, registration, submit) {
     : json({ error: result.error }, result.status);
 }
 
-export function createLearningWorker({ agentRegistration, assistedIntakeRecipe } = {}) {
+function isLocalRecipe(url) {
+  return url.protocol === "http:" && Boolean(url.port) && loopback.has(url.hostname);
+}
+
+async function serveReview(request, url, review) {
+  const origin = request.headers.get("origin");
+  if (origin !== null && origin !== url.origin) return json({ error: "permission_denied" }, 403);
+  const enrollmentId = url.searchParams.get("enrollmentId");
+  if (url.searchParams.size !== 1 || !/^[A-Za-z0-9_-]{1,128}$/.test(enrollmentId ?? "")) {
+    return json({ error: "enrollment_reference_invalid" }, 400);
+  }
+  const result = await authorizeLearningEnrollmentReview(request, review.config, enrollmentId, review.options);
+  if (!result.ok) return json({ error: result.error }, result.status);
+
+  const { programId, structureId, siteId, groupId, periodId, status } = result.resource;
+  return json({ enrollmentId, programId, structureId, siteId, groupId, periodId, status });
+}
+
+export function createLearningWorker({ agentRegistration, assistedIntakeRecipe, admissionReviewRecipe } = {}) {
   const agentEnabled = registrationEnabled(agentRegistration);
   const assistedEnabled = registrationEnabled(assistedIntakeRecipe) &&
     assistedIntakeRecipe.options.assistedIntakeEnabled === true &&
     typeof assistedIntakeRecipe.options.resolveIntakeConsent === "function";
+  const reviewEnabled = admissionReviewRecipe?.enabled === true &&
+    admissionReviewRecipe.config?.environment === "staging" &&
+    admissionReviewRecipe.config.firebaseProjectId === "wat-connect-staging" &&
+    typeof admissionReviewRecipe.options?.firestore?.getDocument === "function";
   return {
     async fetch(request) {
       const url = new URL(request.url);
@@ -70,7 +94,7 @@ export function createLearningWorker({ agentRegistration, assistedIntakeRecipe }
       }
 
       if (url.pathname === assistedRecipePath) {
-        if (!assistedEnabled || url.protocol !== "http:" || !url.port || !loopback.has(url.hostname)) {
+        if (!assistedEnabled || !isLocalRecipe(url)) {
           return json({ error: "not_found" }, 404);
         }
         const origin = request.headers.get("origin");
@@ -96,6 +120,9 @@ export function createLearningWorker({ agentRegistration, assistedIntakeRecipe }
 
         if (agentEnabled && url.pathname === "/api/learning/registrations/agent") {
           return serveRegistration(request, agentRegistration, submitAgentRegistration);
+        }
+        if (reviewEnabled && url.pathname === reviewPath && isLocalRecipe(url)) {
+          return serveReview(request, url, admissionReviewRecipe);
         }
         return json(NOT_CONFIGURED, 503);
       }

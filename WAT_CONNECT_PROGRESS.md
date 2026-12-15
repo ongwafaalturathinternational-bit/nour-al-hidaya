@@ -1,5 +1,13 @@
 # WAT Connect — rapport de progression
 
+## 15 décembre 2026 — mise en recette Web #298 et lecture des admissions Nour
+
+- [PR #298](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/pull/298), SHA `84c58b26cb0d470469c0764281b03f12da03ea2d`. Archive Web GitHub Actions n° 16892933566, SHA-256 `4de6f636358c1d2d0597696855c05cfcf6a5985d041c1ce79036360947afc9c5`. Les 44 fichiers servis ont été comparés à l’archive après propagation.
+- [Connexion de recette Présidence](https://wat-connect-staging.ongwafaalturathinternational.workers.dev/#connexion). Déploiement staging `92f583cd-fd59-4212-8db8-1b834529c1e9`, version `9dc4a83b-454d-43a1-a5ee-8766564ac319` à 100 %. Ressources statiques seules. Les routes privées contrôlées renvoient 404. Aucun changement Firebase. Connexion avec le compte de recette à vérifier par la Présidence.
+- Retour arrière Cloudflare possible en réaffectant 100 % du trafic à la version conservée `a6896ad9-f198-42dc-be88-243dd45e352c`, qui servait le SHA `bd441eb4bba702bfafd300d8c10e2544fc517bf5` avant la bascule. Ce retour ne change aucun compte ni donnée Firebase.
+- Les acquis de #299 sont conservés hors déploiement. Aucun service ni option payante ajouté.
+- Nour : la lecture HTTP d’une admission en attente réutilise le contrôle du compte agent, du droit de revue et de l’affectation au périmètre. La réponse exclut les données personnelles. Disponible uniquement par injection explicite dans le banc local. L’export distant conserve le refus. Suite Learning API ciblée : 131 réussites, zéro échec. Suite prévue : raccordement de l’interface, puis décision d’admission transactionnelle et raccordement aux groupes.
+
 ## Nour — rejeu HTTP des inscriptions agent
 
 - Branche codex/nour-rejeu-http, empilée sur la PR #61 (01786feda857ed1c6d249f18b4b86f984a77a009).
