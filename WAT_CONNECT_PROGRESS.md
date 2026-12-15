@@ -1,5 +1,13 @@
 # WAT Connect — rapport de progression
 
+## Stabilisation multi-appareils après #298
+
+- Candidat issu du SHA `84c58b26cb0d470469c0764281b03f12da03ea2d`. Les composants V2.5, les visuels et les droits Firebase sont conservés. Le masquage initial précède les scripts Firebase. La préférence de réduction des mouvements, le bouton Passer et le repli si l’image échoue sont pris en charge.
+- Le français est la langue initiale. FR/EN/AR sont mémorisés et le portail change de langue sans rechargement. Les champs, la session, l’onglet actif et les données de rédaction restent en place. Les avertissements de remplacement comparent le contenu actuel au dernier état de référence.
+- Le tableau de bord exige des lectures Firestore serveur et écarte les instantanés en cache ou avec écritures locales en attente lors de l’ouverture de session. Aucun nouveau compte distant ni changement de règles.
+- Recette sur émulateurs Firebase et navigateurs Chromium avec un même compte fictif : Chrome aux dimensions téléphone et tablette, Edge sur Windows. Démarrage à froid, réduction des mouvements, identifiants incorrects, connexion, rechargement, déconnexion, reconnexion, calendrier RTL et brouillon conservé lors du changement de langue. Suite ciblée : 148 réussites, 6 TODO préexistants.
+- Candidat à qualifier en recette physique Android et avec le compte staging existant. Le staging public reste à la version explicitement autorisée de #298. Le lot Nour admissions #300 reste séparé.
+
 ## Nour — rejeu HTTP des inscriptions agent
 
 - Branche codex/nour-rejeu-http, empilée sur la PR #61 (01786feda857ed1c6d249f18b4b86f984a77a009).

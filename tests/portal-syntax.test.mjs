@@ -40,7 +40,9 @@ test("la vitrine conserve une navigation accessible et respecte les préférence
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.match(html, /<nav[^>]+aria-label="Navigation principale"/);
   const entry=readFileSync(new URL("../lib/espace.js",import.meta.url),"utf8");
-  assert.ok(entry.includes("prefers-reduced-motion: reduce"));
+  assert.match(html, /prefers-reduced-motion: reduce/);
+  assert.ok(html.indexOf('dataset.watLaunch = ""') < html.indexOf('id="splash"'));
+  assert.doesNotMatch(entry, /location\.reload\(\)/);
   assert.ok(entry.includes('location.assign("site-institutionnel.html")'));
   assert.match(html, /name="description"/);
   assert.match(html, /property="og:title"/);
