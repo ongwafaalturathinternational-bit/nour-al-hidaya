@@ -78,6 +78,26 @@ with sync_playwright() as pw:
     letter()
     p.get_by_text('Resume draft',exact=True).click()
     p.wait_for_function("()=>document.querySelector('#writing textarea').value==='CONTENU TEST'")
+    p.fill('#writing input[type=password]','phrase fictive de test')
+    with p.expect_download() as exported:
+        p.get_by_text('Export encrypted copy',exact=True).click()
+    copy=exported.value.path()
+    assert 'CONTENU TEST' not in copy.read_text()
+    first=p
+    p=b.new_page(reduced_motion='reduce',service_workers='block')
+    p.route('**/*',lambda r:r.fulfill(body=mock,content_type='application/javascript') if r.request.url.endswith('/firebase-init.js') else r.continue_() if r.request.url.startswith('file:') else r.abort())
+    p.goto(Path('index.html').resolve().as_uri())
+    for uid in ['other','test']:
+        p.evaluate('uid=>WATFirebase.auth.currentUser.uid=uid',uid)
+        letter()
+        p.locator('#writing input[type=file]').set_input_files(copy)
+        if uid=='other':
+            p.get_by_text('Opération impossible.',exact=False).wait_for(timeout=5000)
+            assert 'CONTENU TEST' not in p.locator('#writing textarea').input_value()
+        else:
+            p.wait_for_function("()=>document.querySelector('#writing textarea').value==='CONTENU TEST'")
+    assert not p.evaluate("Object.keys(localStorage).some(k=>k.includes('wat-draft'))")
+    first.close()
     p.evaluate('revoke()')
     assert not p.locator('#writing textarea').count()
     assert not errors, errors
