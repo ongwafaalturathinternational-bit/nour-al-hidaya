@@ -30,6 +30,7 @@ const files = [
   "lib/wat-appcheck-probe.mjs",
   "lib/wat-appcheck-web.mjs",
   "lib/wat-nour-office.mjs",
+  "lib/wat-nour-office-queue.mjs",
   "finance.html",
   "lib/finance-create-attempts.mjs",
   "lib/finance-approval.mjs",

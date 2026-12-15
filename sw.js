@@ -67,6 +67,7 @@ const APP_FILES = [
   "./nour-al-hidaya.html",
   "./nour-admissions.html",
   "./lib/wat-nour-office.mjs",
+  "./lib/wat-nour-office-queue.mjs",
   "./administration.html",
   "./programmes.html",
   "./activites.html",

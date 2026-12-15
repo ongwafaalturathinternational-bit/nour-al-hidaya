@@ -1,5 +1,12 @@
 # WAT Connect — rapport de progression
 
+## Web #303 en recette et suite Nour
+
+- Le Web de #303, SHA 59c4e8456084a126f26a21466727b9d0e4a8a0f7, est servi à 100 % sur wat-connect-staging depuis le déploiement bbd627db-3101-45c7-ba99-f2d5e7344954. Version Cloudflare 8d97b5ff-6584-4bc8-9301-52446177c780. Les 47 fichiers servis sont identiques au paquet GitHub Actions. Les onze routes privées contrôlées répondent 404. Le repli #302 est conservé comme version 5ef92ddf-8e2e-47d9-bd4e-55332a36b504. App Check reste en Surveillance. La recette dans un navigateur usuel doit encore confirmer l’émission d’un jeton.
+- Les options WAT_ENABLE_NOUR_CONSENT_CAPTURE et WAT_ENABLE_NOUR_CONSENT_VERIFY permettent de préparer séparément la saisie d’une référence de justificatif et sa vérification indépendante. Le nom et le contact facultatif ne sont pas conservés dans le registre de consentement. Leur correspondance est assurée par une empreinte liée au groupe, à l’agent et à l’opération. Le bureau Nour transmet la preuve vérifiée au parcours d’inscription sans créer de compte.
+- La saisie en attente d’une séance ou d’une présence peut être conservée explicitement dans IndexedDB sur le même appareil. Le contenu est chiffré avec une phrase de reprise distincte, lié au compte et restitué avec le même identifiant d’opération. Le reçu serveur permet le rejeu après interruption. La copie conservée n’est retirée qu’après confirmation serveur de cette opération. Les inscriptions, décisions et preuves de consentement ne sont pas mises en file.
+- Ce lot reste séparé du Web #303 autorisé et n’est pas déployé. Prochains chantiers : accès autonome sans adresse fondé sur une récupération sûre, gestion des groupes, niveaux, enseignants et devoirs, intégration des circuits de distribution Ramadan/Tabaski. Le pilote Android permanent attend l’empreinte publique du certificat institutionnel, et la mesure CPU des routes privées sur Workers Free attend une révision d’activation autorisée.
+
 ## Nour — enseignements, présences, registre et doublons
 
 - Le bureau Nour peut planifier une séance dans un groupe et marquer la présence d’un apprenant déjà admis. Les droits de gestion des séances et des présences restent distincts des droits d’admission. Le serveur vérifie le groupe, le programme, la structure, le site, la période et l’état de l’inscription. Il refuse les présences pour une séance future ou hors périmètre.
