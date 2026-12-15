@@ -69,6 +69,10 @@ export function createStagingInstitutionalReader({ app, getFirestore, currentDat
     throw new Error("Lecture institutionnelle réservée à l’émulateur local staging.");
   }
   const db = getFirestore(app);
+  return workspaceReader(db,currentDate);
+}
+
+export function workspaceReader(db,currentDate) {
   return async uid => {
     if (!id(uid)) return null;
     return db.runTransaction(async transaction => {

@@ -21,6 +21,10 @@ export function createCorrespondenceDraftStore({app,getFirestore,currentDate,ser
   if(app?.options?.projectId!==project||!/^127\.0\.0\.1:\d+$/.test(process.env.FIRESTORE_EMULATOR_HOST??""))
     throw Error("Émulateur Firestore de recette requis");
   const db=getFirestore(app);
+  return draftExchange(db,currentDate,serverTimestamp);
+}
+
+export function draftExchange(db,currentDate,serverTimestamp) {
   return async function exchange(uid,command){
     if(!validId(uid))return fail(403);
     if(command!==null&&(!command||Object.keys(command).sort().join()!=="expected,record"||
