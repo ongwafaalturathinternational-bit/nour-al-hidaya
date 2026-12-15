@@ -62,10 +62,11 @@ with sync_playwright() as pw:
     def letter():
         p.evaluate("visitRole('secretaire_general')")
         p.click('[data-action="s18:new:mail"]')
+        p.click('#writing .draft-local-tools summary')
         p.fill('#writing input[type=password]','phrase fictive de test')
     letter()
     p.fill('#writing textarea','CONTENU TEST')
-    p.locator('#writing form button[type=button]').first.click()
+    p.locator('#writing [data-draft-save]').click()
     p.wait_for_function("()=>Object.keys(localStorage).some(k=>k.includes('wat-draft'))")
     assert 'CONTENU TEST' not in p.evaluate("JSON.stringify(localStorage)")
     p.evaluate("clearWorkspace();localStorage.setItem('wat-v9-language','en')")

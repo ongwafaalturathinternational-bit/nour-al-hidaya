@@ -2,9 +2,11 @@
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 import json,shutil,mimetypes
+from datetime import datetime, timedelta, timezone
 origin="https://recette.invalid"
 store={"revision":0,"record":None}
 errors=[]
+due_on=datetime.now(timezone(timedelta(hours=1))).date().isoformat()
 def respond(route):
     request=route.request
     if not request.url.startswith(origin+"/"):return route.abort()
@@ -22,7 +24,7 @@ def respond(route):
         window.enter=()=>show(person,{},staff,null);
         """)
     if path=="api/institutional/workspace":
-        return route.fulfill(json={"areas":["decisions"],"decisions":[{"reference":"ESSAI-1","adoption":"verified","authorization":"expired","execution":"recorded","dueOn":"2026-01-03"}]})
+        return route.fulfill(json={"areas":["decisions"],"decisions":[{"reference":"ESSAI-1","adoption":"verified","authorization":"expired","execution":"recorded","dueOn":due_on}]})
     if path=="api/institutional/draft":
         assert request.headers["authorization"]=="Bearer session-test"
         assert request.headers["x-firebase-appcheck"]=="attestation-test"
@@ -38,7 +40,7 @@ def respond(route):
     return route.abort()
 
 with sync_playwright() as pw:
-    b=pw.chromium.launch(executable_path=shutil.which("google-chrome") or shutil.which("chromium"))
+    b=pw.chromium.launch(executable_path=shutil.which("google-chrome") or shutil.which("chromium") or shutil.which("chrome"))
     def visit(width):
         p=b.new_page(service_workers="block",reduced_motion="reduce",viewport={"width":width,"height":800})
         p.set_default_timeout(5000)
@@ -49,10 +51,13 @@ with sync_playwright() as pw:
         p.locator("#decisionRows a").wait_for()
         assert "Expirée" in p.locator("#decisionRows").inner_text()
         assert "ESSAI-1" in p.locator("#warnings").inner_text()
-        assert "2026-01-03" in p.locator("#dates").inner_text()
+        assert due_on in p.locator("#dates").inner_text()
         p.click('[data-action="s18:new:mail"]')
         return p
     def run(p,button,expected):
+        tools=p.locator("#writing .draft-local-tools")
+        if tools.get_attribute("open") is None:
+            tools.locator("summary").click()
         p.fill("#writing input[type=password]","phrase de test uniquement")
         p.get_by_text(button,exact=True).click()
         p.wait_for_function("s=>document.querySelector('#writing [role=status]').textContent.includes(s)",arg=expected)
