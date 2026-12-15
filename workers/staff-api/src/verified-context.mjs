@@ -3,7 +3,7 @@ const firebaseAppId = /^1:\d+:(web|android):[a-f0-9]+$/;
 
 export function createStagingStaffContextVerifier({ app, getAuth, getAppCheck, allowedAppIds }) {
   if (app?.options?.projectId !== stagingProject ||
-      ["FIREBASE_AUTH_EMULATOR_HOST", "FIREBASE_APPCHECK_EMULATOR_HOST"].some(name => process.env[name])) {
+      ["FIREBASE_AUTH_EMULATOR_HOST", "FIREBASE_APPCHECK_EMULATOR_HOST"].some(name => globalThis.process?.env?.[name])) {
     throw new Error("Le contexte attesté exige un projet staging explicite hors émulation.");
   }
   if (!Array.isArray(allowedAppIds) || !allowedAppIds.length ||

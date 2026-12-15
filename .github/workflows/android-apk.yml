@@ -1,6 +1,12 @@
-name: Android staging APK test build
+name: Web staging et préparation du pilote Android
 
 on:
+  workflow_dispatch:
+    inputs:
+      revision:
+        description: "SHA exact du candidat staging autorisé"
+        required: true
+        type: string
   pull_request:
     paths:
       - "index.html"
@@ -9,6 +15,8 @@ on:
       - "scripts/android-pilot.mjs"
       - "site-institutionnel.html"
       - "nour-al-hidaya.html"
+      - "nour-admissions.html"
+      - "lib/wat-nour-office.mjs"
       - "administration.html"
       - "workers/governance-api/**"
       - "finance.html"
@@ -37,14 +45,22 @@ permissions:
   contents: read
 
 jobs:
-  build-debug-apk:
+  build-staging:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - name: Récupérer le dépôt
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ github.event.pull_request.head.sha || inputs.revision }}
+
+      - name: Vérifier la révision demandée pour le pilote
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          REQUESTED_SHA: ${{ inputs.revision }}
+        run: |
+          [[ "$REQUESTED_SHA" =~ ^[0-9a-f]{40}$ ]]
+          test "$(git rev-parse HEAD)" = "$REQUESTED_SHA"
 
       - name: Installer Node.js
         uses: actions/setup-node@v4
@@ -52,12 +68,14 @@ jobs:
           node-version: 22
 
       - name: Installer Java
+        if: github.event_name == 'workflow_dispatch'
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "21"
 
       - name: Configurer Android SDK
+        if: github.event_name == 'workflow_dispatch'
         run: |
           SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
           SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
@@ -77,6 +95,7 @@ jobs:
         env:
           WAT_FIREBASE_ENV: staging
           WAT_APPCHECK_WEB_SITE_KEY: ${{ vars.WAT_APPCHECK_WEB_SITE_KEY }}
+          WAT_ENABLE_NOUR_OFFICE: ${{ vars.WAT_ENABLE_NOUR_OFFICE }}
         run: npm run build:android:web
 
       - name: Vérifier le routage Firebase staging de l'APK
@@ -96,35 +115,28 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Générer le projet Android
+      - name: Générer le projet Android pilote
+        if: github.event_name == 'workflow_dispatch'
         run: |
-          node --input-type=module <<'NODE'
-          import { readFileSync, writeFileSync } from "node:fs";
-          const file = "capacitor.config.json";
-          const config = JSON.parse(readFileSync(file, "utf8"));
-          if (config.appId !== "org.wafaalturath.watconnect") throw new Error("Identifiant de base inattendu");
-          const run = process.env.GITHUB_RUN_NUMBER;
-          const attempt = process.env.GITHUB_RUN_ATTEMPT;
-          if (!/^[1-9]\d*$/.test(run) || !/^[1-9]\d*$/.test(attempt)) throw Error("Run invalide");
-          config.appId += ".staging.essai" + run + "r" + attempt;
-          config.appName += " Essai " + run + "." + attempt;
-          writeFileSync(file, JSON.stringify(config, null, 2) + "\n");
-          NODE
+          node scripts/android-pilot.mjs pilot
           npx cap add android
           node scripts/android-pilot.mjs version "$GITHUB_RUN_NUMBER"
 
       - name: Générer les icônes natives Android
+        if: github.event_name == 'workflow_dispatch'
         run: npx @capacitor/assets generate --android --iconBackgroundColor '#103047' --iconBackgroundColorDark '#103047' --splashBackgroundColor '#103047'
 
       - name: Synchroniser les ressources web
+        if: github.event_name == 'workflow_dispatch'
         run: npx cap sync android
 
-      - name: Construire l'APK de test
+      - name: Construire le pilote non signé
+        if: github.event_name == 'workflow_dispatch'
         shell: bash
         working-directory: android
         run: |
           log="$(mktemp "$RUNNER_TEMP/wat-android-gradle.XXXXXX")"
-          if ./gradlew --no-daemon assembleDebug 2>&1 | tee "$log"; then
+          if ./gradlew --no-daemon assembleRelease 2>&1 | tee "$log"; then
             exit 0
           fi
           if ! grep -Eq 'https://repo\.maven\.apache\.org/maven2/.*Received status code 429' "$log"; then
@@ -132,26 +144,27 @@ jobs:
           fi
           echo "::warning::Maven Central limite temporairement les téléchargements. Nouvelle tentative dans 30 secondes."
           sleep 30
-          ./gradlew --no-daemon assembleDebug
+          ./gradlew --no-daemon assembleRelease
 
-      - name: Vérifier l'identifiant isolé de l'APK
+      - name: Vérifier l'identifiant stable et consigner la révision
+        if: github.event_name == 'workflow_dispatch'
         run: |
-          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging android/app/build/outputs/apk/debug/app-debug.apk > apk-badging.txt
-          grep -Fq "package: name='org.wafaalturath.watconnect.staging.essai${GITHUB_RUN_NUMBER}r${GITHUB_RUN_ATTEMPT}'" apk-badging.txt
+          cd android/app/build/outputs/apk/release
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging app-release-unsigned.apk > apk-badging.txt
+          grep -Fq "package: name='org.wafaalturath.watconnect.staging.pilote'" apk-badging.txt
+          if grep -q '^application-debuggable' apk-badging.txt; then exit 1; fi
+          git rev-parse HEAD > revision.txt
+          sha256sum app-release-unsigned.apk > sha256.txt
 
-      - name: Consigner le SHA et le certificat du paquet Android
-        run: |
-          apk=android/app/build/outputs/apk/debug/app-debug.apk
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk" > apk-signers.txt
-          node scripts/android-staging-build-proof.mjs "$(git rev-parse HEAD)" apk-badging.txt apk-signers.txt \
-            "$apk" android/app/build/outputs/apk/debug/wat-android-staging-proof.json
-
-      - name: Publier l'APK de test
+      - name: Conserver le pilote pour signature hors CI
+        if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
         with:
-          name: wat-connect-android-staging-debug-apk
+          name: wat-connect-android-pilote-non-signe
           path: |
-            android/app/build/outputs/apk/debug/app-debug.apk
-            android/app/build/outputs/apk/debug/wat-android-staging-proof.json
+            android/app/build/outputs/apk/release/app-release-unsigned.apk
+            android/app/build/outputs/apk/release/apk-badging.txt
+            android/app/build/outputs/apk/release/revision.txt
+            android/app/build/outputs/apk/release/sha256.txt
           if-no-files-found: error
           retention-days: 14

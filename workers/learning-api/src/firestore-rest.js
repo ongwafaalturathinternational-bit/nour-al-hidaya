@@ -2,7 +2,7 @@ import { createGoogleAccessToken } from "./google-auth.js";
 import { validateLearningEnrollment } from "./learning-schema.js";
 
 const API_ROOT = "https://firestore.googleapis.com/v1";
-const READ_ONLY_COLLECTIONS = new Set(["programs", "learningStructures", "learningSites"]);
+const READ_ONLY_COLLECTIONS = new Set(["programs", "learningStructures", "learningSites", "learningConsentProofs"]);
 const COLLECTIONS = new Set([
   "staffAccess",
   "learningBeneficiaries",
@@ -59,7 +59,7 @@ function toFirestoreValue(value, depth = 0) {
   throw new Error("firestore_value_type_invalid");
 }
 
-function encodeFields(fields, depth = 0) {
+export function encodeFields(fields, depth = 0) {
   if (!fields || typeof fields !== "object" || Array.isArray(fields) || Object.getPrototypeOf(fields) !== Object.prototype) {
     throw new Error("firestore_fields_invalid");
   }
@@ -75,14 +75,14 @@ function encodeFields(fields, depth = 0) {
   return encoded;
 }
 
-async function parseResponse(response) {
+export async function parseResponse(response) {
   if (response.status === 404) throw new Error("firestore_document_not_found");
   if (response.status === 409 || response.status === 412) throw new Error("firestore_document_conflict");
   if (!response.ok) throw new Error("firestore_request_failed_" + response.status);
   return response.status === 204 ? null : response.json();
 }
 
-export function createFirestoreRestClient(config, options = {}) {
+export function createStagingFirestoreRequest(config, options = {}) {
   if (config?.environment !== "staging" || config?.firebaseProjectId !== "wat-connect-staging") {
     throw new Error("firestore_staging_configuration_required");
   }
@@ -90,7 +90,7 @@ export function createFirestoreRestClient(config, options = {}) {
   const tokenProvider = options.getAccessToken ?? (() => createGoogleAccessToken(config, { fetch: fetcher }));
   let cachedToken = null;
 
-  async function authorizedRequest(url, init = {}) {
+  return async function authorizedRequest(url, init = {}) {
     const now = Math.floor(Date.now() / 1000);
     if (!cachedToken || cachedToken.expiresAt <= now + 60) {
       cachedToken = await tokenProvider();
@@ -108,8 +108,11 @@ export function createFirestoreRestClient(config, options = {}) {
         ...(init.headers ?? {}),
       },
     });
-  }
+  };
+}
 
+export function createFirestoreRestClient(config, options = {}) {
+  const authorizedRequest = createStagingFirestoreRequest(config, options);
   const documentUrl = (collection, id, readOnly = false) => {
     assertDocumentTarget(collection, id, readOnly ? COLLECTIONS : UPDATABLE_COLLECTIONS);
     return API_ROOT + "/projects/wat-connect-staging/databases/(default)/documents/" +
@@ -229,12 +232,14 @@ export function createFirestoreRestClient(config, options = {}) {
             enrollment.fields?.status !== "pending" || !validateLearningEnrollment(enrollment.fields).ok ||
             publicRecord.fields?.status !== "active" || privateRecord.fields?.status !== "active" ||
             !hasOnly(publicRecord, ["status"]) ||
-            !hasOnly(privateRecord, ["status", "beneficiaryId", "displayName", "consentProofId", "consentProofRevision"]) ||
+            !hasOnly(privateRecord, ["status", "beneficiaryId", "displayName", "email", "consentProofId", "consentProofRevision"]) ||
             !hasOnly(enrollment, ["beneficiaryId", "programId", "structureId", "periodId", "siteId", "groupId", "status"]) ||
             !hasOnly(receipt, ["enrollmentId", "fingerprint"]) ||
             !hasOnly(audit, ["action", "targetId", "occurredAt", "actorUid"]) ||
             typeof privateRecord.fields.displayName !== "string" || !privateRecord.fields.displayName.trim() ||
             privateRecord.fields.displayName.length > 120 ||
+            (privateRecord.fields.email !== undefined && (typeof privateRecord.fields.email !== "string" ||
+              privateRecord.fields.email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(privateRecord.fields.email))) ||
             !/^[A-Za-z0-9_-]{1,128}$/.test(privateRecord.fields.consentProofId ?? "") ||
             !Number.isSafeInteger(privateRecord.fields.consentProofRevision) || privateRecord.fields.consentProofRevision < 1) {
           throw new Error("firestore_intake_commit_invalid");

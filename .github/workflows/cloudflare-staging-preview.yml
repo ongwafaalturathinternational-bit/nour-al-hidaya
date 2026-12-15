@@ -9,6 +9,7 @@ on:
       - 'lib/espace.js'
       - 'lib/espace.css'
       - 'wrangler.staging.json'
+      - 'wrangler.private.staging.json'
       - 'scripts/prepare-capacitor-web.mjs'
       - 'scripts/check-web-precache.mjs'
       - 'sw.js'
@@ -16,6 +17,9 @@ on:
       - 'activites.html'
       - 'nour-al-hidaya.html'
       - 'workers/governance-api/**'
+      - 'workers/learning-api/**'
+      - 'nour-admissions.html'
+      - 'lib/wat-nour-office.mjs'
       - 'finance.html'
       - 'lib/finance-create-attempts.mjs'
       - 'lib/finance-approval.mjs'
@@ -46,6 +50,7 @@ jobs:
         env:
           WAT_FIREBASE_ENV: staging
           WAT_APPCHECK_WEB_SITE_KEY: ${{ vars.WAT_APPCHECK_WEB_SITE_KEY }}
+          WAT_ENABLE_NOUR_OFFICE: ${{ vars.WAT_ENABLE_NOUR_OFFICE }}
         run: |
           npm install --no-audit --no-fund
           npm run build:android:web
@@ -53,6 +58,11 @@ jobs:
           grep -Fxq 'window.WAT_FIREBASE_ENV = "staging";' web-dist/firebase-init.js
           grep -Fq "data-wat-staging-revision=\"$(git rev-parse HEAD)\"" web-dist/index.html
           node --test scripts/check-web-precache.mjs
+
+      - name: Compiler le Worker privé staging sans le publier
+        env:
+          WRANGLER_SEND_METRICS: "false"
+        run: npx --yes wrangler@4.170.0 deploy --dry-run --config wrangler.private.staging.json --outdir "$RUNNER_TEMP/wat-private-staging"
 
       - name: Conserver le paquet web staging
         uses: actions/upload-artifact@v4
@@ -89,6 +99,7 @@ jobs:
         env:
           WAT_FIREBASE_ENV: staging
           WAT_APPCHECK_WEB_SITE_KEY: ${{ vars.WAT_APPCHECK_WEB_SITE_KEY }}
+          WAT_ENABLE_NOUR_OFFICE: ${{ vars.WAT_ENABLE_NOUR_OFFICE }}
         run: |
           npm install --no-audit --no-fund
           npm run build:android:web

@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import edge,{origin,routes} from "../workers/governance-api/src/staging-edge.mjs";
 import {createPrivateService} from "../workers/governance-api/src/staging-service.mjs";
+import {createStagingRuntime} from "../workers/governance-api/src/staging-runtime.mjs";
+import {createStagingInstitutionalFirestore,serverTimestamp} from "../workers/governance-api/src/staging-firestore-rest.mjs";
 
 test("Private staging routes enforce both tokens, scopes, revision and revocation",async()=>{
   const projectId="wat-connect-staging", appId="1:123:web:abc";
@@ -58,4 +60,56 @@ test("Private staging routes enforce both tokens, scopes, revision and revocatio
   assert.deepEqual(await (await call(draft)).json(),{revision:1,record});
   grant.revokedOn="2021-01-01";
   for(const path of [workspace,draft])assert.equal((await call(path)).status,403);
+});
+
+test("the staging Worker dispatches only the allowlisted routes without touching disabled backends", async () => {
+  let calls = 0;
+  const worker = createStagingRuntime({
+    buildInstitutional() { throw new Error("missing staging identity"); },
+    learningApi: { fetch: () => { calls++; return new Response(null, { status: 401 }); } },
+  });
+  const environment = {
+    WAT_ENV: "staging", FIREBASE_PROJECT_ID: "wat-connect-staging",
+    ASSETS: { fetch: async () => new Response("static") },
+  };
+  const call = (path, method = "GET", host = origin) => worker.fetch(new Request(host + path, { method }), environment);
+  assert.equal(await (await call("/")).text(), "static");
+  assert.equal((await call("/api/learning/registrations/public", "POST")).status, 404);
+  assert.equal((await call("/api/learning/registrations/agent?unexpected=1", "POST")).status, 400);
+  assert.equal((await call("/api/learning/registrations/agent", "POST", "https://outside.invalid")).status, 403);
+  assert.equal(calls, 0);
+  assert.equal((await call("/api/learning/registrations/agent", "POST")).status, 401);
+  for (const route of routes.keys()) assert.equal((await call(route)).status, 503);
+  assert.equal(calls, 1);
+});
+
+test("the institutional REST adapter caps reads and commits a draft with its audit in one transaction", async () => {
+  const calls = [];
+  const db = createStagingInstitutionalFirestore({ environment: "staging", firebaseProjectId: "wat-connect-staging" }, {
+    getAccessToken: async () => ({ accessToken: "fictitious", expiresAt: Date.now() / 1000 + 3600 }),
+    fetch: async (url, init) => {
+      calls.push({ url, body: init.body ? JSON.parse(init.body) : null });
+      if (url.endsWith(":beginTransaction")) return Response.json({ transaction: "proof" });
+      if (url.endsWith(":commit") || url.endsWith(":rollback")) return Response.json({});
+      return Response.json({ fields: { revision: { integerValue: "1" } } });
+    },
+  });
+  await db.runTransaction(async tx => {
+    for (let i = 0; i < 32; i++) assert.equal((await tx.get("governanceMeetingHeads/a" + i)).data().revision, 1);
+    await assert.rejects(async () => tx.get("governanceMeetingHeads/overflow"), /read_budget_exceeded/);
+    assert.throws(() => tx.get("learningBeneficiaryPrivate/test"), /document_path_invalid/);
+  }, { readOnly: true });
+  assert.equal(calls.length, 34);
+  assert.ok(calls.at(-1).url.endsWith(":rollback"));
+  const head = "governanceDraftOwners/user/authorities/office/roles/secretariat";
+  await db.runTransaction(async tx => {
+    await tx.get(head);
+    tx.set(head, { record: "fictitious", revision: 2, updatedAt: serverTimestamp() });
+    tx.create(head + "/history/2", { actor: "user", authority: "office", revision: 2, updatedAt: serverTimestamp() });
+  });
+  const commit = calls.at(-1).body;
+  assert.equal(commit.transaction, "proof");
+  assert.equal(commit.writes.length, 2);
+  assert.equal(commit.writes[1].currentDocument.exists, false);
+  assert.equal(commit.writes[0].updateTransforms[0].setToServerValue, "REQUEST_TIME");
 });

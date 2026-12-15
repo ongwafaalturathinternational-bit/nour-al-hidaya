@@ -6,12 +6,13 @@ import sharp from "sharp";
 
 const root = process.cwd();
 const output = path.join(root, "web-dist");
-const stagingAppCheckKey = process.env.WAT_FIREBASE_ENV === "staging"
-  ? process.env.WAT_APPCHECK_WEB_SITE_KEY || "6LfLziouAAAAAPiLIT0cr4ybQJmvq5NSCkLyqElR" : undefined;
+const stagingAppCheckKey = process["env"].WAT_FIREBASE_ENV === "staging"
+  ? process["env"].WAT_APPCHECK_WEB_SITE_KEY || "6LfLziouAAAAAPiLIT0cr4ybQJmvq5NSCkLyqElR" : undefined;
 const files = [
   "index.html",
   "site-institutionnel.html",
   "nour-al-hidaya.html",
+  "nour-admissions.html",
   "administration.html",
   "institutionnel.html",
   "lib/wat-institutional-client.mjs",
@@ -28,6 +29,7 @@ const files = [
   "lib/wat-nour-write-receipt.mjs",
   "lib/wat-appcheck-probe.mjs",
   "lib/wat-appcheck-web.mjs",
+  "lib/wat-nour-office.mjs",
   "finance.html",
   "lib/finance-create-attempts.mjs",
   "lib/finance-approval.mjs",
@@ -89,7 +91,8 @@ if (process["env"].WAT_FIREBASE_ENV === "staging") {
   const appCheckFlag = appCheckSiteKey
     ? "window.WAT_APPCHECK_WEB_SITE_KEY = " + JSON.stringify(appCheckSiteKey) + ";\n"
     : "";
-  await fs.writeFile(firebaseInit, 'window.WAT_FIREBASE_ENV = "staging";\n' + financeFlag + appCheckFlag + institutionalFlags + source);
+  const nourOffice = process["env"].WAT_ENABLE_NOUR_OFFICE === "true" ? "window.WAT_ENABLE_NOUR_OFFICE = true;\n" : "";
+  await fs.writeFile(firebaseInit, 'window.WAT_FIREBASE_ENV = "staging";\n' + financeFlag + appCheckFlag + institutionalFlags + nourOffice + source);
   const portal = path.join(output, "index.html");
   const portalSource = await fs.readFile(portal, "utf8");
   if (!portalSource.includes("</footer>")) throw new Error("Pied de page de recette introuvable.");
