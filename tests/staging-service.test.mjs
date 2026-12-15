@@ -18,7 +18,27 @@ test("Private staging routes enforce both tokens, scopes, revision and revocatio
       uid:"u",sub:"u",email_verified:true,auth_time:1,aud:projectId,iss:"https://securetoken.google.com/"+projectId}:null}),
     getAppCheck:()=>({verifyToken:async t=>t==="valid"?{appId,token:{sub:appId}}:null})};
   assert.throws(()=>createPrivateService({...deps,app:{options:{projectId:"other"}}}));
-  const service=createPrivateService(deps);
+  const hostOverrides = [
+    "FIRESTORE_EMULATOR_HOST", "FIRESTORE_HOST",
+    "FIREBASE_AUTH_EMULATOR_HOST", "FIREBASE_APPCHECK_EMULATOR_HOST"
+  ];
+  const inheritedHosts = hostOverrides.map(name => [name, process.env[name]]);
+  let service;
+  try {
+    for (const name of hostOverrides) delete process.env[name];
+    for (const name of hostOverrides) {
+      process.env[name] = "127.0.0.1:12345";
+      assert.throws(() => createPrivateService(deps), /staging_required|hors émulation/, name);
+      delete process.env[name];
+    }
+    // The staging runtime uses injected in-memory Firebase adapters in this test.
+    service = createPrivateService(deps);
+  } finally {
+    for (const [name, value] of inheritedHosts) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  }
   const env={WAT_ENV:"staging",FIREBASE_PROJECT_ID:projectId,
     INSTITUTIONAL:{fetch:r=>service.fetch(r,env)},ASSETS:{fetch:()=>new Response("static")}};
   const [probe,workspace,draft]=routes.keys();
