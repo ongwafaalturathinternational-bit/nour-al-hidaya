@@ -235,17 +235,38 @@ test("pending enrollment review requires its dedicated scope and matching truste
 });
 
 function admissionRecipe({ status = "pending", structureId = "structure-a", environment = "staging",
-  firebaseProjectId = "wat-connect-staging" } = {}) {
-  const scope = "learning.enrollments.review";
-  const db = firestore({
+  firebaseProjectId = "wat-connect-staging", decisionsEnabled = false, submitter = "staff-b" } = {}) {
+  const scope = decisionsEnabled ? "learning.enrollments.decide" : "learning.enrollments.review";
+  const documents = {
     "learningEnrollments/enrollment-a": { ...records["learningEnrollments/enrollment-a"], status },
     "staffAccess/staff-a": { active: true, role: "formateur", scopes: [scope] },
     "learningStaffAssignments/staff-a": { active: true, assignments: [
       { ...baseAssignment, structureIds: [structureId], scopeGrants: [scope] },
     ] },
+  };
+  if (submitter) documents["learningAuditLogs/submission-enrollment-a"] = {
+    action: "registration.submit", targetId: "enrollment-a", actorUid: submitter,
+  };
+  const db = firestore(documents);
+  const read = db.getDocument;
+  db.getDocument = async (collection, id) => {
+    const result = await read(collection, id);
+    return result && { ...result, updateTime: "2026-12-01T00:00:00Z" };
+  };
+  let writes = 0;
+  db.runRegistrationTransaction = execute => execute({
+    getDocument: db.getDocument,
+    async commitDocuments(events) {
+      for (const event of events) {
+        const key = event.collection + "/" + event.id;
+        documents[key] = { ...documents[key], ...event.fields };
+      }
+      writes++;
+    },
   });
   const worker = createLearningWorker({ admissionReviewRecipe: {
     enabled: true,
+    decisionsEnabled,
     config: { environment, firebaseProjectId },
     options: {
       firestore: db,
@@ -254,7 +275,7 @@ function admissionRecipe({ status = "pending", structureId = "structure-a", envi
       now: new Date("2026-11-22T12:00:00Z"),
     },
   } });
-  return { worker, db };
+  return { worker, db, get writes() { return writes; } };
 }
 
 const reviewUrl = "http://127.0.0.1:8787/api/learning/registrations/review?enrollmentId=enrollment-a";
@@ -295,4 +316,33 @@ test("admission review remains closed remotely and outside staging with no Fires
   const production = admissionRecipe({ environment: "production", firebaseProjectId: "wat-connect" });
   assert.equal((await production.worker.fetch(reviewRequest())).status, 503);
   assert.deepEqual(production.db.calls, []);
+});
+
+function decisionRequest(decision, origin = "http://127.0.0.1:8787") {
+  return new Request(origin + "/api/learning/registrations/enrollment-a/decision", {
+    method: "POST",
+    headers: { authorization: request.headers.get("authorization"), "content-type": "application/json" },
+    body: JSON.stringify({ decision }),
+  });
+}
+
+test("a local independent reviewer commits one decision and gets the same result on retry", async () => {
+  const fixture = admissionRecipe({ decisionsEnabled: true });
+  const first = await fixture.worker.fetch(decisionRequest("admit"));
+  const retry = await fixture.worker.fetch(decisionRequest("admit"));
+  assert.deepEqual(await first.json(), { enrollmentId: "enrollment-a", status: "active", replayed: false });
+  assert.deepEqual(await retry.json(), { enrollmentId: "enrollment-a", status: "active", replayed: true });
+  assert.equal((await fixture.worker.fetch(decisionRequest("reject"))).status, 409);
+  assert.equal(fixture.writes, 1);
+});
+
+test("local decisions refuse the applicant's agent, unverified submissions and remote requests", async () => {
+  const own = admissionRecipe({ decisionsEnabled: true, submitter: "staff-a" });
+  const unknown = admissionRecipe({ decisionsEnabled: true, submitter: null });
+  const remote = admissionRecipe({ decisionsEnabled: true });
+  assert.equal((await own.worker.fetch(decisionRequest("reject"))).status, 403);
+  assert.equal((await unknown.worker.fetch(decisionRequest("admit"))).status, 409);
+  assert.equal((await remote.worker.fetch(decisionRequest("admit", "https://example.test"))).status, 503);
+  assert.equal(own.writes + unknown.writes + remote.writes, 0);
+  assert.deepEqual(remote.db.calls, []);
 });

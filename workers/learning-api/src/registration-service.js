@@ -71,7 +71,7 @@ export async function persistVerifiedRegistration({
       ] : []),
       create("learningEnrollments",enrollmentId,pending),
       create(receipts,identity.receiptId,{enrollmentId,fingerprint:identity.fingerprint}),
-      create("learningAuditLogs",crypto.randomUUID(),{
+      create("learningAuditLogs","submission-"+enrollmentId,{
         action:"registration.submit",targetId:enrollmentId,occurredAt:new Date(),
         ...(actorUid ? { actorUid } : {})
       })

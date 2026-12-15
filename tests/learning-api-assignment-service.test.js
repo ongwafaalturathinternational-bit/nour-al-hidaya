@@ -97,6 +97,18 @@ test("grant writes registry, idempotency receipt and audit event in one atomic c
   assert.equal(afterGrant.scopeGrants.arrayValue.values[0].stringValue, "learning.groups.read");
 });
 
+test("beneficiary creation can be assigned without changing the target's staff access", async () => {
+  const scope = "learning.beneficiaries.create";
+  const f = fixture();
+  const input = grantInput();
+  input.assignment.scopeGrants = [scope];
+  const previousStaffAccess = structuredClone(f.records.get("staffAccess:staff-target"));
+  assert.equal((await createLearningStaffAssignment(request, config, input, f.options)).ok, true);
+  assert.deepEqual(f.records.get("staffAccess:staff-target"), previousStaffAccess);
+  const registry = await f.firestore.getDocument("learningStaffAssignments", "staff-target");
+  assert.equal(registry.fields.assignments.arrayValue.values[0].mapValue.fields.scopeGrants.arrayValue.values[0].stringValue, scope);
+});
+
 test("same request replays its receipt, while reusing the request ID with changed content conflicts", async () => {
   const f = fixture();
   const input = grantInput();

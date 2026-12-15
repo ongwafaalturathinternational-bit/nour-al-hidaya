@@ -1,4 +1,6 @@
 import { readServerConfig } from "./config.js";
+import { readLearningAppIds, verifyLearningAppCheck } from "./app-check.js";
+import { decideLearningAdmission } from "./admission-service.js";
 import { authorizeLearningEnrollmentReview } from "./learning-authorization.js";
 import { createFirestoreRestClient } from "./firestore-rest.js";
 import { readRegistrationRequest } from "./registration-request.js";
@@ -105,6 +107,7 @@ export function createLearningWorker({ agentRegistration, assistedIntakeRecipe, 
       }
 
       const routeMethod = ROUTES.get(url.pathname);
+      const decisionRoute = /^\/api\/learning\/registrations\/([A-Za-z0-9_-]{1,112})\/decision$/.exec(url.pathname);
       const isParameterizedRoute =
         /^\/api\/learning\/registrations\/[^/]+\/(decision|duplicate-review)$/.test(url.pathname);
       const allowedMethod = routeMethod ?? (isParameterizedRoute ? "POST" : null);
@@ -119,10 +122,27 @@ export function createLearningWorker({ agentRegistration, assistedIntakeRecipe, 
         }
 
         if (agentEnabled && url.pathname === "/api/learning/registrations/agent") {
+          if (agentRegistration.verifyAppCheck &&
+            !await agentRegistration.verifyAppCheck(request.headers.get("x-firebase-appcheck"))) {
+            return json({ error: "app_check_required" }, 401);
+          }
           return serveRegistration(request, agentRegistration, submitAgentRegistration);
         }
         if (reviewEnabled && url.pathname === reviewPath && isLocalRecipe(url)) {
           return serveReview(request, url, admissionReviewRecipe);
+        }
+        if (reviewEnabled && admissionReviewRecipe.decisionsEnabled === true && decisionRoute && isLocalRecipe(url)) {
+          const origin = request.headers.get("origin");
+          if (origin !== null && origin !== url.origin) return json({ error: "permission_denied" }, 403);
+          if (url.search) return json({ error: "admission_input_invalid" }, 400);
+          const decoded = await readRegistrationRequest(request, 1024);
+          if (!decoded.ok) return json({ error: decoded.error }, decoded.status);
+          const result = await decideLearningAdmission(
+            request, admissionReviewRecipe.config, decisionRoute[1], decoded.data, admissionReviewRecipe.options,
+          );
+          return result.ok
+            ? json({ enrollmentId: result.enrollmentId, status: result.status, replayed: result.replayed })
+            : json({ error: result.error }, result.status);
         }
         return json(NOT_CONFIGURED, 503);
       }
@@ -138,9 +158,10 @@ export default {
   async fetch(request, env) {
     if (env?.WAT_ENABLE_AGENT_REGISTRATION !== "true") return disabledWorker.fetch(request);
 
-    const config = readServerConfig(env);
+    const config = readServerConfig(env, { requireTurnstile: false });
     const secret = env.WAT_REGISTRATION_HMAC_HEX;
-    if (!config.ok || typeof secret !== "string" || !/^[a-f0-9]{64}$/i.test(secret)) {
+    const appIds = readLearningAppIds(env.WAT_LEARNING_APPCHECK_APP_IDS);
+    if (!config.ok || !appIds.length || typeof secret !== "string" || !/^[a-f0-9]{64}$/i.test(secret)) {
       return disabledWorker.fetch(request);
     }
     const registrationKey = await crypto.subtle.importKey(
@@ -154,6 +175,7 @@ export default {
       agentRegistration: {
         enabled: true,
         config: config.config,
+        verifyAppCheck: token => verifyLearningAppCheck(token, appIds),
         options: { registrationKey, firestore: createFirestoreRestClient(config.config) },
       },
     }).fetch(request);

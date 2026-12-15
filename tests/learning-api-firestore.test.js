@@ -315,3 +315,39 @@ test("assisted intake writes are transaction-only, linked and separate the priva
   assert.equal(committed.writes.length, 5);
   assert.ok(committed.writes.every(write => write.currentDocument.exists === false));
 });
+
+test("admission transport only commits a revision-checked status with its append-only audit event", async () => {
+  let committed;
+  const client = createFirestoreRestClient(config, {
+    getAccessToken: async () => token,
+    fetch: async (url, init) => {
+      if (url.endsWith(":beginTransaction")) return Response.json({ transaction: "fictitious-transaction" });
+      if (url.endsWith(":rollback")) return Response.json({});
+      assert.ok(url.endsWith(":commit"));
+      committed = JSON.parse(init.body);
+      return Response.json({});
+    },
+  });
+  const writes = [
+    { operation: "update", collection: "learningEnrollments", id: "enrollment", fields: { status: "rejected" },
+      precondition: { updateTime: "2026-12-01T00:00:00Z" } },
+    { operation: "create", collection: "learningAuditLogs", id: "decision-enrollment",
+      fields: { action: "registration.decision", targetId: "enrollment", actorUid: "reviewer",
+        assignmentId: "assignment", outcome: "rejected", occurredAt: new Date("2026-12-02T00:00:00Z") },
+      precondition: { exists: false } },
+  ];
+  await assert.rejects(client.commitDocuments(writes), /admission_commit_invalid/);
+  await assert.rejects(client.createDocument("learningEnrollments", "other", { status: "active" }), /transaction_required/);
+  await assert.rejects(client.updateDocument("learningEnrollments", "enrollment", { status: "active" }), /transaction_required/);
+  await client.runRegistrationTransaction(async tx => {
+    await assert.rejects(tx.commitDocuments([
+      { ...writes[0], fields: { status: "rejected", groupId: "other-group" } }, writes[1],
+    ]), /admission_commit_invalid/);
+    assert.equal(committed, undefined);
+    await tx.commitDocuments(writes);
+  });
+  assert.equal(committed.transaction, "fictitious-transaction");
+  assert.deepEqual(committed.writes[0].updateMask.fieldPaths, ["status"]);
+  assert.equal(committed.writes[0].currentDocument.updateTime, "2026-12-01T00:00:00Z");
+  assert.equal(committed.writes[1].currentDocument.exists, false);
+});

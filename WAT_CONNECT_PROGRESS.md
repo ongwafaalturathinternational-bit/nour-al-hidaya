@@ -1,5 +1,14 @@
 # WAT Connect — rapport de progression
 
+## Nour — premières décisions d’admission et attestation du service
+
+- Base GitHub `6f8ceb1fa90387227778383cdad31f4d881d17c9` (#302). Le staging reste sur ce candidat Web et la V2.5 est inchangée.
+- Le service d’affectation peut consigner `learning.beneficiaries.create` et `learning.enrollments.decide` dans un périmètre précis. Il ne modifie pas `staffAccess`. Une requête reste soumise aux deux contrôles et à la vérification du compte actif.
+- En recette locale, `POST /api/learning/registrations/:id/decision` peut accepter ou refuser une inscription créée avec une trace canonique. Vérification du périmètre et du droit de décision, reviewer distinct de l’agent d’inscription, statut modifié sous précondition de révision et événement d’audit joints dans la même transaction Firestore. Un rejeu par le même reviewer restitue l’issue enregistrée. Les dossiers historiques sans preuve canonique de l’auteur restent en attente. Les écritures directes d’inscription via l’adaptateur sont refusées.
+- Le gestionnaire distant d’inscription agent, encore fermé par défaut, exige une attestation App Check signée pour une application Web ou Android explicitement autorisée dans le projet staging. Le parcours privé ne dépend plus de Turnstile. App Check global et clients distants inchangés. Les routes de décision et d’inscription initiale restent réservées au banc local.
+- 137 tests Learning API réussis, zéro échec. Les cas vérifiés comprennent le droit distinct, l’absence d’autovalidation, le rejet hors staging, les écritures atomiques, le rejeu, les jetons expirés et ceux d’une application non autorisée.
+- Conditions distantes encore non vérifiées. Cloudflare refuse la lecture de la facturation avec le droit actuel. Firebase CLI demande une authentification dans l’environnement Codex. Aucune identité, clé, habilitation ni configuration App Check créée. Étapes suivantes avant ouverture : lecteur de preuves de consentement et coordonnées facultatives, traitement des doublons, affectation et suivi pédagogique, présences, synchronisation puis recherche et export. Pour Ramadan et Tabaski, reprendre les projets et activités existants et qualifier le lien entre demandes approuvées, distributions et stocks. Aucun nouveau chantier graphique.
+
 ## Candidat commun #300 et #301
 
 - Parents GitHub `a077048f4fff29ed2fdf2087aa09f73b161c59a7` (stabilisation multi-appareils) et `b21976e6f03fb6335ff965c5f3606ef96daba7be` (lecture d’une admission Nour). Les deux PR sources restent en brouillon. Les sources V2.5, les composants du portail stabilisés et leurs styles sont conservés.

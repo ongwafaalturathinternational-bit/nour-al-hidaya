@@ -125,6 +125,7 @@ export function createFirestoreRestClient(config, options = {}) {
     },
 
     async createDocument(collection, id, fields) {
+      if (collection === "learningEnrollments") throw new Error("firestore_enrollment_transaction_required");
       assertDocumentTarget(collection, id, WRITABLE_COLLECTIONS);
       const encodedFields = encodeFields(fields);
       const url = API_ROOT + "/projects/wat-connect-staging/databases/(default)/documents/" +
@@ -137,6 +138,7 @@ export function createFirestoreRestClient(config, options = {}) {
     },
 
     async updateDocument(collection, id, fields) {
+      if (collection === "learningEnrollments") throw new Error("firestore_enrollment_transaction_required");
       assertDocumentTarget(collection, id, UPDATABLE_COLLECTIONS);
       const encodedFields = encodeFields(fields);
       const url = documentUrl(collection, id) + "?" +
@@ -182,14 +184,30 @@ export function createFirestoreRestClient(config, options = {}) {
       }
       const registration = writes.some(write =>
         write?.collection === "learningEnrollments" || write?.collection === "learningRegistrationReceipts");
+      const decision = writes.some(write => write?.collection === "learningAuditLogs" &&
+        write.fields?.action === "registration.decision");
+      if (decision) {
+        const update = writes.find(write => write?.collection === "learningEnrollments");
+        const audit = writes.find(write => write?.collection === "learningAuditLogs");
+        if (!transaction || writes.length !== 2 || update?.operation !== "update" || audit?.operation !== "create" ||
+            audit.id !== "decision-" + update.id || audit.fields?.targetId !== update.id ||
+            audit.fields.action !== "registration.decision" || !["active", "rejected"].includes(update.fields?.status) ||
+            Object.keys(update.fields).join() !== "status" || update.fields.status !== audit.fields.outcome ||
+            !/^[A-Za-z0-9_-]{1,128}$/.test(audit.fields.actorUid ?? "") ||
+            !/^[A-Za-z0-9_-]{1,128}$/.test(audit.fields.assignmentId ?? "") ||
+            !(audit.fields.occurredAt instanceof Date) ||
+            Object.keys(audit.fields).sort().join() !== "action,actorUid,assignmentId,occurredAt,outcome,targetId") {
+          throw new Error("firestore_admission_commit_invalid");
+        }
+      }
       if (transaction && !registration) throw new Error("firestore_transaction_target_invalid");
       const intake = registration && writes.some(write => write?.collection === "learningBeneficiaries" ||
         write?.collection === "learningBeneficiaryPrivate");
-      const allowed = registration
+      const allowed = decision ? ["learningEnrollments", "learningAuditLogs"] : registration
         ? ["learningEnrollments", "learningRegistrationReceipts", "learningAuditLogs",
           ...(intake ? ["learningBeneficiaries", "learningBeneficiaryPrivate"] : [])]
         : ["learningStaffAssignments", "learningAssignmentReceipts", "learningAuditLogs"];
-      if (registration && (writes.length !== allowed.length ||
+      if (registration && !decision && (writes.length !== allowed.length ||
           allowed.some(collection => !writes.some(write => write?.collection === collection)) ||
           writes.some(write => write?.operation !== "create"))) {
         throw new Error("firestore_registration_commit_invalid");
@@ -234,7 +252,8 @@ export function createFirestoreRestClient(config, options = {}) {
         if (APPEND_ONLY_COLLECTIONS.has(write.collection) && write.operation !== "create") {
           throw new Error("firestore_receipt_append_only");
         }
-        if (write.operation === "update" && write.collection !== "learningStaffAssignments") {
+        if (write.operation === "update" && write.collection !== "learningStaffAssignments" &&
+            !(decision && write.collection === "learningEnrollments")) {
           throw new Error("firestore_commit_update_target_invalid");
         }
         assertDocumentTarget(write.collection, write.id,

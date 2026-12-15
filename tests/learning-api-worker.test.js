@@ -101,8 +101,8 @@ test("le point d’entrée Worker exige une activation explicite et les paramèt
     FIREBASE_PROJECT_ID: "wat-connect-staging",
     FIREBASE_CLIENT_EMAIL: "fake@wat-connect-staging.iam.gserviceaccount.com",
     FIREBASE_PRIVATE_KEY: "-----BEGIN PRIVATE KEY-----\nFAKE\n-----END PRIVATE KEY-----",
-    TURNSTILE_SECRET_KEY: "test-only-placeholder",
     WAT_REGISTRATION_HMAC_HEX: "ab".repeat(32),
+    WAT_LEARNING_APPCHECK_APP_IDS: "1:180737630773:web:abc123",
   };
   const request = () => new Request("https://example.test/api/learning/registrations/agent", {
     method: "POST", headers: { "content-type": "application/json" }, body: "{",
@@ -114,10 +114,11 @@ test("le point d’entrée Worker exige une activation explicite et les paramèt
     { FIREBASE_CLIENT_EMAIL: "fake@wat-connect.iam.gserviceaccount.com" },
     { WAT_REGISTRATION_HMAC_HEX: "invalid" },
     { FIREBASE_PRIVATE_KEY: undefined },
+    { WAT_LEARNING_APPCHECK_APP_IDS: "1:595497756883:web:abc123" },
   ]) {
     assert.equal((await worker.fetch(request(), { ...env, ...overrides })).status, 503);
   }
   const response = await worker.fetch(request(), env);
-  assert.equal(response.status, 400);
-  assert.deepEqual(await response.json(), { error: "registration_json_invalid" });
+  assert.equal(response.status, 401);
+  assert.deepEqual(await response.json(), { error: "app_check_required" });
 });
