@@ -222,10 +222,20 @@ body button[aria-pressed=true].secondary{background:var(--light);color:var(--blu
 
 
 
-#loginMain .login #demoRole{border:1px solid #b8c6ce!important;box-shadow:none!important;outline:none!important;accent-color:#076b90}
-#loginMain .login #demoRole:focus-visible{outline:2px solid #076b90!important;outline-offset:2px}
-#loginMain .login .moduleicon{display:none!important}
-#wat25-search-results .action{text-align:start;justify-content:flex-start}
+#loginMain .login{max-width:480px;margin:36px auto;background:#fff;color:var(--ink)}
+#loginMain h1{color:var(--gold)}
+#loginIntro{margin-block:12px}
+#connexion .field{display:grid;gap:6px;width:100%;margin-block:10px;font-weight:550}
+#connexion .field input,#loginProfile{width:100%;margin:0;padding:10px 12px;min-height:44px;border:1px solid #b8c6ce;border-radius:7px;background:white;color:var(--ink);font-size:.875rem}
+#loginProfile{opacity:1;-webkit-text-fill-color:var(--ink)}
+#connexion #loginButton{width:100%;margin-block-start:16px}
+#connexion .login-recovery,#connexion .login-links{font-size:.875rem;margin-block-start:8px}
+#wat25-public-search{width:min(560px,calc(100% - 32px));max-height:calc(100dvh - 40px);padding:20px;border:1px solid var(--line);border-radius:var(--r);color:var(--ink)}
+#wat25-public-search::backdrop{background:#22394755}
+#wat25-public-search .dialogtop{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#wat25-public-search .field{display:grid;gap:6px;margin-block:16px;max-width:none}
+#wat25-q{width:100%;min-height:44px;padding:10px 12px;border:1px solid #b8c6ce;border-radius:7px}
+#wat25-search-results .action{display:flex;align-items:center;min-height:44px;text-align:start;justify-content:flex-start;text-decoration:none}
 
 [hidden]{display:none!important}
 #modules a{display:flex;text-decoration:none}
@@ -234,8 +244,7 @@ body button[aria-pressed=true].secondary{background:var(--light);color:var(--blu
 #workspace .kpi{overflow-wrap:anywhere}
 
 #connexion .info{margin:12px 0}
-#connexion label,#connexion input{display:block;width:100%;margin-block:10px}
-#connexion input,#find{padding:12px;border:1px solid #8296a4;border-radius:8px}
+#find{padding:12px;border:1px solid #8296a4;border-radius:8px}
 #connexion #message{margin-block:12px;overflow-wrap:anywhere}
 #pilotage li{margin-block:10px;overflow-wrap:anywhere}
 #pilotage button{color:var(--blue);text-decoration:underline}

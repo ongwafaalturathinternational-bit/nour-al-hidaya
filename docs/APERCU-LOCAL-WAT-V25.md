@@ -8,13 +8,13 @@ Depuis la racine du dépôt, indiquer le dossier extrait. Firebase CLI, Java et 
 firebase emulators:exec --only auth,firestore --project demo-wat-connect "python scripts/apercu-local-wat.py chemin-vers-le-paquet-extrait"
 ```
 
-Ouvrir l’adresse et utiliser le compte fictif affichés par le lanceur. Le navigateur se connecte aux émulateurs sur cet ordinateur. Le compte et ses habilitations sont créés dans la base temporaire du projet `demo-wat-connect`. Garder la commande ouverte pendant l’essai. Un arrêt des émulateurs termine cette session de recette. Le paquet original reste prêt pour une mise à disposition staging après autorisation.
+Ouvrir l’adresse d’accueil affichée par le lanceur. Le lien `/?animation=1` rejoue l’animation d’origine et affiche un bouton Passer. Le lien direct de connexion arrive sur le formulaire. Le lanceur vérifie le compte fictif auprès d’Auth avant de communiquer les identifiants. Le profil affiché sur le formulaire est déterminé par le compte et ses habilitations dans le projet `demo-wat-connect`. Garder les émulateurs ouverts pendant l’essai.
 
 Pour consulter immédiatement les pages publiques, lancer `python scripts/apercu-local-wat.py chemin-vers-le-paquet-extrait --public`. La connexion et les données sont réservées au mode avec émulateurs.
 
 ## Parcours à essayer
 
-1. Ouvrir la vitrine, revenir à l’accueil, choisir une langue et se connecter avec le compte fictif.
+1. Vérifier l’animation sur l’accueil. Ouvrir la loupe, chercher une rubrique et vérifier l’ouverture de cette rubrique dans la vitrine. Revenir à l’accueil, choisir une langue et se connecter avec le compte fictif.
 2. Ouvrir Projets depuis l’espace Présidence. Créer un projet fictif, recharger la page et retrouver la fiche. Revenir à WAT Connect et ouvrir Activités.
 3. Se déconnecter depuis l’espace institutionnel. Les routes privées qui requièrent App Check distant restent fermées sur cet aperçu.
 
