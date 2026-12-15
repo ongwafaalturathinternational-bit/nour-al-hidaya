@@ -1,0 +1,37 @@
+name: Paquet de consultation mobile
+
+on:
+  pull_request:
+    paths:
+      - scripts/prepare-mobile-review.py
+      - scripts/test-prepare-mobile-review.py
+      - .github/workflows/mobile-review-package.yml
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  check:
+    if: github.repository == 'ongwafaalturathinternational-bit/nour-al-hidaya' && github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 scripts/test-prepare-mobile-review.py
+      - name: Qualifier le paquet du candidat #298
+        if: github.head_ref == 'codex/recette-mobile-isolee'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl --fail --silent --show-error --location \
+            --header "Authorization: Bearer $GH_TOKEN" \
+            --output "$RUNNER_TEMP/wat-source.zip" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/16892933566/zip"
+          python3 scripts/prepare-mobile-review.py "$RUNNER_TEMP/wat-source.zip" \
+            --revision 84c58b26cb0d470469c0764281b03f12da03ea2d \
+            --sha256 4de6f636358c1d2d0597696855c05cfcf6a5985d041c1ce79036360947afc9c5 \
+            --output "$RUNNER_TEMP/wat-visite-mobile.zip"
+          sha256sum "$RUNNER_TEMP/wat-visite-mobile.zip"
