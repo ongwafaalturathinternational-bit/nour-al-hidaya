@@ -35,7 +35,7 @@ def firebase_local(bundle):
         '\n    db.useEmulator("127.0.0.1", 8080);'
         '\n    window.firebase.auth().useEmulator("http://127.0.0.1:9099", { disableWarnings: true });'
     ))
-    return script.encode()
+    return ('window.WAT_LOCAL_RECIPE = true;\n' + script).encode()
 
 
 def json_request(url, body, method="POST", admin=False):
@@ -66,6 +66,16 @@ def seed_account():
             ]}}
         }
     }, method="PATCH", admin=True)
+    auth_base = f"{AUTH}/identitytoolkit.googleapis.com/v1/accounts:"
+    session = json_request(f"{auth_base}signInWithPassword?key={PROJECT}", {
+        "email": email, "password": password, "returnSecureToken": True
+    })
+    account = json_request(f"{auth_base}lookup?key={PROJECT}", {"idToken": session["idToken"]})
+    if session.get("localId") != uid or not any(
+        user.get("localId") == uid and user.get("emailVerified") is True
+        for user in account.get("users", [])
+    ):
+        raise RuntimeError("Le compte de recette ne permet pas une connexion vérifiée.")
     return email, password
 
 
@@ -129,10 +139,10 @@ def main():
                    if args.public else firebase_local(bundle))
     handler = partial(PreviewHandler, directory=bundle, initializer=initializer)
     with PreviewServer((HOST, args.port), handler) as server:
-        print(f"Aperçu WAT sur http://{HOST}:{server.server_port}/", flush=True)
         if not args.public:
             email, password = seed_account()
-            print(f"Compte fictif temporaire {email} / {password}", flush=True)
+            print(f"Compte fictif temporaire vérifié : {email} / {password}", flush=True)
+        print(f"Accueil et animation WAT : http://{HOST}:{server.server_port}/?animation=1", flush=True)
         server.serve_forever()
 
 
