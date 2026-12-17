@@ -78,9 +78,59 @@ test("the staging Worker dispatches only the allowlisted routes without touching
   assert.equal((await call("/api/learning/registrations/agent?unexpected=1", "POST")).status, 400);
   assert.equal((await call("/api/learning/registrations/agent", "POST", "https://outside.invalid")).status, 403);
   assert.equal(calls, 0);
-  assert.equal((await call("/api/learning/registrations/agent", "POST")).status, 401);
+  // Closed by default, without running the Learning service.
+  assert.equal((await call("/api/learning/registrations/agent", "POST")).status, 404);
+  assert.equal(calls, 0);
   for (const route of routes.keys()) assert.equal((await call(route)).status, 503);
-  assert.equal(calls, 1);
+});
+
+test("Nour service is isolated behind its own staging identity and exact flag", async () => {
+  const seen = [];
+  const worker = createStagingRuntime({
+    learningApi: { fetch: async (_, env) => {
+      seen.push(env);
+      return new Response(null, { status: 401 });
+    } },
+  });
+  const request = new Request(origin + "/api/learning/registrations/agent", { method: "POST" });
+  const environment = {
+    WAT_ENV: "staging",
+    FIREBASE_PROJECT_ID: "wat-connect-staging",
+    WAT_ENABLE_AGENT_REGISTRATION: "true",
+    WAT_GOVERNANCE_FIREBASE_CLIENT_EMAIL: "wat-staging-probe@wat-connect-staging.iam.gserviceaccount.com",
+    WAT_GOVERNANCE_FIREBASE_PRIVATE_KEY: "governance-secret",
+    WAT_GOVERNANCE_READ_CLIENT_EMAIL: "wat-staging-governance-read@wat-connect-staging.iam.gserviceaccount.com",
+    WAT_GOVERNANCE_READ_PRIVATE_KEY: "read-secret",
+    WAT_LEARNING_APPCHECK_APP_IDS: "1:180737630773:web:e5c94e044c3a6a7ce9477c",
+  };
+  const call = async (overrides = {}) => worker.fetch(request, { ...environment, ...overrides });
+  assert.equal((await call()).status, 503);
+  assert.equal(seen.length, 0);
+  const valid = {
+    WAT_LEARNING_FIREBASE_CLIENT_EMAIL: "wat-staging-nour@wat-connect-staging.iam.gserviceaccount.com",
+    WAT_LEARNING_FIREBASE_PRIVATE_KEY: "-----BEGIN PRIVATE KEY-----\\nFICTIONAL\\n-----END PRIVATE KEY-----",
+  };
+  for (const overrides of [
+    { WAT_ENV: "production" },
+    { FIREBASE_PROJECT_ID: "wat-connect" },
+    { WAT_LEARNING_FIREBASE_CLIENT_EMAIL: environment.WAT_GOVERNANCE_FIREBASE_CLIENT_EMAIL },
+    { WAT_LEARNING_FIREBASE_CLIENT_EMAIL: environment.WAT_GOVERNANCE_READ_CLIENT_EMAIL },
+    { WAT_LEARNING_FIREBASE_CLIENT_EMAIL: "not-staging@example.test" },
+    { WAT_LEARNING_FIREBASE_PRIVATE_KEY: undefined },
+  ]) {
+    assert.equal((await call({ ...valid, ...overrides })).status, 503);
+    assert.equal(seen.length, 0);
+  }
+  assert.equal((await call(valid)).status, 401);
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0].FIREBASE_CLIENT_EMAIL, valid.WAT_LEARNING_FIREBASE_CLIENT_EMAIL);
+  assert.equal(seen[0].FIREBASE_PRIVATE_KEY, valid.WAT_LEARNING_FIREBASE_PRIVATE_KEY);
+  assert.equal(seen[0].WAT_ENABLE_AGENT_REGISTRATION, "true");
+  assert.equal(Object.hasOwn(seen[0], "WAT_GOVERNANCE_FIREBASE_PRIVATE_KEY"), false);
+  assert.equal(Object.hasOwn(seen[0], "WAT_GOVERNANCE_READ_PRIVATE_KEY"), false);
+  assert.equal(Object.hasOwn(seen[0], "ASSETS"), false);
+  assert.equal((await call({ ...valid, WAT_ENABLE_AGENT_REGISTRATION: "false" })).status, 404);
+  assert.equal(seen.length, 1);
 });
 
 test("the institutional REST adapter caps reads and commits a draft with its audit in one transaction", async () => {
