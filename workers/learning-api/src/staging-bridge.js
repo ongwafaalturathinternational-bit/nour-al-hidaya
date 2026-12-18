@@ -5,6 +5,8 @@ import { readLearningAppIds } from "./app-check.js";
 
 export const origin = "https://wat-connect-staging.ongwafaalturathinternational.workers.dev";
 export const account = "wat-staging-nour@wat-connect-staging.iam.gserviceaccount.com";
+export const writeAccount = "wat-staging-nour-write@wat-connect-staging.iam.gserviceaccount.com";
+const writeFlags = new Set(["WAT_ENABLE_NOUR_CONSENT_CAPTURE","WAT_ENABLE_NOUR_CONSENT_VERIFY","WAT_ENABLE_ASSISTED_INTAKE","WAT_ENABLE_ADMISSION_DECISION"]);
 const project = "wat-connect-staging";
 const flagsToScope = Object.freeze({
   WAT_ENABLE_ASSISTED_INTAKE:"learning.beneficiaries.create",
@@ -25,14 +27,18 @@ const headers = {"Cache-Control":"private, no-store","X-Content-Type-Options":"n
 const empty = status => new Response(null,{status,headers});
 function isolated(env,flag) {
   if (env?.WAT_ENV !== "staging" || env.FIREBASE_PROJECT_ID !== project || env[flag] !== "true") return null;
-  const email = String(env.WAT_LEARNING_FIREBASE_CLIENT_EMAIL ?? "").trim();
-  if(email !== account || email === String(env.WAT_GOVERNANCE_FIREBASE_CLIENT_EMAIL ?? "").trim() ||
+  const writing = !readFlags.has(flag);
+  if(writing && (!writeFlags.has(flag) || env.WAT_NOUR_RECIPE_WRITE !== "true")) return null;
+  const expected = writing ? writeAccount : account;
+  const email = String((writing ? env.WAT_LEARNING_WRITE_CLIENT_EMAIL : env.WAT_LEARNING_FIREBASE_CLIENT_EMAIL) ?? "").trim();
+  if(email !== expected || email === String(env.WAT_GOVERNANCE_FIREBASE_CLIENT_EMAIL ?? "").trim() ||
       email === String(env.WAT_GOVERNANCE_READ_CLIENT_EMAIL ?? "").trim()) return null;
   const input = {
-    WAT_ENV:"staging", FIREBASE_PROJECT_ID:project, FIREBASE_CLIENT_EMAIL:account,
-    FIREBASE_PRIVATE_KEY:env.WAT_LEARNING_FIREBASE_PRIVATE_KEY,
+    WAT_ENV:"staging", FIREBASE_PROJECT_ID:project, FIREBASE_CLIENT_EMAIL:expected,
+    FIREBASE_PRIVATE_KEY:writing ? env.WAT_LEARNING_WRITE_PRIVATE_KEY : env.WAT_LEARNING_FIREBASE_PRIVATE_KEY,
+    ...(writing ? {WAT_NOUR_RECIPE_WRITE:"true"} : {}),
     WAT_LEARNING_APPCHECK_APP_IDS:env.WAT_LEARNING_APPCHECK_APP_IDS,
-    WAT_REGISTRATION_HMAC_HEX:env.WAT_REGISTRATION_HMAC_HEX,
+    WAT_REGISTRATION_HMAC_HEX:writing ? env.WAT_REGISTRATION_HMAC_HEX : undefined,
     [flag]:"true",
   };
   if(!readServerConfig(input,{requireTurnstile:false}).ok ||
