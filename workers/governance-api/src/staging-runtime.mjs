@@ -44,17 +44,19 @@ function institutionalDependencies(env) {
 // The Learning API must never inherit a governance service identity.  It requires
 // its own staging-only account and its own separate consent/attendance permissions.
 // No route flag, Firebase rules, or IAM permission is created by this adapter.
+const project = "wat-connect-staging";
+
 function dedicatedLearningEnv(env, flag) {
   if (env?.WAT_ENV !== "staging" || env.FIREBASE_PROJECT_ID !== project || env[flag] !== "true") return null;
-  const email = env.WAT_LEARNING_FIREBASE_CLIENT_EMAIL;
+  const email = String(env.WAT_LEARNING_FIREBASE_CLIENT_EMAIL ?? "").trim();
   const parsed = readServerConfig({
     WAT_ENV: env.WAT_ENV,
     FIREBASE_PROJECT_ID: env.FIREBASE_PROJECT_ID,
     FIREBASE_CLIENT_EMAIL: email,
     FIREBASE_PRIVATE_KEY: env.WAT_LEARNING_FIREBASE_PRIVATE_KEY,
   }, { requireTurnstile: false });
-  if (!parsed.ok || email === env.WAT_GOVERNANCE_FIREBASE_CLIENT_EMAIL ||
-      email === env.WAT_GOVERNANCE_READ_CLIENT_EMAIL) return null;
+  if (!parsed.ok || email === String(env.WAT_GOVERNANCE_FIREBASE_CLIENT_EMAIL ?? "").trim() ||
+      email === String(env.WAT_GOVERNANCE_READ_CLIENT_EMAIL ?? "").trim()) return null;
   // Explicit allowlist: governance secrets and bindings are not forwarded.
   return Object.freeze({
     WAT_ENV: "staging",
