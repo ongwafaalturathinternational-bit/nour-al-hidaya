@@ -25,9 +25,10 @@ const keyFlags = new Set(["WAT_ENABLE_AGENT_REGISTRATION","WAT_ENABLE_ASSISTED_I
   "WAT_ENABLE_LEARNING_SESSIONS","WAT_ENABLE_LEARNING_ATTENDANCE"]);
 const headers = {"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"};
 const empty = status => new Response(null,{status,headers});
-function isolated(env,flag) {
+function isolated(env,flag,history=false) {
   if (env?.WAT_ENV !== "staging" || env.FIREBASE_PROJECT_ID !== project || env[flag] !== "true") return null;
-  const writing = !readFlags.has(flag);
+  const writing = !readFlags.has(flag) && !history;
+  if(history && (flag !== "WAT_ENABLE_LEARNING_ATTENDANCE" || env.WAT_NOUR_RECIPE_WRITE !== "true")) return null;
   if(writing && (!writeFlags.has(flag) || env.WAT_NOUR_RECIPE_WRITE !== "true")) return null;
   const expected = writing ? writeAccount : account;
   const email = String((writing ? env.WAT_LEARNING_WRITE_CLIENT_EMAIL : env.WAT_LEARNING_FIREBASE_CLIENT_EMAIL) ?? "").trim();
@@ -36,14 +37,14 @@ function isolated(env,flag) {
   const input = {
     WAT_ENV:"staging", FIREBASE_PROJECT_ID:project, FIREBASE_CLIENT_EMAIL:expected,
     FIREBASE_PRIVATE_KEY:writing ? env.WAT_LEARNING_WRITE_PRIVATE_KEY : env.WAT_LEARNING_FIREBASE_PRIVATE_KEY,
-    ...(writing ? {WAT_NOUR_RECIPE_WRITE:"true"} : {}),
+    ...((writing || history) ? {WAT_NOUR_RECIPE_WRITE:"true"} : {}),
     WAT_LEARNING_APPCHECK_APP_IDS:env.WAT_LEARNING_APPCHECK_APP_IDS,
     WAT_REGISTRATION_HMAC_HEX:writing ? env.WAT_REGISTRATION_HMAC_HEX : undefined,
     [flag]:"true",
   };
   if(!readServerConfig(input,{requireTurnstile:false}).ok ||
       !readLearningAppIds(input.WAT_LEARNING_APPCHECK_APP_IDS).length ||
-      (keyFlags.has(flag) && !/^[a-f0-9]{64}$/i.test(input.WAT_REGISTRATION_HMAC_HEX ?? ""))) return null;
+      (!history && keyFlags.has(flag) && !/^[a-f0-9]{64}$/i.test(input.WAT_REGISTRATION_HMAC_HEX ?? ""))) return null;
   return Object.freeze(input);
 }
 export function createNourStagingBridge(fallback, learningApi=learning) {
@@ -66,7 +67,7 @@ export function createNourStagingBridge(fallback, learningApi=learning) {
     const expected=readFlags.has(flag)||history?"GET":"POST";
     if(request.method!==expected)return empty(405);
     if(Number(request.headers.get("Content-Length"))>65536)return empty(413);
-    const input=isolated(env,flag);
+    const input=isolated(env,flag,history);
     if(!input)return empty(503);
     try { return await learningApi.fetch(request,input); } catch {return empty(503);}
   }};
