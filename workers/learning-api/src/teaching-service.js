@@ -112,3 +112,29 @@ export async function recordLearningAttendance(request, config, sessionId, input
     });
   });
 }
+
+/** Read only the admitted synthetic learner's attendance, with the existing recipe grant. */
+export async function listLearningAttendance(request, config, enrollmentId, options) {
+  if (config?.environment !== "staging" || config.firebaseProjectId !== "wat-connect-staging" ||
+      options?.recipeWrite !== true) return fail(503, "teaching_unavailable");
+  const query = new URL(request.url).searchParams;
+  const cursor = query.get("after");
+  if (!id(enrollmentId) || query.size > 1 || (query.size && !hash.test(cursor ?? ""))) return fail(400, "attendance_cursor_invalid");
+  const authorized = await authorizeLearningEnrollment(request, config, "learning.attendance.manage", enrollmentId, options);
+  if (!authorized.ok) return authorized;
+  try {
+    const rows = await options.firestore.listEnrollmentAttendance(enrollmentId, cursor, 41);
+    if (!Array.isArray(rows) || rows.length > 41) return fail(503,"teaching_unavailable");
+    const page = rows.slice(0,40);
+    const records = [];
+    for (const {id:recordId,fields:f} of page) {
+      if (!hash.test(recordId ?? "") || f?.enrollmentId?.stringValue !== enrollmentId ||
+          f.actorUid?.stringValue !== recipeAgent ||
+          !["groupId","programId","structureId","periodId"].every(k=>f[k]?.stringValue === authorized.resource[k]) ||
+          f.siteId?.nullValue !== null || !hash.test(f.sessionId?.stringValue ?? "") ||
+          !validFinanceDate(f.sessionDate?.stringValue) || !outcomes.has(f.status?.stringValue)) return fail(503,"teaching_unavailable");
+      records.push({sessionId:f.sessionId.stringValue,sessionDate:f.sessionDate.stringValue,status:f.status.stringValue});
+    }
+    return {ok:true,records,after:rows.length>40?page.at(-1).id:null};
+  } catch { return fail(503,"teaching_unavailable"); }
+}
