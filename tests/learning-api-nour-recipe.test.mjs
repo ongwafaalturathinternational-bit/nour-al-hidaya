@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {recipeAgent,recipeReviewer,recipePrefix,recipeWriteAllowed,recipeSubjectAllowed,authorizeLearningGroup} from "../workers/learning-api/src/learning-authorization.js";
+import {recipeAgent,recipeReviewer,recipePrefix,recipeEnrollmentId,recipeWriteAllowed,recipeSubjectAllowed,authorizeLearningGroup} from "../workers/learning-api/src/learning-authorization.js";
 import {captureLearningConsent,verifyLearningConsent} from "../workers/learning-api/src/consent-workflow.js";
 import {submitAssistedIntake} from "../workers/learning-api/src/registration-service.js";
 import {createIntakeConsentReader} from "../workers/learning-api/src/intake-consent.js";
@@ -27,7 +27,13 @@ test("recipe restriction rejects wrong actor, scope, group, period and real emai
   for(const wrong of [{groupId:"other"},{programId:"other"},{structureId:"other"},{periodId:"other"},{siteId:"other"}])assert.equal(recipeWriteAllowed(recipeAgent,agentScopes[0],{...perimeter,...wrong}),false);
   assert.equal(recipeWriteAllowed(recipeReviewer,agentScopes[0],perimeter),false);
   assert.equal(recipeWriteAllowed("other",reviewerScopes[1],perimeter),false);
-  assert.equal(recipeWriteAllowed(recipeAgent,"learning.sessions.manage",perimeter),false);
+  assert.equal(recipeWriteAllowed(recipeAgent,"learning.sessions.manage",perimeter),true);
+  assert.equal(recipeWriteAllowed(recipeReviewer,"learning.sessions.manage",perimeter),false);
+  assert.equal(recipeWriteAllowed(recipeAgent,"learning.attendance.manage",perimeter),false);
+  assert.equal(recipeWriteAllowed(recipeAgent,"learning.attendance.manage",{...perimeter,enrollmentId:recipeEnrollmentId}),true);
+  assert.equal(recipeWriteAllowed(recipeReviewer,"learning.attendance.manage",{...perimeter,enrollmentId:recipeEnrollmentId}),false);
+  assert.equal(recipeWriteAllowed(recipeAgent,"learning.attendance.manage",{...perimeter,enrollmentId:"other"}),false);
+  assert.equal(recipeWriteAllowed(recipeAgent,"learning.sessions.manage",{...perimeter,groupId:"other"}),false);
   assert.ok(recipeSubjectAllowed({displayName:"RECETTE NOUR A",email:"a@example.invalid"}));
   assert.equal(recipeSubjectAllowed({displayName:"RECETTE NOUR A",email:"a@gmail.com"}),false);
   assert.equal(recipeSubjectAllowed({displayName:"Nom réel"}),false);
