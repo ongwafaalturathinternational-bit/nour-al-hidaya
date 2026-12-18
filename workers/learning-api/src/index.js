@@ -229,7 +229,7 @@ export default {
       ["sign"],
     ) : undefined;
     const firestore = createFirestoreRestClient(config.config);
-    const options = { registrationKey, firestore };
+    const options = { registrationKey, firestore, recipeWrite: env.WAT_NOUR_RECIPE_WRITE === "true" };
     if (consentOperation) {
       const decoded = await readRegistrationRequest(request, 2048);
       if (!decoded.ok) return json({ error: decoded.error }, decoded.status);
