@@ -1,5 +1,5 @@
 // Staging only. Reuse the institutional runtime unchanged; no implicit route activation.
-import learning, { privateLearningRoute } from "./index.js";
+import learning, { privateLearningRoute, historyPattern } from "./index.js";
 import { readServerConfig } from "./config.js";
 import { readLearningAppIds } from "./app-check.js";
 
@@ -60,9 +60,10 @@ export function createNourStagingBridge(fallback, learningApi=learning) {
       return new Response("window.WAT_NOUR_AVAILABLE_SCOPES=Object.freeze("+JSON.stringify(scopes)+");window.WAT_ENABLE_NOUR_OFFICE=window.WAT_NOUR_AVAILABLE_SCOPES.length>0;",
         {headers:{...headers,"Content-Type":"application/javascript; charset=utf-8"}});
     }
-    if(url.search&&!readFlags.has(flag))return empty(400);
+    const history=historyPattern.test(url.pathname);
+    if(url.search&&!readFlags.has(flag)&&!history)return empty(400);
     if(!env || env[flag]!=="true")return empty(404);
-    const expected=readFlags.has(flag)?"GET":"POST";
+    const expected=readFlags.has(flag)||history?"GET":"POST";
     if(request.method!==expected)return empty(405);
     if(Number(request.headers.get("Content-Length"))>65536)return empty(413);
     const input=isolated(env,flag);
