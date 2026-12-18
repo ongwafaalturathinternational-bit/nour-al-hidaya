@@ -1,0 +1,70 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {recipeAgent,recipeReviewer,recipePrefix,recipeWriteAllowed,recipeSubjectAllowed,authorizeLearningGroup} from "../workers/learning-api/src/learning-authorization.js";
+import {captureLearningConsent,verifyLearningConsent} from "../workers/learning-api/src/consent-workflow.js";
+import {submitAssistedIntake} from "../workers/learning-api/src/registration-service.js";
+import {createIntakeConsentReader} from "../workers/learning-api/src/intake-consent.js";
+import {decideLearningAdmission} from "../workers/learning-api/src/admission-service.js";
+const groupId=recipePrefix+"-GROUPE", programId=recipePrefix+"-PROGRAMME", structureId=recipePrefix+"-STRUCTURE",periodId=recipePrefix+"-PERIODE";
+const perimeter={groupId,programId,structureId,periodId};
+const now=new Date();
+const config={environment:"staging",firebaseProjectId:"wat-connect-staging"};
+const agentScopes=["learning.beneficiaries.create","learning.beneficiaries.consent.capture"];
+const reviewerScopes=["learning.beneficiaries.consent.verify","learning.enrollments.decide"];
+function encode(v) {
+  if(v instanceof Date)return {timestampValue:v.toISOString()};
+  if(v===null)return {nullValue:null};
+  if(typeof v==="string")return {stringValue:v};
+  if(typeof v==="boolean")return {booleanValue:v};
+  if(typeof v==="number")return {integerValue:String(v)};
+  if(Array.isArray(v))return {arrayValue:{values:v.map(encode)}};
+  return {mapValue:{fields:Object.fromEntries(Object.entries(v).map(([k,x])=>[k,encode(x)]))}};
+}
+const doc=fields=>({...encode(fields).mapValue,updateTime:new Date().toISOString()});
+test("recipe restriction rejects wrong actor, scope, group, period and real email",()=>{
+  assert.ok(recipeWriteAllowed(recipeAgent,agentScopes[0],perimeter));
+  assert.ok(recipeWriteAllowed(recipeReviewer,reviewerScopes[1],perimeter));
+  for(const wrong of [{groupId:"other"},{programId:"other"},{structureId:"other"},{periodId:"other"},{siteId:"other"}])assert.equal(recipeWriteAllowed(recipeAgent,agentScopes[0],{...perimeter,...wrong}),false);
+  assert.equal(recipeWriteAllowed(recipeReviewer,agentScopes[0],perimeter),false);
+  assert.equal(recipeWriteAllowed("other",reviewerScopes[1],perimeter),false);
+  assert.equal(recipeWriteAllowed(recipeAgent,"learning.sessions.manage",perimeter),false);
+  assert.ok(recipeSubjectAllowed({displayName:"RECETTE NOUR A",email:"a@example.invalid"}));
+  assert.equal(recipeSubjectAllowed({displayName:"RECETTE NOUR A",email:"a@gmail.com"}),false);
+  assert.equal(recipeSubjectAllowed({displayName:"Nom réel"}),false);
+});
+test("consent → assisted intake → independent admission and replay with synthetic scope",async()=>{
+  const docs=new Map();
+  const put=(c,id,fields)=>docs.set(c+"/"+id,doc(fields));
+  put("learningGroups",groupId,{name:"Groupe fictif",programId,structureId,periodId,status:"active"});
+  put("programs",programId,{status:"active"});
+  put("learningStructures",structureId,{name:"Structure fictive",type:"other",status:"active"});
+  for(const [actor,scopes] of [[recipeAgent,agentScopes],[recipeReviewer,reviewerScopes]]){
+    put("learningStaffAssignments",actor,{active:true,assignments:[{assignmentId:"fixture",active:true,scopeGrants:scopes,structureIds:[structureId],programIds:[programId],groupIds:[groupId],validFrom:new Date(now-60000).toISOString(),validUntil:new Date(+now+86400000).toISOString()}]});
+  }
+  const db={async getDocument(c,id){const d=docs.get(c+"/"+id);if(!d)throw Error("firestore_document_not_found");return d;},
+    async commitDocuments(writes){for(const w of writes){const k=w.collection+"/"+w.id;if(w.operation==="create"){assert.ok(!docs.has(k));docs.set(k,doc(w.fields));}else{assert.ok(docs.has(k));docs.set(k,{...docs.get(k),fields:{...docs.get(k).fields,...doc(w.fields).fields}});}}},
+    async runRegistrationTransaction(fn){return fn(db);}};
+  const key=await crypto.subtle.importKey("raw",new Uint8Array(32).fill(7),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+  const opts=uid=>({recipeWrite:true,firestore:db,registrationKey:key,now,assistedIntakeEnabled:true,resolveIntakeConsent:createIntakeConsentReader(key),
+    authorizeStaff:async()=>({ok:true,principal:{uid}})});
+  const request=new Request("https://example.invalid");
+  const operationId=crypto.randomUUID(),displayName="RECETTE NOUR A";
+  const captured=await captureLearningConsent(request,config,{groupId,displayName,operationId,evidenceId:recipePrefix+"-PREUVE-01"},opts(recipeAgent));
+  assert.equal(captured.ok,true,JSON.stringify(captured));
+  const intake={groupId,displayName,operationId,consentRef:captured.reference};
+  assert.equal((await submitAssistedIntake(request,config,intake,opts(recipeAgent))).ok,false);
+  const verify={groupId,displayName,reference:captured.reference,expiresAt:new Date(+now+3600000).toISOString()};
+  assert.equal((await verifyLearningConsent(request,config,verify,opts(recipeAgent))).status,403);
+  const verified=await verifyLearningConsent(request,config,verify,opts(recipeReviewer));
+  assert.equal(verified.ok,true,JSON.stringify(verified));
+  const inserted=await submitAssistedIntake(request,config,intake,opts(recipeAgent));
+  assert.equal(inserted.ok,true,JSON.stringify(inserted));
+  assert.equal((await submitAssistedIntake(request,config,intake,opts(recipeAgent))).enrollmentId,inserted.enrollmentId);
+  assert.equal((await decideLearningAdmission(request,config,inserted.enrollmentId,{decision:"admit"},opts(recipeAgent))).status,403);
+  const admitted=await decideLearningAdmission(request,config,inserted.enrollmentId,{decision:"admit"},opts(recipeReviewer));
+  assert.equal(admitted.status,"active",JSON.stringify(admitted));
+  assert.equal((await decideLearningAdmission(request,config,inserted.enrollmentId,{decision:"admit"},opts(recipeReviewer))).replayed,true);
+  assert.equal((await decideLearningAdmission(request,config,inserted.enrollmentId,{decision:"reject"},opts(recipeReviewer))).status,409);
+  const outside=await authorizeLearningGroup(request,config,agentScopes[0],groupId,{...opts(recipeAgent),resolveGroup:async()=>({...perimeter,periodId:"real"})});
+  assert.equal(outside.error,"recipe_perimeter_denied");
+});
