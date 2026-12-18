@@ -19,7 +19,8 @@ async function getKeys(now, fetcher) {
   if (cached && cached.until > now) return cached.keys;
   refresh ??= (async () => {
     const response = await fetcher(jwksUrl, {
-      redirect: "error", signal: AbortSignal.timeout(4000),
+      // Refuse redirects via response.ok; compatible with the staging Worker runtime.
+      redirect: "manual", signal: AbortSignal.timeout(4000),
     });
     if (!response.ok) throw new Error("app_check_keys_unavailable");
     const result = await response.json();

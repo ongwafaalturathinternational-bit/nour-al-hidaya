@@ -1,4 +1,4 @@
-import { authorizeLearningEnrollment, authorizeLearningEnrollmentDecision } from "./learning-authorization.js";
+import { authorizeLearningEnrollment, authorizeLearningEnrollmentDecision, recipeAgent } from "./learning-authorization.js";
 
 const outcomes = new Map([["admit", "active"], ["reject", "rejected"]]);
 const error = (status, code) => ({ ok: false, status, error: code });
@@ -72,6 +72,7 @@ async function applyAdmissionDecision(request, config, enrollmentId, outcome, op
             source.targetId?.stringValue !== enrollmentId || !enrollment?.updateTime) {
           return error(409, "admission_submission_unverified");
         }
+        if (options.recipeWrite && submitter !== recipeAgent) return error(403,"recipe_actor_denied");
         if (reviewer === submitter) return error(403, "admission_independent_reviewer_required");
         await firestore.commitDocuments([
           { operation: "update", collection: "learningEnrollments", id: enrollmentId,

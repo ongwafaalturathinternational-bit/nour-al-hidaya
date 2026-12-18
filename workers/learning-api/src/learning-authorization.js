@@ -3,6 +3,32 @@ import { evaluateLearningAssignment } from "./assignment-policy.js";
 import { validateLearningAssignmentRecord } from "./learning-schema.js";
 import { resolveLearningGroup, resolveLearningEnrollment, resolvePendingLearningEnrollment, resolveLearningBeneficiary, resolveLearningBeneficiaryPrivate, resolveLearningProfile, resolveEnrollmentForDecision } from "./learning-resource-resolver.js";
 
+// The initial remote write qualification is restricted to the existing synthetic fixture.
+export const recipePrefix = "NOUR-REC-20261218-01";
+export const recipeAgent = "wat-nour-rec-20261218-02";
+export const recipeEnrollmentId = "740ad1a0-6c22-4cc0-8966-0c28ae00c7bf";
+export const recipeReviewer = "wat-nour-rec-20261218-01";
+const recipeActors = Object.freeze({
+  "learning.beneficiaries.create": recipeAgent,
+  "learning.beneficiaries.consent.capture": recipeAgent,
+  "learning.beneficiaries.consent.verify": recipeReviewer,
+  "learning.enrollments.decide": recipeReviewer,
+  "learning.sessions.manage": recipeAgent,
+  "learning.attendance.manage": recipeAgent,
+});
+export function recipeWriteAllowed(uid, scope, resource) {
+  return Object.hasOwn(recipeActors, scope) && uid === recipeActors[scope] &&
+    resource?.groupId === recipePrefix+"-GROUPE" &&
+    resource?.programId === recipePrefix+"-PROGRAMME" &&
+    resource?.structureId === recipePrefix+"-STRUCTURE" &&
+    resource?.periodId === recipePrefix+"-PERIODE" &&
+    resource?.siteId == null &&
+    (scope !== "learning.attendance.manage" || resource?.enrollmentId === recipeEnrollmentId);
+}
+export function recipeSubjectAllowed(input) {
+  return typeof input?.displayName === "string" && /^RECETTE NOUR [A-Za-z0-9 -]{1,60}$/.test(input.displayName.trim()) &&
+    (input.email == null || input.email === "" || /^[a-z0-9._-]+@example\.invalid$/i.test(input.email));
+}
 function decodeValue(value) {
   if (!value || typeof value !== "object") throw new Error("assignment_value_invalid");
   if (Object.hasOwn(value, "stringValue")) return value.stringValue;
@@ -34,6 +60,7 @@ async function authorizeResolvedResource(request, config, scope, resourceId, opt
       lookupAuthUser: options.lookupAuthUser ?? options.staffOptions?.lookupAuthUser },
   );
   if (!staff.ok) return staff;
+  if (options.recipeWrite && (!Object.hasOwn(recipeActors,scope) || recipeActors[scope] !== staff.principal.uid)) return {ok:false,status:403,error:"recipe_actor_denied"};
 
   let resource;
   try {
@@ -41,6 +68,8 @@ async function authorizeResolvedResource(request, config, scope, resourceId, opt
   } catch {
     return { ok: false, status: 404, error: "learning_resource_unavailable" };
   }
+
+  if (options.recipeWrite && !recipeWriteAllowed(staff.principal.uid,scope,resource)) return {ok:false,status:403,error:"recipe_perimeter_denied"};
 
   let document;
   try {

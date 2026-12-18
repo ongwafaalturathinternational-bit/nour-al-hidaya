@@ -78,9 +78,65 @@ test("the staging Worker dispatches only the allowlisted routes without touching
   assert.equal((await call("/api/learning/registrations/agent?unexpected=1", "POST")).status, 400);
   assert.equal((await call("/api/learning/registrations/agent", "POST", "https://outside.invalid")).status, 403);
   assert.equal(calls, 0);
-  assert.equal((await call("/api/learning/registrations/agent", "POST")).status, 401);
+  // Closed by default, without running the Learning service.
+  assert.equal((await call("/api/learning/registrations/agent", "POST")).status, 404);
+  assert.equal(calls, 0);
   for (const route of routes.keys()) assert.equal((await call(route)).status, 503);
-  assert.equal(calls, 1);
+});
+
+test("Nour service is isolated behind its own staging identity and exact flag", async () => {
+  const seen = [];
+  const worker = createStagingRuntime({
+    learningApi: { fetch: async (_, env) => {
+      seen.push(env);
+      return new Response(null, { status: 401 });
+    } },
+  });
+  const request = new Request(origin + "/api/learning/consents/capture", { method: "POST" });
+  const environment = {
+    WAT_ENV: "staging",
+    WAT_NOUR_RECIPE_WRITE: "true",
+    FIREBASE_PROJECT_ID: "wat-connect-staging",
+    WAT_ENABLE_NOUR_CONSENT_CAPTURE: "true",
+    WAT_GOVERNANCE_FIREBASE_CLIENT_EMAIL: "wat-staging-probe@wat-connect-staging.iam.gserviceaccount.com",
+    WAT_GOVERNANCE_FIREBASE_PRIVATE_KEY: "governance-secret",
+    WAT_GOVERNANCE_READ_CLIENT_EMAIL: "wat-staging-governance-read@wat-connect-staging.iam.gserviceaccount.com",
+    WAT_GOVERNANCE_READ_PRIVATE_KEY: "read-secret",
+    WAT_LEARNING_APPCHECK_APP_IDS: "1:180737630773:web:e5c94e044c3a6a7ce9477c",
+  };
+  const call = async (overrides = {}) => worker.fetch(request, { ...environment, ...overrides });
+  assert.equal((await call()).status, 503);
+  assert.equal(seen.length, 0);
+  const valid = {
+    WAT_LEARNING_WRITE_CLIENT_EMAIL: "wat-staging-nour-write@wat-connect-staging.iam.gserviceaccount.com",
+    WAT_LEARNING_WRITE_PRIVATE_KEY: "-----BEGIN PRIVATE KEY-----\\nFICTIONAL\\n-----END PRIVATE KEY-----",
+    WAT_REGISTRATION_HMAC_HEX: "ab".repeat(32),
+  };
+  for (const overrides of [
+    { WAT_ENV: "production" },
+    { WAT_NOUR_RECIPE_WRITE: "false" },
+    { WAT_LEARNING_WRITE_CLIENT_EMAIL: "wat-staging-nour@wat-connect-staging.iam.gserviceaccount.com" },
+    { FIREBASE_PROJECT_ID: "wat-connect" },
+    { WAT_LEARNING_WRITE_CLIENT_EMAIL: environment.WAT_GOVERNANCE_FIREBASE_CLIENT_EMAIL },
+    { WAT_LEARNING_WRITE_CLIENT_EMAIL: environment.WAT_GOVERNANCE_READ_CLIENT_EMAIL },
+    { WAT_LEARNING_WRITE_CLIENT_EMAIL: "not-staging@example.test" },
+    { WAT_LEARNING_WRITE_CLIENT_EMAIL: "firebase-adminsdk-fbsvc@wat-connect-staging.iam.gserviceaccount.com" },
+    { WAT_REGISTRATION_HMAC_HEX: undefined },
+    { WAT_LEARNING_WRITE_PRIVATE_KEY: undefined },
+  ]) {
+    assert.equal((await call({ ...valid, ...overrides })).status, 503);
+    assert.equal(seen.length, 0);
+  }
+  assert.equal((await call(valid)).status, 401);
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0].FIREBASE_CLIENT_EMAIL, valid.WAT_LEARNING_WRITE_CLIENT_EMAIL);
+  assert.equal(seen[0].FIREBASE_PRIVATE_KEY, valid.WAT_LEARNING_WRITE_PRIVATE_KEY);
+  assert.equal(seen[0].WAT_ENABLE_NOUR_CONSENT_CAPTURE, "true");
+  assert.equal(Object.hasOwn(seen[0], "WAT_GOVERNANCE_FIREBASE_PRIVATE_KEY"), false);
+  assert.equal(Object.hasOwn(seen[0], "WAT_GOVERNANCE_READ_PRIVATE_KEY"), false);
+  assert.equal(Object.hasOwn(seen[0], "ASSETS"), false);
+  assert.equal((await call({ ...valid, WAT_ENABLE_NOUR_CONSENT_CAPTURE: "false" })).status, 404);
+  assert.equal(seen.length, 1);
 });
 
 test("the institutional REST adapter caps reads and commits a draft with its audit in one transaction", async () => {
@@ -112,4 +168,28 @@ test("the institutional REST adapter caps reads and commits a draft with its aud
   assert.equal(commit.writes.length, 2);
   assert.equal(commit.writes[1].currentDocument.exists, false);
   assert.equal(commit.writes[0].updateTransforms[0].setToServerValue, "REQUEST_TIME");
+});
+
+test("Nour history uses only the existing read identity and requires recipe flag",async()=>{
+  const seen=[];
+  const worker=createStagingRuntime({learningApi:{fetch:async(_,env)=>{seen.push(env);return new Response(null,{status:401});}}});
+  const route="/api/learning/enrollments/740ad1a0-6c22-4cc0-8966-0c28ae00c7bf/attendance";
+  const environment={WAT_ENV:"staging",FIREBASE_PROJECT_ID:"wat-connect-staging",WAT_NOUR_RECIPE_WRITE:"true",
+    WAT_ENABLE_LEARNING_ATTENDANCE:"true",WAT_LEARNING_APPCHECK_APP_IDS:"1:180737630773:web:e5c94e044c3a6a7ce9477c",
+    WAT_LEARNING_FIREBASE_CLIENT_EMAIL:"wat-staging-nour@wat-connect-staging.iam.gserviceaccount.com",
+    WAT_LEARNING_FIREBASE_PRIVATE_KEY:"-----BEGIN PRIVATE KEY-----\nFICTIONAL\n-----END PRIVATE KEY-----",
+    WAT_LEARNING_WRITE_PRIVATE_KEY:"never-forward-this-write-key",WAT_REGISTRATION_HMAC_HEX:"ab".repeat(32)};
+  const call=(overrides={},method="GET",host=origin)=>worker.fetch(new Request(host+route,{method}),{...environment,...overrides});
+  assert.equal((await call({WAT_ENABLE_LEARNING_ATTENDANCE:"false"})).status,404);
+  assert.equal((await call({},"POST")).status,405);
+  assert.equal((await call({},"GET","https://outside.invalid")).status,403);
+  assert.equal((await call({WAT_NOUR_RECIPE_WRITE:"false"})).status,503);
+  assert.equal((await call({WAT_LEARNING_FIREBASE_CLIENT_EMAIL:"wat-staging-nour-write@wat-connect-staging.iam.gserviceaccount.com"})).status,503);
+  assert.equal(seen.length,0);
+  assert.equal((await call()).status,401);
+  assert.equal(seen.length,1);
+  assert.equal(seen[0].FIREBASE_CLIENT_EMAIL,environment.WAT_LEARNING_FIREBASE_CLIENT_EMAIL);
+  assert.equal(seen[0].WAT_NOUR_RECIPE_WRITE,"true");
+  assert.equal(seen[0].WAT_REGISTRATION_HMAC_HEX,undefined);
+  assert.equal(Object.hasOwn(seen[0],"WAT_LEARNING_WRITE_PRIVATE_KEY"),false);
 });

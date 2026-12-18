@@ -1,7 +1,8 @@
 import edge, { empty, guard, origin } from "./staging-edge.mjs";
 import { createPrivateService } from "./staging-service.mjs";
 import { createStagingInstitutionalFirestore, serverTimestamp } from "./staging-firestore-rest.mjs";
-import learning, { privateLearningRoute } from "../../learning-api/src/index.js";
+import learning from "../../learning-api/src/index.js";
+import { createNourStagingBridge } from "../../learning-api/src/staging-bridge.js";
 import { readServerConfig } from "../../learning-api/src/config.js";
 import { readLearningAppIds, verifyLearningAppCheck } from "../../learning-api/src/app-check.js";
 import { decodeJson, lookupFirebaseAuthUser, verifyFirebaseIdToken } from "../../learning-api/src/google-auth.js";
@@ -42,17 +43,11 @@ function institutionalDependencies(env) {
 }
 
 export function createStagingRuntime({ buildInstitutional = institutionalDependencies, learningApi = learning } = {}) {
-  return {
+  const institutional = {
     async fetch(request, env) {
       const url = new URL(request.url);
       if (url.origin !== origin) return empty(403);
       if (!url.pathname.startsWith("/api/")) return edge.fetch(request, env);
-      const learningFlag = privateLearningRoute(url.pathname);
-      if (learningFlag) {
-        if (url.search && !["WAT_ENABLE_ADMISSION_REVIEW", "WAT_ENABLE_NOUR_DIRECTORY"].includes(learningFlag)) return empty(400);
-        try { return await learningApi.fetch(request, env); }
-        catch { return empty(503); }
-      }
       const refusal = guard(request, env);
       if (refusal) return refusal;
       if (request.method === "POST" && Number(request.headers.get("Content-Length")) > 65536) return empty(413);
@@ -64,6 +59,7 @@ export function createStagingRuntime({ buildInstitutional = institutionalDepende
       }
     },
   };
+  return createNourStagingBridge(institutional, learningApi);
 }
 
 export default createStagingRuntime();

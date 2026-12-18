@@ -1,4 +1,4 @@
-import { authorizeLearningGroup } from "./learning-authorization.js";
+import { authorizeLearningGroup, recipeSubjectAllowed, recipeAgent, recipePrefix } from "./learning-authorization.js";
 import { isRegistrationOperationId, registrationOperation } from "./registration-idempotency.js";
 
 const id = /^[A-Za-z0-9_-]{1,128}$/;
@@ -58,6 +58,7 @@ export function captureLearningConsent(request, config, input, options) {
   if (!data || !validId(input.evidenceId) || !isRegistrationOperationId(input.operationId)) {
     return fail(400, "consent_input_invalid");
   }
+  if (options.recipeWrite && (!recipeSubjectAllowed(input) || !input.evidenceId?.startsWith(recipePrefix+"-PREUVE-"))) return fail(400,"recipe_subject_invalid");
   const { groupId, evidenceId } = input;
   const operationId = input.operationId.toLowerCase();
   return inScope(request, config, groupId, "learning.beneficiaries.consent.capture", options, async (firestore, actorUid) => {
@@ -87,6 +88,7 @@ export function verifyLearningConsent(request, config, input, options) {
       expiresAt.toISOString() !== input.expiresAt || expiresAt <= now) {
     return fail(400, "consent_input_invalid");
   }
+  if (options.recipeWrite && !recipeSubjectAllowed(input)) return fail(400,"recipe_subject_invalid");
   const { groupId, reference } = input;
   return inScope(request, config, groupId, "learning.beneficiaries.consent.verify", options, async (firestore, verifiedBy) => {
     const record = await read(firestore, "learningConsentRequests", reference);
@@ -97,6 +99,7 @@ export function verifyLearningConsent(request, config, input, options) {
     if (!validId(actorUid) || !validId(evidenceId) || !isRegistrationOperationId(operationId)) {
       return fail(409, "consent_evidence_invalid");
     }
+    if (options.recipeWrite && (actorUid !== recipeAgent || !evidenceId.startsWith(recipePrefix+"-PREUVE-"))) return fail(403,"recipe_actor_denied");
     if (verifiedBy === actorUid) return fail(403, "consent_independent_verifier_required");
     const original = await captureFingerprint(
       options.registrationKey, actorUid, operationId, { ...data, groupId, evidenceId },

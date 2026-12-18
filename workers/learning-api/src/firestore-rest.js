@@ -103,8 +103,8 @@ export function createStagingFirestoreRequest(config, options = {}) {
       }
     }
     return fetcher(url, {
-      redirect: "error",
       ...init,
+      redirect: "manual",
       headers: {
         authorization: "Bearer " + cachedToken.accessToken,
         "content-type": "application/json",
@@ -124,6 +124,33 @@ export function createFirestoreRestClient(config, options = {}) {
 
   const operationsUrl = API_ROOT + "/projects/wat-connect-staging/databases/(default)/documents:";
   const client = Object.freeze({
+    async listEnrollmentAttendance(enrollmentId, cursor, limit = 41) {
+      assertDocumentTarget("learningEnrollments", enrollmentId);
+      if (cursor !== null) assertDocumentTarget("learningAttendance", cursor);
+      if (!Number.isSafeInteger(limit) || limit < 1 || limit > 41) throw new Error("firestore_attendance_page_invalid");
+      const prefix = "projects/wat-connect-staging/databases/(default)/documents/learningAttendance/";
+      const structuredQuery = {
+        from: [{ collectionId: "learningAttendance", allDescendants: false }],
+        select: { fields: ["enrollmentId","sessionId","sessionDate","status","groupId","programId","structureId","siteId","periodId","actorUid"].map(fieldPath => ({ fieldPath })) },
+        where: { fieldFilter: { field: { fieldPath: "enrollmentId" }, op: "EQUAL", value: { stringValue: enrollmentId } } },
+        orderBy: [{ field: { fieldPath: "__name__" }, direction: "ASCENDING" }],
+        limit,
+        ...(cursor ? { startAt: { values: [{ referenceValue: prefix + cursor }], before: false } } : {}),
+      };
+      const rows = await parseResponse(await authorizedRequest(operationsUrl + "runQuery", {
+        method: "POST", body: JSON.stringify({ structuredQuery }),
+      }));
+      if (!Array.isArray(rows) || rows.length > limit + 1) throw new Error("firestore_attendance_page_invalid");
+      return rows.flatMap(row => {
+        if (!row.document) return [];
+        const {name,fields} = row.document;
+        if (typeof name !== "string" || !name.startsWith(prefix)) throw new Error("firestore_attendance_document_invalid");
+        const id = name.slice(prefix.length);
+        assertDocumentTarget("learningAttendance", id);
+        return [{id,fields}];
+      });
+    },
+
     async listGroupEnrollments(groupId, cursor, limit = 41) {
       assertDocumentTarget("learningGroups", groupId);
       if (cursor !== null) assertDocumentTarget("learningEnrollments", cursor);

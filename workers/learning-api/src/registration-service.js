@@ -1,6 +1,6 @@
 import { validateLearningEnrollment } from "./learning-schema.js";
 import { isRegistrationOperationId, registrationOperation } from "./registration-idempotency.js";
-import { authorizeLearningBeneficiary, authorizeLearningGroup } from "./learning-authorization.js";
+import { authorizeLearningBeneficiary, authorizeLearningGroup, recipeSubjectAllowed } from "./learning-authorization.js";
 
 const receipts = "learningRegistrationReceipts";
 const unavailable = { ok: false, status: 503, error: "registration_unavailable" };
@@ -145,6 +145,7 @@ export async function submitAssistedIntake(request, config, input, options = {})
       !["groupId", "consentRef"].every(key => typeof input[key] === "string" && ID.test(input[key])) ||
       !isRegistrationOperationId(input.operationId)) return { ok: false, status: 400, error: "registration_input_invalid" };
 
+  if (options.recipeWrite && !recipeSubjectAllowed(input)) return {ok:false,status:400,error:"recipe_subject_invalid"};
   const displayName = input.displayName.trim();
   if (input.email !== undefined && input.email !== null && typeof input.email !== "string") {
     return { ok: false, status: 400, error: "registration_email_invalid" };

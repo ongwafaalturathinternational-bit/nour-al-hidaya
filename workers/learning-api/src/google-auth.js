@@ -100,7 +100,8 @@ export async function lookupFirebaseAuthUser(uid, config, options = {}) {
     "https://identitytoolkit.googleapis.com/v1/projects/wat-connect-staging/accounts:lookup",
     {
       method: "POST",
-      redirect: "error",
+      // Refuse redirects via response.ok; compatible with the staging Worker runtime.
+      redirect: "manual",
       headers: {
         authorization: "Bearer " + token.accessToken,
         "content-type": "application/json",
@@ -112,14 +113,14 @@ export async function lookupFirebaseAuthUser(uid, config, options = {}) {
   const payload = await response.json();
   if (!Array.isArray(payload?.users) || payload.users.length !== 1) return null;
   const user = payload.users[0];
-  if (user?.localId !== uid || typeof user.disabled !== "boolean" ||
+  if (user?.localId !== uid || (user.disabled !== undefined && typeof user.disabled !== "boolean") ||
       typeof user.emailVerified !== "boolean" || typeof user.validSince !== "string" ||
       !/^\d+$/.test(user.validSince) || !Number.isFinite(Number(user.validSince))) {
     throw new Error("firebase_auth_user_record_invalid");
   }
   return Object.freeze({
     uid: user.localId,
-    disabled: user.disabled,
+    disabled: user.disabled === true,
     emailVerified: user.emailVerified,
     validSince: Number(user.validSince),
   });
