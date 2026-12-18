@@ -1,5 +1,5 @@
 import { validFinanceDate } from "../../finance-api/src/register-validation.mjs";
-import { authorizeLearningEnrollment, authorizeLearningGroup } from "./learning-authorization.js";
+import { authorizeLearningEnrollment, authorizeLearningGroup, recipeAgent } from "./learning-authorization.js";
 import { isRegistrationOperationId, registrationOperation } from "./registration-idempotency.js";
 
 const id = value => typeof value === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(value);
@@ -61,6 +61,7 @@ export async function scheduleLearningSession(request, config, input, options) {
       typeof input.lesson !== "string" || !input.lesson.trim() || input.lesson.length > 120) {
     return fail(400, "session_input_invalid");
   }
+  if (options?.recipeWrite && !/^RECETTE NOUR [A-Za-z0-9 -]{1,60}$/.test(input.lesson.trim())) return fail(400,"recipe_lesson_invalid");
   return mutate(config, options, async firestore => {
     const authorized = await authorizeLearningGroup(request, config, "learning.sessions.manage", input.groupId, { ...options, firestore });
     if (!authorized.ok) return authorized;
@@ -87,6 +88,7 @@ export async function recordLearningAttendance(request, config, sessionId, input
     if (!authorized.ok) return authorized;
     const session = await read(firestore, "learningSessions", sessionId);
     if (!session) return fail(404, "session_unavailable");
+    if (options.recipeWrite && (session.actorUid?.stringValue !== recipeAgent || !/^RECETTE NOUR [A-Za-z0-9 -]{1,60}$/.test(session.lesson?.stringValue ?? ""))) return fail(403,"recipe_session_denied");
     const status = session.status?.stringValue;
     const date = session.sessionDate?.stringValue;
     const now = options.now ?? new Date();
