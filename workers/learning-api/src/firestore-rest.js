@@ -103,8 +103,8 @@ export function createStagingFirestoreRequest(config, options = {}) {
       }
     }
     return fetcher(url, {
-      redirect: "error",
       ...init,
+      redirect: "manual",
       headers: {
         authorization: "Bearer " + cachedToken.accessToken,
         "content-type": "application/json",

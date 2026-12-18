@@ -109,6 +109,7 @@ test("Nour service is isolated behind its own staging identity and exact flag", 
   const valid = {
     WAT_LEARNING_FIREBASE_CLIENT_EMAIL: "wat-staging-nour@wat-connect-staging.iam.gserviceaccount.com",
     WAT_LEARNING_FIREBASE_PRIVATE_KEY: "-----BEGIN PRIVATE KEY-----\\nFICTIONAL\\n-----END PRIVATE KEY-----",
+    WAT_REGISTRATION_HMAC_HEX: "ab".repeat(32),
   };
   for (const overrides of [
     { WAT_ENV: "production" },
@@ -116,6 +117,8 @@ test("Nour service is isolated behind its own staging identity and exact flag", 
     { WAT_LEARNING_FIREBASE_CLIENT_EMAIL: environment.WAT_GOVERNANCE_FIREBASE_CLIENT_EMAIL },
     { WAT_LEARNING_FIREBASE_CLIENT_EMAIL: environment.WAT_GOVERNANCE_READ_CLIENT_EMAIL },
     { WAT_LEARNING_FIREBASE_CLIENT_EMAIL: "not-staging@example.test" },
+    { WAT_LEARNING_FIREBASE_CLIENT_EMAIL: "firebase-adminsdk-fbsvc@wat-connect-staging.iam.gserviceaccount.com" },
+    { WAT_REGISTRATION_HMAC_HEX: undefined },
     { WAT_LEARNING_FIREBASE_PRIVATE_KEY: undefined },
   ]) {
     assert.equal((await call({ ...valid, ...overrides })).status, 503);
