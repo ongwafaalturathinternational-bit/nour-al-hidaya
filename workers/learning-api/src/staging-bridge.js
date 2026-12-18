@@ -6,7 +6,7 @@ import { readLearningAppIds } from "./app-check.js";
 export const origin = "https://wat-connect-staging.ongwafaalturathinternational.workers.dev";
 export const account = "wat-staging-nour@wat-connect-staging.iam.gserviceaccount.com";
 export const writeAccount = "wat-staging-nour-write@wat-connect-staging.iam.gserviceaccount.com";
-const writeFlags = new Set(["WAT_ENABLE_NOUR_CONSENT_CAPTURE","WAT_ENABLE_NOUR_CONSENT_VERIFY","WAT_ENABLE_ASSISTED_INTAKE","WAT_ENABLE_ADMISSION_DECISION"]);
+const writeFlags = new Set(["WAT_ENABLE_NOUR_CONSENT_CAPTURE","WAT_ENABLE_NOUR_CONSENT_VERIFY","WAT_ENABLE_ASSISTED_INTAKE","WAT_ENABLE_ADMISSION_DECISION","WAT_ENABLE_LEARNING_SESSIONS","WAT_ENABLE_LEARNING_ATTENDANCE"]);
 const project = "wat-connect-staging";
 const flagsToScope = Object.freeze({
   WAT_ENABLE_ASSISTED_INTAKE:"learning.beneficiaries.create",
