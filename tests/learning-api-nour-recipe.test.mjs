@@ -86,3 +86,40 @@ test("pedagogical recipe rejects invalid input before any database write", async
   assert.equal((await recordLearningAttendance(request,config,"session",{enrollmentId:recipeEnrollmentId,operationId:crypto.randomUUID(),status:"unknown"},options)).status,400);
   assert.equal((await scheduleLearningSession(request,{...config,environment:"production"},session,options)).status,503);
 });
+
+test("pedagogical receipt, replay, duplicate protection and bounded history",async()=>{
+  const {scheduleLearningSession,recordLearningAttendance,listLearningAttendance}=await import("../workers/learning-api/src/teaching-service.js");
+  const docs=new Map();
+  const scopeGrants=["learning.sessions.manage","learning.attendance.manage"];
+  for(const actor of [recipeAgent,recipeReviewer])docs.set("learningStaffAssignments/"+actor,doc({active:true,assignments:[{assignmentId:"fixture",active:true,scopeGrants,structureIds:[structureId],programIds:[programId],groupIds:[groupId],validFrom:new Date(+now-60000).toISOString(),validUntil:new Date(+now+86400000).toISOString()}]}));
+  const db={
+    async getDocument(c,id){const d=docs.get(c+"/"+id);if(!d)throw Error("firestore_document_not_found");return d;},
+    async commitDocuments(writes){for(const w of writes){const k=w.collection+"/"+w.id;assert.ok(!docs.has(k));docs.set(k,doc(w.fields));}},
+    async runRegistrationTransaction(fn){return fn(db);},
+    async listEnrollmentAttendance(id,cursor,limit){assert.equal(id,recipeEnrollmentId);assert.equal(cursor,null);assert.equal(limit,41);return [...docs].filter(([k])=>k.startsWith("learningAttendance/")).map(([k,v])=>({id:k.split("/")[1],fields:v.fields}));}
+  };
+  const key=await crypto.subtle.importKey("raw",new Uint8Array(32).fill(7),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+  const opts=uid=>({recipeWrite:true,firestore:db,registrationKey:key,now,authorizeStaff:async()=>({ok:true,principal:{uid}}),
+    resolveGroup:async()=>({...perimeter,siteId:null}),resolveEnrollment:async(_,id)=>({...perimeter,siteId:null,enrollmentId:id})});
+  const request=new Request("https://example.invalid");
+  const input={groupId,lesson:"RECETTE NOUR Coran",sessionDate:new Date(+now-86400000).toISOString().slice(0,10),operationId:crypto.randomUUID()};
+  assert.equal((await scheduleLearningSession(request,config,input,opts(recipeReviewer))).status,403);
+  const session=await scheduleLearningSession(request,config,input,opts(recipeAgent));
+  assert.equal(session.ok,true,JSON.stringify(session));
+  assert.equal((await scheduleLearningSession(request,config,input,opts(recipeAgent))).replayed,true);
+  const attendance={enrollmentId:recipeEnrollmentId,operationId:crypto.randomUUID(),status:"present"};
+  assert.equal((await recordLearningAttendance(request,config,session.id,{...attendance,enrollmentId:"other"},opts(recipeAgent))).status,403);
+  assert.equal((await recordLearningAttendance(request,config,session.id,attendance,opts(recipeReviewer))).status,403);
+  const recorded=await recordLearningAttendance(request,config,session.id,attendance,opts(recipeAgent));
+  assert.equal(recorded.ok,true,JSON.stringify(recorded));
+  assert.equal((await recordLearningAttendance(request,config,session.id,attendance,opts(recipeAgent))).replayed,true);
+  assert.equal((await recordLearningAttendance(request,config,session.id,{...attendance,operationId:crypto.randomUUID()},opts(recipeAgent))).status,409);
+  const history=await listLearningAttendance(request,config,recipeEnrollmentId,opts(recipeAgent));
+  assert.deepEqual(history,{ok:true,records:[{sessionId:session.id,sessionDate:input.sessionDate,status:"present"}],after:null});
+  assert.equal((await listLearningAttendance(request,config,recipeEnrollmentId,opts(recipeReviewer))).status,403);
+  assert.equal((await listLearningAttendance(request,config,"other",opts(recipeAgent))).status,403);
+  assert.equal((await listLearningAttendance(new Request("https://example.invalid?after=bad"),config,recipeEnrollmentId,opts(recipeAgent))).status,400);
+  const keyPath="learningAttendance/"+recorded.id;
+  const bad=docs.get(keyPath);bad.fields.groupId={stringValue:"outside"};
+  assert.equal((await listLearningAttendance(request,config,recipeEnrollmentId,opts(recipeAgent))).status,503);
+});
