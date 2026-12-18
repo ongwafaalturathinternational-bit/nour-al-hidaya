@@ -6,12 +6,15 @@ import { resolveLearningGroup, resolveLearningEnrollment, resolvePendingLearning
 // The initial remote write qualification is restricted to the existing synthetic fixture.
 export const recipePrefix = "NOUR-REC-20261218-01";
 export const recipeAgent = "wat-nour-rec-20261218-02";
+export const recipeEnrollmentId = "740ad1a0-6c22-4cc0-8966-0c28ae00c7bf";
 export const recipeReviewer = "wat-nour-rec-20261218-01";
 const recipeActors = Object.freeze({
   "learning.beneficiaries.create": recipeAgent,
   "learning.beneficiaries.consent.capture": recipeAgent,
   "learning.beneficiaries.consent.verify": recipeReviewer,
   "learning.enrollments.decide": recipeReviewer,
+  "learning.sessions.manage": recipeAgent,
+  "learning.attendance.manage": recipeAgent,
 });
 export function recipeWriteAllowed(uid, scope, resource) {
   return Object.hasOwn(recipeActors, scope) && uid === recipeActors[scope] &&
@@ -19,7 +22,8 @@ export function recipeWriteAllowed(uid, scope, resource) {
     resource?.programId === recipePrefix+"-PROGRAMME" &&
     resource?.structureId === recipePrefix+"-STRUCTURE" &&
     resource?.periodId === recipePrefix+"-PERIODE" &&
-    resource?.siteId == null;
+    resource?.siteId == null &&
+    (scope !== "learning.attendance.manage" || resource?.enrollmentId === recipeEnrollmentId);
 }
 export function recipeSubjectAllowed(input) {
   return typeof input?.displayName === "string" && /^RECETTE NOUR [A-Za-z0-9 -]{1,60}$/.test(input.displayName.trim()) &&
