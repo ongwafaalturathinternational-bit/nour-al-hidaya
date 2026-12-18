@@ -106,6 +106,16 @@
         <button class="btn" data-copy="recordAttendance">Enregistrer la présence</button>
       </form>
     </section>
+    <section id="office-history" class="panel" hidden>
+      <h2 data-copy="historyHeading">Suivi pédagogique individuel</h2>
+      <form data-action="history" autocomplete="off">
+        <label class="field"><span data-copy="reference">Référence du dossier</span><input name="enrollmentId" maxlength="112" required pattern="[A-Za-z0-9_-]+" dir="ltr"></label>
+        <button class="btn" data-copy="open">Consulter</button>
+      </form>
+      <p id="office-history-summary" aria-live="polite"></p>
+      <ul id="office-history-items" style="overflow-wrap:anywhere"></ul>
+      <button id="office-history-next" type="button" class="btn secondary" data-copy="next" hidden>Page suivante</button>
+    </section>
     <section id="office-directory" class="panel" hidden>
       <h2 data-copy="directoryHeading">Registre du groupe</h2>
       <form data-action="directory" autocomplete="off">
