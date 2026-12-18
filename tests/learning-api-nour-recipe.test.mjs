@@ -74,3 +74,15 @@ test("consent → assisted intake → independent admission and replay with synt
   const outside=await authorizeLearningGroup(request,config,agentScopes[0],groupId,{...opts(recipeAgent),resolveGroup:async()=>({...perimeter,periodId:"real"})});
   assert.equal(outside.error,"recipe_perimeter_denied");
 });
+
+test("pedagogical recipe rejects invalid input before any database write", async () => {
+  const {scheduleLearningSession,recordLearningAttendance}=await import("../workers/learning-api/src/teaching-service.js");
+  const request=new Request("https://example.invalid");
+  const options={recipeWrite:true};
+  const session={groupId,lesson:"RECETTE NOUR Coran",sessionDate:"2026-12-18",operationId:crypto.randomUUID()};
+  assert.equal((await scheduleLearningSession(request,config,{...session,lesson:"Cours réel"},options)).status,400);
+  assert.equal((await scheduleLearningSession(request,config,{...session,sessionDate:"2026-02-30"},options)).status,400);
+  assert.equal((await scheduleLearningSession(request,config,{...session,operationId:"invalid"},options)).status,400);
+  assert.equal((await recordLearningAttendance(request,config,"session",{enrollmentId:recipeEnrollmentId,operationId:crypto.randomUUID(),status:"unknown"},options)).status,400);
+  assert.equal((await scheduleLearningSession(request,{...config,environment:"production"},session,options)).status,503);
+});
