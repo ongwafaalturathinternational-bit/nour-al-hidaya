@@ -1,0 +1,137 @@
+"""Recette navigateur du registre Nour. Toutes les requêtes sont interceptées:
+aucun appel Firebase, Cloudflare ou WAT Connect réel, aucun compte réel.
+"""
+import json
+import shutil
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parent.parent
+ORIGIN = "https://wat-connect-staging.ongwafaalturathinternational.workers.dev"
+GROUP = "NOUR-REC-20261218-01-GROUPE"
+LEARNER = "740ad1a0-6c22-4cc0-8966-0c28ae00c7bf"
+SESSION = "a" * 64
+SCOPES = ["learning.sessions.manage", "learning.attendance.manage", "learning.enrollments.read"]
+RESPONSE = {"records": [{"sessionId": SESSION, "lesson": "RECETTE NOUR Coran",
+                         "sessionDate": "2026-12-18", "status": "scheduled"}],
+            "after": None, "attendanceLearners": [{"enrollmentId": LEARNER, "status": "active"}]}
+MOCK = """
+const a2={uid:"mock-agent-02",emailVerified:true,getIdToken:async()=>"synthetic-token"};
+const a1={uid:"mock-agent-01",emailVerified:true,getIdToken:async()=>"synthetic-token"};
+let listener;
+const auth={currentUser:a2,onAuthStateChanged(fn){listener=fn;void fn(this.currentUser);}};
+window.WATFirebase={
+  environment:"staging",projectId:"wat-connect-staging",auth,
+  webAppCheck:{getToken:async()=>({token:"synthetic-app-check"})},
+  db:{collection(){return {doc(uid){return {get:async()=>({
+    data:()=>({active:true,scopes:uid===a2.uid?SCOPES:["learning.enrollments.read"]}),
+    metadata:{fromCache:false,hasPendingWrites:false}
+  })};}};}}
+};
+window.__switchAgent=n=>{auth.currentUser=n===1?a1:a2;return listener(auth.currentUser);};
+""".replace("SCOPES", json.dumps(SCOPES))
+
+def exercise(browser, width, height):
+    from urllib.parse import urlsplit
+    context = browser.new_context(viewport={"width":width,"height":height}, service_workers="block")
+    writes, unexpected, errors = [], [], []
+    def intercept(route):
+        request = route.request
+        url = urlsplit(request.url)
+        if request.url.startswith("https://www.gstatic.com/firebasejs/"):
+            return route.fulfill(status=200,content_type="application/javascript",body="")
+        if f"{url.scheme}://{url.netloc}" != ORIGIN:
+            return route.abort()
+        p = url.path
+        if p == "/api/learning/office-config.js":
+            return route.fulfill(content_type="application/javascript",
+                body="window.WAT_ENABLE_NOUR_OFFICE=true;window.WAT_NOUR_AVAILABLE_SCOPES="+json.dumps(SCOPES)+";")
+        if p == "/firebase-init.js":
+            return route.fulfill(content_type="application/javascript",body=MOCK)
+        if p == "/api/learning/groups/"+GROUP+"/sessions" and request.method == "GET":
+            return route.fulfill(json=RESPONSE)
+        if p == "/api/learning/sessions/"+SESSION+"/attendance" and request.method == "POST":
+            writes.append(request.post_data_json)
+            return route.fulfill(json={"id":"c"*64,"replayed":False})
+        if p in ("/nour-admissions","/nour-admissions.html"):
+            return route.fulfill(content_type="text/html",body=(ROOT/"nour-admissions.html").read_text())
+        if p in ("/lib/wat-nour-office.mjs","/lib/wat-nour-office-queue.mjs","/lib/espace.css"):
+            return route.fulfill(content_type="text/css" if p.endswith(".css") else "application/javascript",
+                                 body=(ROOT/p.lstrip("/")).read_text())
+        if p.endswith((".png",".ico")):
+            return route.fulfill(status=404,body="")
+        unexpected.append(p)
+        return route.fulfill(status=404,body="")
+    context.route("**/*",intercept)
+    def new_page():
+        p=context.new_page()
+        p.on("pageerror",lambda error:errors.append(str(error)))
+        p.set_default_timeout(10000)
+        p.goto(ORIGIN+"/nour-admissions")
+        p.locator("#office-session-register").wait_for(state="visible")
+        return p
+    try:
+        page=new_page()
+        page.locator("[data-action=sessionRegister] input[name=groupId]").fill(GROUP)
+        page.locator("[data-action=sessionRegister] button").click()
+        page.get_by_role("button",name="Choisir cette séance",exact=True).click()
+        page.get_by_role("button",name="Choisir ce dossier",exact=True).click()
+        sess=page.locator("[data-action=attendance] input[name=sessionId]")
+        learner=page.locator("[data-action=attendance] input[name=enrollmentId]")
+        assert sess.input_value()==SESSION and learner.input_value()==LEARNER
+        assert page.locator("[data-action=history] input[name=enrollmentId]").input_value()==LEARNER
+        for lang,direction,title in [("en","ltr","Class session register"),("ar","rtl","سجل الحصص"),("fr","ltr","Registre des séances")]:
+            page.locator("[data-lang="+lang+"]").click()
+            assert page.locator("html").get_attribute("lang")==lang
+            assert page.locator("html").get_attribute("dir")==direction
+            assert page.locator("#office-session-register h2").text_content()==title
+            assert sess.input_value()==SESSION and learner.input_value()==LEARNER
+            assert page.evaluate("document.documentElement.scrollWidth<=window.innerWidth+2"), f"overflow {width} {lang}"
+        page.locator("[data-action=attendance] select[name=status]").select_option("excused")
+        context.set_offline(True)
+        page.locator("[data-action=attendance] button").click()
+        page.locator("#office-retry").wait_for(state="visible")
+        assert not writes
+        page.locator("#office-queue-tools summary").click()
+        page.locator("#office-queue-phrase").fill("Synthetic test passphrase 123")
+        page.locator("#office-queue-save").click()
+        page.wait_for_function("document.querySelector('#office-status').textContent.includes('chiffrée conservée')")
+        operation=page.locator("[data-action=attendance] input[name=operationId]").input_value()
+        assert len(operation)==36
+        page.close()
+        context.set_offline(False)
+        page=new_page()
+        page.locator("#office-queue-tools summary").click()
+        page.locator("#office-queue-phrase").fill("Synthetic test passphrase 123")
+        page.locator("#office-queue-open").click()
+        page.locator("#office-retry").wait_for(state="visible")
+        page.locator("#office-retry").click()
+        page.wait_for_function("document.querySelector('#office-status').textContent.includes('Présence enregistrée')")
+        assert writes==[{"operationId":operation,"enrollmentId":LEARNER,"status":"excused"}]
+        page.evaluate("async()=>{await window.__switchAgent(1)}")
+        page.locator("#office-session-register").wait_for(state="hidden")
+        assert page.locator("#office-attendance").is_hidden()
+        assert page.locator("[data-action=attendance] input[name=sessionId]").input_value()==""
+        assert page.locator("[data-action=attendance] input[name=enrollmentId]").input_value()==""
+        assert page.locator("#office-session-items li").count()==0
+        page.evaluate("async()=>{await window.__switchAgent(2)}")
+        page.locator("#office-session-register").wait_for(state="visible")
+        if page.locator("#office-queue-tools").get_attribute("open") is None:
+            page.locator("#office-queue-tools summary").click()
+        page.locator("#office-queue-phrase").fill("Synthetic test passphrase 123")
+        page.locator("#office-queue-open").click()
+        page.wait_for_function("document.querySelector('#office-status').textContent.includes('Aucune saisie')")
+        assert not unexpected, unexpected
+        assert not errors, errors
+        print(f"PASS {width}x{height} - FR/EN/AR, sélection, reprise chiffrée, changement de compte et nettoyage",flush=True)
+    finally:
+        context.close()
+
+if __name__=="__main__":
+    with sync_playwright() as pw:
+        browser=pw.chromium.launch(executable_path=shutil.which("google-chrome") or shutil.which("chromium"),
+          args=["--disable-background-networking","--disable-quic","--host-resolver-rules=MAP * ~NOTFOUND"])
+        try:
+            for viewport in [(360,800),(1366,768)]: exercise(browser,*viewport)
+        finally:
+            browser.close()

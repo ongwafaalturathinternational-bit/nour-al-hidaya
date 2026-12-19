@@ -1,5 +1,5 @@
 import { validFinanceDate } from "../../finance-api/src/register-validation.mjs";
-import { authorizeLearningEnrollment, authorizeLearningGroup, recipeAgent } from "./learning-authorization.js";
+import { authorizeLearningEnrollment, authorizeLearningGroup, recipeAgent, recipeEnrollmentId } from "./learning-authorization.js";
 import { isRegistrationOperationId, registrationOperation } from "./registration-idempotency.js";
 
 const id = value => typeof value === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(value);
@@ -137,4 +137,42 @@ export async function listLearningAttendance(request, config, enrollmentId, opti
     }
     return {ok:true,records,after:rows.length>40?page.at(-1).id:null};
   } catch { return fail(503,"teaching_unavailable"); }
+}
+
+
+/** Bounded, staging-only group session register. No write identity or private beneficiary data. */
+export async function listLearningSessions(request, config, groupId, options) {
+  if (config?.environment !== "staging" || config.firebaseProjectId !== "wat-connect-staging" ||
+      options?.recipeWrite !== true) return fail(503, "teaching_unavailable");
+  const query = new URL(request.url).searchParams;
+  const cursor = query.get("after");
+  if (!id(groupId) || query.size > 1 || (query.size && !hash.test(cursor ?? ""))) return fail(400, "session_cursor_invalid");
+  const authorized = await authorizeLearningGroup(request, config, "learning.sessions.manage", groupId, options);
+  if (!authorized.ok) return authorized;
+  try {
+    const rows = await options.firestore.listGroupSessions(groupId, cursor, 41);
+    if (!Array.isArray(rows) || rows.length > 41) return fail(503, "teaching_unavailable");
+    const records = [];
+    const seen = new Set();
+    for (const { id: sessionId, fields: f } of rows) {
+      const lesson = f?.lesson?.stringValue, date = f?.sessionDate?.stringValue;
+      if (!hash.test(sessionId ?? "") || seen.has(sessionId) ||
+          f?.actorUid?.stringValue !== recipeAgent || f?.status?.stringValue !== "scheduled" ||
+          !["groupId","programId","structureId","periodId"].every(k => f?.[k]?.stringValue === authorized.resource[k]) ||
+          f.siteId?.nullValue !== null || typeof lesson !== "string" ||
+          !/^RECETTE NOUR [A-Za-z0-9 -]{1,60}$/.test(lesson) || !validFinanceDate(date)) return fail(503, "teaching_unavailable");
+      seen.add(sessionId);
+      records.push({ sessionId, lesson, sessionDate: date, status: "scheduled" });
+    }
+    // The recipe exposes only its already authorized active synthetic learner.
+    // A separate attendance authorization is required to populate the selector.
+    // No public/private beneficiary record, name, email or other identity is fetched.
+    const learner = await authorizeLearningEnrollment(request, config, "learning.attendance.manage", recipeEnrollmentId, options);
+    const attendanceLearners = learner.ok && learner.resource.enrollmentId === recipeEnrollmentId &&
+      ["groupId","programId","structureId","periodId"].every(k => learner.resource[k] === authorized.resource[k]) &&
+      (learner.resource.siteId ?? null) === (authorized.resource.siteId ?? null)
+      ? [{ enrollmentId: recipeEnrollmentId, status: "active" }] : [];
+    const page = records.slice(0,40);
+    return { ok:true, records:page, after:records.length>40?page.at(-1).sessionId:null, attendanceLearners };
+  } catch { return fail(503, "teaching_unavailable"); }
 }

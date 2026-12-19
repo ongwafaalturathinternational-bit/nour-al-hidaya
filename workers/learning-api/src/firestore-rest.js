@@ -151,6 +151,33 @@ export function createFirestoreRestClient(config, options = {}) {
       });
     },
 
+    async listGroupSessions(groupId, cursor, limit = 41) {
+      assertDocumentTarget("learningGroups", groupId);
+      if (cursor !== null) assertDocumentTarget("learningSessions", cursor);
+      if (!Number.isSafeInteger(limit) || limit < 1 || limit > 41) throw new Error("firestore_session_page_invalid");
+      const prefix = "projects/wat-connect-staging/databases/(default)/documents/learningSessions/";
+      const structuredQuery = {
+        from: [{ collectionId: "learningSessions", allDescendants: false }],
+        select: { fields: ["groupId","programId","structureId","siteId","periodId","lesson","sessionDate","status","actorUid"].map(fieldPath => ({ fieldPath })) },
+        where: { fieldFilter: { field: { fieldPath: "groupId" }, op: "EQUAL", value: { stringValue: groupId } } },
+        orderBy: [{ field: { fieldPath: "__name__" }, direction: "ASCENDING" }],
+        limit,
+        ...(cursor ? { startAt: { values: [{ referenceValue: prefix + cursor }], before: false } } : {}),
+      };
+      const rows = await parseResponse(await authorizedRequest(operationsUrl + "runQuery", {
+        method: "POST", body: JSON.stringify({ structuredQuery }),
+      }));
+      if (!Array.isArray(rows) || rows.length > limit + 1) throw new Error("firestore_session_page_invalid");
+      return rows.flatMap(row => {
+        if (!row.document) return [];
+        const { name, fields } = row.document;
+        if (typeof name !== "string" || !name.startsWith(prefix)) throw new Error("firestore_session_document_invalid");
+        const id = name.slice(prefix.length);
+        assertDocumentTarget("learningSessions", id);
+        return [{ id, fields }];
+      });
+    },
+
     async listGroupEnrollments(groupId, cursor, limit = 41) {
       assertDocumentTarget("learningGroups", groupId);
       if (cursor !== null) assertDocumentTarget("learningEnrollments", cursor);
@@ -407,3 +434,4 @@ export function createFirestoreRestClient(config, options = {}) {
   });
   return client;
 }
+
