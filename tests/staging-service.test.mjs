@@ -193,3 +193,33 @@ test("Nour history uses only the existing read identity and requires recipe flag
   assert.equal(seen[0].WAT_REGISTRATION_HMAC_HEX,undefined);
   assert.equal(Object.hasOwn(seen[0],"WAT_LEARNING_WRITE_PRIVATE_KEY"),false);
 });
+
+
+test("Nour session register accepts GET only and isolates the read identity",async()=>{
+  const seen=[];
+  const worker=createStagingRuntime({learningApi:{fetch:async(request,env)=>{seen.push({request,env});return new Response(null,{status:401});}}});
+  const route="/api/learning/groups/NOUR-REC-20261218-01-GROUPE/sessions";
+  const env={WAT_ENV:"staging",FIREBASE_PROJECT_ID:"wat-connect-staging",WAT_NOUR_RECIPE_WRITE:"true",
+    WAT_ENABLE_LEARNING_SESSIONS:"true",WAT_LEARNING_APPCHECK_APP_IDS:"1:180737630773:web:e5c94e044c3a6a7ce9477c",
+    WAT_LEARNING_FIREBASE_CLIENT_EMAIL:"wat-staging-nour@wat-connect-staging.iam.gserviceaccount.com",
+    WAT_LEARNING_FIREBASE_PRIVATE_KEY:"-----BEGIN PRIVATE KEY-----\nFICTIONAL\n-----END PRIVATE KEY-----",
+    WAT_LEARNING_WRITE_PRIVATE_KEY:"not-forwarded",WAT_REGISTRATION_HMAC_HEX:"ab".repeat(32)};
+  const call=(overrides={},method="GET",host=origin,path=route)=>worker.fetch(new Request(host+path,{method}),{...env,...overrides});
+  assert.equal((await call({WAT_ENABLE_LEARNING_SESSIONS:"false"})).status,404);
+  assert.equal((await call({},"POST")).status,405);
+  assert.equal((await call({},"GET","https://outside.invalid")).status,403);
+  assert.equal((await call({WAT_NOUR_RECIPE_WRITE:"false"})).status,503);
+  assert.equal((await call({WAT_ENV:"production"})).status,503);
+  assert.equal((await call({WAT_LEARNING_FIREBASE_CLIENT_EMAIL:"wat-staging-nour-write@wat-connect-staging.iam.gserviceaccount.com"})).status,503);
+  assert.equal(seen.length,0);
+  assert.equal((await call({},"GET",origin,route+"?after="+"a".repeat(64))).status,401);
+  assert.equal(seen.length,1);
+  assert.equal(seen[0].env.FIREBASE_CLIENT_EMAIL,env.WAT_LEARNING_FIREBASE_CLIENT_EMAIL);
+  assert.equal(seen[0].env.WAT_NOUR_RECIPE_WRITE,"true");
+  assert.equal(seen[0].env.WAT_REGISTRATION_HMAC_HEX,undefined);
+  assert.equal(Object.hasOwn(seen[0].env,"WAT_LEARNING_WRITE_PRIVATE_KEY"),false);
+  assert.equal(seen[0].request.method,"GET");
+  const liveRuntime=createStagingRuntime();
+  const response=await liveRuntime.fetch(new Request(origin+route),env);
+  assert.equal(response.status,401); // no App Check token; no Firebase call
+});

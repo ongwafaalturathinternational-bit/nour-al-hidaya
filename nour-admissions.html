@@ -88,9 +88,24 @@
         <input name="operationId" type="hidden">
         <label class="field"><span data-copy="group">Référence du groupe</span><input name="groupId" maxlength="128" required pattern="[A-Za-z0-9_-]+" dir="ltr"></label>
         <label class="field"><span data-copy="lesson">Intitulé du cours</span><input name="lesson" maxlength="120" required dir="auto"></label>
+        <p data-copy="recipeLessonHint">Intitulé de recette : commencez par RECETTE NOUR, puis utilisez des lettres non accentuées, chiffres, espaces ou tirets.</p>
         <label class="field"><span data-copy="date">Date</span><input name="sessionDate" type="date" required></label>
         <button class="btn" data-copy="schedule">Enregistrer la séance</button>
       </form>
+    </section>
+    <section id="office-session-register" class="panel" hidden>
+      <h2 data-copy="sessionRegisterHeading">Registre des séances</h2>
+      <form data-action="sessionRegister" autocomplete="off">
+        <label class="field"><span data-copy="group">Référence du groupe</span><input name="groupId" maxlength="128" required pattern="[A-Za-z0-9_-]+" dir="ltr"></label>
+        <button class="btn" data-copy="openSessions">Consulter les séances</button>
+      </form>
+      <p id="office-session-count" aria-live="polite"></p>
+      <ul id="office-session-items" style="overflow-wrap:anywhere"></ul>
+      <button id="office-session-next" type="button" class="btn secondary" data-copy="next" hidden>Page suivante</button>
+      <div id="office-session-learners" hidden>
+        <h3 data-copy="eligibleLearners">Apprenants habilités pour la recette</h3>
+        <ul id="office-session-learner-items"></ul>
+      </div>
     </section>
     <section id="office-attendance" class="panel" hidden>
       <h2 data-copy="attendanceHeading">Présences</h2>
@@ -136,3 +151,4 @@
   <script type="module" src="lib/wat-nour-office.mjs"></script>
 </body>
 </html>
+

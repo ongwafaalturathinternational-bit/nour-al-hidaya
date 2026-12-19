@@ -123,3 +123,64 @@ test("pedagogical receipt, replay, duplicate protection and bounded history",asy
   const bad=docs.get(keyPath);bad.fields.groupId={stringValue:"outside"};
   assert.equal((await listLearningAttendance(request,config,recipeEnrollmentId,opts(recipeAgent))).status,503);
 });
+
+
+test("session register is paginated, read-only and protected by actual staff/recipe/assignment authorization",async()=>{
+  const {listLearningSessions,scheduleLearningSession,recordLearningAttendance,listLearningAttendance}=await import("../workers/learning-api/src/teaching-service.js");
+  const scopeGrants=["learning.sessions.manage","learning.attendance.manage"];
+  const docs=new Map();
+  const put=(c,id,fields)=>docs.set(c+"/"+id,doc(fields));
+  for(const actor of [recipeAgent,recipeReviewer]){
+    put("staffAccess",actor,{active:true,scopes:scopeGrants});
+    put("learningStaffAssignments",actor,{active:true,assignments:[{assignmentId:"fixture",active:true,scopeGrants,structureIds:[structureId],programIds:[programId],groupIds:[groupId],validFrom:new Date(+now-60000).toISOString(),validUntil:new Date(+now+86400000).toISOString()}]});
+  }
+  const fields=doc({...perimeter,siteId:null,actorUid:recipeAgent,lesson:"RECETTE NOUR Coran",sessionDate:"2026-12-18",status:"scheduled"}).fields;
+  const rows=Array.from({length:41},(_,i)=>({id:i.toString(16).padStart(64,"0"),fields}));
+  const reads=[];
+  let responseRows=rows;
+  const db={
+    async getDocument(c,id){const document=docs.get(c+"/"+id);if(!document)throw Error("firestore_document_not_found");return document;},
+    async listGroupSessions(g,cursor,limit){reads.push({g,cursor,limit});return responseRows;},
+    async runRegistrationTransaction(fn){return fn(db);},
+    async commitDocuments(){assert.fail("unexpected write");},
+  };
+  const opts=(uid,extra={})=>({recipeWrite:true,firestore:db,now,
+    verifyToken:async()=>({uid,emailVerified:true,claims:{auth_time:100}}),
+    lookupAuthUser:async()=>({uid,disabled:false,emailVerified:true,validSince:0}),
+    resolveGroup:async(_,id)=>({...perimeter,siteId:null,groupId:id}),
+    resolveEnrollment:async(_,id)=>({...perimeter,siteId:null,enrollmentId:id,status:"active"}),...extra});
+  const req=(query="",token=true)=>new Request("https://example.invalid"+query,{headers:token?{Authorization:"Bearer "+"a".repeat(30)}:{}});
+  assert.equal((await listLearningSessions(req("",false),config,groupId,opts(recipeAgent))).status,401);
+  assert.equal((await listLearningSessions(req(),config,groupId,opts(recipeReviewer))).status,403);
+  assert.equal((await listLearningSessions(req(),config,"other",opts(recipeAgent))).status,403);
+  assert.equal((await listLearningSessions(req("?after=bad"),config,groupId,opts(recipeAgent))).status,400);
+  assert.equal((await listLearningSessions(req(),config,groupId,opts(recipeAgent,{recipeWrite:false}))).status,503);
+  assert.equal((await listLearningSessions(req(),config,groupId,opts(recipeAgent,{lookupAuthUser:async()=>({uid:recipeAgent,disabled:false,emailVerified:true,validSince:101})}))).status,401);
+  assert.equal(reads.length,0);
+  const first=await listLearningSessions(req(),config,groupId,opts(recipeAgent));
+  assert.equal(first.ok,true,JSON.stringify(first));
+  assert.equal(first.records.length,40);
+  assert.equal(first.after,rows[39].id);
+  assert.deepEqual(first.attendanceLearners,[{enrollmentId:recipeEnrollmentId,status:"active"}]);
+  assert.deepEqual(Object.keys(first.records[0]).sort(),["lesson","sessionDate","sessionId","status"]);
+  assert.deepEqual(reads,[{g:groupId,cursor:null,limit:41}]);
+  responseRows=[rows[40]];
+  const next=await listLearningSessions(req("?after="+first.after),config,groupId,opts(recipeAgent));
+  assert.equal(next.records.length,1); assert.equal(next.after,null); assert.equal(reads[1].cursor,first.after);
+  // Grant sessions but not attendance: no learner reference is returned.
+  put("staffAccess",recipeAgent,{active:true,scopes:["learning.sessions.manage"]});
+  assert.deepEqual((await listLearningSessions(req(),config,groupId,opts(recipeAgent))).attendanceLearners,[]);
+  put("staffAccess",recipeAgent,{active:true,scopes:scopeGrants});
+  assert.deepEqual((await listLearningSessions(req(),config,groupId,opts(recipeAgent,{resolveEnrollment:async()=>{throw Error("not active");}}))).attendanceLearners,[]);
+  responseRows=[{...rows[0],fields:{...fields,groupId:{stringValue:"outside"}}}];
+  assert.equal((await listLearningSessions(req(),config,groupId,opts(recipeAgent))).status,503);
+  responseRows=[{...rows[0],fields:{...fields,lesson:{stringValue:"real data"}}}];
+  assert.equal((await listLearningSessions(req(),config,groupId,opts(recipeAgent))).status,503);
+  const key=await crypto.subtle.importKey("raw",new Uint8Array(32).fill(7),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+  const input={groupId,lesson:"RECETTE NOUR Coran",sessionDate:"2026-12-18",operationId:crypto.randomUUID()};
+  const attendance={enrollmentId:recipeEnrollmentId,status:"present",operationId:crypto.randomUUID()};
+  assert.equal((await scheduleLearningSession(req(),config,input,opts(recipeReviewer,{registrationKey:key}))).status,403);
+  assert.equal((await recordLearningAttendance(req(),config,rows[0].id,attendance,opts(recipeReviewer,{registrationKey:key}))).status,403);
+  assert.equal((await recordLearningAttendance(req(),config,rows[0].id,{...attendance,enrollmentId:"outside"},opts(recipeAgent,{registrationKey:key}))).status,403);
+  assert.equal((await listLearningAttendance(req(),config,recipeEnrollmentId,opts(recipeReviewer))).status,403);
+});

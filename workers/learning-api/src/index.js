@@ -3,7 +3,7 @@ import { readLearningAppIds, verifyLearningAppCheck } from "./app-check.js";
 import { decideLearningAdmission, reviewDuplicateAdmission } from "./admission-service.js";
 import { createIntakeConsentReader } from "./intake-consent.js";
 import { captureLearningConsent, verifyLearningConsent } from "./consent-workflow.js";
-import { scheduleLearningSession, recordLearningAttendance, listLearningAttendance } from "./teaching-service.js";
+import { scheduleLearningSession, recordLearningAttendance, listLearningAttendance, listLearningSessions } from "./teaching-service.js";
 import { listLearningGroupEnrollments } from "./enrollment-directory.js";
 import { authorizeLearningEnrollmentReview } from "./learning-authorization.js";
 import { createFirestoreRestClient } from "./firestore-rest.js";
@@ -30,6 +30,7 @@ const consentCapturePath = "/api/learning/consents/capture";
 const consentVerifyPath = "/api/learning/consents/verify";
 const attendancePattern = /^\/api\/learning\/sessions\/([A-Za-z0-9_-]{1,128})\/attendance$/;
 export const historyPattern = /^\/api\/learning\/enrollments\/([A-Za-z0-9_-]{1,128})\/attendance$/;
+export const sessionRegisterPattern = /^\/api\/learning\/groups\/([A-Za-z0-9_-]{1,128})\/sessions$/;
 const directoryPattern = /^\/api\/learning\/groups\/([A-Za-z0-9_-]{1,128})\/enrollments$/;
 const ROUTES = new Map([
   ["/api/learning/registrations/public", "POST"],
@@ -57,6 +58,7 @@ export function privateLearningRoute(pathname) {
   return remoteFlags.get(pathname) ?? (decisionPattern.test(pathname) ? "WAT_ENABLE_ADMISSION_DECISION"
     : duplicatePattern.test(pathname) ? "WAT_ENABLE_ADMISSION_DUPLICATES"
     : (attendancePattern.test(pathname) || historyPattern.test(pathname)) ? "WAT_ENABLE_LEARNING_ATTENDANCE"
+    : sessionRegisterPattern.test(pathname) ? "WAT_ENABLE_LEARNING_SESSIONS"
     : directoryPattern.test(pathname) ? "WAT_ENABLE_NOUR_DIRECTORY" : null);
 }
 const loopback = new Set(["127.0.0.1", "localhost", "[::1]"]);
@@ -200,7 +202,8 @@ export default {
     }
     const directory = directoryPattern.exec(url.pathname);
     const history = historyPattern.exec(url.pathname);
-    const method = url.pathname === reviewPath || directory || history ? "GET" : "POST";
+    const sessionRegister = sessionRegisterPattern.exec(url.pathname);
+    const method = url.pathname === reviewPath || directory || history || sessionRegister ? "GET" : "POST";
     if (request.method !== method) return json({ error: "method_not_allowed" }, 405, { allow: method });
     if (method === "POST" && url.search) return json({ error: "registration_input_invalid" }, 400);
 
@@ -242,6 +245,10 @@ export default {
       const result = await listLearningGroupEnrollments(request, config.config, directory[1], options);
       return result.ok ? json({ enrollments: result.enrollments, after: result.after }) : json({ error: result.error }, result.status);
     }
+    if (sessionRegister) {
+      const result = await listLearningSessions(request, config.config, sessionRegister[1], options);
+      return result.ok ? json({records:result.records,after:result.after,attendanceLearners:result.attendanceLearners}) : json({error:result.error},result.status);
+    }
     if (history) {
       const result = await listLearningAttendance(request, config.config, history[1], options);
       return result.ok ? json({records:result.records,after:result.after}) : json({error:result.error},result.status);
@@ -267,3 +274,4 @@ export default {
     }).fetch(request);
   },
 };
+

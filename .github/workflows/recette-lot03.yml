@@ -4,6 +4,9 @@ on:
     paths:
       - '.github/workflows/recette-lot03.yml'
       - 'scripts/recette-navigateur.py'
+      - 'scripts/recette-nour-registre.py'
+      - 'nour-admissions.html'
+      - 'lib/wat-nour-office*.mjs'
       - 'lib/wat-navigation.js'
       - 'index.html'
       - 'site-institutionnel.html'
@@ -26,9 +29,12 @@ jobs:
           WAT_FIREBASE_ENV: staging
       - run: python -m pip install playwright==1.56.0
       - run: python scripts/recette-navigateur.py "$(git rev-parse HEAD)"
+      - name: Tester le registre Nour, les langues et la reprise chiffrée (simulés)
+        run: python scripts/recette-nour-registre.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: recette-navigation
           path: preuves/
           retention-days: 7
+
