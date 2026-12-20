@@ -164,8 +164,15 @@ $("logoutButton").addEventListener("click",async()=>{
 const button=$("logoutButton"),status=$("logoutStatus");
 if(button.disabled)return;
 button.disabled=true;status.hidden=false;status.textContent=tr("Déconnexion sécurisée en cours…","Signing out securely…","جارٍ تسجيل الخروج الآمن…");
-try{await WATFirebase.signOutSafely()}catch(e){
+try{
+const expectedRevision=document.querySelector("[data-wat-staging-revision]")?.dataset.watStagingRevision;
+if(expectedRevision&&WATFirebase.revision!==expectedRevision){
+const mismatch=new Error("Version de l’application non synchronisée");mismatch.code="wat/logout-version-mismatch";throw mismatch;
+}
+await WATFirebase.signOutSafely()
+}catch(e){
 const hints={
+"wat/logout-version-mismatch":tr("La page et le module de déconnexion ne sont pas à la même version. Rechargez avec Ctrl + Maj + R, sans effacer les données.","The page and sign-out module are on different versions. Reload with Ctrl+Shift+R without deleting data.","إصداران مختلفان للصفحة وتسجيل الخروج. أعد تحميل الصفحة دون حذف البيانات."),
 "wat/logout-initializing":tr("Le cache est encore en cours d’initialisation. Fermez les autres onglets WAT Connect, puis réessayez.","Cache initialization is still pending. Close other WAT Connect tabs and retry.","تهيئة ذاكرة التخزين المؤقت جارية. أغلق علامات تبويب وات الأخرى وأعد المحاولة."),
 "wat/logout-pending-writes":tr("Synchronisation non confirmée. Vérifiez Internet et réessayez. Aucune donnée n’a été effacée.","Sync is not confirmed. Check your connection and retry. No data has been erased.","لم يتأكد التزامن. تحقق من الاتصال وأعد المحاولة. لم تُمسح أي بيانات."),
 "wat/logout-other-tab":tr("Fermez les autres onglets et fenêtres WAT Connect, puis réessayez ici.","Close other WAT Connect tabs and windows, then retry here.","أغلق علامات تبويب ونوافذ وات الأخرى ثم أعد المحاولة هنا."),
@@ -175,6 +182,7 @@ const hints={
 "wat/logout-auth":tr("La fermeture de session n’a pas abouti. Réessayez la déconnexion.","Session sign-out did not complete. Retry signing out.","لم يكتمل تسجيل الخروج. أعد المحاولة.")};
 status.textContent=hints[e?.code]||(!navigator.onLine?tr("Reconnectez-vous à Internet avant de réessayer.","Reconnect to the Internet before retrying.","اتصل بالإنترنت ثم أعد المحاولة."):tr("Déconnexion sécurisée non terminée. Réessayez ; ne supprimez pas les données du navigateur.","Secure sign-out not completed. Retry; do not delete browser data.","لم يكتمل تسجيل الخروج الآمن. أعد المحاولة ولا تحذف بيانات المتصفح."));
 const diagnostic=e?.diagnosticCode;
+if(!hints[e?.code]){const fallback=typeof e?.code==="string"?e.code:e?.name; if(typeof fallback==="string"&&/^[A-Za-z0-9][A-Za-z0-9_/-]{0,63}$/.test(fallback))status.textContent+=" · "+tr("Diagnostic","Diagnostic","التشخيص")+": "+fallback;}
 if(hints[e?.code]&&typeof diagnostic==="string"&&/^[A-Za-z0-9][A-Za-z0-9_/-]{0,63}$/.test(diagnostic)){
   status.textContent+=" · "+tr("Diagnostic","Diagnostic","التشخيص")+": "+e.code+" / "+diagnostic;
 }
