@@ -7,7 +7,7 @@ const source = fs.readFileSync("firebase-init.js", "utf8");
 
 function createFirebaseHarness({ online = true, clearPersistence = async () => {}, enablePersistence = async () => {},
   waitForPendingWrites = async () => {}, page = "administration.html", hostname = "example.org",
-  environment = undefined, existingOptions } = {}) {
+  environment = undefined, existingOptions, timer = setTimeout } = {}) {
   const calls = [];
   const auth = {
     signOut: async () => { calls.push("auth.signOut"); }
@@ -48,7 +48,7 @@ function createFirebaseHarness({ online = true, clearPersistence = async () => {
     window,
     document,
     navigator: network,
-    console
+    console, setTimeout: timer, clearTimeout
   });
   return { wat: window.WATFirebase, calls, network };
 }
@@ -82,7 +82,7 @@ test("une erreur d'effacement du cache (ex. autre onglet actif) bloque la décon
   });
 
   await harness.wat.persistenceReady;
-  await assert.rejects(harness.wat.signOutSafely(), /still active in another tab/);
+  await assert.rejects(harness.wat.signOutSafely(), /Fermez les autres onglets/);
   assert.deepEqual(harness.calls, [
     "enablePersistence",
     "waitForPendingWrites",
@@ -203,4 +203,26 @@ test("Finance peut se déconnecter hors ligne sans ouvrir de cache persistant", 
   assert.equal(harness.wat.persistenceEnabled, false);
   await harness.wat.signOutSafely();
   assert.deepEqual(harness.calls, ["auth.signOut", "navigate:index.html"]);
+});
+
+
+test("une synchronisation bloquée ne purge pas de données et autorise une nouvelle tentative", async () => {
+  let attempts=0;
+  const harness=createFirebaseHarness({
+    timer: callback => setTimeout(callback, 10),
+    waitForPendingWrites:()=> ++attempts===1 ? new Promise(()=>{}) : Promise.resolve()
+  });
+  await harness.wat.persistenceReady;
+  await assert.rejects(harness.wat.signOutSafely(), e=>e.code==="wat/logout-pending-writes");
+  assert.deepEqual(harness.calls,["enablePersistence","waitForPendingWrites"]);
+  await harness.wat.signOutSafely();
+  assert.deepEqual(harness.calls,["enablePersistence","waitForPendingWrites","waitForPendingWrites","terminate","clearPersistence","auth.signOut","navigate:index.html"]);
+});
+test("une initialisation bloquée ne provoque aucune purge ni sortie", async () => {
+  const harness=createFirebaseHarness({
+    timer: callback => setTimeout(callback, 10),
+    enablePersistence:()=>new Promise(()=>{})
+  });
+  await assert.rejects(harness.wat.signOutSafely(), e=>e.code==="wat/logout-initializing");
+  assert.deepEqual(harness.calls,["enablePersistence"]);
 });

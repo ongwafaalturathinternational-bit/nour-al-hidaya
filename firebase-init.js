@@ -106,18 +106,36 @@
       : Promise.resolve(false);
     let signOutInFlight;
     let firestoreTerminated = false;
+    // A stalled network or IndexedDB initialisation must not leave the
+    // logout command indefinitely pending. The timeout never purges data.
+    function awaitSignOutStep(promise, code, message) {
+      let timer;
+      const deadline = new Promise((_, reject) => {
+        timer = setTimeout(() => { const error = new Error(message); error.code = code; reject(error); }, 12000);
+      });
+      return Promise.race([promise, deadline]).finally(() => clearTimeout(timer));
+    }
     async function performSignOut() {
-      await persistenceReady;
+      await awaitSignOutStep(persistenceReady, "wat/logout-initializing",
+        "Le cache est encore en cours d’initialisation. Fermez les autres onglets WAT Connect, puis réessayez.");
       if (offlineCacheRequested && !firestoreTerminated) {
         if (!navigator.onLine) throw new Error("Reconnectez-vous pour synchroniser les modifications en attente et effacer les données locales avant la déconnexion.");
-        await db.waitForPendingWrites();
+        await awaitSignOutStep(db.waitForPendingWrites(), "wat/logout-pending-writes",
+          "La synchronisation n’est pas confirmée. Vérifiez Internet et réessayez. Aucune donnée n’a été effacée.");
       }
       if (persistenceEnabled) {
         if (!firestoreTerminated) {
           await db.terminate();
           firestoreTerminated = true;
         }
-        await db.clearPersistence();
+        try {
+          await db.clearPersistence();
+        } catch (error) {
+          if (error?.code !== "failed-precondition") throw error;
+          const blocked = new Error("Un autre onglet WAT Connect utilise encore le cache. Fermez les autres onglets et fenêtres WAT Connect, puis réessayez ici.");
+          blocked.code = "wat/logout-other-tab";
+          throw blocked;
+        }
       }
       await window.firebase.auth().signOut();
       window.location.assign("index.html");
@@ -170,3 +188,4 @@
     window.WATFirebase = { ready: false, reason: "initialization-error" };
   }
 })();
+

@@ -116,9 +116,13 @@ test("les modules opérationnels activent le cache Firestore hors connexion mult
 });
 
 test("les écritures en attente sont synchronisées avant l'effacement du cache à la déconnexion", () => {
-  assert.match(init, /await db\.waitForPendingWrites\(\)/);
-  assert.match(init, /await db\.terminate\(\)/);
-  assert.match(init, /await db\.clearPersistence\(\)/);
+  const wait = /await awaitSignOutStep\(db\.waitForPendingWrites\(\), "wat\/logout-pending-writes"/.exec(init);
+  const terminate = /await db\.terminate\(\)/.exec(init);
+  const purge = /await db\.clearPersistence\(\)/.exec(init);
+  const signOut = /await window\.firebase\.auth\(\)\.signOut\(\)/.exec(init);
+  assert.ok(wait && terminate && purge && signOut);
+  assert.ok(wait.index < terminate.index && terminate.index < purge.index && purge.index < signOut.index);
+  assert.match(init, /Promise\.race\(\[promise, deadline\]\)/);
   assert.match(init, /Reconnectez-vous pour synchroniser les modifications en attente/);
 });
 
@@ -725,3 +729,4 @@ test("une réponse de l’ancienne session est ignorée après reconnexion du m�
   assert.equal(state.done.learner[1], undefined);
   assert.deepEqual(state.reflect, {});
 });
+
