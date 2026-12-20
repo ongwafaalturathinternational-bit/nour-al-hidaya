@@ -168,8 +168,16 @@ try{await WATFirebase.signOutSafely()}catch(e){
 const hints={
 "wat/logout-initializing":tr("Le cache est encore en cours d’initialisation. Fermez les autres onglets WAT Connect, puis réessayez.","Cache initialization is still pending. Close other WAT Connect tabs and retry.","تهيئة ذاكرة التخزين المؤقت جارية. أغلق علامات تبويب وات الأخرى وأعد المحاولة."),
 "wat/logout-pending-writes":tr("Synchronisation non confirmée. Vérifiez Internet et réessayez. Aucune donnée n’a été effacée.","Sync is not confirmed. Check your connection and retry. No data has been erased.","لم يتأكد التزامن. تحقق من الاتصال وأعد المحاولة. لم تُمسح أي بيانات."),
-"wat/logout-other-tab":tr("Fermez les autres onglets et fenêtres WAT Connect, puis réessayez ici.","Close other WAT Connect tabs and windows, then retry here.","أغلق علامات تبويب ونوافذ وات الأخرى ثم أعد المحاولة هنا.")};
+"wat/logout-other-tab":tr("Fermez les autres onglets et fenêtres WAT Connect, puis réessayez ici.","Close other WAT Connect tabs and windows, then retry here.","أغلق علامات تبويب ونوافذ وات الأخرى ثم أعد المحاولة هنا."),
+"wat/logout-sync-rejected":tr("La synchronisation a été refusée. Réessayez en ligne ; aucune purge n’a été lancée.","Sync was rejected. Retry online; no purge was started.","رُفض التزامن. أعد المحاولة عبر الإنترنت؛ لم يبدأ مسح الذاكرة."),
+"wat/logout-terminate":tr("Impossible de fermer le cache local. Fermez les autres onglets WAT Connect et réessayez.","Unable to close the local cache. Close other WAT Connect tabs and retry.","تعذر إغلاق ذاكرة التخزين المحلية. أغلق علامات تبويب وات الأخرى وأعد المحاولة."),
+"wat/logout-purge":tr("Le cache local n’a pas pu être sécurisé. Réessayez sans effacer les données du navigateur.","Local cache cleanup did not complete. Retry without deleting browser data.","لم يكتمل تأمين ذاكرة التخزين المحلية. أعد المحاولة دون حذف بيانات المتصفح."),
+"wat/logout-auth":tr("La fermeture de session n’a pas abouti. Réessayez la déconnexion.","Session sign-out did not complete. Retry signing out.","لم يكتمل تسجيل الخروج. أعد المحاولة.")};
 status.textContent=hints[e?.code]||(!navigator.onLine?tr("Reconnectez-vous à Internet avant de réessayer.","Reconnect to the Internet before retrying.","اتصل بالإنترنت ثم أعد المحاولة."):tr("Déconnexion sécurisée non terminée. Réessayez ; ne supprimez pas les données du navigateur.","Secure sign-out not completed. Retry; do not delete browser data.","لم يكتمل تسجيل الخروج الآمن. أعد المحاولة ولا تحذف بيانات المتصفح."));
+const diagnostic=e?.diagnosticCode;
+if(hints[e?.code]&&typeof diagnostic==="string"&&/^[A-Za-z0-9][A-Za-z0-9_/-]{0,63}$/.test(diagnostic)){
+  status.textContent+=" · "+tr("Diagnostic","Diagnostic","التشخيص")+": "+e.code+" / "+diagnostic;
+}
 button.disabled=false;
 }
 });
@@ -189,4 +197,5 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || location.
   });
 }
 </script><script src="lib/wat-navigation.js"></script></body></html>
+
 
