@@ -17,6 +17,20 @@
       const persistenceUnavailable = window.WATFirebase?.persistenceStatus === "unavailable";
       notice.style.display = offline || persistenceUnavailable ? "block" : "none";
       const persistenceEnabled = window.WATFirebase?.persistenceEnabled === true;
+      // Nour uses its own pedagogical queue, not persistent Firestore caching.
+      // Do not promise availability of a form, durable storage or new reads.
+      if (offline && window.WATFirebase?.ready === true &&
+          window.WATFirebase.environment === "staging" &&
+          /^\/nour-admissions(?:\.html)?$/.test(window.location.pathname)) {
+        const messages = {
+          fr: "Hors connexion — Nour Al-Hidaya : les listes déjà chargées peuvent rester visibles dans cette fenêtre. Les formulaires pédagogiques déjà accessibles permettent une saisie en attente. Si l’option « Saisie chiffrée sur cet appareil » est disponible, utilisez-la pour conserver la saisie. Rétablissez Internet et gardez cette fenêtre ouverte jusqu’à confirmation de l’enregistrement. Les nouvelles consultations nécessitent Internet.",
+          en: "Offline — Nour Al-Hidaya: previously loaded lists may remain visible in this window. Already accessible teaching forms allow pending entries. If available, use “Encrypted entry on this device” to save the entry. Restore your connection and keep this window open until saving is confirmed. New lookups require Internet.",
+          ar: "غير متصل — نور الهداية: قد تبقى القوائم المحمّلة سابقًا ظاهرة في هذه النافذة. تتيح النماذج التعليمية المتاحة مسبقًا إدخال بيانات قيد الانتظار. إذا كان خيار «إدخال مشفر على هذا الجهاز» متاحًا، فاستخدمه لحفظ الإدخال. أعد الاتصال بالإنترنت وأبقِ هذه النافذة مفتوحة حتى تأكيد الحفظ. يتطلب الاطلاع على بيانات جديدة الاتصال بالإنترنت."
+        };
+        const lang = document.documentElement.lang?.split("-")[0];
+        notice.textContent = messages[lang] || messages.fr;
+        return;
+      }
       notice.textContent = offline
         ? (persistenceEnabled
           ? "Mode hors connexion : les données déjà consultées restent disponibles. Les modifications sont mises en attente et seront synchronisées au retour du réseau. La première connexion nécessite Internet."

@@ -7,7 +7,7 @@ const source = fs.readFileSync("firebase-init.js", "utf8");
 
 function createFirebaseHarness({ online = true, clearPersistence = async () => {}, enablePersistence = async () => {},
   waitForPendingWrites = async () => {}, terminate = async () => {}, signOut = async () => {}, page = "administration.html", hostname = "example.org",
-  environment = undefined, revision = undefined, existingOptions, timer = setTimeout } = {}) {
+  environment = undefined, revision = undefined, existingOptions, timer = setTimeout, networkNotice = false } = {}) {
   const calls = [];
   const auth = {
     signOut: async () => { calls.push("auth.signOut"); return signOut(); }
@@ -29,8 +29,10 @@ function createFirebaseHarness({ online = true, clearPersistence = async () => {
     auth: () => auth,
     firestore: () => db
   };
+  const listeners = {};
   const window = {
     firebase,
+    addEventListener: (event, callback) => { listeners[event] = callback; },
     ...(environment ? { WAT_FIREBASE_ENV: environment } : {}),
     ...(revision ? { WAT_STAGING_REVISION: revision } : {}),
     location: {
@@ -39,10 +41,13 @@ function createFirebaseHarness({ online = true, clearPersistence = async () => {
       assign: (url) => calls.push("navigate:" + url)
     }
   };
+  let notice;
   const document = {
     readyState: "complete",
-    body: null,
-    getElementById: () => null
+    body: networkNotice ? { prepend: node => { notice = node; } } : null,
+    documentElement: { lang: "fr" },
+    createElement: () => ({ style: {}, setAttribute() {} }),
+    getElementById: id => id === notice?.id ? notice : null
   };
   const network = { onLine: online };
   vm.runInNewContext(source, {
@@ -51,7 +56,8 @@ function createFirebaseHarness({ online = true, clearPersistence = async () => {
     navigator: network,
     console, setTimeout: timer, clearTimeout
   });
-  return { wat: window.WATFirebase, calls, network };
+  return { wat: window.WATFirebase, calls, network, notice, document,
+    dispatchNetwork: event => listeners[event]?.(), refreshNotice: window.WATRefreshNetworkNotice };
 }
 
 test("le staging refuse une application Firebase préinitialisée avec un autre service", async () => {
@@ -270,4 +276,42 @@ test("l’initialisation expose uniquement la révision de build attendue au por
   const revision="a".repeat(40);
   const h=createFirebaseHarness({environment:"staging",revision});
   assert.equal(h.wat.revision,revision);
+});
+
+
+test("Nour staging décrit la file pédagogique hors connexion sans activer le cache Firestore", async () => {
+  for (const page of ["nour-admissions.html", "nour-admissions"]) {
+    const harness = createFirebaseHarness({ page, environment: "staging", online: false, networkNotice: true });
+    await harness.wat.persistenceReady;
+    assert.equal(harness.wat.persistenceStatus, "disabled");
+    assert.deepEqual(harness.calls, []);
+    assert.equal(harness.notice.style.display, "block");
+    assert.match(harness.notice.textContent, /Saisie chiffrée sur cet appareil/);
+    assert.match(harness.notice.textContent, /gardez cette fenêtre ouverte/);
+    assert.doesNotMatch(harness.notice.textContent, /Aucune modification ne sera synchronisée/);
+    harness.document.documentElement.lang = "en";
+    harness.refreshNotice();
+    assert.match(harness.notice.textContent, /Encrypted entry on this device/);
+    harness.document.documentElement.lang = "ar";
+    harness.refreshNotice();
+    assert.match(harness.notice.textContent, /إدخال مشفر على هذا الجهاز/);
+    harness.network.onLine = true;
+    harness.dispatchNetwork("online");
+    assert.equal(harness.notice.style.display, "none");
+    assert.equal(harness.notice.textContent, "");
+    harness.network.onLine = false;
+    harness.dispatchNetwork("offline");
+    assert.equal(harness.notice.style.display, "block");
+    assert.match(harness.notice.textContent, /إدخال مشفر على هذا الجهاز/);
+  }
+});
+
+test("le message de Nour staging ne s'applique pas aux autres espaces ni à la production", async () => {
+  for (const options of [{ page: "finance.html", environment: "staging" }, { page: "nour-admissions.html" }]) {
+    const harness = createFirebaseHarness({ ...options, online: false, networkNotice: true });
+    await harness.wat.persistenceReady;
+    assert.match(harness.notice.textContent, /Le cache hors connexion n'est pas disponible/);
+    assert.doesNotMatch(harness.notice.textContent, /Saisie chiffrée sur cet appareil/);
+    assert.deepEqual(harness.calls, []);
+  }
 });
