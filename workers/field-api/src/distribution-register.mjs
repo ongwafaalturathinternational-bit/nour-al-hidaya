@@ -24,7 +24,7 @@ async function readReturnProof(read, proofRef, revision) {
 // Le UID et l’autorisation proviennent du serveur de recette. Aucune route distante n’est ouverte.
 export function createStagingDistributionRegister({
   app, getFirestore, authorize, authorizeReturn, authorizeReport, authorizeProofReview, readProofOriginal,
-  authorizeFinanceReconciliation, authorizeFinanceLink,
+  authorizeFinanceReconciliation, authorizeFinanceLink, verifyFinancialEvidence,
   serverTimestamp, receiptKey
 }) {
   if (app?.options?.projectId !== "wat-connect-staging" ||
@@ -312,6 +312,10 @@ export function createStagingDistributionRegister({
       if (review?.financeRevision === link.financeRevision && review.amountXof !== entry.amount) {
         return refuse("reconciliation_mismatch");
       }
+      const evidenceInput = { actorUid, projectId, movementReference, financeId: link.financeId,
+        financeRevision: control.revision, evidenceRef: entry.evidenceRef, amountXof: entry.amount, read };
+      if (!proposal && verifyFinancialEvidence && await verifyFinancialEvidence(evidenceInput) !== true)
+        return refuse("evidence_changed");
       let replayed = false;
       if (proposal) {
         if (await authorizeFinanceLink({ actorUid, projectId, programId: project.programId, movementReference,
@@ -319,6 +323,8 @@ export function createStagingDistributionRegister({
           amountXof: entry.amount, evidenceRef: link.evidenceRef, read }) !== true) {
           return refuse("permission_denied");
         }
+        if (verifyFinancialEvidence && await verifyFinancialEvidence(evidenceInput) !== true)
+          return refuse("evidence_changed");
         if (existing) {
           const { financeRevision, ...binding } = link;
           const previousRevision = reviewedRevision ?? existing.financeRevision;

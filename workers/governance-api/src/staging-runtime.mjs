@@ -48,6 +48,18 @@ export function createStagingRuntime({ buildInstitutional = institutionalDepende
       const url = new URL(request.url);
       if (url.origin !== origin) return empty(403);
       if (!url.pathname.startsWith("/api/")) return edge.fetch(request, env);
+      if (url.pathname === "/api/field/campaign") {
+        if (env.WAT_ENV !== "staging" || env.FIREBASE_PROJECT_ID !== "wat-connect-staging" ||
+            env.WAT_ENABLE_CAMPAIGNS !== "true" || !env.WAT_CAMPAIGNS?.fetch) return empty(404);
+        if (request.method !== "POST" || url.search || request.headers.get("Origin") !== origin ||
+            !request.headers.has("Authorization") || !request.headers.has("X-Firebase-AppCheck")) return empty(403);
+        try {
+          const headers = new Headers();
+          for (const key of ["Origin","Content-Type","Authorization","X-Firebase-AppCheck"])
+            headers.set(key, request.headers.get(key) ?? "");
+          return await env.WAT_CAMPAIGNS.fetch(new Request(request, {headers, redirect:"error"}));
+        } catch { return empty(503); }
+      }
       const refusal = guard(request, env);
       if (refusal) return refusal;
       if (request.method === "POST" && Number(request.headers.get("Content-Length")) > 65536) return empty(413);

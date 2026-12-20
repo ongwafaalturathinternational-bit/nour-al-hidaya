@@ -2,7 +2,7 @@
 aucun appel Firebase, Cloudflare ou WAT Connect réel, aucun compte réel.
 """
 import json
-import shutil
+import shutil, tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -31,9 +31,14 @@ window.WATFirebase={
 window.__switchAgent=n=>{auth.currentUser=n===1?a1:a2;return listener(auth.currentUser);};
 """.replace("SCOPES", json.dumps(SCOPES))
 
-def exercise(browser, width, height):
+def exercise(pw, profile, width, height):
     from urllib.parse import urlsplit
-    context = browser.new_context(viewport={"width":width,"height":height}, service_workers="block")
+    def launch():
+        ctx=pw.chromium.launch_persistent_context(profile, executable_path=shutil.which("google-chrome") or shutil.which("chromium"),
+            viewport={"width":width,"height":height}, service_workers="block", is_mobile=width<500,has_touch=width<500,
+            args=["--disable-background-networking","--disable-quic","--host-resolver-rules=MAP * ~NOTFOUND"])
+        ctx.route("**/*",intercept)
+        return ctx
     writes, unexpected, errors = [], [], []
     denied = [True]
     def intercept(route):
@@ -63,7 +68,7 @@ def exercise(browser, width, height):
             return route.fulfill(status=404,body="")
         unexpected.append(p)
         return route.fulfill(status=404,body="")
-    context.route("**/*",intercept)
+    context=launch()
     def new_page():
         p=context.new_page()
         p.on("pageerror",lambda error:errors.append(str(error)))
@@ -113,10 +118,19 @@ def exercise(browser, width, height):
         page.wait_for_function("document.querySelector('#office-status').textContent.includes('chiffrée conservée')")
         operation=page.locator("[data-action=attendance] input[name=operationId]").input_value()
         assert len(operation)==36
-        page.close()
-        context.set_offline(False)
+        context.close()
+        context=launch()
         page=new_page()
+        page.evaluate("async()=>{await window.__switchAgent(1)}")
+        assert page.locator("#office-retry").is_hidden() and not writes
+        assert LEARNER not in page.locator("body").inner_text()
+        page.evaluate("async()=>{await window.__switchAgent(2)}")
+        page.locator("#office-session-register").wait_for(state="visible")
         page.locator("#office-queue-tools summary").click()
+        page.locator("#office-queue-phrase").fill("Wrong synthetic passphrase 123")
+        page.locator("#office-queue-open").click()
+        page.wait_for_function("document.querySelector('#office-status').textContent.includes('Impossible de conserver')")
+        assert page.locator("#office-retry").is_hidden() and not writes
         page.locator("#office-queue-phrase").fill("Synthetic test passphrase 123")
         page.locator("#office-queue-open").click()
         page.locator("#office-retry").wait_for(state="visible")
@@ -145,9 +159,6 @@ def exercise(browser, width, height):
 
 if __name__=="__main__":
     with sync_playwright() as pw:
-        browser=pw.chromium.launch(executable_path=shutil.which("google-chrome") or shutil.which("chromium"),
-          args=["--disable-background-networking","--disable-quic","--host-resolver-rules=MAP * ~NOTFOUND"])
-        try:
-            for viewport in [(360,800),(1366,768)]: exercise(browser,*viewport)
-        finally:
-            browser.close()
+        for viewport in [(360,800),(1366,768)]:
+            with tempfile.TemporaryDirectory() as profile:
+                exercise(pw,profile,*viewport)
