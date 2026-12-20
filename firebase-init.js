@@ -91,7 +91,8 @@
     }
     const db = window.firebase.firestore();
     const offlinePages = new Set(["", "index.html", "administration.html", "programmes.html", "activites.html", "projets.html", "club-khuddam.html"]);
-    const pageName = window.location.pathname.split("/").pop();
+    const routeName = window.location.pathname.split("/").pop();
+    const pageName = offlinePages.has(routeName + ".html") ? routeName + ".html" : routeName;
     const offlineCacheRequested = offlinePages.has(pageName);
     let persistenceEnabled = false;
     let persistenceStatus = offlineCacheRequested ? "initializing" : "disabled";
@@ -183,6 +184,7 @@
       db: db,
       projectId: firebaseConfig.projectId,
       environment: environment,
+      revision: window.WAT_STAGING_REVISION,
       persistenceReady: persistenceReady,
       webAppCheck,
       get persistenceEnabled() { return persistenceEnabled; },
