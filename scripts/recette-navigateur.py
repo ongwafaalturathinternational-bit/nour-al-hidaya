@@ -65,8 +65,30 @@ with sync_playwright() as pw:
                     if len([r for r in rows if not r["ok"]])>=6: break
                 finally:
                     (out/"navigation.json").write_text(json.dumps(rows,ensure_ascii=False,indent=2))
+        # Simulate the interface of the authorized agent, not a Firebase login:
+        # exercise the existing link renderer in the real DOM with no server call.
+        page.goto(base+"index.html#connexion")
+        page.wait_for_function("!!window.WATSpace")
+        page.evaluate("""() => {
+          document.querySelector('#workspace').hidden=false;
+          const shortcuts=document.querySelector('#roleShortcuts');
+          shortcuts.hidden=false;delete shortcuts.dataset.learnerV25;
+          shortcuts.querySelector('.quick5').replaceChildren();
+          document.querySelector('#modules').replaceChildren();
+          WATSpace.link('Admissions Nour','Ouvrir les admissions','nour-admissions.html');
+        }""")
+        for scope in ("#modules","#roleShortcuts"):
+            link=page.locator(scope+' a[href="nour-admissions.html"]')
+            assert link.count()==1,scope
+            img=link.locator('img[src="wat-nour.png"]')
+            assert img.count()==1,scope
+            img.wait_for(state="attached")
+            page.wait_for_function("(scope)=>document.querySelector(scope+' a[href=\"nour-admissions.html\"] img').naturalWidth>0",arg=scope)
+        assert page.locator('#roleShortcuts a[href="nour-admissions.html"] span').inner_text().strip()
+        print(f"Logo officiel Nour dans menu et raccourci : {width}x{height}",flush=True)
         ctx.close()
     browser.close()
 server.shutdown()
 print("Navigation",sum(r["ok"] for r in rows),"/ 54",flush=True)
 assert len(rows)==54 and all(r["ok"] for r in rows)
+

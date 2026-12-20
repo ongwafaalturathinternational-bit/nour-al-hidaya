@@ -6,16 +6,16 @@ import vm from "node:vm";
 const source = fs.readFileSync("firebase-init.js", "utf8");
 
 function createFirebaseHarness({ online = true, clearPersistence = async () => {}, enablePersistence = async () => {},
-  waitForPendingWrites = async () => {}, page = "administration.html", hostname = "example.org",
+  waitForPendingWrites = async () => {}, terminate = async () => {}, signOut = async () => {}, page = "administration.html", hostname = "example.org",
   environment = undefined, existingOptions, timer = setTimeout } = {}) {
   const calls = [];
   const auth = {
-    signOut: async () => { calls.push("auth.signOut"); }
+    signOut: async () => { calls.push("auth.signOut"); return signOut(); }
   };
   const db = {
     enablePersistence: async () => { calls.push("enablePersistence"); return enablePersistence(); },
     waitForPendingWrites: async () => { calls.push("waitForPendingWrites"); return waitForPendingWrites(); },
-    terminate: async () => { calls.push("terminate"); },
+    terminate: async () => { calls.push("terminate"); return terminate(); },
     clearPersistence: async () => { calls.push("clearPersistence"); return clearPersistence(); }
   };
   const firebase = {
@@ -149,7 +149,7 @@ test("une nouvelle tentative après un blocage de la purge reprend sur le client
   const harness=createFirebaseHarness({clearPersistence:async()=>{
     if(++attempts===1)throw new Error("another tab is active");
   }});
-  await assert.rejects(harness.wat.signOutSafely(),/another tab is active/);
+  await assert.rejects(harness.wat.signOutSafely(),error=>error.code==="wat/logout-purge");
   await harness.wat.signOutSafely();
   assert.deepEqual(harness.calls,[
     "enablePersistence","waitForPendingWrites","terminate","clearPersistence","clearPersistence","auth.signOut","navigate:index.html"
@@ -225,4 +225,34 @@ test("une initialisation bloquée ne provoque aucune purge ni sortie", async () 
   });
   await assert.rejects(harness.wat.signOutSafely(), e=>e.code==="wat/logout-initializing");
   assert.deepEqual(harness.calls,["enablePersistence"]);
+});
+
+
+test("un code Firestore namespacé de purge conserve la session et permet une reprise", async () => {
+  let attempts=0;
+  const h=createFirebaseHarness({clearPersistence:async()=>{
+    if(++attempts===1)throw Object.assign(new Error("cache occupé"),{code:"firestore/failed-precondition"});
+  }});
+  await assert.rejects(h.wat.signOutSafely(),e=>e.code==="wat/logout-other-tab"&&e.diagnosticCode==="firestore/failed-precondition");
+  assert.deepEqual(h.calls,["enablePersistence","waitForPendingWrites","terminate","clearPersistence"]);
+  await h.wat.signOutSafely();
+  assert.deepEqual(h.calls,["enablePersistence","waitForPendingWrites","terminate","clearPersistence","clearPersistence","auth.signOut","navigate:index.html"]);
+});
+test("un rejet de synchronisation ne purge pas et ne dévoile pas le message SDK", async () => {
+  const h=createFirebaseHarness({waitForPendingWrites:async()=>{throw Object.assign(new Error("data personnelle"),{code:"cancelled"});}});
+  await assert.rejects(h.wat.signOutSafely(),e=>e.code==="wat/logout-sync-rejected"&&e.diagnosticCode==="cancelled"&&!e.message.includes("personnelle"));
+  assert.deepEqual(h.calls,["enablePersistence","waitForPendingWrites"]);
+});
+test("un échec de fermeture du cache ne lance ni purge ni déconnexion", async () => {
+  const h=createFirebaseHarness({terminate:async()=>{throw Object.assign(new Error("error"),{code:"unavailable"});}});
+  await assert.rejects(h.wat.signOutSafely(),e=>e.code==="wat/logout-terminate"&&e.diagnosticCode==="unavailable");
+  assert.deepEqual(h.calls,["enablePersistence","waitForPendingWrites","terminate"]);
+});
+test("une purge confirmée n'est pas répétée quand Auth échoue puis réussit", async () => {
+  let attempts=0;
+  const h=createFirebaseHarness({signOut:async()=>{if(++attempts===1)throw Object.assign(new Error("error"),{code:"auth/network-request-failed"});}});
+  await assert.rejects(h.wat.signOutSafely(),e=>e.code==="wat/logout-auth"&&e.diagnosticCode==="auth/network-request-failed");
+  assert.deepEqual(h.calls,["enablePersistence","waitForPendingWrites","terminate","clearPersistence","auth.signOut"]);
+  await h.wat.signOutSafely();
+  assert.deepEqual(h.calls,["enablePersistence","waitForPendingWrites","terminate","clearPersistence","auth.signOut","auth.signOut","navigate:index.html"]);
 });
