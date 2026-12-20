@@ -354,3 +354,102 @@ test("F27-06 : un retour documenté rapproche le stock de 20 à 13 puis à 15", 
     await deleteApp(app);
   }
 });
+
+import {createCampaignReceipt,checkCampaignVisa} from "../workers/field-api/src/campaign-receipt.mjs";
+import {evaluateFinanceClosure} from "../lib/finance-closure.mjs";
+
+test("Lot 14 T1–T4 : réception approuvée, séparation, sortie, retour et pièce financière",async()=>{
+  assert.match(process.env.FIRESTORE_EMULATOR_HOST??"",/^(127\.0\.0\.1|localhost|\[::1\]):\d+$/);
+  const app=initializeApp({projectId:"wat-connect-staging"},"wat-cycle2-lot14");
+  try{
+    const db=getFirestore(app,"campagnes-lot14");
+    const actorUid="agent-test",projectId="ramadan-test",other="tabaski-test",lotId="lot-test",trackingRef="demande-test";
+    const purchaseId="achat-test", proofRef="retour-test", verifier="verificateur-test";
+    const grant=db.doc("testGrants/"+actorUid);
+    const original=Buffer.from("Bordereau fictif de réception"),back=Buffer.from("Retour fictif");
+    const digest=b=>createHash("sha256").update(b).digest("hex");
+    const budget=db.doc("fieldBudgetReservations/budget-test");
+    const evidence=db.doc("fieldReceivingEvidence/bon-test");
+    await seedReviewedRequest(db,db.batch(),{projectId,reference:trackingRef,programId:"p-test",maximumUnits:10})
+      .set(db.doc("projects/"+other),{programId:"p-test"})
+      .set(grant,{projectId,active:true})
+      .set(db.doc("fieldApprovedPurchases/"+purchaseId),{projectId,lotId,status:"approved",revision:1,
+        preparedBy:"demandeur",approvedBy:"responsable",budgetId:"budget-test",budgetRevision:2,units:10,
+        evidenceRef:"bon-test",evidenceRevision:1,amountXof:10000})
+      .set(budget,{purchaseId,projectId,revision:1,status:"reserved",amountXof:10000})
+      .set(evidence,{purchaseId,projectId,status:"verified",revision:1,units:10,digest:digest(original),
+        submittedBy:actorUid,verifiedBy:actorUid}).commit();
+    const authorize=async({read,actorUid,projectId})=>{
+      const g=await read("testGrants/"+actorUid);
+      return g?.active===true&&g.projectId===projectId;
+    };
+    const deps={app,getFirestore:()=>db,serverTimestamp:FieldValue.serverTimestamp};
+    let scan=back;
+    const receive=createCampaignReceipt({...deps,authorizeReceipt:authorize,readOriginal:async()=>scan});
+    const req={actorUid,projectId,purchaseId,expectedRevision:1};
+    assert.equal((await receive(req)).reason,"budget_changed");
+    await budget.update({revision:2});
+    assert.equal((await receive(req)).reason,"proof_unverified");
+    await evidence.update({verifiedBy:verifier});
+    assert.equal((await receive(req)).reason,"proof_changed");
+    assert.equal((await db.doc("fieldStockLots/"+lotId).get()).exists,false);
+    scan=original;
+    const receipts=await Promise.all([receive(req),receive(req)]);
+    assert.deepEqual(receipts.map(x=>x.replayed).sort(),[false,true]);
+    const send=createStagingDistributionRegister({...deps,authorize,authorizeReport:authorize,authorizeReturn:authorize,
+      authorizeProofReview:async input=>input.actorUid===verifier&&input.projectId===projectId,
+      readProofOriginal:async()=>back,authorizeFinanceReconciliation:authorize,
+      authorizeFinanceLink:async input=>await authorize(input)&&input.evidenceRef==="facture-test"&&input.amountXof===3000,
+      receiptKey:await crypto.subtle.generateKey({name:"HMAC",hash:"SHA-256"},false,["sign"])});
+    const summary={actorUid,projectId,lotId,expectedRevision:3};
+    assert.equal((await send.report({...summary,projectId:other})).reason,"permission_denied");
+    const out={actorUid,lotId,trackingRef,units:3,expectedRevision:1,expectedRequestRevision:1,
+      operationId:"11111111-1111-4111-8111-111111111111"};
+    const sale=await send(out);
+    assert.equal(sale.remaining,7);
+    const distributionReference=sale.receiptReference;
+    await db.batch().set(db.doc("fieldReturnProofHeads/"+proofRef),{revision:1})
+      .set(db.doc("fieldReturnProofVersions/"+proofRef+"_1"),{reference:proofRef,revision:1,distributionReference,
+        projectId,lotId,units:1,digest:digest(back),submittedBy:actorUid}).commit();
+    assert.equal((await send.verifyReturnProof({actorUid:verifier,proofRef,revision:1})).ok,true);
+    const restored=await send.returnUnits({actorUid,lotId,distributionReference,units:1,proofRef,proofRevision:1,
+      expectedRevision:2,operationId:"22222222-2222-4222-8222-222222222222"});
+    assert.equal(restored.remaining,8);
+    assert.equal((await send(out)).replayed,true);
+    assert.equal((await send({...out,units:9,expectedRevision:3,operationId:"33333333-3333-4333-8333-333333333333"})).reason,"stock_insufficient");
+    const balance=await send.report(summary);
+    assert.equal(balance.remaining,8);assert.equal(balance.movementCount,2);
+    const period=db.doc("financeClosureControls/period_2097"),financeId="achat-distribution-test";
+    const entry=db.doc("financeTransactions/"+financeId);
+    await db.batch().set(period,{kind:"period",id:"2097",status:"open",revision:4})
+      .set(entry,{projectId:other,fiscalYear:"2097",amount:3000,evidenceRef:"facture-test",status:"validee"}).commit();
+    const match={actorUid,projectId,movementReference:distributionReference};
+    const proposal={...match,financeId,stockRevision:2,financeRevision:4};
+    assert.equal((await send.linkFinance(proposal)).reason,"reconciliation_mismatch");
+    await entry.update({projectId});
+    assert.equal((await send.linkFinance(proposal)).status,"matched");
+    assert.equal((await send.reconcileFinance(match)).amountXof,3000);
+    await period.update({revision:5});
+    assert.equal((await send.reconcileFinance(match)).reason,"finance_revision_changed");
+    await grant.update({active:false});
+    assert.equal((await receive(req)).reason,"permission_denied");
+    assert.equal((await send(out)).reason,"permission_denied");
+    assert.equal((await db.doc("fieldStockLots/"+lotId).get()).get("remaining"),8);
+  }finally{await deleteApp(app)}
+});
+
+test("Lot 14 T4–T5 : visa versionné, révocation et contrôle sans activation",()=>{
+  const actorUid="controle",projectId="ramadan-test",today="2026-12-20";
+  const mandate={projectId,actorUid,scope:"campaign.visa",active:true,from:"2026-12-01",to:"2026-12-31"};
+  const act={projectId,submittedBy:"deposant",reference:"courrier-test",revision:1};
+  const visa={projectId,reference:act.reference,revision:1,actorUid,status:"signed"};
+  const check=changes=>checkCampaignVisa({actorUid,projectId,mandate,act,visa,today,...changes});
+  assert.deepEqual(check({}),{ok:true});
+  assert.equal(check({act:{...act,revision:2}}).reason,"visa_required");
+  assert.equal(check({act:{...act,submittedBy:actorUid}}).reason,"permission_denied");
+  for(const change of [{active:false},{scope:"read"},{to:"2026-12-19"}])
+    assert.equal(check({mandate:{...mandate,...change}}).reason,"permission_denied");
+  const command={kind:"period",id:"2025",expectedRevision:1};
+  assert.equal(evaluateFinanceClosure({command,businessDate:today,control:{kind:"period",id:"2025",
+    reconciled:false,revision:1,pendingCount:1,status:"open"}}).reason,"unverified_control");
+});
