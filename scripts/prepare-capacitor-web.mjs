@@ -64,7 +64,11 @@ for (const file of files) {
   const target = path.join(output, file);
   await fs.access(source);
   await fs.mkdir(path.dirname(target), { recursive: true });
-  await fs.copyFile(source, target);
+  if (file === "site-institutionnel.html") {
+    execFileSync(process.execPath,[path.join(root,"scripts/WAT-Vitrine-V22.1-Raccordement.mjs"),source,target]);
+    const digest=createHash("sha256").update(await fs.readFile(target)).digest("hex");
+    if(digest!=="5b28c0759020e7aada0fae1dbc7044565f8517ab790c14f9cf980361a7636f90") throw Error("Vitrine V22.1 différente du livrable");
+  } else await fs.copyFile(source, target);
 }
 
 // Le build APK de test peut forcer staging sans modifier les sources de production.

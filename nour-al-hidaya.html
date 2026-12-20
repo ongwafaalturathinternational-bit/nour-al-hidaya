@@ -187,6 +187,18 @@ label.chk.on{border-color:var(--ok);background:var(--ok-soft)}
 @keyframes fadeup{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){#splash *,.wel>*{animation:none!important}}
 .card>summary{cursor:pointer;list-style-position:inside;color:var(--navy)}.card>summary:focus-visible{outline:2px solid var(--gold);outline-offset:4px;border-radius:6px}.card[open]>summary{margin-bottom:12px}
+:root{--wat-turquoise:#1d788f;--wat-blue:#14566b;--wat-deep:#103047;--wat-gold:#d2b75f;--wat-gold-light:#e6d18a;--wat-ice:#eaf5f7}
+#app .progress124{display:grid;gap:10px;min-width:0}
+#app .progress124 progress{width:100%;height:12px;accent-color:#087b83}
+#app .staffRow{display:flex;gap:12px;align-items:center;justify-content:space-between;overflow-wrap:anywhere}
+#app .progress124 .btn{background:var(--wat-turquoise);color:white}
+#app .login .btn,#app .staffRow{min-height:44px;white-space:normal;line-height:1.4}
+#app .login .brand img{max-height:155px;object-fit:contain}
+#app .hero, #app header.top{background:var(--wat-deep);color:white}
+#app .hero{border-block-start:3px solid var(--wat-gold)}
+#app .hero .btn.gold,#app .login .btn.gold{background:var(--wat-gold-light);color:var(--wat-deep)}
+@media(min-width:900px){#app,#app nav.bar{max-width:800px}#app .login{width:min(100%,480px);margin:auto}#app .card{padding:22px}}
+@media(max-width:360px){#app .card{padding:12px}#app .item{min-width:0}}
 </style>
 <link rel="stylesheet" href="wat-brand-nour.css">
 </head>
@@ -1288,9 +1300,21 @@ function hwDetail(){
    <p class="small muted">Sur le téléphone, ce bouton ouvre le micro ou l’appareil photo. Le fichier part vers le formateur, même si la connexion est coupée au moment de l’envoi.</p>`;
  }
  return `<div class="card"><h3>${esc(h.title)}</h3><p class="small muted" style="margin:4px 0 8px">Pour le ${fmt(h.due)}</p><p style="margin:0">${esc(h.brief)}</p></div>${body}`}
+
+function progress124(){
+ const results=S.done[CUR()]||{},done=AVAIL.filter(n=>results[n]);
+ const next=AVAIL.find(n=>!results[n])||AVAIL.find(n=>results[n].s<results[n].t);
+ const label=(fr,en,ar)=>S.set.lang==="ar"?ar:S.set.lang==="en"?en:fr;
+ const title=label("Quiz réalisés sur les leçons disponibles","Quizzes attempted for available lessons","اختبارات الدروس المتاحة المنجزة");
+ const name=n=>esc(Lx(n).title);
+ return `<section class="card progress124"><h3>${title} · ${done.length} / ${AVAIL.length}</h3>
+ <progress value="${done.length}" max="${AVAIL.length||1}" aria-label="${title}"></progress>
+ ${AVAIL.map(n=>`<button type="button" class="item staffRow" data-a="lesson" data-v="${n}"><b class="sp">${name(n)}</b><span dir="ltr">${results[n]?Number(results[n].s)+" / "+Number(results[n].t):"—"}</span></button>`).join("")}
+ ${next?`<button type="button" class="btn full" data-a="lesson" data-v="${next}">${label("Continuer","Continue","متابعة")} · ${name(next)}</button>`:""}</section>`;
+}
 function vProgres(){
  const u=me(),as=assid(u.id),r=readiness(u.id),v=S.val[u.id];
- return `<h2>Mes progrès</h2><div class="kpis"><div class="kpi"><span class="lbl">Leçons</span><b>${lessonsDone(u.id)}/${AVAIL.length}</b></div><div class="kpi"><span class="lbl">Présence</span><b>${as===null?"—":as+" %"}</b></div></div>
+ return `<h2>Mes progrès</h2>${progress124()}<div class="kpis"><div class="kpi"><span class="lbl">Leçons</span><b>${lessonsDone(u.id)}/${AVAIL.length}</b></div><div class="kpi"><span class="lbl">Présence</span><b>${as===null?"—":as+" %"}</b></div></div>
  <div class="card"><h3>Pour obtenir l’attestation du niveau 1</h3><div class="list" style="margin-top:10px;gap:8px">${r.items.map(i=>`<div class="chk-row"><span class="tag ${i[1]?"ok":""}">${i[1]?"✓":"…"}</span><span class="sp">${i[0]}<br><span class="muted small">${i[2]}</span></span></div>`).join("")}<div class="chk-row"><span class="tag ${v?"ok":""}">${v?"✓":"…"}</span><span class="sp">Validation par le formateur</span></div></div>
  ${v?`<button class="btn gold full" style="margin-top:12px" data-a="attest" data-v="${u.id}">Voir mon attestation</button>`:""}</div>
  <div class="card"><h3>Mon avis sur ce module</h3><p class="small muted" style="margin:2px 0 8px">Un geste suffit : cela aide l’ONG à améliorer les cours.</p><div class="row" style="gap:6px">${[1,2,3,4,5].map(n=>`<button class="btn ghost sm sp" data-a="sat" data-v="${n}" aria-label="${n} sur 5">${"★".repeat(n)}</button>`).join("")}</div></div>`}
