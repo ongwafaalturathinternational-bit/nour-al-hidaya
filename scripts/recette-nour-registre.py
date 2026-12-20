@@ -35,6 +35,7 @@ def exercise(browser, width, height):
     from urllib.parse import urlsplit
     context = browser.new_context(viewport={"width":width,"height":height}, service_workers="block")
     writes, unexpected, errors = [], [], []
+    denied = [True]
     def intercept(route):
         request = route.request
         url = urlsplit(request.url)
@@ -49,7 +50,7 @@ def exercise(browser, width, height):
         if p == "/firebase-init.js":
             return route.fulfill(content_type="application/javascript",body=MOCK)
         if p == "/api/learning/groups/"+GROUP+"/sessions" and request.method == "GET":
-            return route.fulfill(json=RESPONSE)
+            return route.fulfill(status=403,json={"error":"permission_denied"}) if denied[0] else route.fulfill(json=RESPONSE)
         if p == "/api/learning/sessions/"+SESSION+"/attendance" and request.method == "POST":
             writes.append(request.post_data_json)
             return route.fulfill(json={"id":"c"*64,"replayed":False})
@@ -72,8 +73,17 @@ def exercise(browser, width, height):
         return p
     try:
         page=new_page()
-        page.locator("[data-action=sessionRegister] input[name=groupId]").fill(GROUP)
-        page.locator("[data-action=sessionRegister] button").click()
+        page.locator("#office-select-group").click()
+        page.wait_for_function("document.querySelector('#office-status').textContent.includes('Accès')")
+        assert page.locator("[data-action=sessionRegister] input[name=groupId]").input_value()==""
+        assert not writes
+        denied[0]=False
+        page.locator("#office-select-group").click()
+        page.wait_for_function("document.querySelector('#office-status').textContent.includes('Groupe sélectionné')")
+        assert page.locator("[data-action=sessionRegister] input[name=groupId]").input_value()==GROUP
+        assert page.locator("[data-action=schedule] input[name=groupId]").input_value()==GROUP
+        assert page.locator("[data-action=directory] input[name=groupId]").input_value()==GROUP
+        assert not writes
         page.get_by_role("button",name="Choisir cette séance",exact=True).click()
         page.get_by_role("button",name="Choisir ce dossier",exact=True).click()
         sess=page.locator("[data-action=attendance] input[name=sessionId]")
@@ -111,6 +121,7 @@ def exercise(browser, width, height):
         page.evaluate("async()=>{await window.__switchAgent(1)}")
         page.locator("#office-session-register").wait_for(state="hidden")
         assert page.locator("#office-attendance").is_hidden()
+        assert page.locator("#office-select-group").is_hidden()
         assert page.locator("[data-action=attendance] input[name=sessionId]").input_value()==""
         assert page.locator("[data-action=attendance] input[name=enrollmentId]").input_value()==""
         assert page.locator("#office-session-items li").count()==0
