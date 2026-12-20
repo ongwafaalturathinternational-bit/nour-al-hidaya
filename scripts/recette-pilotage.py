@@ -1,5 +1,5 @@
 """Exercice local du parcours projet, sans jeton de production et sans service distant."""
-import functools,http.server,threading,os,secrets,subprocess,shutil
+import functools,http.server,threading,os,secrets,subprocess,shutil,re
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 if os.environ.get("FIRESTORE_EMULATOR_HOST")!="127.0.0.1:8080" or os.environ.get("FIREBASE_AUTH_EMULATOR_HOST")!="127.0.0.1:9099":
@@ -23,10 +23,15 @@ init=init.replace(marker,marker+"""
 db.useEmulator("127.0.0.1",8080);
 window.firebase.auth().useEmulator("http://127.0.0.1:9099",{disableWarnings:true});
 """)
+revision=re.search(r'data-wat-staging-revision="([a-f0-9]{40})"',Path("web-dist/index.html").read_text())
+assert revision, "Révision staging manquante"
+init_urls={base+"firebase-init.js",base+"firebase-init.js?watrev="+revision.group(1)}
 def local(route):
     url=route.request.url
-    if url==base+"firebase-init.js":
+    if url in init_urls:
         route.fulfill(content_type="application/javascript",body=init)
+    elif url.startswith(base+"firebase-init.js?"):
+        route.abort() # Une autre révision ne doit jamais charger Firebase réel.
     elif url.startswith((base,"http://127.0.0.1:8080/","http://127.0.0.1:9099/")):
         route.continue_()
     else: route.abort()
