@@ -84,6 +84,11 @@ def exercise(browser, width, height):
         assert page.locator("[data-action=schedule] input[name=groupId]").input_value()==GROUP
         assert page.locator("[data-action=directory] input[name=groupId]").input_value()==GROUP
         assert not writes
+        page.locator("#office-day").fill("2026-12-17")
+        assert page.locator("#office-session-items li").count()==0
+        page.locator("#office-day").fill("2026-12-18")
+        assert page.locator("#office-session-items li").count()==1
+        assert not writes
         page.get_by_role("button",name="Choisir cette séance",exact=True).click()
         page.get_by_role("button",name="Choisir ce dossier",exact=True).click()
         sess=page.locator("[data-action=attendance] input[name=sessionId]")

@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="lib/espace.css">
   <link rel="icon" href="nour-icon-192.png">
   <style>
-    /* Première intégration V6 : palette et ergonomie des formulaires, sans maquette fictive. */
+    /* Nour V12.4 : palette et ergonomie des formulaires, sans maquette fictive. */
     body { background: white; color: #414141; }
     main.welcome { max-width: 760px; padding: clamp(12px, 3vw, 28px); }
     main .panel-head { border-bottom: 1px solid #dce3e7; padding-block: 8px 12px; }
@@ -20,7 +20,27 @@
     main form { display: grid; gap: .65rem; min-width: 0; }
     main .panel { margin-block: 1rem; }
     #office-status, #office-dossier, #office-directory-items { overflow-wrap: anywhere; }
-  </style>
+:root{--wat-turquoise:#1d788f;--wat-blue:#14566b;--wat-deep:#103047;--wat-gold:#d2b75f;--wat-gold-light:#e6d18a;--wat-ice:#eaf5f7}
+main.welcome{width:100%;max-width:1120px;margin:auto;display:block;text-align:start;box-sizing:border-box}
+main .panel-head{border-bottom:3px solid var(--wat-gold);display:flex;flex-wrap:wrap;justify-content:space-between}
+main .panel{background:white;border:1px solid #d9e7eb;border-radius:14px;padding:clamp(12px,2vw,24px);scroll-margin-top:12px;min-width:0}
+main .wat-entry-logo{width:min(170px,46%);height:auto;margin:16px 0}
+main h1,main h2{color:var(--wat-blue);overflow-wrap:anywhere;line-height:1.25}
+main h1{font-size:clamp(23px,3vw,30px)}
+main .btn:not(.secondary){background:var(--wat-turquoise)}
+main .btn{overflow-wrap:anywhere;max-width:100%;min-height:44px;line-height:1.35}
+main .field,main form>*{min-width:0}
+main :is(input,select){box-sizing:border-box;min-width:0;max-width:100%}
+main ul[id]{list-style:none;padding:0;display:grid;gap:8px}
+main ul[id] li{padding:12px;min-width:0;border-radius:10px;background:var(--wat-ice);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;overflow-wrap:anywhere}
+main ul[id] li br{display:none}
+#office-links a{background:var(--wat-ice);color:var(--wat-deep);text-decoration:none}
+#office-links a:focus-visible,#office-links a:hover{color:white;background:var(--wat-blue)}
+#office-history-summary:not(:empty),#office-session-count:not(:empty){padding:12px;border-inline-start:4px solid var(--wat-gold);background:var(--wat-ice);line-height:1.6}
+@media(min-width:760px){main form{grid-template-columns:repeat(2,minmax(0,1fr));align-items:end}main form>:is(button,p){grid-column:1/-1}}
+@media(max-width:599px){main ul[id] .btn{width:100%}main .panel-head a{padding-inline:10px}main.welcome{padding:12px}}
+main [hidden]{display:none!important}
+</style>
 </head>
 <body>
   <main class="welcome">
@@ -111,6 +131,7 @@
         <button class="btn" data-copy="openSessions">Consulter les séances</button>
       </form>
       <p id="office-session-count" aria-live="polite"></p>
+      <label class="field" id="office-agenda" hidden><span data-copy="agendaDay">Filtrer cette page par date</span><input type="date" id="office-day"></label>
       <ul id="office-session-items" style="overflow-wrap:anywhere"></ul>
       <button id="office-session-next" type="button" class="btn secondary" data-copy="next" hidden>Page suivante</button>
       <div id="office-session-learners" hidden>

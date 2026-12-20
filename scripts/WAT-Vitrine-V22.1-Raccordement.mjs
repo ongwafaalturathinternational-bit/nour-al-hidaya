@@ -1,0 +1,55 @@
+/* WAT — lot vitrine V22.1, 20/12/2026.
+ * Source : site-institutionnel.html, PR #311, commit b5dd5ba3f3ceaa54cb181182579cb6623dc5d537.
+ * Usage : node WAT-Vitrine-V22.1-Raccordement.mjs source-v22.html sortie.html
+ * Revérifier le diff sur la révision WAT Connect réellement retenue. Aucun déploiement, aucune modification Firebase.
+ */
+import {readFileSync,writeFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+const [input,output]=process.argv.slice(2);
+if(!input||!output||input===output)throw Error('Indiquer une source et une destination distinctes.');
+let html=readFileSync(input,'utf8');
+const blob=createHash('sha1').update('blob '+Buffer.byteLength(html)+'\0').update(html).digest('hex');
+if(blob!=='35039cef18b908e2d029bebaefb88e3f37fa7154')throw Error('Source différente : rapprocher les modifications avant raccordement.');
+function once(a,b){if(html.split(a).length!==2)throw Error('Repère non unique : '+a.slice(0,100));html=html.replace(a,()=>b)}
+const tr={};
+function T(fr,en,ar){tr[fr]=[en,ar];return fr}
+const H=(fr,en,ar)=>T(fr,en,ar);
+const section=(title,body)=>'<section class="v8-block wat221-block"><h2>'+title+'</h2>'+body+'</section>';
+const p=x=>'<p>'+x+'</p>';
+const item=x=>'<li>'+x+'</li>';
+const link=(href,txt)=>'<a class="v8-textlink" href="'+href+'">'+txt+' <span aria-hidden="true">→</span></a>';
+function inRoute(route,anchor,added){const start='<template data-v8-route="'+route+'">';const a=html.indexOf(start),b=html.indexOf('</template>',a);if(a<0||b<0)throw Error('Route inconnue '+route);const old=html.slice(a,b);if(old.split(anchor).length!==2)throw Error('Ancre non unique '+route);html=html.slice(0,a)+old.replace(anchor,()=>added+anchor)+html.slice(b)}
+once('class="nav-link" href="#/programmes">Programmes</a></li>','class="nav-link" href="#/programmes">Programmes et projets</a></li>');
+const kindLabel=H('Type d’intervention','Type of initiative','نوع التدخل');
+const all=H('Tous les types','All types','جميع الأنواع');
+const program=H('Programme','Programme','برنامج');
+const campaign=H('Campagne saisonnière','Seasonal campaign','حملة موسمية');
+const project=H('Projet','Project','مشروع');
+once('<p id="v8-result-count" role="status">7 programmes</p>','<label>'+kindLabel+'<select id="wat221-kind"><option value="">'+all+'</option><option value="programme">'+program+'</option><option value="campagne">'+campaign+'</option><option value="projet">'+project+'</option></select></label><p id="v8-result-count" role="status">7 résultats</p>');
+T('7 résultats','7 results','٧ نتائج');
+const a=html.indexOf('<template data-v8-route="programmes">'),b=html.indexOf('</template>',a);
+let catalogue=html.slice(a,b),i=0;
+const kinds=[['programme',program],['campagne',campaign],['campagne',campaign],['projet',project],['projet',project],['projet',project],['projet',project]];
+catalogue=catalogue.replace(/<article class="v8-catalog-card"([\s\S]*?)<\/article>/g,(_,body)=>{const [kind,label]=kinds[i++];return '<article class="v8-catalog-card" data-kind="'+kind+'"'+body.replace('<div class="v8-panel">','<div class="v8-panel"><span class="wat221-kind">'+label+'</span>')+'</article>'});
+if(i!==7)throw Error('Catalogue inattendu');
+html=html.slice(0,a)+catalogue+html.slice(b);
+once("const search=view.querySelector('#v8-search'),category=view.querySelector('#v8-category');","const search=view.querySelector('#v8-search'),category=view.querySelector('#v8-category'),kind=view.querySelector('#wat221-kind');");
+once("const show=(!category.value||el.dataset.axes.split(\" \").includes(category.value))","const show=(!kind?.value||el.dataset.kind===kind.value)&&(!category.value||el.dataset.axes.split(\" \").includes(category.value))");
+once("category.addEventListener('change',filter);filter()","category.addEventListener('change',filter);kind?.addEventListener('change',filter);filter()");
+once("const count=n=>lang==='ar'?\x60\x24{n} برنامج\x60:\x60\x24{n} \x24{lang==='en'?'programme':'programme'}\x24{n>1?'s':''}\x60;","const count=n=>lang==='ar'?new Intl.NumberFormat('ar').format(n)+' نتيجة':n+' '+(lang==='en'?'result':'résultat')+(n===1?'':'s');");
+inRoute('programmes','<div class="v8-filters">',section(H('Préparer les prochaines actions','Prepare upcoming activities','التحضير للأنشطة المقبلة'),p(T('Retrouvez les fiches prioritaires pour la préparation des activités pédagogiques et des campagnes de solidarité. Les ouvertures, besoins et modalités sont à confirmer auprès de l’ONG.','Explore priority information for planning learning activities and solidarity campaigns. Confirm openings, needs and arrangements with the NGO.','اطّلع على المعلومات ذات الأولوية للتحضير للأنشطة التعليمية وحملات التضامن. يرجى تأكيد مواعيد التسجيل والاحتياجات والترتيبات لدى المنظمة.'))+'<div class="wat221-links">'+link('#/programmes/nour-al-hidaya','Nour Al-Hidaya')+link('#/programmes/ramadan-solidaire','Ramadan Solidaire')+link('#/programmes/tabaski',T('Projet Tabaski','Tabaski project','مشروع عيد الأضحى'))+'</div>'));
+inRoute('transparence','<section class="v8-block"><h2>Nos engagements de publication</h2>',section(H('Situation administrative','Administrative status','الوضع الإداري'),p(T('La déclaration d’existence a été déposée le 4 septembre 2026, selon les informations communiquées par la Présidence. La référence du récépissé ou de la décision officielle reste à vérifier avant diffusion.','According to information supplied by the Presidency, the declaration of existence was submitted on 4 September 2026. The receipt or official decision reference remains to be verified before publication.','وفق المعلومات التي قدمتها الرئاسة، أودع تصريح وجود المنظمة في 4 سبتمبر 2026. ولا يزال مرجع وصل الإيداع أو القرار الرسمي بحاجة إلى التحقق قبل النشر.'))));
+inRoute('actualites','<section class="v8-block"><h2>Photothèque</h2>',section(H('Repères à préparer pour publication','Milestones for editorial review','محطات قيد المراجعة التحريرية'),p(T('Ces sujets sont des propositions éditoriales. Les dates, pièces et autorisations doivent être validées avant publication officielle.','These topics are editorial proposals. Dates, records and permissions must be approved before official publication.','هذه موضوعات تحريرية مقترحة. يجب اعتماد التواريخ والوثائق والأذونات قبل النشر الرسمي.'))+'<div class="v8-two"><article class="v8-panel"><h3>'+T('Lancement de Nour Al-Hidaya','Launch of Nour Al-Hidaya','إطلاق برنامج نور الهداية')+'</h3>'+p(T('11 juin 2026 — lancement annoncé à la mosquée centrale d’Èkpè, avant l’Assemblée générale constitutive de l’ONG.','11 June 2026 — reported launch at the central mosque in Èkpè, before the NGO’s founding General Assembly.','11 يونيو 2026 — إطلاق مُعلن في المسجد المركزي بإكبي، قبل الجمعية العامة التأسيسية للمنظمة.'))+link('#/programmes/nour-al-hidaya','Découvrir le programme')+'</article><article class="v8-panel"><h3>'+T('Solidarité pendant le Ramadan','Solidarity during Ramadan','التضامن خلال رمضان')+'</h3>'+p(T('Préparer le bilan des actions antérieures et distinguer les demandes reçues, les ménages accompagnés et les aides distribuées.','Prepare a review of earlier activities, distinguishing requests received, households supported and aid distributed.','إعداد حصيلة الأنشطة السابقة مع التمييز بين الطلبات الواردة والأسر المستفيدة والمساعدات الموزعة.'))+link('#/programmes/ramadan-solidaire','Ramadan Solidaire')+'</article></div>'));
+inRoute('engagement/club-khuddam','<section class="v8-block wat206-block"><h2>Candidature et suivi</h2>',section(H('Les étapes pour rejoindre le Club','Steps to join the Club','خطوات الانضمام إلى النادي'),'<ol class="v8-list">'+item(T('Choisir une forme d’engagement et préciser ses disponibilités.','Choose a form of involvement and indicate availability.','اختيار نوع المشاركة وتحديد أوقات التفرغ.'))+item(T('Contacter le secrétariat ou utiliser la démarche de candidature dans WAT Connect lorsqu’elle est ouverte.','Contact the secretariat or use the WAT Connect application process when it is open.','التواصل مع الأمانة أو استخدام مسار الترشح في WAT Connect عند إتاحته.'))+item(T('Attendre l’examen de la candidature et la confirmation des missions par les responsables habilités.','Wait for the application assessment and mission confirmation by authorised staff.','انتظار دراسة الطلب وتأكيد المهام من المسؤولين المخولين.'))+'</ol>'+link('#/contact?service=khuddam','Préparer une demande de candidature')));
+inRoute('dons','<aside class="v8-notice">',section(H('Comment contribuer','How to contribute','كيفية المساهمة'),'<ol class="v8-list">'+item(T('Indiquer le programme, la campagne ou le type de contribution souhaité.','Specify the programme, campaign or type of contribution.','تحديد البرنامج أو الحملة أو نوع المساهمة المطلوبة.'))+item(T('Demander les modalités officielles au contact institutionnel et vérifier l’affectation de la contribution.','Request official instructions from the institutional contact and verify how the contribution will be allocated.','طلب التعليمات الرسمية من جهة الاتصال المؤسسية والتحقق من تخصيص المساهمة.'))+item(T('Conserver la preuve de contribution et demander le justificatif prévu par l’ONG.','Keep proof of the contribution and request the appropriate receipt from the NGO.','الاحتفاظ بإثبات المساهمة وطلب المستند المؤيد المعتمد لدى المنظمة.'))+'</ol>'+link('#/programmes','Programmes et projets')));
+once('>Ce formulaire prépare un courriel sur ton appareil. Il ne transmet ni ne conserve les données sur le site.</p>','>Ce formulaire prépare un courriel sur votre appareil. Il ne transmet ni ne conserve les données sur le site.</p>');
+T('Ce formulaire prépare un courriel sur votre appareil. Il ne transmet ni ne conserve les données sur le site.','This form prepares an email on your device. It does not send or store the data on the website.','يُعد هذا النموذج رسالة بريد إلكتروني على جهازك، ولا يرسل البيانات أو يخزنها على الموقع.');
+T('Atelier éditorial V21.2','Editorial workshop V21.2','ورشة التحرير V21.2');
+T('Découvrir le programme','Explore the programme','اكتشف البرنامج');
+once('<title>ONG Wafa Alturath — Vitrine institutionnelle v22.0</title>','<title>ONG Wafa Alturath — Vitrine institutionnelle v22.1</title>');
+const m=html.match(/<script id="wat9-translations" type="application\/json">([\s\S]*?)<\/script>/);
+const d=JSON.parse(m[1]);Object.assign(d,tr);
+once(m[0],'<script id="wat9-translations" type="application/json">'+JSON.stringify(d).replace(/</g,'\\u003c')+'</script>');
+once('</head>','<style id="wat221-style">.wat221-links{display:flex;flex-wrap:wrap;gap:.65rem 1.5rem}.wat221-kind{display:inline-block;font-size:.82rem;color:#103047;background:#edf6f9;padding:.2rem .6rem;border-radius:.3rem;margin-block-end:.65rem}.wat221-block ol{padding-inline-start:1.5rem}.wat221-block .v8-two{gap:1rem}.v8-filters{flex-wrap:wrap}.v8-filters label{min-width:0}.v8-filters select{max-width:100%}.wat221-links a{overflow-wrap:anywhere}@media(max-width:575px){.wat221-links{flex-direction:column;align-items:flex-start}.v8-filters label{flex:1 1 100%;width:100%}}</style></head>');
+writeFileSync(output,html);
+console.log('V22.1 créée ; '+Object.keys(tr).length+' entrées FR/EN/AR traitées.');
