@@ -35,3 +35,20 @@ test("Nour : accès visibles uniquement, puis déconnexion",()=>{
   paint();assert.deepEqual(nav.children.map(a=>a.href),["#attendance"]);
   panels.attendance.hidden=true;paint();assert.equal(nav.children.length,0);
 });
+for(const [hash,expected] of [["#projet=ramadan","r"],["#projet=tabaski","t"],["#projet=inconnu",""]]){
+  test("Projet avant première lecture de présence "+hash,async()=>{
+    const nodes={},document={getElementById:id=>nodes[id]??=new Element(),createElement:()=>new Element()};
+    const staff={uid:"test"};
+    const tables={activities:data,projects:[{id:"tabaski"},{id:"ramadan"}]};
+    const WATFirebase={db:{collection:key=>({get:async()=>({docs:tables[key].map(row=>({id:row.id,data:()=>row}))})})}};
+    const context={document,staff,WATFirebase,Option:Element,location:{hash},read:[]};
+    await vm.runInNewContext(code.slice(0,code.indexOf('$("periodFilter").onchange'))+
+      code.slice(code.indexOf("function campaignActivities"),code.indexOf("function filteredAttendance"))+
+      code.split("\n").find(x=>x.startsWith("function renderActivityDistribution"))+
+      `\nfunction isCurrentStaffSession(){return true}
+      function loadAttendance(){read.push($("selectedActivity").value)}
+      user=staff;canFilterProject=canAttendanceRead=true;load(0,true)`,context);
+    assert.deepEqual(context.read,[expected]);
+    assert.equal(nodes.projectId.value,"");
+  });
+}

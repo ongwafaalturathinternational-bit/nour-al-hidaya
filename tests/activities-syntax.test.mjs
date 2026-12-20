@@ -141,8 +141,8 @@ test("le module conserve un historique nominatif des présences par activité", 
 test("le tableau de bord des activités calcule les indicateurs depuis Firestore", () => {
   const html = readFileSync(new URL("../activites.html", import.meta.url), "utf8");
   for (const id of ["statActivities", "statScheduled", "statDone", "statCancelled"]) assert.ok(html.includes('id="' + id + '"'));
-  assert.match(html, /activities\.filter\(a=>a\.status==="planifiee"\)/);
-  assert.match(html, /activities\.filter\(a=>a\.status==="realisee"\)/);
+  assert.match(html, /campaign\.filter\(a=>a\.status==="planifiee"\)/);
+  assert.match(html, /campaign\.filter\(a=>a\.status==="realisee"\)/);
 });
 
 
@@ -166,7 +166,7 @@ test("les activités disposent de fiches détaillées accessibles", () => {
 test("le calendrier des activités affiche une répartition dynamique et accessible", () => {
   const html = readFileSync(new URL("../activites.html", import.meta.url), "utf8");
   assert.match(html, /id="activityDistribution"/);
-  assert.match(html, /function renderActivityDistribution\(\)/);
+  assert.match(html, /function renderActivityDistribution\(activities\)/);
   assert.match(html, /bar\.value=Math\.round\(count\/total\*100\)/);
 });
 
@@ -190,7 +190,9 @@ test("les détails d’activité sont chargés dans un script exécutable, pas d
 test("les activités peuvent être rattachées à un projet sans rendre ce lien obligatoire", () => {
   const html = readFileSync(new URL("../activites.html", import.meta.url), "utf8");
   assert.match(html, /id="projectLinkField" hidden/);
-  assert.match(html, /canLinkProject=canManage&&\(scopes\.includes\("projects\.read"\)\|\|scopes\.includes\("projects\.manage"\)\)/);
+  assert.ok(html.includes('canLinkProject=canManage&&canFilterProject'));
+  assert.ok(html.includes('$("projectLinkField").hidden=!canLinkProject'));
+  assert.match(html, /canFilterProject=canRead&&\(scopes\.includes\("projects\.read"\)\|\|scopes\.includes\("projects\.manage"\)\)/);
   assert.match(html, /if\(canLinkProject&&\$\("projectId"\)\.value\)data\.projectId=\$\("projectId"\)\.value/);
   assert.match(html, /\["Projet associé",linkedProjects\.find/);
 });
@@ -220,9 +222,12 @@ test("le registre des présences propose des filtres dynamiques et un export CSV
 test("le registre filtre les activités par projet uniquement avec le périmètre de lecture projets", () => {
   const html = readFileSync(new URL("../activites.html", import.meta.url), "utf8");
   assert.match(html, /id="projectFilter"[^>]*hidden/);
-  assert.match(html, /\$\("projectFilter"\)\.hidden=!canLinkProject/);
-  assert.match(html, /!\$\("projectFilter"\)\.value\|\|a\.projectId===\$\("projectFilter"\)\.value/);
-  assert.match(html, /projectFilter"\)\.addEventListener\("change",render\)/);
+  assert.match(html, /\$\("projectFilter"\)\.hidden=!canFilterProject/);
+  assert.ok(html.includes('const campaign=campaignActivities(activities,$("projectFilter").value)'));
+  assert.ok(html.includes('rows.filter(a=>a.projectId===project)'));
+  const onChange=html.split('$("projectFilter").addEventListener("change",()=>{')[1].split('});')[0];
+  assert.ok(onChange.includes("render();"));
+  assert.ok(onChange.includes("if(canAttendanceRead)loadAttendance()"));
 });
 
 test("modifier manuellement un participant dissocie la sélection préalable du Club Khuddam", () => {
@@ -244,7 +249,7 @@ test("le registre Activités et Présences efface les données privées au chang
   assert.match(html, /const generation=\+\+authGeneration;clearPrivateView\(\)/);
   assert.match(html, /function isCurrentAuthAccount\(account,generation\)/);
   assert.match(html, /await WATFirebase\.persistenceReady;if\(!isCurrentAuthAccount\(account,generation\)\)return/);
-  assert.match(html, /async function load\(generation=authGeneration\)/);
+  assert.match(html, /async function load\(generation=authGeneration,initial=false\)/);
   assert.match(html, /async function loadAttendance\(generation=authGeneration\)/);
 });
 
@@ -324,7 +329,7 @@ test("le formulaire Activités bloque les doubles soumissions et les boutons sui
   assert.match(reset, /\$\("saveActivity"\)\.disabled=false/);
   assert.match(reset, /\$\("saveAttendance"\)\.disabled=true/);
   const start = page.indexOf('$("activityForm").addEventListener("submit"');
-  const handler = page.slice(start, page.indexOf("\n", start));
+  const handler = page.slice(start, page.indexOf('$("attendanceForm").addEventListener("submit"', start));
   const guard = handler.indexOf('if($("saveActivity").disabled)return');
   const disable = handler.indexOf('$("saveActivity").disabled=true');
   assert.ok(start >= 0 && guard >= 0 && disable > guard);
