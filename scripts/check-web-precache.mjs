@@ -7,6 +7,8 @@ import vm from "node:vm";
 const sdkFiles = ["app", "auth", "firestore"].map(sdk => "vendor/firebase-" + sdk + "-compat.js");
 if (fs.existsSync("web-dist/vendor/firebase-app-check-compat.js")) sdkFiles.push("vendor/firebase-app-check-compat.js");
 const origin = "https://staging.example/";
+const revision = /data-wat-staging-revision="([a-f0-9]{40})"/.exec(fs.readFileSync("web-dist/index.html", "utf8"))?.[1];
+const revisionedFiles = ["firebase-init.js", "lib/espace.js", "lib/espace.css"];
 const cacheName = /const CACHE_NAME = "([^"]+)";/.exec(fs.readFileSync("web-dist/sw.js", "utf8"))?.[1];
 
 test("la recette fictive de présence assistée est exclue du paquet distribué", () => {
@@ -73,7 +75,11 @@ function createHarness() {
       assert.ok(online, "Requête réseau inattendue hors connexion");
       const url = new URL(key(request));
       assert.equal(url.origin, new URL(origin).origin, "SDK distant interdit dans le paquet embarqué");
-      assert.equal(url.search + url.hash, "");
+      if (url.search) {
+        assert.ok(revision && revisionedFiles.includes(url.pathname.slice(1)), "Seulement les trois ressources publiques versionnées");
+        assert.equal(url.search, "?watrev=" + revision);
+      }
+      assert.equal(url.hash, "");
       const name = url.pathname === "/" ? "index.html" : url.pathname.slice(1);
       assert.ok(name && !name.includes(".."));
       fetched.push(url.href);
@@ -142,4 +148,21 @@ test("les pages Firebase du paquet chargent les SDK du précache avant leur init
     checked++;
   }
   assert.ok(checked > 0, "Aucune page Firebase vérifiée");
+});
+
+test("le paquet staging lie le portail aux ressources de la même révision, disponibles hors connexion", async () => {
+  if (!revision) return;
+  const html = fs.readFileSync("web-dist/index.html", "utf8");
+  const init = fs.readFileSync("web-dist/firebase-init.js", "utf8");
+  assert.ok(init.includes("window.WAT_STAGING_REVISION = " + JSON.stringify(revision)));
+  const h = createHarness();
+  await h.lifecycle("install");
+  h.goOffline();
+  for (const file of revisionedFiles) {
+    const url = "./" + file + "?watrev=" + revision;
+    assert.ok(html.includes(url), file);
+    assert.ok(h.entries.has(new URL(url, origin).href), file);
+    const response = await h.offlineResponse(url);
+    assert.deepEqual(Buffer.from(await response.arrayBuffer()), fs.readFileSync("web-dist/" + file));
+  }
 });
