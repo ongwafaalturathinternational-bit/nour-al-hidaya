@@ -106,6 +106,7 @@
       : Promise.resolve(false);
     let signOutInFlight;
     let firestoreTerminated = false;
+    let cachePurged = false;
     // A stalled network or IndexedDB initialisation must not leave the
     // logout command indefinitely pending. The timeout never purges data.
     function awaitSignOutStep(promise, code, message) {
@@ -115,29 +116,63 @@
       });
       return Promise.race([promise, deadline]).finally(() => clearTimeout(timer));
     }
+    // Report a bounded, non-personal diagnostic rather than raw SDK messages
+    // (which may contain details about accounts or resources).
+    function signOutFailure(code, cause) {
+      const messages = {
+        "wat/logout-sync-rejected": "La synchronisation a été refusée. Réessayez en ligne.",
+        "wat/logout-terminate": "Impossible de fermer le cache local. Fermez les autres onglets et réessayez.",
+        "wat/logout-purge": "Le cache local n’a pas pu être sécurisé. Réessayez sans effacer les données.",
+        "wat/logout-auth": "La fermeture de session n’a pas abouti. Réessayez."
+      };
+      const error = new Error(messages[code] || "Déconnexion sécurisée non terminée.");
+      error.code = code;
+      const diagnostic = typeof cause?.code === "string" ? cause.code : cause?.name;
+      if (typeof diagnostic === "string" && /^[A-Za-z0-9][A-Za-z0-9_/-]{0,63}$/.test(diagnostic))
+        error.diagnosticCode = diagnostic;
+      return error;
+    }
     async function performSignOut() {
       await awaitSignOutStep(persistenceReady, "wat/logout-initializing",
         "Le cache est encore en cours d’initialisation. Fermez les autres onglets WAT Connect, puis réessayez.");
       if (offlineCacheRequested && !firestoreTerminated) {
         if (!navigator.onLine) throw new Error("Reconnectez-vous pour synchroniser les modifications en attente et effacer les données locales avant la déconnexion.");
-        await awaitSignOutStep(db.waitForPendingWrites(), "wat/logout-pending-writes",
-          "La synchronisation n’est pas confirmée. Vérifiez Internet et réessayez. Aucune donnée n’a été effacée.");
+        try {
+          await awaitSignOutStep(db.waitForPendingWrites(), "wat/logout-pending-writes",
+            "La synchronisation n’est pas confirmée. Vérifiez Internet et réessayez. Aucune donnée n’a été effacée.");
+        } catch (error) {
+          if (error?.code === "wat/logout-pending-writes") throw error;
+          throw signOutFailure("wat/logout-sync-rejected", error);
+        }
       }
-      if (persistenceEnabled) {
+      if (persistenceEnabled && !cachePurged) {
         if (!firestoreTerminated) {
-          await db.terminate();
-          firestoreTerminated = true;
+          try {
+            await db.terminate();
+            firestoreTerminated = true;
+          } catch (error) {
+            throw signOutFailure("wat/logout-terminate", error);
+          }
         }
         try {
           await db.clearPersistence();
+          cachePurged = true;
         } catch (error) {
-          if (error?.code !== "failed-precondition") throw error;
+          // Both the bare and namespaced SDK codes indicate a precondition.
+          // Never bypass purge when another tab or IndexedDB still holds it.
+          if (!["failed-precondition", "firestore/failed-precondition"].includes(error?.code))
+            throw signOutFailure("wat/logout-purge", error);
           const blocked = new Error("Un autre onglet WAT Connect utilise encore le cache. Fermez les autres onglets et fenêtres WAT Connect, puis réessayez ici.");
           blocked.code = "wat/logout-other-tab";
+          blocked.diagnosticCode = error.code;
           throw blocked;
         }
       }
-      await window.firebase.auth().signOut();
+      try {
+        await window.firebase.auth().signOut();
+      } catch (error) {
+        throw signOutFailure("wat/logout-auth", error);
+      }
       window.location.assign("index.html");
     }
 
@@ -188,4 +223,5 @@
     window.WATFirebase = { ready: false, reason: "initialization-error" };
   }
 })();
+
 
