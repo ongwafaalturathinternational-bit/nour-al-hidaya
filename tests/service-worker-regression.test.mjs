@@ -2010,3 +2010,35 @@ test("clôture : une ancienne redirection autorisée de la racine est normalisé
   assert.equal(result.redirected, false);
   assert.equal(await result.text(), "accueil");
 });
+
+test("Cloudflare : les redirections canoniques exactes des pages publiques sont précachées", async () => {
+  let offline = false;
+  const h = createHarness({ fetchImpl: async url => {
+    if (offline) throw new TypeError("offline");
+    const file = APP_FILES.find(file => appUrl(file) === url);
+    if (file === "./index.html") return makeResponse({ body: "accueil", redirected: true, url: SCOPE });
+    if (/^\.\/[a-z0-9-]+\.html$/.test(file || "")) {
+      return makeResponse({ body: file, redirected: true, url: appUrl(file.slice(0,-5)) });
+    }
+    return makeResponse();
+  }});
+  await h.install();
+  offline = true;
+  assert.equal(h.stores.get(CACHE_NAME).get(appUrl("./index.html")).redirected, false);
+  const response = await h.runFetch({ url: appUrl("./nour-admissions"), method: "GET", mode: "navigate" }).promise;
+  assert.equal(await response.text(), "./nour-admissions.html");
+  assert.equal(response.redirected, false);
+  for (const url of ["./api/private", "./nour-admissions?token=fictif", "./inconnu"]) {
+    assert.equal(h.runFetch({url:appUrl(url),method:"GET",mode:"navigate"}).promise, undefined);
+  }
+});
+
+test("Cloudflare : un alias de page redirigé vers une page différente, une API ou avec paramètre reste refusé", async () => {
+  for (const target of ["./administration", "./nour-admissions?token=fictif", "./api/private", "https://autre.example/nour-admissions"]) {
+    const h = createHarness({fetchImpl: async url => url===appUrl("./nour-admissions.html")
+      ? makeResponse({redirected:true,url:appUrl(target)}) : makeResponse()});
+    await assert.rejects(h.install());
+    assert.equal(h.log.skipWaiting,0);
+    assert.equal(h.log.puts.length,0);
+  }
+});

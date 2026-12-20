@@ -7,7 +7,7 @@ const source = fs.readFileSync("firebase-init.js", "utf8");
 
 function createFirebaseHarness({ online = true, clearPersistence = async () => {}, enablePersistence = async () => {},
   waitForPendingWrites = async () => {}, terminate = async () => {}, signOut = async () => {}, page = "administration.html", hostname = "example.org",
-  environment = undefined, existingOptions, timer = setTimeout } = {}) {
+  environment = undefined, revision = undefined, existingOptions, timer = setTimeout } = {}) {
   const calls = [];
   const auth = {
     signOut: async () => { calls.push("auth.signOut"); return signOut(); }
@@ -32,6 +32,7 @@ function createFirebaseHarness({ online = true, clearPersistence = async () => {
   const window = {
     firebase,
     ...(environment ? { WAT_FIREBASE_ENV: environment } : {}),
+    ...(revision ? { WAT_STAGING_REVISION: revision } : {}),
     location: {
       pathname: "/" + page,
       hostname,
@@ -255,4 +256,18 @@ test("une purge confirmée n'est pas répétée quand Auth échoue puis réussit
   assert.deepEqual(h.calls,["enablePersistence","waitForPendingWrites","terminate","clearPersistence","auth.signOut"]);
   await h.wat.signOutSafely();
   assert.deepEqual(h.calls,["enablePersistence","waitForPendingWrites","terminate","clearPersistence","auth.signOut","auth.signOut","navigate:index.html"]);
+});
+
+test("la route canonique Cloudflare d’une page autorisée conserve la protection des écritures", async () => {
+  const h=createFirebaseHarness({page:"administration",online:false});
+  assert.equal(await h.wat.persistenceReady,true);
+  await assert.rejects(h.wat.signOutSafely(), /Reconnectez-vous/);
+  assert.deepEqual(h.calls,["enablePersistence"]);
+  const unknown=createFirebaseHarness({page:"inconnue"});
+  assert.equal(await unknown.wat.persistenceReady,false);
+});
+test("l’initialisation expose uniquement la révision de build attendue au portail", async () => {
+  const revision="a".repeat(40);
+  const h=createFirebaseHarness({environment:"staging",revision});
+  assert.equal(h.wat.revision,revision);
 });

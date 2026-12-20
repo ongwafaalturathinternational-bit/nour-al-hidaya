@@ -16,7 +16,7 @@
  *   une ancienne réponse privée, non stockable, partielle (206) ou issue d'une
  *   redirection suivie non autorisée n'est jamais restituée ;
  * - une redirection suivie n'est jamais stockée au runtime ; seule la racine
- *   vers index.html du même périmètre est admise au précache et normalisée ;
+ *   et les alias canoniques exacts des pages publiques listées sont admis au précache et normalisés ;
  * - l'installation initiale récupère et valide toutes les réponses avant
  *   écriture ; une réponse private/no-store/no-cache fait échouer l'installation
  *   sans laisser d'entrée partielle (rollback des écritures déjà effectuées) ;
@@ -196,13 +196,24 @@ function isExternalSdk(request) {
   return EXTERNAL_ASSETS.includes(url);
 }
 
-// Seule la redirection exacte de la racine vers index.html est nécessaire.
+// Alias Cloudflare strictement dérivés des pages HTML publiques autorisées.
+// Aucun paramètre, chemin API, changement d'origine ou redirection libre.
+function canonicalPage(file, scope) {
+  if (file === "./index.html") return new URL("./", scope).href;
+  if (/^\.\/[a-z0-9-]+\.html$/.test(file)) return new URL(file.slice(0, -5), scope).href;
+  return null;
+}
+function canonicalCacheKey(url, scope) {
+  const file = APP_FILES.find(file => canonicalPage(file, scope) === url);
+  return file ? new URL(file, scope).href : null;
+}
 function isAllowedShellRedirect(request, response) {
   const scope = new URL(self.registration.scope);
   const source = typeof request === "string" ? request : request && request.url;
-  return response.redirected === true && response.status === 200 &&
-    source === new URL("./", scope).href &&
-    response.url === new URL("./index.html", scope).href;
+  if (response.redirected !== true || response.status !== 200) return false;
+  if (source === new URL("./", scope).href && response.url === new URL("./index.html", scope).href) return true;
+  const file = APP_FILES.find(file => new URL(file, scope).href === source);
+  return !!file && canonicalPage(file, scope) === response.url;
 }
 
 // Une navigation avec redirect=manual ne doit pas recevoir une réponse dont
@@ -353,12 +364,12 @@ async function handleExternalAsset(request, event) {
   return response;
 }
 
-async function handleNavigation(request, event, scope) {
+async function handleNavigation(request, event, scope, fallbackKey = request) {
   let response;
   try {
     response = await fetch(request);
   } catch (error) {
-    const cached = await matchAppCache(request);
+    const cached = await matchAppCache(fallbackKey);
     if (cached) return cached;
     const fallback = await matchAppCache(new URL("./index.html", scope).href);
     if (fallback) return fallback;
@@ -366,7 +377,7 @@ async function handleNavigation(request, event, scope) {
     return offlinePage();
   }
   if (response.status >= 500) {
-    const cached = await matchAppCache(request);
+    const cached = await matchAppCache(fallbackKey);
     return cached || response;
   }
   writeToCache(request, response, event);
@@ -390,7 +401,7 @@ async function precacheAppShell(cache) {
   const entries = [];
   for (const file of APP_FILES) {
     const url = new URL(file, scope).href;
-    const response = await fetch(url);
+    const response = await fetch(url, { cache: "reload" });
     if (!isPrecacheableAppResponse(url, response)) {
       throw new Error(`Précache refusé pour ${file}`);
     }
@@ -473,10 +484,12 @@ self.addEventListener("fetch", event => {
   const appUrls = new Set(APP_FILES.map(file => new URL(file, scope).href));
   // Ne pas transformer une navigation vers une URL non gérée en page d'accueil :
   // seules les pages explicitement autorisées bénéficient du fallback hors ligne.
-  if (!appUrls.has(url.href)) return;
+  const aliasKey = request.mode === "navigate" && !appUrls.has(url.href)
+    ? canonicalCacheKey(url.href, scope) : null;
+  if (!appUrls.has(url.href) && !aliasKey) return;
 
   if (request.mode === "navigate") {
-    event.respondWith(handleNavigation(request, event, scope));
+    event.respondWith(handleNavigation(request, event, scope, aliasKey || request));
     return;
   }
 

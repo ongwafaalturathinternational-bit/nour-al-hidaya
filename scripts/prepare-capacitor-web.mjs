@@ -5,6 +5,8 @@ import { createHash } from "node:crypto";
 import sharp from "sharp";
 
 const root = process.cwd();
+let stagingRevision;
+const revisionedAssets = ["firebase-init.js", "lib/espace.js", "lib/espace.css"];
 const output = path.join(root, "web-dist");
 const stagingAppCheckKey = process["env"].WAT_FIREBASE_ENV === "staging"
   ? process["env"].WAT_APPCHECK_WEB_SITE_KEY || "6LfLziouAAAAAPiLIT0cr4ybQJmvq5NSCkLyqElR" : undefined;
@@ -68,6 +70,7 @@ for (const file of files) {
 // Le build APK de test peut forcer staging sans modifier les sources de production.
 if (process["env"].WAT_FIREBASE_ENV === "staging") {
   const revision = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+  stagingRevision = revision;
   if (!/^[a-f0-9]{40}$/.test(revision)) throw new Error("SHA de recette invalide.");
   const site = path.join(output, "site-institutionnel.html");
   const original = await fs.readFile(site, "utf8");
@@ -93,12 +96,12 @@ if (process["env"].WAT_FIREBASE_ENV === "staging") {
     ? "window.WAT_APPCHECK_WEB_SITE_KEY = " + JSON.stringify(appCheckSiteKey) + ";\n"
     : "";
   const nourOffice = process["env"].WAT_ENABLE_NOUR_OFFICE === "true" ? "window.WAT_ENABLE_NOUR_OFFICE = true;\n" : "";
-  await fs.writeFile(firebaseInit, 'window.WAT_FIREBASE_ENV = "staging";\n' + financeFlag + appCheckFlag + institutionalFlags + nourOffice + source);
+  await fs.writeFile(firebaseInit, 'window.WAT_FIREBASE_ENV = "staging";\n' + "window.WAT_STAGING_REVISION = " + JSON.stringify(revision) + ";\n" + financeFlag + appCheckFlag + institutionalFlags + nourOffice + source);
   const portal = path.join(output, "index.html");
   const portalSource = await fs.readFile(portal, "utf8");
   if (!portalSource.includes("</footer>")) throw new Error("Pied de page de recette introuvable.");
   await fs.writeFile(portal, portalSource.replace("</footer>",
-    `<small data-wat-staging-revision="${revision}">Recette</small></footer>`));
+    `<small data-wat-staging-revision="${revision}">Recette · ${revision.slice(0, 8)}</small></footer>`));
 }
 
 const assets = path.join(root, "assets");
@@ -144,7 +147,7 @@ const vendoredAssets = sdkFiles.map(file => "./vendor/" + file);
 const packagedWorker = workerSource
   .replace(appFiles, (_, entries) => {
     const files = JSON.parse("[" + entries + "]");
-    return "const APP_FILES = " + JSON.stringify([...files, ...vendoredAssets], null, 2) + ";";
+    return "const APP_FILES = " + JSON.stringify([...files, ...vendoredAssets, ...(stagingRevision ? revisionedAssets.map(file => "./" + file + "?watrev=" + stagingRevision) : [])], null, 2) + ";";
   })
   .replace(externalAssets, "const EXTERNAL_ASSETS = [];");
 
@@ -158,6 +161,12 @@ for (const file of htmlFiles) {
   if (stagingAppCheckKey) {
     html = html.replace(/<script\b[^>]*\bsrc=["'](?:\.\/)?firebase-init\.js["'][^>]*>/i,
       tag => '<script src="./vendor/firebase-app-check-compat.js"></script>' + tag);
+  }
+  if (stagingRevision) {
+    // URL nouvelle même si un ancien service worker contrôle encore le navigateur.
+    // Le nouveau worker précache uniquement ces trois URL exactes.
+    html = html.replace(/\b(src|href)=(["'])(?:\.\/)?(firebase-init\.js|lib\/espace\.(?:js|css))\2/g,
+      (_, attr, quote, asset) => attr + "=" + quote + "./" + asset + "?watrev=" + stagingRevision + quote);
   }
   await fs.writeFile(target, html);
 }
