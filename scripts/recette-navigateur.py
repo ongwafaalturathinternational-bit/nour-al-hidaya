@@ -86,6 +86,19 @@ with sync_playwright() as pw:
             page.wait_for_function("(scope)=>document.querySelector(scope+' a[href=\"nour-admissions.html\"] img').naturalWidth>0",arg=scope)
         assert page.locator('#roleShortcuts a[href="nour-admissions.html"] span').inner_text().strip()
         print(f"Logo officiel Nour dans menu et raccourci : {width}x{height}",flush=True)
+        # Simulate a stale JS file in an otherwise fresh page; ensure the logout
+        # handler refuses to call even the stub, not an actual Firebase service.
+        page.evaluate("""() => {
+          window.watLogoutCalls=0;
+          window.WATFirebase.revision='ancienne-revision';
+          window.WATFirebase.signOutSafely=async()=>{window.watLogoutCalls++};
+          const b=document.querySelector('#logoutButton');
+          b.disabled=false;b.click();
+        }""")
+        assert page.evaluate("window.watLogoutCalls") == 0
+        assert page.locator("#logoutStatus").inner_text().strip()
+        assert page.evaluate("document.querySelector('#logoutButton').disabled") is False
+        print(f"Protection contre une révision de déconnexion obsolète : {width}x{height}",flush=True)
         ctx.close()
     browser.close()
 server.shutdown()
