@@ -358,6 +358,7 @@ test("F27-06 : un retour documenté rapproche le stock de 20 à 13 puis à 15", 
 import {createCampaignReceipt,checkCampaignVisa} from "../workers/field-api/src/campaign-receipt.mjs";
 import {evaluateFinanceClosure} from "../lib/finance-closure.mjs";
 
+import {createCampaignService,inspectLot14} from "../workers/field-api/src/campaign-service.mjs";
 test("Lot 14 T1–T4 : réception approuvée, séparation, sortie, retour et pièce financière",async()=>{
   assert.match(process.env.FIRESTORE_EMULATOR_HOST??"",/^(127\.0\.0\.1|localhost|\[::1\]):\d+$/);
   const app=initializeApp({projectId:"wat-connect-staging"},"wat-cycle2-lot14");
@@ -396,28 +397,48 @@ test("Lot 14 T1–T4 : réception approuvée, séparation, sortie, retour et pi�
     scan=original;
     const receipts=await Promise.all([receive(req),receive(req)]);
     assert.deepEqual(receipts.map(x=>x.replayed).sort(),[false,true]);
-    const send=createStagingDistributionRegister({...deps,authorize,authorizeReport:authorize,authorizeReturn:authorize,
+    const options={...deps,authorize,authorizeReport:authorize,authorizeReturn:authorize,
       authorizeProofReview:async input=>input.actorUid===verifier&&input.projectId===projectId,
       readProofOriginal:async()=>back,authorizeFinanceReconciliation:authorize,
       authorizeFinanceLink:async input=>await authorize(input)&&input.evidenceRef==="facture-test"&&input.amountXof===3000,
-      receiptKey:await crypto.subtle.generateKey({name:"HMAC",hash:"SHA-256"},false,["sign"])});
+      receiptKey:await crypto.subtle.generateKey({name:"HMAC",hash:"SHA-256"},false,["sign"])};
+    const send=createStagingDistributionRegister(options);
+    let invoice=Buffer.from("facture fictive");
+    const service=createCampaignService({...options,availableActions:async()=>["report","bogus"],authorizeReceipt:authorize,readOriginal:async()=>original,
+      readFinancialOriginal:async()=>invoice,
+      verifyStaffContext:async r=>r.headers.get("X-Firebase-AppCheck")==="test"?
+        {auth:{uid:r.headers.get("Authorization").slice(7)},app:{appId:"test"}}:null});
+    const origin="https://wat-connect-staging.ongwafaalturathinternational.workers.dev";
+    const call=async (action,{actorUid:uid,...fields},extra={},attestation="test")=>{
+      const res=await service(new Request(origin+"/api/field/campaign",{method:"POST",
+        headers:{Origin:origin,"Content-Type":"application/json",Authorization:"Bearer "+uid,"X-Firebase-AppCheck":attestation},
+        body:JSON.stringify({projectId,action,...fields,...extra})}));
+      assert.equal(res.headers.get("Cache-Control"),"private, no-store");
+      return {http:res.status,...await res.json()};
+    };
+    assert.deepEqual((await call("access",{actorUid,projectId})).actions,["report"]);
+    assert.equal((await call("receive",req,{},"bad")).http,401);
+    assert.equal((await call("receive",req,{actorUid})).http,400);
+    assert.equal((await call("receive",req)).replayed,true);
+
     const summary={actorUid,projectId,lotId,expectedRevision:3};
     assert.equal((await send.report({...summary,projectId:other})).reason,"permission_denied");
     const out={actorUid,lotId,trackingRef,units:3,expectedRevision:1,expectedRequestRevision:1,
       operationId:"11111111-1111-4111-8111-111111111111"};
-    const sale=await send(out);
+    assert.equal((await call("distribute",out,{projectId:other})).http,403);
+    const sale=await call("distribute",out);
     assert.equal(sale.remaining,7);
     const distributionReference=sale.receiptReference;
     await db.batch().set(db.doc("fieldReturnProofHeads/"+proofRef),{revision:1})
       .set(db.doc("fieldReturnProofVersions/"+proofRef+"_1"),{reference:proofRef,revision:1,distributionReference,
         projectId,lotId,units:1,digest:digest(back),submittedBy:actorUid}).commit();
-    assert.equal((await send.verifyReturnProof({actorUid:verifier,proofRef,revision:1})).ok,true);
-    const restored=await send.returnUnits({actorUid,lotId,distributionReference,units:1,proofRef,proofRevision:1,
+    assert.equal((await call("verifyReturnProof",{actorUid:verifier,proofRef,revision:1})).ok,true);
+    const restored=await call("returnUnits",{actorUid,lotId,distributionReference,units:1,proofRef,proofRevision:1,
       expectedRevision:2,operationId:"22222222-2222-4222-8222-222222222222"});
     assert.equal(restored.remaining,8);
     assert.equal((await send(out)).replayed,true);
     assert.equal((await send({...out,units:9,expectedRevision:3,operationId:"33333333-3333-4333-8333-333333333333"})).reason,"stock_insufficient");
-    const balance=await send.report(summary);
+    const balance=await call("report",summary);
     assert.equal(balance.remaining,8);assert.equal(balance.movementCount,2);
     const period=db.doc("financeClosureControls/period_2097"),financeId="achat-distribution-test";
     const entry=db.doc("financeTransactions/"+financeId);
@@ -427,7 +448,22 @@ test("Lot 14 T1–T4 : réception approuvée, séparation, sortie, retour et pi�
     const proposal={...match,financeId,stockRevision:2,financeRevision:4};
     assert.equal((await send.linkFinance(proposal)).reason,"reconciliation_mismatch");
     await entry.update({projectId});
-    assert.equal((await send.linkFinance(proposal)).status,"matched");
+    assert.equal((await call("linkFinance",proposal)).http,409);
+    const bill=db.doc("fieldFinancialEvidence/facture-test");
+    await bill.set({projectId,financeId,amountXof:3000,financeRevision:4,movementReference:distributionReference,
+      status:"verified",revision:1,submittedBy:actorUid,verifiedBy:actorUid,digest:digest(invoice)});
+    assert.equal((await call("linkFinance",proposal)).http,409);
+    await bill.update({verifiedBy:verifier});
+    assert.equal((await call("linkFinance",proposal)).status,"matched");
+    assert.equal((await call("linkFinance",proposal)).replayed,true);
+    assert.equal((await call("reconcileFinance",match)).amountXof,3000);
+    invoice=back;
+    assert.equal((await call("reconcileFinance",match)).http,409);
+    await bill.update({revision:2,digest:digest(invoice)});
+    assert.equal((await call("reconcileFinance",match)).http,409);
+    assert.equal((await call("linkFinance",proposal)).http,409);
+    await bill.update({status:"withdrawn"});
+    assert.equal((await call("linkFinance",proposal)).http,409);
     assert.equal((await send.reconcileFinance(match)).amountXof,3000);
     await period.update({revision:5});
     assert.equal((await send.reconcileFinance(match)).reason,"finance_revision_changed");
@@ -452,4 +488,29 @@ test("Lot 14 T4–T5 : visa versionné, révocation et contrôle sans activation
   const command={kind:"period",id:"2025",expectedRevision:1};
   assert.equal(evaluateFinanceClosure({command,businessDate:today,control:{kind:"period",id:"2025",
     reconciled:false,revision:1,pendingCount:1,status:"open"}}).reason,"unverified_control");
+});
+
+test("Lot 14 T5 · quatre réserves, indépendance, révision et absence d'activation",()=>{
+  const projectId="ramadan-test",actorUid="agent-test",today="2026-12-20";
+  const reserved=["04","05","09","11"];
+  const rows=Array.from({length:11},(_,i)=>{
+    const code=String(i+1).padStart(2,"0");
+    return {code,projectId,reference:"acte-"+code,revision:3,submittedBy:"deposant",
+      state:reserved.includes(code)?"reserved":"favorable"};
+  });
+  const before=structuredClone(rows);
+  assert.deepEqual(inspectLot14(rows),{ok:true,reserved});
+  assert.equal(inspectLot14(rows.slice(1)).ok,false);
+  assert.equal(inspectLot14([...rows.slice(1),rows[1]]).ok,false);
+  for(const act of rows.filter(x=>reserved.includes(x.code))){
+    const mandate=Object.freeze({actorUid,projectId,scope:"campaign.visa",active:true,from:today,to:today});
+    const visa={actorUid,projectId,status:"signed",reference:act.reference,revision:3};
+    const check=patch=>inspectLot14(rows,{code:act.code,act,projectId,actorUid,mandate,visa,today,opinion:"independent",...patch});
+    if(act.code==="11"){assert.equal(check({}).ok,false);continue}
+    assert.deepEqual(check({}),{ok:true,reserved,eligibleForDecision:act.code,mandateActivated:false});
+    for(const patch of [{opinion:"prepared"},{visa:{...visa,revision:2}},{mandate:{...mandate,active:false}},
+      {actorUid:act.submittedBy,mandate:{...mandate,actorUid:act.submittedBy},visa:{...visa,actorUid:act.submittedBy}}])
+      assert.equal(check(patch).ok,false);
+  }
+  assert.deepEqual(rows,before);
 });

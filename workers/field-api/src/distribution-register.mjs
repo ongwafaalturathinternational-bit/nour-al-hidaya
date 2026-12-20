@@ -24,7 +24,7 @@ async function readReturnProof(read, proofRef, revision) {
 // Le UID et l’autorisation proviennent du serveur de recette. Aucune route distante n’est ouverte.
 export function createStagingDistributionRegister({
   app, getFirestore, authorize, authorizeReturn, authorizeReport, authorizeProofReview, readProofOriginal,
-  authorizeFinanceReconciliation, authorizeFinanceLink,
+  authorizeFinanceReconciliation, authorizeFinanceLink, verifyFinancialEvidence,
   serverTimestamp, receiptKey
 }) {
   if (app?.options?.projectId !== "wat-connect-staging" ||
@@ -312,6 +312,19 @@ export function createStagingDistributionRegister({
       if (review?.financeRevision === link.financeRevision && review.amountXof !== entry.amount) {
         return refuse("reconciliation_mismatch");
       }
+      const evidenceInput = { actorUid, projectId, movementReference, financeId: link.financeId,
+        financeRevision: control.revision, evidenceRef: entry.evidenceRef, amountXof: entry.amount, read };
+      // Une pièce remplacée, même requalifiée, exige une nouvelle révision financière.
+      const checkEvidence = async () => {
+        const proof = await verifyFinancialEvidence(evidenceInput);
+        if (!count(proof?.revision) || !proof.revision || !receiptId(proof.digest)) return false;
+        const path = linkPath + "/evidence/" + control.revision;
+        const saved = await read(path);
+        if (saved) return saved.digest === proof.digest && saved.revision === proof.revision;
+        if (!proposal || (existing && (reviewedRevision ?? existing.financeRevision) === control.revision)) return false;
+        return { path, proof };
+      };
+      if (!proposal && verifyFinancialEvidence && await checkEvidence() !== true) return refuse("evidence_changed");
       let replayed = false;
       if (proposal) {
         if (await authorizeFinanceLink({ actorUid, projectId, programId: project.programId, movementReference,
@@ -319,6 +332,8 @@ export function createStagingDistributionRegister({
           amountXof: entry.amount, evidenceRef: link.evidenceRef, read }) !== true) {
           return refuse("permission_denied");
         }
+        const pin = verifyFinancialEvidence ? await checkEvidence() : true;
+        if (!pin) return refuse("evidence_changed");
         if (existing) {
           const { financeRevision, ...binding } = link;
           const previousRevision = reviewedRevision ?? existing.financeRevision;
@@ -337,6 +352,7 @@ export function createStagingDistributionRegister({
         } else {
           transaction.create(db.doc(linkPath), { ...link, linkedBy: actorUid, linkedAt: serverTimestamp() });
         }
+        if (pin !== true) transaction.create(db.doc(pin.path), { revision: pin.proof.revision, digest: pin.proof.digest });
       }
       return { ok: true, status: "matched", movementReference, stockRevision: movement.revision,
         movementType: movement.type, units: movement.units, fiscalYear: link.fiscalYear,
