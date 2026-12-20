@@ -404,7 +404,7 @@ test("Lot 14 T1–T4 : réception approuvée, séparation, sortie, retour et pi�
       receiptKey:await crypto.subtle.generateKey({name:"HMAC",hash:"SHA-256"},false,["sign"])};
     const send=createStagingDistributionRegister(options);
     let invoice=Buffer.from("facture fictive");
-    const service=createCampaignService({...options,authorizeReceipt:authorize,readOriginal:async()=>original,
+    const service=createCampaignService({...options,availableActions:async()=>["report","bogus"],authorizeReceipt:authorize,readOriginal:async()=>original,
       readFinancialOriginal:async()=>invoice,
       verifyStaffContext:async r=>r.headers.get("X-Firebase-AppCheck")==="test"?
         {auth:{uid:r.headers.get("Authorization").slice(7)},app:{appId:"test"}}:null});
@@ -416,6 +416,7 @@ test("Lot 14 T1–T4 : réception approuvée, séparation, sortie, retour et pi�
       assert.equal(res.headers.get("Cache-Control"),"private, no-store");
       return {http:res.status,...await res.json()};
     };
+    assert.deepEqual((await call("access",{actorUid,projectId})).actions,["report"]);
     assert.equal((await call("receive",req,{},"bad")).http,401);
     assert.equal((await call("receive",req,{actorUid})).http,400);
     assert.equal((await call("receive",req)).replayed,true);
@@ -458,6 +459,9 @@ test("Lot 14 T1–T4 : réception approuvée, séparation, sortie, retour et pi�
     assert.equal((await call("reconcileFinance",match)).amountXof,3000);
     invoice=back;
     assert.equal((await call("reconcileFinance",match)).http,409);
+    await bill.update({revision:2,digest:digest(invoice)});
+    assert.equal((await call("reconcileFinance",match)).http,409);
+    assert.equal((await call("linkFinance",proposal)).http,409);
     await bill.update({status:"withdrawn"});
     assert.equal((await call("linkFinance",proposal)).http,409);
     assert.equal((await send.reconcileFinance(match)).amountXof,3000);

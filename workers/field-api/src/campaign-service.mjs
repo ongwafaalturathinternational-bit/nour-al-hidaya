@@ -75,7 +75,9 @@ export function createCampaignService(deps){
            !valid(proof.verifiedBy)||!valid(proof.submittedBy)||proof.verifiedBy===proof.submittedBy||
            !Number.isSafeInteger(proof.revision)||proof.revision<1)return false;
         const original=await deps.readFinancialOriginal({projectId,evidenceRef,revision:proof.revision});
-        return original instanceof Uint8Array&&original.length>0&&createHash("sha256").update(original).digest("hex")===proof.digest;
+        if(!(original instanceof Uint8Array)||!original.length||original.length>10485760||
+           createHash("sha256").update(original).digest("hex")!==proof.digest)return false;
+        return {revision:proof.revision,digest:proof.digest};
       };
       const receive=createCampaignReceipt({...deps,authorizeReceipt:gate(deps.authorizeReceipt)});
       const distribute=createStagingDistributionRegister({...deps,

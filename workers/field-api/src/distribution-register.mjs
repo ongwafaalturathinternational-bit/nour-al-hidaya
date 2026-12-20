@@ -314,8 +314,17 @@ export function createStagingDistributionRegister({
       }
       const evidenceInput = { actorUid, projectId, movementReference, financeId: link.financeId,
         financeRevision: control.revision, evidenceRef: entry.evidenceRef, amountXof: entry.amount, read };
-      if (!proposal && verifyFinancialEvidence && await verifyFinancialEvidence(evidenceInput) !== true)
-        return refuse("evidence_changed");
+      // Une pièce remplacée, même requalifiée, exige une nouvelle révision financière.
+      const checkEvidence = async () => {
+        const proof = await verifyFinancialEvidence(evidenceInput);
+        if (!count(proof?.revision) || !proof.revision || !receiptId(proof.digest)) return false;
+        const path = linkPath + "/evidence/" + control.revision;
+        const saved = await read(path);
+        if (saved) return saved.digest === proof.digest && saved.revision === proof.revision;
+        if (!proposal || (existing && (reviewedRevision ?? existing.financeRevision) === control.revision)) return false;
+        return { path, proof };
+      };
+      if (!proposal && verifyFinancialEvidence && await checkEvidence() !== true) return refuse("evidence_changed");
       let replayed = false;
       if (proposal) {
         if (await authorizeFinanceLink({ actorUid, projectId, programId: project.programId, movementReference,
@@ -323,8 +332,8 @@ export function createStagingDistributionRegister({
           amountXof: entry.amount, evidenceRef: link.evidenceRef, read }) !== true) {
           return refuse("permission_denied");
         }
-        if (verifyFinancialEvidence && await verifyFinancialEvidence(evidenceInput) !== true)
-          return refuse("evidence_changed");
+        const pin = verifyFinancialEvidence ? await checkEvidence() : true;
+        if (!pin) return refuse("evidence_changed");
         if (existing) {
           const { financeRevision, ...binding } = link;
           const previousRevision = reviewedRevision ?? existing.financeRevision;
@@ -343,6 +352,7 @@ export function createStagingDistributionRegister({
         } else {
           transaction.create(db.doc(linkPath), { ...link, linkedBy: actorUid, linkedAt: serverTimestamp() });
         }
+        if (pin !== true) transaction.create(db.doc(pin.path), { revision: pin.proof.revision, digest: pin.proof.digest });
       }
       return { ok: true, status: "matched", movementReference, stockRevision: movement.revision,
         movementType: movement.type, units: movement.units, fiscalYear: link.fiscalYear,

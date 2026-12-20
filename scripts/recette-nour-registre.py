@@ -157,8 +157,63 @@ def exercise(pw, profile, width, height):
     finally:
         context.close()
 
+def campaign_ui(pw,width,height):
+    # Route intégralement interceptée, aucun accès au Worker ou à Firebase.
+    with pw.chromium.launch(executable_path=shutil.which("google-chrome") or shutil.which("chromium"),
+        args=["--disable-background-networking","--host-resolver-rules=MAP * ~NOTFOUND"]) as browser:
+        ctx=browser.new_context(viewport={"width":width,"height":height},service_workers="block",
+            is_mobile=width<500,has_touch=width<500)
+        attempts,errors=[],[]
+        def intercept(route):
+            req=route.request
+            if req.url==ORIGIN+"/projets":
+                return route.fulfill(content_type="text/html",body='<meta name="viewport" content="width=device-width"><div id="suivi"></div>')
+            if req.url!=ORIGIN+"/api/field/campaign":return route.abort()
+            data=req.post_data_json
+            assert req.method=="POST" and data["projectId"]=="project-1" and "actorUid" not in data
+            assert req.headers["authorization"]=="Bearer synthetic-token"
+            assert req.headers["x-firebase-appcheck"]=="synthetic-app-check"
+            if data["action"]=="access":return route.fulfill(json={"ok":True,"actions":["report","distribute"]})
+            attempts.append(data)
+            if len(attempts)%2:return route.fulfill(status=503,json={"ok":False})
+            return route.fulfill(json={"ok":True,"remaining":7,"receiptReference":"test-receipt"})
+        ctx.route("**/*",intercept)
+        page=ctx.new_page()
+        page.on("pageerror",lambda err:errors.append(str(err)))
+        page.set_default_timeout(6000)
+        page.goto(ORIGIN+"/projets")
+        page.add_script_tag(content=MOCK)
+        page.add_script_tag(content=(ROOT/"lib/wat-pilotage.js").read_text())
+        for lang in ["fr","en","ar"]:
+            page.evaluate("""lang=>{
+              document.documentElement.lang=lang;
+              document.documentElement.dir=lang==="ar"?"rtl":"ltr";
+              const grant={exists:true,metadata:{},data:()=>({active:true,scopes:["projects.read"]})};
+              const ref={doc:()=>ref,collection:()=>ref,onSnapshot:()=>()=>{},limit:()=>({get:async()=>({metadata:{},size:0,docs:[]})}),get:async()=>grant};
+              WATFirebase.db=ref;
+              WATPilotage.project({id:"project-1",code:"P",name:"TEST"},WATFirebase.auth.currentUser,["projects.read"]);
+            }""",lang)
+            page.locator("summary").click()
+            page.locator("select").select_option("distribute")
+            assert page.locator("option").count()==2
+            for name,value in dict(lotId="lot",trackingRef="req",units="3",expectedRevision="1",expectedRequestRevision="1").items():
+                page.locator(f"input[name={name}]").fill(value)
+            page.locator("details button").click()
+            page.wait_for_function("document.querySelector('details p').textContent.length>0")
+            page.locator("details button").click()
+            page.wait_for_function("document.querySelector('details p').textContent.includes('test-receipt')")
+            assert attempts[-2]==attempts[-1] and len(attempts[-1]["operationId"])==36
+            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+2")
+            page.evaluate("WATPilotage.clear()")
+            assert page.locator("details").count()==0
+        assert not errors,errors
+        assert len(attempts)==6
+        print(f"PASS {width}x{height} - campagnes FR/EN/AR, droits affichés, rejeu et nettoyage",flush=True)
+        ctx.close()
+
 if __name__=="__main__":
     with sync_playwright() as pw:
         for viewport in [(360,800),(1366,768)]:
             with tempfile.TemporaryDirectory() as profile:
                 exercise(pw,profile,*viewport)
+            campaign_ui(pw,*viewport)
