@@ -431,3 +431,18 @@ test("un dépôt Club sans accusé vérifie le dossier serveur sans affecter une
   assert.deepEqual(messages, ["success"]);
   assert.deepEqual(calls, ["server", "server", "server", "server"]);
 });
+
+test("Club · retrait du consentement pendant la revalidation du jeton",async()=>{
+ const html=fs.readFileSync(new URL("../club-khuddam-inscription.html",import.meta.url),"utf8");
+ const source=html.match(/^\$\("applicationForm"\)\.addEventListener.*$/m)[0];
+ let submit,message,written=false;
+ const fields={applicationForm:{addEventListener:(_,fn)=>{submit=fn}},privacyConsent:{checked:true},submitApplication:{disabled:false}};
+ const actor={uid:"test",emailVerified:true,reload:async()=>{},getIdToken:async()=>{fields.privacyConsent.checked=false}};
+ vm.runInNewContext(source,{navigator:{onLine:true},currentUser:actor,authGeneration:1,
+   WATFirebase:{auth:{currentUser:actor}},$:id=>fields[id],isCurrentSession:()=>true,
+   console:{error(){}},say:value=>{message=value},submitClubApplication:()=>{written=true}});
+ await submit({preventDefault(){}});
+ assert.match(message,/Consentement retiré/);
+ assert.equal(written,false);
+ assert.equal(fields.submitApplication.disabled,false);
+});

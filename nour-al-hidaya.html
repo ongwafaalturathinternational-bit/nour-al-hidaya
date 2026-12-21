@@ -2333,16 +2333,17 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(!t
 document.addEventListener("change",e=>{const t=e.target;if((t.tagName==="SELECT"||(t.tagName==="INPUT"&&t.type==="text"))&&A[t.dataset.a]){if(A[t.dataset.a](t.dataset.v,t)!==false)render()}});
 document.addEventListener("input",e=>{if(e.target.id==="refl"&&R.lesson){S.reflect[CUR()+":"+R.lesson.id]=e.target.value;save()}});
 document.addEventListener("change",e=>{if(e.target.id==="refl"&&R.lesson){const user=window.WATFirebase&&WATFirebase.auth.currentUser;if(user&&user.emailVerified)queueAndSyncLearning(user.uid,"reflection_"+R.lesson.id,{kind:"reflection",itemId:String(R.lesson.id),value:e.target.value,date:dayISO()}).catch(err=>console.error(err))}});
-window.addEventListener("online",()=>{render();const user=window.WATFirebase&&WATFirebase.ready&&WATFirebase.auth.currentUser;if(user&&user.emailVerified){Promise.all([syncPendingProgress(user.uid),syncPendingLearning(user.uid)]).then(([n,m])=>{if(n||m)toast((n+m)+" donnée(s) pédagogique(s) synchronisée(s).")}).catch(e=>console.error(e))}else{toast("Connexion Internet rétablie.")}});
-window.addEventListener("offline",render);
+window.addEventListener("online",()=>{if(S.role)render();const user=window.WATFirebase&&WATFirebase.ready&&WATFirebase.auth.currentUser;if(user&&user.emailVerified){Promise.all([syncPendingProgress(user.uid),syncPendingLearning(user.uid)]).then(([n,m])=>{if(n||m)toast((n+m)+" donnée(s) pédagogique(s) synchronisée(s).")}).catch(e=>console.error(e))}else{toast("Connexion Internet rétablie.")}});
+window.addEventListener("offline",()=>{if(S.role)render()});
 if(window.WATFirebase&&WATFirebase.ready){
  WATFirebase.auth.onAuthStateChanged(user=>{
   const generation=++firebaseAuthGeneration;
-  if(!DEMO_MODE){S.role=null;S.cur=null;S.access=null;R.tab=null;R.lesson=null;save();render()}
+  const initialGuest=generation===1&&!user&&!S.role&&!S.cur&&!S.access;
+  if(!DEMO_MODE){S.role=null;S.cur=null;S.access=null;R.tab=null;R.lesson=null;save();if(!initialGuest)render()}
   if(user)enterFirebaseUser(user,generation).catch(error=>{console.error("Restauration session :",error);if(generation===firebaseAuthGeneration)toast("Impossible de charger votre profil.")});
  });
 }
 render();
 if(!/nowelcome/.test(location.hash))showSplash(!S.set.welcomed);
-if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").then(r=>{r.update();navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!window.__rl){window.__rl=1;location.reload()}})}).catch(()=>{})}
+if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").then(r=>{r.update();navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!window.__rl&&!document.querySelector("#app input,#app textarea,#app select")){window.__rl=1;location.reload()}})}).catch(()=>{})}
 </script>

@@ -65,7 +65,7 @@ export function campaignAuthority({app,getFirestore,readMandate,clock=Date.now})
 }
 
 // Construction pour le futur service privé. Refuse les vérificateurs fournis par le client.
-// Les verrous d'émulation des deux registres restent inchangés.
+// Le lecteur qualifié est obligatoire hors émulation.
 export function preparePrivateCampaignService(deps){
   const verifyStaffContext=createStagingStaffContextVerifier(deps);
   const authority=campaignAuthority(deps);
@@ -126,7 +126,7 @@ export function createCampaignService(deps){
         authorizeReport:gate(deps.authorizeReport),authorizeProofReview:gate(deps.authorizeProofReview),
         authorizeFinanceLink:gate(deps.authorizeFinanceLink),
         authorizeFinanceReconciliation:gate(deps.authorizeFinanceReconciliation),
-        verifyFinancialEvidence:finance});
+        verifyFinancialEvidence:finance,requireReturnOriginal:true});
       const command={receive,distribute,...distribute}[action];
       const result=await command({...input,actorUid,projectId});
       return result.ok?reply(200,result):reply(result.reason==="permission_denied"?403:409);

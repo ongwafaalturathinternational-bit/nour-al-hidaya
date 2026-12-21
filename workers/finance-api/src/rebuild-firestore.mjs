@@ -46,6 +46,10 @@ function describeDiscrepancies({ kind, id, asOfDate, control, baseline, projecti
     kind, supportId: kind === "account" ? id : null, supportType: supportType ?? null,
     period: kind === "account" ? asOfDate.slice(0, 4) : id, asOfDate, revision: control.revision,
     sources: { control: kind + "_" + id, projection: kind + "_" + id },
+    review: Object.fromEntries(["control","incremental"].map(source=>[source,{
+      mismatched:rows.filter(row=>row[source].reason==="value_mismatch").map(row=>row.field),
+      unavailable:rows.filter(row=>row[source].difference===null).map(row=>row.field)
+    }])),
     parity: Object.fromEntries(["control", "incremental"].map(source => [source, {
       amounts: summarizeParity(rows, "XOF", source),
       counts: summarizeParity(rows, "count", source)

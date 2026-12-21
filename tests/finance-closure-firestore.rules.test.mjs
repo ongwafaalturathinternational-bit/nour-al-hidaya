@@ -696,6 +696,9 @@ test("la reconstruction isole les écarts sur la révision exacte sans valider l
   assert.deepEqual(result.differences, ["balance"]);
   assert.deepEqual(result.projection, { asOfDate, balance: 30, futureCount: 0, pendingCount: 0 });
   assert.deepEqual(result.monetary, { state: "diverged", differences: ["balance"] });
+  assert.deepEqual(result.comparison.review.control.mismatched,["balance"]);
+  assert.deepEqual(result.comparison.review.incremental.mismatched,["balance"]);
+  assert.ok(result.comparison.review.incremental.unavailable.includes("pendingCount"));
   assert.equal(result.comparison.supportType, "mobile_money");
   assert.equal(result.comparison.supportId, id);
   assert.equal(result.comparison.period, year);

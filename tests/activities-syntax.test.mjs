@@ -20,7 +20,7 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
 test("la distribution conserve un résultat incertain sans réexpédier", async () => {
-  for (const accepted of [true,false]) {
+  for (const accepted of [true,false,"foreign"]) {
     const documents = new Map([
       ["event",{status:"published",revision:1,audience:["u1"]}],
       ["u1",{active:true,optInChannels:["push"]}]
@@ -37,10 +37,11 @@ test("la distribution conserve un résultat incertain sans réexpédier", async 
       send:async request=>{
         sent++;
         assert.equal(request.idempotencyKey,'["event",1,"u1","push"]');
+        if (accepted==="foreign") return {accepted:true,idempotencyKey:"autre"};
         if (!accepted) throw new Error("délai dépassé");
         return {accepted:true};
       }};
-    const status=accepted?"accepted":"uncertain";
+    const status=accepted===true?"accepted":"uncertain";
     assert.deepEqual(await distributeReminder(input),{status});
     assert.deepEqual(documents.get(encodeURIComponent('["event",1,"u1","push"]')),{status});
     assert.deepEqual(await distributeReminder(input),{status:"already-reserved"});
