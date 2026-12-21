@@ -1207,10 +1207,24 @@ function renderContent(){
 function render(){try{renderContent()}catch(error){console.error("Erreur de rendu Nour Al-Hidaya :",error);S.set.lang="fr";save();document.documentElement.lang="fr";document.documentElement.dir="ltr";const app=document.getElementById("app");if(app){app.classList.add("nonav");app.innerHTML=`<main style="padding:28px 20px"><section class="card"><h2>Affichage momentanément indisponible</h2><p>Une erreur a interrompu l’affichage. Vous pouvez revenir au portail WAT Connect ou réessayer en français.</p><p class="small muted" id="render-diagnostic">Diagnostic technique indisponible.</p><div class="list"><button class="btn" type="button" data-a="lang" data-v="fr">Réessayer en français</button><a class="btn ghost" href="./index.html#connexion">Retour à WAT Connect</a></div></section></main>`;const diagnostic=app.querySelector("#render-diagnostic");if(diagnostic){const name=error&&error.name?String(error.name):"Erreur";const message=error&&error.message?String(error.message):String(error);diagnostic.textContent=("Diagnostic : "+name+" — "+message).slice(0,180)}}}}
 // NH-29. Réutiliser les contrôles uniquement durant la traduction synchrone du même écran.
 // Aucun secret ou fichier n'est sérialisé, même temporairement dans un stockage local.
+// Mémoriser la cible avant que le navigateur ne donne le focus au bouton.
+let languagePointer=null;
+document.addEventListener("pointerdown",event=>{
+ const button=event.target.closest('[data-a="lang"]');
+ const field=document.activeElement;
+ languagePointer=button&&field?.matches("#app input,#app textarea,#app select")?{button,field}:null;
+},true);
+document.addEventListener("pointercancel",()=>{languagePointer=null},true);
+document.addEventListener("keydown",()=>{languagePointer=null},true);
 function changeNourLanguage(language){
+ const pointer=languagePointer;
+ languagePointer=null;
  if(!["fr","en","ar"].includes(language)||language===S.set.lang)return false;
  const app=$("#app"),selector="input,select,textarea";
  const fields=Array.from(app.querySelectorAll(selector));
+ const active=pointer?.button.isConnected&&pointer.button.dataset.v===language?pointer.field:document.activeElement;
+ const index=fields.indexOf(active);
+ const range=index>=0&&active.selectionStart!=null?[active.selectionStart,active.selectionEnd,active.selectionDirection]:null;
  const account=window.WATFirebase?.auth?.currentUser?.uid;
  const role=S.role,learnerId=S.cur,top=window.scrollY;
  rememberLanguage(language);S.set.lang=language;save();render();
@@ -1234,6 +1248,12 @@ function changeNourLanguage(language){
    node.replaceWith(prior);
   }
  });
+ const target=index>=0?(fields[index].isConnected?fields[index]:fresh[index]):
+  active?.matches('[data-a="lang"]')?app.querySelector('[data-a="lang"][data-v="'+language+'"]'):null;
+ if(target){
+  target.focus({preventScroll:true});
+  if(range)target.setSelectionRange(...range);
+ }
  window.scrollTo(0,top);
  return false;
 }
