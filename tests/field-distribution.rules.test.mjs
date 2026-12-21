@@ -404,7 +404,8 @@ test("Lot 14 T1–T4 : réception approuvée, séparation, sortie, retour et pi�
       receiptKey:await crypto.subtle.generateKey({name:"HMAC",hash:"SHA-256"},false,["sign"])};
     const send=createStagingDistributionRegister(options);
     let invoice=Buffer.from("facture fictive");
-    const service=createCampaignService({...options,availableActions:async()=>["report","bogus"],authorizeReceipt:authorize,readOriginal:async()=>original,
+    let returnOriginal=back;
+    const service=createCampaignService({...options,readProofOriginal:async()=>returnOriginal,availableActions:async()=>["report","bogus"],authorizeReceipt:authorize,readOriginal:async()=>original,
       readFinancialOriginal:async()=>invoice,
       verifyStaffContext:async r=>r.headers.get("X-Firebase-AppCheck")==="test"?
         {auth:{uid:r.headers.get("Authorization").slice(7)},app:{appId:"test"}}:null});
@@ -433,8 +434,12 @@ test("Lot 14 T1–T4 : réception approuvée, séparation, sortie, retour et pi�
       .set(db.doc("fieldReturnProofVersions/"+proofRef+"_1"),{reference:proofRef,revision:1,distributionReference,
         projectId,lotId,units:1,digest:digest(back),submittedBy:actorUid}).commit();
     assert.equal((await call("verifyReturnProof",{actorUid:verifier,proofRef,revision:1})).ok,true);
-    const restored=await call("returnUnits",{actorUid,lotId,distributionReference,units:1,proofRef,proofRevision:1,
-      expectedRevision:2,operationId:"22222222-2222-4222-8222-222222222222"});
+    returnOriginal=original;
+    const restore={actorUid,lotId,distributionReference,units:1,proofRef,proofRevision:1,
+      expectedRevision:2,operationId:"22222222-2222-4222-8222-222222222222"};
+    assert.equal((await call("returnUnits",restore)).http,409);
+    returnOriginal=back;
+    const restored=await call("returnUnits",restore);
     assert.equal(restored.remaining,8);
     assert.equal((await send(out)).replayed,true);
     assert.equal((await send({...out,units:9,expectedRevision:3,operationId:"33333333-3333-4333-8333-333333333333"})).reason,"stock_insufficient");
@@ -459,6 +464,44 @@ test("Lot 14 T1–T4 : réception approuvée, séparation, sortie, retour et pi�
     await member.update({active:false});
     assert.deepEqual(await authz.availableActions(summary),[]);
     assert.equal((await scoped(out)).reason,"permission_denied");
+    const clock=()=>Date.parse("2026-12-21T12:00:00+01:00");
+    const originKey="campaigns/"+projectId+"/receiving/bon-test/1";
+    const sources=campaignSources({clock,originals:{get:async key=>key!==originKey?null:{
+      key,size:original.length,arrayBuffer:async()=>Uint8Array.from(original).buffer}}});
+    const direct=campaignAuthority({...deps,clock,...sources});
+    const directRegister=createStagingDistributionRegister({...options,...direct});
+    const scopes=["campaign.report","campaign.receive"];
+    const assignment=db.doc("projects/"+projectId+"/campaignMandates/"+actorUid);
+    const effective=db.doc("governanceMandates/act-test");
+    const role="gestionnaire",authority="WAT",meetingId="meeting-test",actDigest=digest(Buffer.from("acte fictif"));
+    const check=db.doc("governanceOriginalContentChecks/act-test_2");
+    await db.batch().set(member,{active:true,role,scopes})
+      .set(assignment,{active:true,projectId,actorUid,programId:"p-test",mandateId:"act-test",authority,meetingId,role,
+        actRevision:2,actDigest,startsAt:clock()-1000,endsAt:clock()+1000,actions:["report","receive","distribute"]})
+      .set(effective,{holderUid:actorUid,function:role,verificationStatus:"verified",authorities:[authority],
+        authorityActId:"act-test",authorityActRevision:2,authorityActDigest:actDigest,scopes,
+        startsOn:"2026-12-20",endsOn:"2026-12-21",recused:false,exclusions:[],revokedOn:null})
+      .set(db.doc("governanceOriginalHeads/act-test"),{revision:2})
+      .set(db.doc("governanceOriginalVersions/act-test_2"),{id:"act-test",revision:2,authority,meetingId,
+        digest:actDigest,kind:"mandate",submittedBy:actorUid})
+      .set(check,{digest:actDigest,verifiedBy:actorUid}).commit();
+    assert.deepEqual(await direct.availableActions(summary),[]);
+    await check.update({verifiedBy:verifier});
+    assert.deepEqual(await direct.availableActions(summary),["receive","report"]);
+    assert.equal((await directRegister.report(summary)).remaining,8);
+    const directReceive=createCampaignReceipt({...deps,...sources,...direct});
+    assert.equal((await directReceive(req)).replayed,true);
+    assert.equal((await directRegister(out)).reason,"permission_denied");
+    await effective.update({recusedDossiers:[projectId]});
+    assert.deepEqual(await direct.availableActions(summary),[]);
+    await effective.update({recusedDossiers:[],revokedOn:"2026-12-21"});
+    assert.deepEqual(await direct.availableActions(summary),[]);
+    await effective.update({revokedOn:null});
+    await assignment.update({actRevision:3});
+    assert.deepEqual(await direct.availableActions(summary),[]);
+    await assignment.update({actRevision:2});
+    await db.doc("governanceOriginalWithdrawals/act-test_2").set({withdrawn:true});
+    assert.equal((await directReceive(req)).reason,"permission_denied");
     const balance=await call("report",summary);
     assert.equal(balance.remaining,8);assert.equal(balance.movementCount,2);
     const period=db.doc("financeClosureControls/period_2097"),financeId="achat-distribution-test";
@@ -534,4 +577,17 @@ test("Lot 14 T5 · quatre réserves, indépendance, révision et absence d'activ
       assert.equal(check(patch).ok,false);
   }
   assert.deepEqual(rows,before);
+});
+
+import {campaignSources,privateStagingReader} from "../workers/field-api/src/campaign-staging-store.mjs";
+import {createStagingCampaignService} from "../workers/field-api/src/campaign-staging-service.mjs";
+
+test("Cycle 5 · service privé fermé et aucun original hors périmètre",async()=>{
+  assert.throws(()=>createStagingCampaignService(),/disabled/);
+  assert.throws(()=>privateStagingReader({options:{projectId:"wat-connect"}},{},{}),/disabled/);
+  let calls=0;
+  const source=campaignSources({originals:{get:async key=>{calls++;return {key,size:10485761}}}});
+  await assert.rejects(source.readProofOriginal({projectId:"p",proofRef:"../x",revision:1}),/invalid/);
+  assert.equal(calls,0);
+  await assert.rejects(source.readFinancialOriginal({projectId:"p",evidenceRef:"facture",revision:1}),/unavailable/);
 });

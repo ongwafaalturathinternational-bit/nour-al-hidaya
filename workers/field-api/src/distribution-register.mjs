@@ -1,3 +1,4 @@
+import {isPrivateStagingReader} from "./campaign-staging-store.mjs";
 import { isRegistrationOperationId, registrationOperation } from "../../learning-api/src/registration-idempotency.js";
 
 const id = value => typeof value === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(value);
@@ -24,12 +25,12 @@ async function readReturnProof(read, proofRef, revision) {
 // Le UID et l’autorisation proviennent du serveur de recette. Aucune route distante n’est ouverte.
 export function createStagingDistributionRegister({
   app, getFirestore, authorize, authorizeReturn, authorizeReport, authorizeProofReview, readProofOriginal,
-  authorizeFinanceReconciliation, authorizeFinanceLink, verifyFinancialEvidence,
+  authorizeFinanceReconciliation, authorizeFinanceLink, verifyFinancialEvidence, requireReturnOriginal = false,
   serverTimestamp, receiptKey
 }) {
   if (app?.options?.projectId !== "wat-connect-staging" ||
-      !/^(127\.0\.0\.1|localhost|\[::1\]):\d+$/.test(process.env.FIRESTORE_EMULATOR_HOST ?? "")) {
-    throw new Error("Distribution réservée à l’émulateur local staging.");
+      (!isPrivateStagingReader(app,getFirestore) && !/^(127\.0\.0\.1|localhost|\[::1\]):\d+$/.test(process.env.FIRESTORE_EMULATOR_HOST ?? ""))) {
+    throw new Error("Distribution réservée à l’émulateur local staging ou au lecteur privé dédié.");
   }
   if (typeof authorize !== "function" || typeof serverTimestamp !== "function" || !receiptKey) {
     throw new TypeError("Les dépendances de recette et la clé de reçu sont requises.");
@@ -162,6 +163,15 @@ export function createStagingDistributionRegister({
           proof.projectId !== lot.projectId || proof.lotId !== lotId || proof.distributionReference !== distributionReference ||
           proof.units !== units || !id(check.verifiedBy) || [actorUid, proof.submittedBy].includes(check.verifiedBy)) {
         return refuse("proof_unverified");
+      }
+      if (requireReturnOriginal || isPrivateStagingReader(app,getFirestore)) {
+        let original;
+        try { original = await readProofOriginal(proof); } catch { return refuse("proof_unavailable"); }
+        if (!(original instanceof Uint8Array) || !original.length || original.length > 10485760)
+          return refuse("proof_unavailable");
+        const digest = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", original)),
+          byte => byte.toString(16).padStart(2, "0")).join("");
+        if (digest !== proof.digest) return refuse("proof_changed");
       }
       const receiptPath = "fieldReturnReceipts/" + identity.receiptId;
       const previous = await read(receiptPath);

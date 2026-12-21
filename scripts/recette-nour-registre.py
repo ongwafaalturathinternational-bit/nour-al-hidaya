@@ -233,6 +233,11 @@ def nh29(pw,width,height):
         for field in ["sc","sx","sa","sv","sq","sm"]:
             select=page.locator("#"+field)
             entries[field]=select.select_option(index=select.locator("option").count()-1)[0]
+        page.evaluate("""() => {
+          window.dispatchEvent(new Event("offline"));
+          window.dispatchEvent(new Event("online"));
+        }""")
+        for field,value in entries.items():assert page.locator("#"+field).input_value()==value,field
         for lang in ["en","ar","fr","ar","en","fr"]:
             page.locator('[data-a="lang"][data-v="'+lang+'"]').click()
             assert page.locator("html").get_attribute("lang")==lang

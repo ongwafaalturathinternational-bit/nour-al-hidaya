@@ -1,3 +1,4 @@
+import {isPrivateStagingReader} from "./campaign-staging-store.mjs";
 // Lot 14 — adaptateur interne, sans route HTTP. L'identité est fournie par le serveur.
 import {createHash} from "node:crypto";
 const id=x=>typeof x==="string"&&/^[a-zA-Z0-9_-]{1,128}$/.test(x);
@@ -8,8 +9,8 @@ const no=reason=>({ok:false,reason});
 // Une pièce de réception et un achat ne peuvent créer qu'un lot chacun.
 export function createCampaignReceipt({app,getFirestore,authorizeReceipt,readOriginal,serverTimestamp}){
   if(app?.options?.projectId!=="wat-connect-staging"||
-    !/^(127\.0\.0\.1|localhost|\[::1\]):\d+$/.test(process.env.FIRESTORE_EMULATOR_HOST??""))
-    throw Error("Émulateur local de recette requis");
+    (!isPrivateStagingReader(app,getFirestore) && !/^(127\.0\.0\.1|localhost|\[::1\]):\d+$/.test(process.env.FIRESTORE_EMULATOR_HOST??"")))
+    throw Error("Émulateur local de recette requis ou lecteur privé dédié");
   const db=getFirestore(app);
   return async function receive({actorUid,projectId,purchaseId,expectedRevision}={}){
     if(![actorUid,projectId,purchaseId].every(id)||!positive(expectedRevision))return no("invalid_request");
