@@ -211,9 +211,45 @@ def campaign_ui(pw,width,height):
         print(f"PASS {width}x{height} - campagnes FR/EN/AR, droits affichés, rejeu et nettoyage",flush=True)
         ctx.close()
 
+def nh29(pw,width,height):
+    with pw.chromium.launch(executable_path=shutil.which("google-chrome") or shutil.which("chromium"),
+            args=["--disable-background-networking","--host-resolver-rules=MAP * ~NOTFOUND"]) as browser:
+        ctx=browser.new_context(service_workers="block",viewport={"width":width,"height":height},
+            is_mobile=width<500,has_touch=width<500)
+        posts,errors=[],[]
+        def intercept(route):
+            if route.request.method!="GET":posts.append(route.request.method)
+            if route.request.url.split("#")[0]==ORIGIN+"/nour-al-hidaya":
+                return route.fulfill(content_type="text/html; charset=utf-8",body=(ROOT/"nour-al-hidaya.html").read_text())
+            return route.abort()
+        ctx.route("**/*",intercept)
+        page=ctx.new_page()
+        page.set_default_timeout(6000)
+        page.on("pageerror",lambda err:errors.append(str(err)))
+        page.goto(ORIGIN+"/nour-al-hidaya#nowelcome")
+        page.locator('[data-a="signupo"]').click()
+        entries={"sn":"Fictif آمنة","se":"signup@example.invalid","spw":"Fixture-nh29!","liemail":"login@example.invalid","lipass":"Second-nh29!"}
+        for field,value in entries.items():page.locator("#"+field).fill(value)
+        for field in ["sc","sx","sa","sv","sq","sm"]:
+            select=page.locator("#"+field)
+            entries[field]=select.select_option(index=select.locator("option").count()-1)[0]
+        for lang in ["en","ar","fr","ar","en","fr"]:
+            page.locator('[data-a="lang"][data-v="'+lang+'"]').click()
+            assert page.locator("html").get_attribute("lang")==lang
+            assert page.locator("html").get_attribute("dir")==("rtl" if lang=="ar" else "ltr")
+            for field,value in entries.items():assert page.locator("#"+field).input_value()==value,(lang,field)
+            assert not page.evaluate("JSON.stringify([localStorage,sessionStorage]).includes('nh29!')")
+        page.locator('[data-a="signupx"]').click()
+        page.locator('[data-a="signupo"]').click()
+        assert page.locator("#spw").input_value()=="" and page.locator("#sn").input_value()==""
+        assert not posts and not errors,errors
+        print(f"PASS NH-29 {width}x{height} 11 champs, six changements, annulation, aucun envoi",flush=True)
+        ctx.close()
+
 if __name__=="__main__":
     with sync_playwright() as pw:
         for viewport in [(360,800),(1366,768)]:
             with tempfile.TemporaryDirectory() as profile:
                 exercise(pw,profile,*viewport)
             campaign_ui(pw,*viewport)
+            nh29(pw,*viewport)
