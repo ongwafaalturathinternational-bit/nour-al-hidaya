@@ -148,7 +148,7 @@ if (!appFiles.test(workerSource) || !externalAssets.test(workerSource)) {
   throw new Error("Listes de ressources du service worker introuvables.");
 }
 const vendoredAssets = sdkFiles.map(file => "./vendor/" + file);
-const packagedWorker = workerSource
+let packagedWorker = workerSource
   .replace(appFiles, (_, entries) => {
     const files = JSON.parse("[" + entries + "]");
     return "const APP_FILES = " + JSON.stringify([...files, ...vendoredAssets, ...(stagingRevision ? revisionedAssets.map(file => "./" + file + "?watrev=" + stagingRevision) : [])], null, 2) + ";";
@@ -174,6 +174,13 @@ for (const file of htmlFiles) {
   }
   await fs.writeFile(target, html);
 }
+const protectedHtml = {};
+for (const file of ["administration.html", "club-khuddam-espace.html"]) {
+  const bytes = await fs.readFile(path.join(output, file));
+  protectedHtml[file] = createHash("sha256").update(bytes).digest("hex");
+}
+if (!packagedWorker.includes("const PROTECTED_HTML = {};")) throw Error("Contrôle des pages internes absent");
+packagedWorker = packagedWorker.replace("const PROTECTED_HTML = {};", "const PROTECTED_HTML = " + JSON.stringify(protectedHtml) + ";");
 const fingerprint = createHash("sha256");
 const packagedFiles = [...files, ...sdkFiles.map(file => "vendor/" + file)].sort();
 for (const file of packagedFiles) {

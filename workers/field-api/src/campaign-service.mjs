@@ -33,12 +33,52 @@ const actions=new Map(Object.entries({
   reconcileFinance:"movementReference"
 }));
 const reply=(status,result={ok:false})=>Response.json(result,{status,headers:{"Cache-Control":"private, no-store"}});
+// Adaptateur privé, sans route ni clé. L'autorité et la pièce sont lues côté serveur.
+// readMandate doit employer le lecteur fourni, y compris lors d'un rejeu Firestore.
+export function campaignAuthority({app,getFirestore,readMandate,clock=Date.now}){
+  if(app?.options?.projectId!=="wat-connect-staging"||typeof readMandate!=="function")
+    throw Error("campaign_authority_unavailable");
+  const rights=async ({actorUid,projectId,read})=>{
+    if(!valid(actorUid)||!valid(projectId)||typeof read!=="function")return [];
+    const [staff,project,grant]=await Promise.all([
+      read("staffAccess/"+actorUid),read("projects/"+projectId),readMandate({actorUid,projectId,read})
+    ]);
+    const now=clock();
+    if(staff?.active!==true||!valid(project?.programId)||grant?.actorUid!==actorUid||
+       grant.projectId!==projectId||grant.programId!==project.programId||grant.active!==true||
+       !Number.isSafeInteger(now)||!Number.isSafeInteger(grant.startsAt)||!Number.isSafeInteger(grant.endsAt)||
+       now<grant.startsAt||now>=grant.endsAt||!Array.isArray(grant.actions))return [];
+    const allowed=[...actions.keys()].filter(k=>grant.actions.includes(k));
+    return allowed.filter(k=>!(k==="linkFinance"||k==="reconcileFinance")||
+      (allowed.includes("report")&&allowed.includes("reconcileFinance")));
+  };
+  const permit=k=>async info=>(await rights(info)).includes(k);
+  return {
+    authorize:permit("distribute"),authorizeReceipt:permit("receive"),authorizeReturn:permit("returnUnits"),
+    authorizeReport:permit("report"),authorizeProofReview:permit("verifyReturnProof"),
+    authorizeFinanceLink:permit("linkFinance"),authorizeFinanceReconciliation:permit("reconcileFinance"),
+    async availableActions({actorUid,projectId}){
+      const db=getFirestore(app);
+      return db.runTransaction(tx=>rights({actorUid,projectId,read:async path=>(await tx.get(db.doc(path))).data()}),{readOnly:true});
+    }
+  };
+}
+
+// Construction pour le futur service privé. Refuse les vérificateurs fournis par le client.
+// Les verrous d'émulation des deux registres restent inchangés.
+export function preparePrivateCampaignService(deps){
+  const verifyStaffContext=createStagingStaffContextVerifier(deps);
+  const authority=campaignAuthority(deps);
+  return createCampaignService({...deps,...authority,verifyStaffContext});
+}
+
 export function createCampaignService(deps){
   const verify=deps.verifyStaffContext??createStagingStaffContextVerifier(deps);
   return async function handle(request){
     if(request.url!==origin+"/api/field/campaign"||request.headers.get("Origin")!==origin)return reply(403);
     if(request.method!=="POST")return reply(405);
     if(request.headers.get("Content-Type")!=="application/json")return reply(415);
+    if(request.headers.has("Content-Encoding")||Number(request.headers.get("Content-Length"))>4096)return reply(413);
     if(!request.headers.has("Authorization")||!request.headers.has("X-Firebase-AppCheck"))return reply(401);
     try{
       const context=await verify(request);
@@ -46,15 +86,16 @@ export function createCampaignService(deps){
       if(!valid(actorUid)||!context.app?.appId)return reply(401);
       const reader=request.body?.getReader();
       if(!reader)return reply(400);
+      const decoder=new TextDecoder("utf-8",{fatal:true});
       let bytes=0,body="";
       while(true){
         const {done,value}=await reader.read();
         if(done)break;
         if((bytes+=value.length)>4096){await reader.cancel();return reply(413)}
-        body+=new TextDecoder().decode(value);
+        try{body+=decoder.decode(value,{stream:true})}catch{return reply(400)}
       }
       let data;
-      try{data=JSON.parse(body)}catch{return reply(400)}
+      try{data=JSON.parse(body+decoder.decode())}catch{return reply(400)}
       const {action,projectId,...input}=data??{};
       if(action==="access"&&valid(projectId)&&!Object.keys(input).length){
         const permitted=await deps.availableActions({actorUid,projectId});

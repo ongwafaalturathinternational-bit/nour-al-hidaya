@@ -358,7 +358,7 @@ test("F27-06 : un retour documenté rapproche le stock de 20 à 13 puis à 15", 
 import {createCampaignReceipt,checkCampaignVisa} from "../workers/field-api/src/campaign-receipt.mjs";
 import {evaluateFinanceClosure} from "../lib/finance-closure.mjs";
 
-import {createCampaignService,inspectLot14} from "../workers/field-api/src/campaign-service.mjs";
+import {campaignAuthority,createCampaignService,inspectLot14} from "../workers/field-api/src/campaign-service.mjs";
 test("Lot 14 T1–T4 : réception approuvée, séparation, sortie, retour et pièce financière",async()=>{
   assert.match(process.env.FIRESTORE_EMULATOR_HOST??"",/^(127\.0\.0\.1|localhost|\[::1\]):\d+$/);
   const app=initializeApp({projectId:"wat-connect-staging"},"wat-cycle2-lot14");
@@ -438,6 +438,27 @@ test("Lot 14 T1–T4 : réception approuvée, séparation, sortie, retour et pi�
     assert.equal(restored.remaining,8);
     assert.equal((await send(out)).replayed,true);
     assert.equal((await send({...out,units:9,expectedRevision:3,operationId:"33333333-3333-4333-8333-333333333333"})).reason,"stock_insufficient");
+    const mandate=db.doc("testCampaignMandates/"+actorUid);
+    const member=db.doc("staffAccess/"+actorUid);
+    await db.batch().set(member,{active:true}).set(mandate,{actorUid,projectId,programId:"p-test",
+      startsAt:1,endsAt:20,active:true,actions:["report","linkFinance","bogus"]}).commit();
+    let time=10;
+    const authz=campaignAuthority({...deps,clock:()=>time,
+      readMandate:({actorUid,read})=>read("testCampaignMandates/"+actorUid)});
+    const scoped=createStagingDistributionRegister({...options,...authz});
+    assert.deepEqual(await authz.availableActions(summary),["report"]);
+    assert.equal((await scoped.report(summary)).remaining,8);
+    assert.equal((await scoped(out)).reason,"permission_denied");
+    await mandate.update({programId:"other"});
+    assert.equal((await scoped.report(summary)).reason,"permission_denied");
+    await mandate.update({programId:"p-test",actions:["report","distribute"]});
+    assert.equal((await scoped(out)).replayed,true);
+    time=20;
+    assert.equal((await scoped(out)).reason,"permission_denied");
+    time=12;
+    await member.update({active:false});
+    assert.deepEqual(await authz.availableActions(summary),[]);
+    assert.equal((await scoped(out)).reason,"permission_denied");
     const balance=await call("report",summary);
     assert.equal(balance.remaining,8);assert.equal(balance.movementCount,2);
     const period=db.doc("financeClosureControls/period_2097"),financeId="achat-distribution-test";
