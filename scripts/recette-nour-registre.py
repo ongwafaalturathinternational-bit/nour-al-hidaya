@@ -234,14 +234,21 @@ def nh29(pw,width,height):
         for field in ["sc","sx","sa","sv","sq","sm"]:
             select=page.locator("#"+field)
             entries[field]=select.select_option(index=select.locator("option").count()-1)[0]
+        page.locator("#sn").focus()
+        page.locator("#sn").evaluate("el=>el.setSelectionRange(1,4)")
         page.evaluate("""() => {
           window.fixtureAuth(null);
           window.dispatchEvent(new Event("offline"));
           window.dispatchEvent(new Event("online"));
         }""")
         for field,value in entries.items():assert page.locator("#"+field).input_value()==value,field
+        def focus_ok():
+            assert page.evaluate("document.activeElement===document.querySelector('#sn') && document.activeElement.selectionStart===1 && document.activeElement.selectionEnd===4")
+        focus_ok()
         for lang in ["en","ar","fr","ar","en","fr"]:
-            page.locator('[data-a="lang"][data-v="'+lang+'"]').click()
+            button=page.locator('[data-a="lang"][data-v="'+lang+'"]')
+            button.tap() if width<500 else button.click()
+            focus_ok()
             assert page.locator("html").get_attribute("lang")==lang
             assert page.locator("html").get_attribute("dir")==("rtl" if lang=="ar" else "ltr")
             for field,value in entries.items():assert page.locator("#"+field).input_value()==value,(lang,field)
