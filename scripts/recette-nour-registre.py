@@ -226,6 +226,7 @@ def nh29(pw,width,height):
         page=ctx.new_page()
         page.set_default_timeout(6000)
         page.on("pageerror",lambda err:errors.append(str(err)))
+        page.add_init_script("window.WATFirebase={ready:true,auth:{currentUser:null,onAuthStateChanged:fn=>{window.fixtureAuth=fn}}}")
         page.goto(ORIGIN+"/nour-al-hidaya#nowelcome")
         page.locator('[data-a="signupo"]').click()
         entries={"sn":"Fictif آمنة","se":"signup@example.invalid","spw":"Fixture-nh29!","liemail":"login@example.invalid","lipass":"Second-nh29!"}
@@ -234,6 +235,7 @@ def nh29(pw,width,height):
             select=page.locator("#"+field)
             entries[field]=select.select_option(index=select.locator("option").count()-1)[0]
         page.evaluate("""() => {
+          window.fixtureAuth(null);
           window.dispatchEvent(new Event("offline"));
           window.dispatchEvent(new Event("online"));
         }""")
@@ -247,6 +249,9 @@ def nh29(pw,width,height):
         page.locator('[data-a="signupx"]').click()
         page.locator('[data-a="signupo"]').click()
         assert page.locator("#spw").input_value()=="" and page.locator("#sn").input_value()==""
+        page.locator("#sn").fill("ne pas réafficher")
+        page.evaluate("window.fixtureAuth(null)")
+        assert page.locator("#sn").input_value()==""
         assert not posts and not errors,errors
         print(f"PASS NH-29 {width}x{height} 11 champs, six changements, annulation, aucun envoi",flush=True)
         ctx.close()

@@ -2338,7 +2338,8 @@ window.addEventListener("offline",()=>{if(S.role)render()});
 if(window.WATFirebase&&WATFirebase.ready){
  WATFirebase.auth.onAuthStateChanged(user=>{
   const generation=++firebaseAuthGeneration;
-  if(!DEMO_MODE&&(user||generation>1||S.role||S.cur||S.access)){S.role=null;S.cur=null;S.access=null;R.tab=null;R.lesson=null;save();render()}
+  const initialGuest=generation===1&&!user&&!S.role&&!S.cur&&!S.access;
+  if(!DEMO_MODE){S.role=null;S.cur=null;S.access=null;R.tab=null;R.lesson=null;save();if(!initialGuest)render()}
   if(user)enterFirebaseUser(user,generation).catch(error=>{console.error("Restauration session :",error);if(generation===firebaseAuthGeneration)toast("Impossible de charger votre profil.")});
  });
 }
