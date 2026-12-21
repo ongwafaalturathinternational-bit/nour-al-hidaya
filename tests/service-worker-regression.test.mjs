@@ -14,8 +14,8 @@
  * explicite, nettoyage ciblé des caches, exclusion Authorization/Range,
  * inspection et atomicité du précache, revalidation des entrées servies,
  * redirections suivies, migration v6 -> v7 et page hors connexion trilingue.
- * Seuls les risques résiduels non traités restent documentés en test.todo
- * en fin de fichier.
+ * Le cycle 4 couvre également les six réserves de la recette initiale.
+
  */
 import vm from "node:vm";
 import test from "node:test";
@@ -321,7 +321,7 @@ test("installation : précache exactement les fichiers applicatifs autorisés", 
   );
 });
 
-test("installation : les SDK externes sont récupérés en mode no-cors", async () => {
+test("installation : les SDK externes doivent être lisibles en CORS", async () => {
   const harness = createHarness();
   await harness.install();
   const externalCalls = harness.log.fetch.filter(({ url }) => EXTERNAL_ASSETS.includes(url));
@@ -329,19 +329,19 @@ test("installation : les SDK externes sont récupérés en mode no-cors", async 
   for (const asset of EXTERNAL_ASSETS) {
     assert.ok(externalCalls.some(call => call.url === asset), `SDK non récupéré : ${asset}`);
   }
-  for (const call of externalCalls) assert.equal(call.init.mode, "no-cors");
+  for (const call of externalCalls) assert.deepEqual([call.init.mode, call.init.credentials], ["cors","omit"]);
 });
 
-// Comportement fonctionnel assumé pour l'installation hors ligne.
-// Le risque conditionnel (absence de SRI) est documenté dans la section test.todo.
-test("installation : une réponse opaque valide est mise en cache", async () => {
+
+
+test("installation : refuser le stockage opaque", async () => {
   const opaque = makeResponse({ status: 0, type: "opaque" });
   const harness = createHarness({
     fetchImpl: async url => (EXTERNAL_ASSETS.includes(url) ? opaque : makeResponse())
   });
   await harness.install();
   const store = harness.stores.get(CACHE_NAME);
-  for (const asset of EXTERNAL_ASSETS) assert.equal(store.get(asset), opaque);
+  for (const asset of EXTERNAL_ASSETS) assert.equal(store.has(asset), false);
 });
 
 test("installation : une réponse externe 404 non opaque n'est pas mise en cache", async () => {
@@ -700,14 +700,14 @@ test("navigation : une réponse 404 n'est pas masquée par une version en cache"
 /* Ressources statiques                                                */
 /* ------------------------------------------------------------------ */
 
-test("statique : une ressource précachée est servie sans appel réseau", async () => {
+test("statique : revalider la copie précachée avant de servir", async () => {
   const cached = makeResponse({ body: "css" });
   const url = appUrl("./wat-brand.css");
   const harness = createHarness({ initialCaches: { [CACHE_NAME]: { [url]: cached } } });
   const { responded, promise } = harness.runFetch({ url, method: "GET", mode: "no-cors" });
   assert.equal(responded, true);
-  assert.equal(await promise, cached);
-  assert.equal(harness.log.fetch.length, 0);
+  assert.notEqual(await promise, cached);
+  assert.equal(harness.log.fetch[0].init.cache, "no-cache");
 });
 
 test("statique : une ressource récupérée avec succès est mise en cache", async () => {
@@ -799,9 +799,9 @@ test("privé : aucune clé de cache ne contient de chaîne de requête ou de jet
   }
 });
 
-// L'acceptation des réponses opaques est un choix fonctionnel assumé pour le
-// mode hors ligne ; le risque conditionnel d'absence de SRI est documenté en test.todo.
-test("privé : seules les réponses 200 ou opaques sont écrites en cache", async () => {
+
+
+test("privé : seules les réponses 200 lisibles sont écrites en cache", async () => {
   const harness = createHarness({
     fetchImpl: async url => {
       if (!EXTERNAL_ASSETS.includes(url)) return makeResponse();
@@ -815,7 +815,7 @@ test("privé : seules les réponses 200 ou opaques sont écrites en cache", asyn
   assert.ok(harness.log.puts.length > 0, "au moins une réponse autorisée est mise en cache");
   for (const entry of harness.log.puts) {
     assert.ok(
-      entry.status === 200 || entry.type === "opaque",
+      entry.status === 200 && entry.type !== "opaque",
       `écriture inattendue : ${JSON.stringify(entry)}`
     );
   }
@@ -825,7 +825,7 @@ test("privé : seules les réponses 200 ou opaques sont écrites en cache", asyn
     "une réponse 401 ne doit pas être mise en cache"
   );
   assert.ok(harness.log.puts.some(entry => entry.key === EXTERNAL_ASSETS[0]));
-  assert.ok(harness.log.puts.some(entry => entry.key === EXTERNAL_ASSETS[2]));
+  assert.equal(harness.log.puts.some(entry => entry.key === EXTERNAL_ASSETS[2]), false);
 });
 
 test("privé : après installation, le cache ne contient que les fichiers autorisés", async () => {
@@ -1757,10 +1757,10 @@ test("cache existant : une réponse publique reste servie (témoin positif)", as
     body: "public",
     headers: { "Cache-Control": "public, max-age=3600" }
   });
-  const harness = createHarness({ initialCaches: { [CACHE_NAME]: { [url]: cached } } });
+  const harness = createHarness({ initialCaches: { [CACHE_NAME]: { [url]: cached } }, fetchImpl:async()=>{throw Error("offline")} });
   const { promise } = harness.runFetch({ url, method: "GET", mode: "no-cors" });
   assert.equal(await promise, cached);
-  assert.equal(harness.log.fetch.length, 0);
+  assert.equal(harness.log.fetch.length, 1);
 });
 
 /* ------------------------------------------------------------------ */
@@ -1898,19 +1898,73 @@ test("hors connexion : le message de secours est trilingue et sans dépendance r
   assert.doesNotMatch(body, /https?:\/\//i);
 });
 
-/* ------------------------------------------------------------------ */
-/* Risques résiduels non traités par le lot 002                        */
-/*                                                                     */
-/* Ces entrées restent des test.todo : elles documentent des limites   */
-/* assumées ou hors périmètre, sans affaiblir les tests exécutables.   */
-/* ------------------------------------------------------------------ */
+// Réserves initiales du lot 002
+test("statique : réponse actualisée puis secours si le serveur est indisponible",async()=>{
+  const url=appUrl("./wat-brand.css"), fresh=makeResponse({body:"nouveau"});
+  let online=true;
+  const h=createHarness({initialCaches:{[CACHE_NAME]:{[url]:makeResponse({body:"ancien"})}},
+    fetchImpl:async()=>online?fresh:makeResponse({status:503})});
+  const request={url,method:"GET",mode:"no-cors"};
+  const first=h.runFetch(request);
+  assert.equal(await first.promise,fresh);
+  await Promise.all(first.pendingWrites);
+  online=false;
+  assert.equal((await h.runFetch(request).promise).body,"nouveau");
+});
 
-test.todo("RISQUE conditionnel (faible) : une ressource statique en cache n'est jamais revalidée avant expiration du cache");
-test.todo("RISQUE conditionnel (moyenne) : les SDK opaques sont mis en cache sans SRI ni vérification de contenu");
-test.todo("RISQUE conditionnel (faible) : administration.html et club-khuddam-espace.html sont précachés sans vérification de contenu");
-test.todo("ANOMALIE confirmée (faible) : skipWaiting est immédiat à l'installation");
-test.todo("ANOMALIE confirmée (faible) : aucun handler message pour piloter mise à jour ou purge");
-test.todo("RISQUE processus (faible) : versionnement manuel de CACHE_NAME");
+test("SDK : une réponse opaque à l'exécution ne devient pas une copie durable",async()=>{
+  const url=EXTERNAL_ASSETS[1], h=createHarness({fetchImpl:async()=>makeResponse({status:0,type:"opaque"})});
+  await h.runFetch({url,method:"GET",mode:"no-cors"}).promise;
+  await flush();
+  assert.equal(h.log.puts.length,0);
+});
+
+test("intégrité : refuser une page interne altérée même si son statut est 200",async()=>{
+  const h=createHarness();
+  h.context.crypto=globalThis.crypto;
+  for(const name of ["administration.html","club-khuddam-espace.html"]){
+    const bytes=new TextEncoder().encode("exemple");
+    const hash=Buffer.from(await crypto.subtle.digest("SHA-256",bytes)).toString("hex");
+    vm.runInContext("PROTECTED_HTML["+JSON.stringify(name)+"]="+JSON.stringify(hash),h.context);
+    const check=vm.runInContext("matchesBuild",h.context);
+    assert.equal(await check(appUrl("./"+name),new Response(bytes)),true);
+    assert.equal(await check(appUrl("./"+name),new Response("autre")),false);
+  }
+  await assert.rejects(h.install());
+  assert.equal(h.log.puts.length,0);
+});
+
+test("mise à jour : ne pas interrompre une session existante",async()=>{
+  const h=createHarness();
+  h.context.self.registration.active={};
+  await h.install();
+  assert.equal(h.log.skipWaiting,0);
+});
+
+test("message : accord du client unique pour la révision attendue",async()=>{
+  const h=createHarness(), source={id:"a",type:"window",url:appUrl("./index.html")};
+  const send=async (data,client=source)=>{
+    let wait;
+    h.handlers.get("message")({source:client,data,waitUntil:p=>{wait=p}});
+    await wait;
+  };
+  const action={type:"WAT_ACTIVATE",name:CACHE_NAME,saved:true};
+  h.context.self.clients.matchAll=async()=>[source,{id:"b"}];
+  await send(action);
+  h.context.self.clients.matchAll=async()=>[source];
+  await send(action,{...source,url:"https://ailleurs.invalid/"});
+  await send({...action,saved:false});
+  await send({...action,name:"ancien"});
+  assert.equal(h.log.skipWaiting,0);
+  await send(action);
+  assert.equal(h.log.skipWaiting,1);
+});
+
+test("versionnement : le paquet dérive le cache du contenu de tous les fichiers",()=>{
+  const build=readFileSync(new URL("../scripts/prepare-capacitor-web.mjs",import.meta.url),"utf8");
+  for(const marker of ['createHash("sha256")','fingerprint.update(bytes)','fingerprint.digest("hex").slice(0, 16)','+ cacheSuffix','protectedHtml[file]'])
+    assert.ok(build.includes(marker), marker);
+});
 
 test("sécurité : le service worker n'utilise pas importScripts", () => {
   assert.doesNotMatch(swSource, /\bimportScripts\s*\(/);
@@ -1957,12 +2011,12 @@ test("clôture : une réponse opaque locale héritée est ignorée et purgée ho
   assert.equal(h.stores.get(CACHE_NAME).has(url), false);
 });
 
-test("clôture : un SDK opaque autorisé reste utilisable hors ligne", async () => {
+test("clôture : un SDK opaque hérité est supprimé", async () => {
   const url = EXTERNAL_ASSETS[0];
   const opaque = makeResponse({ status: 0, type: "opaque" });
   const h = createHarness({ initialCaches: { [CACHE_NAME]: { [url]: opaque } } });
-  assert.equal(await h.runFetch({ url, method: "GET", mode: "no-cors" }).promise, opaque);
-  assert.equal(h.log.fetch.length, 0);
+  assert.notEqual(await h.runFetch({ url, method: "GET", mode: "no-cors" }).promise, opaque);
+  assert.equal(h.log.fetch.length, 1);
 });
 
 test("clôture : la racine redirigée est normalisée au précache et disponible hors ligne", async () => {

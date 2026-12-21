@@ -1205,6 +1205,38 @@ function renderContent(){
 }
 // Garde-fou : une erreur de rendu ne doit jamais laisser l’écran Android entièrement blanc.
 function render(){try{renderContent()}catch(error){console.error("Erreur de rendu Nour Al-Hidaya :",error);S.set.lang="fr";save();document.documentElement.lang="fr";document.documentElement.dir="ltr";const app=document.getElementById("app");if(app){app.classList.add("nonav");app.innerHTML=`<main style="padding:28px 20px"><section class="card"><h2>Affichage momentanément indisponible</h2><p>Une erreur a interrompu l’affichage. Vous pouvez revenir au portail WAT Connect ou réessayer en français.</p><p class="small muted" id="render-diagnostic">Diagnostic technique indisponible.</p><div class="list"><button class="btn" type="button" data-a="lang" data-v="fr">Réessayer en français</button><a class="btn ghost" href="./index.html#connexion">Retour à WAT Connect</a></div></section></main>`;const diagnostic=app.querySelector("#render-diagnostic");if(diagnostic){const name=error&&error.name?String(error.name):"Erreur";const message=error&&error.message?String(error.message):String(error);diagnostic.textContent=("Diagnostic : "+name+" — "+message).slice(0,180)}}}}
+// NH-29. Réutiliser les contrôles uniquement durant la traduction synchrone du même écran.
+// Aucun secret ou fichier n'est sérialisé, même temporairement dans un stockage local.
+function changeNourLanguage(language){
+ if(!["fr","en","ar"].includes(language)||language===S.set.lang)return false;
+ const app=$("#app"),selector="input,select,textarea";
+ const fields=Array.from(app.querySelectorAll(selector));
+ const account=window.WATFirebase?.auth?.currentUser?.uid;
+ const role=S.role,learnerId=S.cur,top=window.scrollY;
+ rememberLanguage(language);S.set.lang=language;save();render();
+ if(role!==S.role||learnerId!==S.cur||account!==window.WATFirebase?.auth?.currentUser?.uid)return false;
+ const fresh=Array.from(app.querySelectorAll(selector));
+ const identity=node=>JSON.stringify([node.tagName,node.type,node.id,node.name,node.dataset.a,node.dataset.v]);
+ if(fields.length!==fresh.length||fields.some((node,i)=>identity(node)!==identity(fresh[i])))return false;
+ fresh.forEach((node,i)=>{
+  const prior=fields[i];
+  if(node.tagName==="SELECT"){
+   const old=Array.from(prior.options);
+   for(const option of node.options){
+    const match=old.find(item=>item.hasAttribute("value")&&item.value===option.value);
+    option.selected=(match||old[option.index])?.selected===true;
+   }
+  }else{
+   for(const attr of ["placeholder","title","aria-label","dir","lang"]){
+    if(node.hasAttribute(attr))prior.setAttribute(attr,node.getAttribute(attr));
+    else prior.removeAttribute(attr);
+   }
+   node.replaceWith(prior);
+  }
+ });
+ window.scrollTo(0,top);
+ return false;
+}
 function langBar(){return `<div class="langs">${[["fr","Français"],["en","English"],["ar","العربية"]].map(([k,n])=>`<button type="button" data-a="lang" data-v="${k}" class="${S.set.lang===k?"on":""}" lang="${k}" aria-pressed="${S.set.lang===k}" translate="no">${n}</button>`).join("")}</div>`}
 const roleId=k=>{const o=k==="apprenant"?learner("u1"):S.accounts.find(a=>a.role===k&&a.active!==false);return o?o.code+" · code "+o.pin:"—"};
 function loginView(){
@@ -1979,7 +2011,7 @@ loginid(){if(!DEMO_MODE){toast("La connexion réelle sera activée avec l’auth
  gfo(v,e){S.groups[+v].fo=e.value;save();return false},
  gsl(v,e){S.groups[+v].slot=e.value;save();return false},
  gpar(v,e){if(e.value)S.par[v]=e.value;else delete S.par[v];save();return false},
-  lang(v){rememberLanguage(v);S.set.lang=v;save()},
+  lang(v){return changeNourLanguage(v)},
  async loginFirebase(){
   const email=$("#liemail").value.trim().toLowerCase(),password=$("#lipass").value;
   if(!email||!password){toast("Saisissez votre adresse e-mail et votre mot de passe");return false}

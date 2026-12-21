@@ -59,9 +59,10 @@ function createHarness() {
     async delete(request) { return entries.delete(key(request)); }
   };
   vm.runInNewContext(fs.readFileSync("web-dist/sw.js", "utf8"), {
-    URL, Response, Headers,
+    URL, Response, Headers, crypto: globalThis.crypto,
     self: {
       registration: { scope: origin },
+      navigator: { get onLine() { return online; } },
       addEventListener: (event, callback) => handlers.set(event, callback),
       skipWaiting() {}, clients: { claim() {} }
     },

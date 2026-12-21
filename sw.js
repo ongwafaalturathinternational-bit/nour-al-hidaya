@@ -44,6 +44,18 @@
  *   cache v6 dans le dépôt complet avant intégration et recette.
  */
 const CACHE_NAME = "wat-connect-shell-v7";
+// Empreintes du HTML final, injectées après la réécriture des URL du paquet.
+const PROTECTED_HTML = {};
+async function matchesBuild(request, response) {
+  const url = typeof request === "string" ? request : request.url;
+  const expected = PROTECTED_HTML[new URL(url, self.registration.scope).pathname.split("/").pop()];
+  if (!expected) return true;
+  try {
+    const bytes = await response.clone().arrayBuffer();
+    const hash = await crypto.subtle.digest("SHA-256", bytes);
+    return Array.from(new Uint8Array(hash), n => n.toString(16).padStart(2, "0")).join("") === expected;
+  } catch { return false; }
+}
 const APP_FILES = [
   "./",
   "./index.html",
@@ -190,7 +202,7 @@ function hasNonStorableHeaders(response) {
   return false;
 }
 
-// Les réponses opaques sont tolérées exclusivement pour les SDK autorisés.
+// Seuls les SDK versionnés appartiennent à cette liste.
 function isExternalSdk(request) {
   const url = typeof request === "string" ? request : request && request.url;
   return EXTERNAL_ASSETS.includes(url);
@@ -237,7 +249,7 @@ function isStorableResponse(request, response) {
   // Redirection opaque ou erreur réseau : jamais stockables.
   if (response.type === "opaqueredirect" || response.type === "error") return false;
   // Réponse opaque : statut et en-têtes inaccessibles, cas assumé du mode no-cors.
-  if (response.type === "opaque") return isExternalSdk(request);
+  if (response.type === "opaque") return false;
   // 206 : refusée par la spécification CacheStorage, donc jamais proposée.
   if (response.status === 206) return false;
   // 3xx, 401, 403, 404, 5xx : transmises à la page mais jamais stockées.
@@ -266,7 +278,7 @@ function isServableCachedResponse(request, response) {
   if (isAuthorizedRequest(request) || isRangeRequest(request)) return false;
   if (response.redirected === true && !isAllowedShellRedirect(request, response)) return false;
   if (response.type === "opaqueredirect" || response.type === "error") return false;
-  if (response.type === "opaque") return isExternalSdk(request);
+  if (response.type === "opaque") return false;
   if (response.status === 206) return false;
   // `ok === false` explicite : les doubles de test minimaux sans `ok` restent
   // acceptés, mais une vraie réponse non-ok n'est jamais servie depuis le cache.
@@ -281,7 +293,7 @@ async function matchAppCache(request) {
     const cache = await openAppCache();
     const cached = await cache.match(request);
     if (!cached) return undefined;
-    if (!isServableCachedResponse(request, cached)) {
+    if (!isServableCachedResponse(request, cached) || !await matchesBuild(request, cached)) {
       try {
         if (typeof cache.delete === "function") await cache.delete(request);
       } catch (error) {
@@ -322,6 +334,7 @@ function writeToCache(request, response, event) {
   const write = (async () => {
     try {
       const copy = response.clone();
+      if (!await matchesBuild(request, copy)) return;
       if (isExternalSdk(request) && await optionalCacheUnderPressure()) return;
       const cache = await openAppCache();
       try {
@@ -386,8 +399,15 @@ async function handleNavigation(request, event, scope, fallbackKey = request) {
 
 async function handleStaticAsset(request, event) {
   const cached = await matchAppCache(request);
-  if (cached) return cached;
-  const response = await fetch(request);
+  if (cached && self.navigator?.onLine === false) return cached;
+  let response;
+  try {
+    response = await fetch(request, { cache: "no-cache" });
+  } catch (error) {
+    if (cached) return cached;
+    throw error;
+  }
+  if (cached && response.status >= 500) return cached;
   writeToCache(request, response, event);
   return response;
 }
@@ -402,7 +422,7 @@ async function precacheAppShell(cache) {
   for (const file of APP_FILES) {
     const url = new URL(file, scope).href;
     const response = await fetch(url, { cache: "reload" });
-    if (!isPrecacheableAppResponse(url, response)) {
+    if (!isPrecacheableAppResponse(url, response) || !await matchesBuild(url, response)) {
       throw new Error(`Précache refusé pour ${file}`);
     }
     entries.push([url, response.redirected === true ? normalizeShellRedirect(response) : response]);
@@ -430,7 +450,7 @@ self.addEventListener("install", event => {
         if (EXTERNAL_ASSETS.length && await optionalCacheUnderPressure()) return;
         await Promise.allSettled(EXTERNAL_ASSETS.map(async asset => {
           try {
-            const response = await fetch(asset, { mode: "no-cors" });
+            const response = await fetch(asset, { mode: "cors", credentials: "omit" });
             if (isStorableResponse(asset, response)) {
               await cache.put(asset, response);
             }
@@ -439,8 +459,23 @@ self.addEventListener("install", event => {
           }
         }));
       })
-      .then(() => self.skipWaiting())
+      .then(() => self.registration.active ? undefined : self.skipWaiting())
   );
+});
+
+// Une mise à jour attend la fermeture des onglets sauf demande explicite du seul client.
+self.addEventListener("message", event => {
+  const client = event.source;
+  if (!client || client.type !== "window" || !client.id || !client.url.startsWith(self.registration.scope)) return;
+  if (event.data?.type === "WAT_CACHE_STATUS") {
+    event.ports?.[0]?.postMessage({ name: CACHE_NAME });
+    return;
+  }
+  if (event.data?.type !== "WAT_ACTIVATE" || event.data.name !== CACHE_NAME || event.data.saved !== true) return;
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    if (windows.length === 1 && windows[0].id === client.id) await self.skipWaiting();
+  })());
 });
 
 self.addEventListener("activate", event => {
