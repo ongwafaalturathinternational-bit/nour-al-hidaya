@@ -399,6 +399,7 @@ async function handleNavigation(request, event, scope, fallbackKey = request) {
 
 async function handleStaticAsset(request, event) {
   const cached = await matchAppCache(request);
+  if (cached && self.navigator?.onLine === false) return cached;
   let response;
   try {
     response = await fetch(request, { cache: "no-cache" });
