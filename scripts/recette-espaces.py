@@ -1,5 +1,5 @@
 """V2.5 — simulation hors réseau sur la vraie page, sans compte Firebase."""
-from pathlib import Path
+from recette_locale import local_route, ORIGIN
 from playwright.sync_api import sync_playwright
 import shutil
 
@@ -34,8 +34,8 @@ with sync_playwright() as pw:
     p.set_default_timeout(3500)
     errors=[]
     p.on('pageerror',lambda err: errors.append(str(err)))
-    p.route('**/*',lambda r:r.fulfill(body=mock,content_type='application/javascript') if r.request.url.endswith('/firebase-init.js') else r.continue_() if r.request.url.startswith('file:') else r.abort())
-    p.goto(Path('index.html').resolve().as_uri())
+    p.route('**/*',lambda r:local_route(r,mock))
+    p.goto(ORIGIN+'index.html')
     for language in ['fr','en','ar']:
         p.evaluate("l=>localStorage.setItem('wat-v9-language',l)",language)
         p.reload()
@@ -86,8 +86,8 @@ with sync_playwright() as pw:
     assert 'CONTENU TEST' not in copy.read_text()
     first=p
     p=b.new_page(reduced_motion='reduce',service_workers='block')
-    p.route('**/*',lambda r:r.fulfill(body=mock,content_type='application/javascript') if r.request.url.endswith('/firebase-init.js') else r.continue_() if r.request.url.startswith('file:') else r.abort())
-    p.goto(Path('index.html').resolve().as_uri())
+    p.route('**/*',lambda r:local_route(r,mock))
+    p.goto(ORIGIN+'index.html')
     for uid in ['other','test']:
         p.evaluate('uid=>WATFirebase.auth.currentUser.uid=uid',uid)
         letter()

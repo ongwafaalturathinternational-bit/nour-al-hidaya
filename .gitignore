@@ -3,3 +3,4 @@ web-dist/
 android/
 *.jks
 *.keystore
+__pycache__/

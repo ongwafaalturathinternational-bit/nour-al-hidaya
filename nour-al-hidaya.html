@@ -1683,7 +1683,7 @@ function flushQueuedWrites({key, isActive, read, save, send, onError, onConfirme
   try {initial=read()} catch(error){onError(error);return 0}
   for(const item of initial){
    if(!isActive())break;
-   if(checkLease&&!await checkLease())break;
+   if(checkLease&&(!await checkLease()||!isActive()))break;
    const serialized = JSON.stringify(item);
    try {
     if(!read().some(candidate=>JSON.stringify(candidate)===serialized))continue;

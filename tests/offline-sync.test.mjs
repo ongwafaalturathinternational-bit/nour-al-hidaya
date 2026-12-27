@@ -730,3 +730,27 @@ test("une réponse de l’ancienne session est ignorée après reconnexion du m�
   assert.deepEqual(state.reflect, {});
 });
 
+
+import {writeNourWithReceipt} from "../lib/wat-nour-write-receipt.mjs";
+
+test("Nour • une déconnexion pendant la relecture du reçu masque la note courante", async () => {
+  let active=true, receipt;
+  const db={
+    collection:()=>db, doc:id=>id==="learner"?db:id,
+    runTransaction:run=>run({
+      set(id,data){if(id!=="reflection_1")receipt=data},
+      async get(id){
+        if(id==="reflection_1"){
+          active=false;
+          return {exists:true,data:()=>assert.fail("lecture après déconnexion")};
+        }
+        return {exists:!!receipt,data:()=>receipt};
+      }
+    })
+  };
+  const save=()=>writeNourWithReceipt({db,uid:"learner",collection:"learning",
+    recordId:"reflection_1",operationId:"11111111-1111-4111-8111-111111111111",
+    data:{value:"test"},serverTimestamp:()=>1,isCurrent:()=>active});
+  assert.equal((await save()).replayed,false);
+  await assert.rejects(save,/Session Nour modifiée/);
+});

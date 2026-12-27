@@ -85,3 +85,50 @@ test("Diagnostic isolé, sources réelles du code, aucune écriture ni identité
     records.set(key,saved);
   }
 });
+
+test("Ramadan et Tabaski • deux dossiers distincts, refus des croisements et des doubles réceptions",async()=>{
+  const f=registers(), records=f.data;
+  const tab={...command,projectId:"TABASKI-TEST",purchaseId:"ACHAT-T",actorUid:"AGENT-T"};
+  const bytes=new TextEncoder().encode("Bon fictif Tabaski");
+  const originals=new Map([
+    ["campaigns/RAMADAN-TEST/receiving/PREUVE-1/1",f.bytes()],
+    ["campaigns/TABASKI-TEST/receiving/PREUVE-T/1",bytes]
+  ]);
+  const copy=(from,to,changes)=>records.set(to,{...structuredClone(records.get(from)),...changes});
+  records.set("projects/TABASKI-TEST",{programId:"PROGRAMME-T"});
+  copy("staffAccess/AGENT-A","staffAccess/AGENT-T",{});
+  copy(path,"projects/TABASKI-TEST/campaignMandates/AGENT-T",{
+    projectId:tab.projectId,actorUid:tab.actorUid,programId:"PROGRAMME-T",mandateId:"MANDAT-T"
+  });
+  copy(mandate,"governanceMandates/MANDAT-T",{holderUid:tab.actorUid,authorityActId:"ACT-T",
+    authorityActDigest:createHash("sha256").update("Acte fictif Tabaski").digest("hex")});
+  const digest=records.get("governanceMandates/MANDAT-T").authorityActDigest;
+  records.get("projects/TABASKI-TEST/campaignMandates/AGENT-T").actDigest=digest;
+  copy(original,"governanceOriginalVersions/ACT-T_1",{id:"ACT-T",digest});
+  records.set("governanceOriginalHeads/ACT-T",{revision:1});
+  records.set("governanceOriginalContentChecks/ACT-T_1",{digest,verifiedBy:"TIERS-T"});
+  copy("fieldApprovedPurchases/ACHAT-1","fieldApprovedPurchases/ACHAT-T",{
+    projectId:tab.projectId,lotId:"LOT-T",budgetId:"BUDGET-T",evidenceRef:"PREUVE-T"});
+  const link={projectId:tab.projectId,purchaseId:tab.purchaseId};
+  copy("fieldBudgetReservations/BUDGET-1","fieldBudgetReservations/BUDGET-T",link);
+  copy(proof,"fieldReceivingEvidence/PREUVE-T",{...link,digest:createHash("sha256").update(bytes).digest("hex")});
+  const sources=campaignSources({clock,originals:{get:async key=>{
+    const file=originals.get(key);
+    return file && {key,size:file.length,arrayBuffer:async()=>file.slice().buffer};
+  }}});
+  const deps={...f.deps,clock,...sources};
+  const receive=createCampaignReceipt({...deps,...campaignAuthority(deps)});
+  for(const [cmd,other] of [[tab,command],[command,tab]]){
+    const before=f.snapshot();
+    assert.equal((await receive({...cmd,actorUid:other.actorUid})).reason,"permission_denied");
+    assert.equal((await receive({...cmd,purchaseId:other.purchaseId})).reason,"approval_required");
+    assert.equal((await inspectCampaignSources({records,originals,command:cmd,now:clock()})).outcome,"would_create");
+    assert.deepEqual(f.snapshot(),before);
+    const pair=await Promise.all([receive(cmd),receive(cmd)]);
+    assert.deepEqual(pair.map(r=>r.replayed).sort(),[false,true]);
+    assert.equal(records.get("fieldStockLots/"+pair[0].lotId).projectId,cmd.projectId);
+  }
+  assert.equal(f.commits(),2);
+  for(const collection of ["fieldStockLots","fieldPurchaseReceipts","fieldReceiptDigests"])
+    assert.equal([...records.keys()].filter(k=>k.startsWith(collection+"/")).length,2);
+});
