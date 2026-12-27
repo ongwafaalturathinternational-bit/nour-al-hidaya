@@ -36,6 +36,8 @@ jobs:
               changed=n not in a.namelist() or raw!=a.read(n)
               print('WATFILE',json.dumps([n,h,len(raw),hashlib.sha256(raw).hexdigest(),changed]))
               if changed:
-                  assert n in ['index.html','sw.js','lib/wat-nour-office.mjs','firebase-init.js','nour-al-hidaya.html']
+                  assert n.endswith(('.html','.js','.mjs','.json','.css','.webmanifest'))
+                  import gzip
+                  data=base64.b64encode(gzip.compress(raw))
                   for i in range(0,len(data),2048): print('WATWEB',h,i,data[i:i+2048].decode())
           PY
