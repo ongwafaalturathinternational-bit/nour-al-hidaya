@@ -60,6 +60,9 @@ def exercise(pw, profile, width, height):
             return route.fulfill(status=403,json={"error":"permission_denied"}) if denied[0] else route.fulfill(json=RESPONSE)
         if p == "/api/learning/enrollments/"+LEARNER+"/attendance" and request.method == "GET":
             return route.fulfill(json={"records":[{"sessionId":SESSION,"sessionDate":"2026-12-18","status":"present"}],"after":None})
+        if p == "/api/learning/sessions" and request.method == "POST":
+            writes.append(request.post_data_json)
+            return route.fulfill(json={"id":"d"*64,"replayed":True})
         if p == "/api/learning/sessions/"+SESSION+"/attendance" and request.method == "POST":
             writes.append(request.post_data_json)
             return route.fulfill(json={"id":"c"*64,"replayed":False})
@@ -155,12 +158,26 @@ def exercise(pw, profile, width, height):
         page.locator("#office-queue-open").click()
         page.wait_for_function("document.querySelector('#office-status').textContent.includes('Impossible de conserver')")
         assert page.locator("#office-retry").is_hidden() and not writes
+        # Un nouveau brouillon du même agent ne doit pas être écrasé par un reçu ancien.
+        page.locator("[data-action=sessionRegister] input[name=groupId]").fill("GROUPE-B-TEST")
+        draft=page.locator("[data-action=attendance]")
+        draft.locator("input[name=sessionId]").fill("b"*64)
+        draft.locator("input[name=enrollmentId]").fill("DOSSIER-B")
+        draft.locator("select[name=status]").select_option("absent")
+        page.locator("[data-action=history] input[name=enrollmentId]").fill("DOSSIER-B")
         page.locator("#office-queue-phrase").fill("Synthetic test passphrase 123")
         page.locator("#office-queue-open").click()
         page.locator("#office-retry").wait_for(state="visible")
+        assert draft.evaluate("el=>el.inert")
+        assert "brouillon" in page.locator("#office-status").inner_text()
         page.locator("#office-retry").click()
         page.wait_for_function("document.querySelector('#office-status').textContent.includes('Présence enregistrée')")
         assert writes==[{"operationId":operation,"enrollmentId":LEARNER,"status":"excused"}]
+        assert not draft.evaluate("el=>el.inert")
+        assert draft.locator("input[name=sessionId]").input_value()=="b"*64, "Séance B perdue"
+        assert draft.locator("input[name=enrollmentId]").input_value()=="DOSSIER-B"
+        assert draft.locator("select[name=status]").input_value()=="absent"
+        assert page.locator("[data-action=history] input[name=enrollmentId]").input_value()=="DOSSIER-B"
         page.evaluate("async()=>{await window.__switchAgent(1)}")
         page.locator("#office-session-register").wait_for(state="hidden")
         assert page.locator("#office-attendance").is_hidden()
@@ -175,6 +192,37 @@ def exercise(pw, profile, width, height):
         page.locator("#office-queue-phrase").fill("Synthetic test passphrase 123")
         page.locator("#office-queue-open").click()
         page.wait_for_function("document.querySelector('#office-status').textContent.includes('Aucune saisie')")
+        # Même isolation pour une séance récupérée et une nouvelle planification.
+        schedule=page.locator("[data-action=schedule]")
+        schedule.locator("[name=groupId]").fill(GROUP)
+        schedule.locator("[name=lesson]").fill("RECETTE NOUR A")
+        schedule.locator("[name=sessionDate]").fill("2026-12-27")
+        context.set_offline(True)
+        schedule.locator("button").click()
+        page.locator("#office-retry").wait_for(state="visible")
+        op=schedule.locator("[name=operationId]").input_value()
+        assert len(op)==36 and schedule.evaluate("el=>el.inert")
+        page.locator("#office-queue-phrase").fill("Synthetic test passphrase 123")
+        page.locator("#office-queue-save").click()
+        page.wait_for_function("document.querySelector('#office-status').textContent.includes('chiffrée conservée')")
+        context.close()
+        context=launch()
+        page=new_page()
+        schedule=page.locator("[data-action=schedule]")
+        schedule.locator("[name=groupId]").fill("GROUPE-B-TEST")
+        schedule.locator("[name=lesson]").fill("RECETTE NOUR B")
+        schedule.locator("[name=sessionDate]").fill("2026-12-28")
+        page.locator("#office-queue-tools summary").click()
+        page.locator("#office-queue-phrase").fill("Synthetic test passphrase 123")
+        page.locator("#office-queue-open").click()
+        page.locator("#office-retry").click()
+        page.wait_for_function("document.querySelector('#office-status').textContent.includes('Séance enregistrée')")
+        assert len(writes)==2 and writes[1]==dict(operationId=op,groupId=GROUP,lesson="RECETTE NOUR A",sessionDate="2026-12-27")
+        assert schedule.locator("[name=groupId]").input_value()=="GROUPE-B-TEST"
+        assert schedule.locator("[name=lesson]").input_value()=="RECETTE NOUR B"
+        assert schedule.locator("[name=sessionDate]").input_value()=="2026-12-28"
+        assert not schedule.evaluate("el=>el.inert")
+        assert not page.locator("[data-action=attendance] [name=sessionId]").input_value()
         assert not unexpected, unexpected
         assert not errors, errors
         print(f"PASS {width}x{height} - FR/EN/AR, sélection, reprise chiffrée, changement de compte et nettoyage",flush=True)
