@@ -1,0 +1,55 @@
+name: Cycle 10 • Isolement des émulateurs vides
+on:
+  pull_request:
+    branches: [codex/cycle9-nour-reprise]
+    paths: ['.github/workflows/cycle10-isolation.yml']
+permissions: {}
+jobs:
+  isolation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Précharger les outils publics sans dépôt ni identifiants
+        run: |
+          mkdir empty && cd empty
+          cat > Dockerfile <<'EOF'
+          FROM eclipse-temurin:25-jre AS java
+          FROM node:24-bookworm
+          COPY --from=java /opt/java/openjdk /opt/java/openjdk
+          ENV PATH="/opt/java/openjdk/bin:${PATH}" CI=true FIREBASE_CLI_DISABLE_USAGE_REPORTING=true
+          WORKDIR /opt/check
+          RUN npm install --ignore-scripts --no-audit --no-fund firebase-tools@16.0.1 firebase-admin@13.6.0
+          RUN node_modules/.bin/firebase setup:emulators:firestore && mkdir -p /opt/cache && cp /root/.cache/firebase/emulators/cloud-firestore-emulator-v1.23.0.jar /opt/cache/
+          ENV FIREBASE_EMULATORS_PATH=/opt/cache
+          RUN echo '05fc86a1b77fd2c2cb145b54a23755a48fdd990699aff2916b8d560bff55867a  /opt/cache/cloud-firestore-emulator-v1.23.0.jar' | sha256sum -c - && find node_modules/firebase-tools/lib/emulator/auth -type f -name '*.js' -print0 | sort -z | xargs -0 sha256sum | sha256sum | grep ^91d11424238fb22f1a7a7b213523d7c4e6dc27e5368937f787d6672a9648ac40
+          COPY check.cjs .
+          USER node
+          WORKDIR /tmp
+          ENV HOME=/tmp
+          EOF
+          cat > check.cjs <<'EOF'
+          const assert=require('node:assert/strict'),fs=require('node:fs')
+          ;(async()=>{
+            assert.equal(process.getuid(),1000)
+            assert.deepEqual(Object.keys(require('node:os').networkInterfaces()),['lo'])
+            assert.equal(fs.readFileSync('/proc/net/route','utf8').trim().split('\n').length,1)
+            assert(!Object.keys(process.env).some(k=>/GITHUB_TOKEN|GOOGLE_APPLICATION_CREDENTIALS|FIREBASE_TOKEN|ACTIONS_RUNTIME_TOKEN/.test(k)))
+            assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:8080')
+            assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST,'127.0.0.1:9099')
+            for(const url of ['http://127.0.0.1:9099/emulator/v1/projects/demo-c8-tx-01/config','http://127.0.0.1:8080/']){
+              const r=await fetch(url,{redirect:'error'})
+              console.log('GET local',r.status);assert(r.ok)
+            }
+            console.log('PASS isolation et émulateurs officiels vides')
+          })().catch(e=>{console.error(e.message);process.exitCode=1})
+          EOF
+          docker build -q -t wat-empty .
+          docker image inspect wat-empty --format '{{.Id}}'
+      - name: Démarrer sans réseau, volumes, capacités ni écriture persistante
+        run: |
+          docker run --rm --name wat-empty --network none --read-only --cap-drop ALL --security-opt no-new-privileges --tmpfs /tmp:rw,nosuid,nodev,mode=1777 --memory 3g --pids-limit 400 wat-empty bash -ec '
+            node -v; java -version
+            echo "{\"emulators\":{\"auth\":{\"host\":\"127.0.0.1\",\"port\":9099},\"firestore\":{\"host\":\"127.0.0.1\",\"port\":8080},\"ui\":{\"enabled\":false}}}" >firebase.json
+            /opt/check/node_modules/.bin/firebase emulators:exec --project demo-c8-tx-01 --only auth,firestore "node /opt/check/check.cjs"
+          '
+          test -z "$(docker ps -aq --filter name=^/wat-empty$)"
