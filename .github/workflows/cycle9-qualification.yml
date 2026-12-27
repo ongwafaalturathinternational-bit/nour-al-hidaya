@@ -1,0 +1,94 @@
+name: Cycle 9 • Qualification de V44 sans déploiement
+on:
+  pull_request:
+    branches: [codex/cycle8-v44]
+    paths: ['qualification/**', '.github/workflows/cycle9-qualification.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash qualification/paquet-v44.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Contrôler les ressources publiques sans session
+        run: |
+          set -euo pipefail
+          for name in index.html firebase-init.js sw.js lib/wat-nour-office.mjs lib/wat-nour-write-receipt.mjs nour-al-hidaya.html; do
+            route="${name%.html}"
+            if [[ "$name" == index.html ]]; then route=""; fi
+            curl -fsS --max-time 25 --compressed -H 'Cache-Control: no-cache' "https://wat-connect-staging.ongwafaalturathinternational.workers.dev/$route" -o "$RUNNER_TEMP/body"
+            sha256sum "$RUNNER_TEMP/body" "web-dist/$name"
+            cmp "$RUNNER_TEMP/body" "web-dist/$name"
+            if [[ "$name" == index.html ]]; then grep -o 'data-wat-staging-revision="[^"]*"' "$RUNNER_TEMP/body"; fi
+          done
+          status=$(curl -sS --max-time 15 -o "$RUNNER_TEMP/anonymous" -w '%{http_code}' https://wat-connect-staging.ongwafaalturathinternational.workers.dev/api/staff/recipe/app-check)
+          echo "App Check sans session ni attestation HTTP $status"
+          test "$status" = 401
+          test ! -s "$RUNNER_TEMP/anonymous"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --test tests/staff-appcheck-probe.test.mjs tests/learning-api-app-check.test.js tests/staff-verified-context.test.mjs tests/learning-api-staff-auth.test.js
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - run: bash qualification/paquet-v44.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: bash qualification/android.sh
+  synchronisation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - run: bash qualification/paquet-v44.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Préparer les outils de recette locaux
+        run: |
+          npm install --ignore-scripts --no-save --no-audit --no-fund firebase-tools@16.0.1 firebase-admin
+          python -m pip install playwright==1.56.0
+      - name: Contrôler la possibilité d’isoler le réseau sans lancer de transaction
+        run: |
+          sudo unshare --net bash -ec 'ip link set lo up; ip -br link; test -z "$(ip route)"; test -z "$(ip -6 route show default)"; test "$(ip -o link show | cut -d: -f2 | xargs)" = lo'
+          echo "Runner $RUNNER_OS $RUNNER_ARCH $ImageOS $ImageVersion"
+          sha256sum qualification/synchronisation.py tests/campaign-{registers.test,memory-fixtures}.mjs workers/field-api/src/campaign-{receipt,service,staging-store}.mjs firestore.rules
+      - name: Deux navigateurs sur Auth et Firestore locaux
+        run: |
+          node_modules/.bin/firebase emulators:exec --only auth,firestore --project demo-wat-connect 'python qualification/synchronisation.py'
+      - name: Attester les outils et les émulateurs
+        if: always()
+        run: |
+          node --version
+          java -version
+          node_modules/.bin/firebase --version
+          sha256sum "$HOME"/.cache/firebase/emulators/*firestore*.jar
+          find node_modules/firebase-tools/lib/emulator/auth -type f -name '*.js' -print0 | sort -z | xargs -0 sha256sum | sha256sum
+          test -d node_modules/firebase-tools/lib/emulator/auth
