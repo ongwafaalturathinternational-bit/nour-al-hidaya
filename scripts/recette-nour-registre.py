@@ -236,6 +236,7 @@ def campaign_ui(pw,width,height):
         ctx=browser.new_context(viewport={"width":width,"height":height},service_workers="block",
             is_mobile=width<500,has_touch=width<500)
         attempts,errors=[],[]
+        access_calls=[]
         def intercept(route):
             req=route.request
             if req.url==ORIGIN+"/projets":
@@ -245,7 +246,13 @@ def campaign_ui(pw,width,height):
             assert req.method=="POST" and data["projectId"]=="project-1" and "actorUid" not in data
             assert req.headers["authorization"]=="Bearer synthetic-token"
             assert req.headers["x-firebase-appcheck"]=="synthetic-app-check"
-            if data["action"]=="access":return route.fulfill(json={"ok":True,"actions":["report","distribute"]})
+            if data["action"]=="access":
+                access_calls.append(data)
+                if len(access_calls)%2:return route.fulfill(status=503,json={"ok":False})
+                return route.fulfill(json={"ok":True,"actions":["report","distribute","receive"]})
+            if data["action"]=="receive":
+                assert data["expectedRevision"]==1
+                return route.fulfill(json={"ok":True,"lotId":"LOT-TEST","units":12,"replayed":data["purchaseId"]=="ACHAT-T"})
             attempts.append(data)
             if len(attempts)%2:return route.fulfill(status=503,json={"ok":False})
             return route.fulfill(json={"ok":True,"remaining":7,"receiptReference":"test-receipt"})
@@ -266,8 +273,23 @@ def campaign_ui(pw,width,height):
               WATPilotage.project({id:"project-1",code:"P",name:"TEST"},WATFirebase.auth.currentUser,["projects.read"]);
             }""",lang)
             page.locator("summary").click()
+            page.wait_for_function("document.querySelector('details p').textContent.length>0")
+            assert page.locator("details form").count()==0
+            page.locator("summary").click()
+            page.wait_for_timeout(100)
+            page.locator("summary").click()
+            page.locator("select").select_option("receive")
+            assert page.locator("option").count()==3
+            for purchase in ["ACHAT-1","ACHAT-T"]:
+                page.locator('input[name="purchaseId"]').fill(purchase)
+                page.locator('input[name="expectedRevision"]').fill("1")
+                page.locator("details button").click()
+                page.wait_for_function("p=>document.querySelector('details p').textContent.includes(p)",arg=purchase)
+                response=page.locator("details p").inner_text()
+                assert "LOT-TEST" in response and "12" in response
+                marker={"fr":"Aucun ajout","en":"No stock added","ar":"لم تُضف"}[lang]
+                assert (marker in response)==(purchase=="ACHAT-T"),response
             page.locator("select").select_option("distribute")
-            assert page.locator("option").count()==2
             for name,value in dict(lotId="lot",trackingRef="req",units="3",expectedRevision="1",expectedRequestRevision="1").items():
                 page.locator(f"input[name={name}]").fill(value)
             page.locator("details button").click()
