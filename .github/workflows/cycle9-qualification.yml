@@ -73,7 +73,7 @@ jobs:
           python -m pip install playwright==1.56.0
       - name: Contrôler la possibilité d’isoler le réseau sans lancer de transaction
         run: |
-          sudo unshare --net bash -ec 'ip link set lo up; ip -br link; test -z "$(ip route)"; test -z "$(ip -6 route show default)"; test "$(ls /sys/class/net)" = lo'
+          sudo unshare --net bash -ec 'ip link set lo up; ip -br link; test -z "$(ip route)"; test -z "$(ip -6 route show default)"; test "$(ip -o link show | cut -d: -f2 | xargs)" = lo'
           echo "Runner $RUNNER_OS $RUNNER_ARCH $ImageOS $ImageVersion"
           sha256sum qualification/synchronisation.py tests/campaign-{registers.test,memory-fixtures}.mjs workers/field-api/src/campaign-{receipt,service,staging-store}.mjs firestore.rules
       - name: Deux navigateurs sur Auth et Firestore locaux
