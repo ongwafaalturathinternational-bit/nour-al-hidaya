@@ -28,6 +28,10 @@ jobs:
             cmp "$RUNNER_TEMP/body" "web-dist/$name"
             if [[ "$name" == index.html ]]; then grep -o 'data-wat-staging-revision="[^"]*"' "$RUNNER_TEMP/body"; fi
           done
+          status=$(curl -sS --max-time 15 -o "$RUNNER_TEMP/anonymous" -w '%{http_code}' https://wat-connect-staging.ongwafaalturathinternational.workers.dev/api/staff/recipe/app-check)
+          echo "App Check sans session ni attestation HTTP $status"
+          test "$status" = 401
+          test ! -s "$RUNNER_TEMP/anonymous"
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -63,7 +67,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
       - run: bash qualification/paquet-v44.sh
         env:
           GH_TOKEN: ${{ github.token }}

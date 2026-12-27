@@ -4,12 +4,20 @@ set -euo pipefail
 export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
 image='system-images;android-31;google_apis;x86_64'
 sdkmanager "platforms;android-36" "build-tools;36.0.0" "emulator" "$image" >/dev/null
-echo no | avdmanager create avd -n wat44 -k "$image" --device pixel_4
+export ANDROID_USER_HOME="$RUNNER_TEMP/wat-device"
+export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+mkdir -p "$ANDROID_AVD_HOME"
+avdmanager create avd -n wat44 -k "$image" --device pixel_4 --path "$ANDROID_AVD_HOME/wat44.avd" <<<no
+test -s "$ANDROID_AVD_HOME/wat44.avd/config.ini"
+printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-31\n' "$ANDROID_AVD_HOME/wat44.avd" > "$ANDROID_AVD_HOME/wat44.ini"
+emulator -list-avds | grep -Fx wat44
 sudo chgrp "$(id -gn)" /dev/kvm
 sudo chmod g+rw /dev/kvm
 emulator -avd wat44 -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader_indirect -cores 2 -memory 2048 >/tmp/emulator.log 2>&1 &
 pid=$!
 trap 'kill "$pid" 2>/dev/null || true' EXIT
+sleep 4
+kill -0 "$pid" || { tail /tmp/emulator.log; exit 1; }
 timeout 150 adb wait-for-device || { tail /tmp/emulator.log; exit 1; }
 npm install --no-audit --no-fund --ignore-scripts
 node scripts/android-pilot.mjs pilot
