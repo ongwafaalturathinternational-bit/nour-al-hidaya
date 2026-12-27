@@ -1,0 +1,40 @@
+name: Sauvegarde indépendante WAT V43
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/wat-sauvegarde-v43.yml"
+permissions:
+  contents: read
+jobs:
+  sauvegarde:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 876e560624b527e408701d91b92cc779a3c55f7f
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Préparer et relire la chaîne Git du candidat
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "876e560624b527e408701d91b92cc779a3c55f7f"
+          git merge-base --is-ancestor 7f596a67f840c553982d06c3172f4c21f48c9dad HEAD
+          git branch sauvegarde-v43 HEAD
+          git bundle create WAT-V43.bundle refs/heads/sauvegarde-v43
+          git bundle verify WAT-V43.bundle
+          git clone --single-branch -b sauvegarde-v43 WAT-V43.bundle "$RUNNER_TEMP/relecture"
+          git -C "$RUNNER_TEMP/relecture" fsck --full
+          test "$(git -C "$RUNNER_TEMP/relecture" rev-parse HEAD)" = "$(git rev-parse HEAD)"
+          git rev-list --count HEAD > commits.txt
+          git for-each-ref --format='%(objectname) %(refname)' refs/remotes/origin > references.txt
+          sha256sum WAT-V43.bundle > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WAT-V43-git
+          retention-days: 2
+          path: |
+            WAT-V43.bundle
+            SHA256SUMS
+            commits.txt
+            references.txt
