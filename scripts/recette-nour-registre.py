@@ -54,6 +54,8 @@ def exercise(pw, profile, width, height):
                 body="window.WAT_ENABLE_NOUR_OFFICE=true;window.WAT_NOUR_AVAILABLE_SCOPES="+json.dumps(SCOPES)+";")
         if p == "/firebase-init.js":
             return route.fulfill(content_type="application/javascript",body=MOCK)
+        if p == "/api/learning/groups/"+GROUP+"/enrollments" and request.method == "GET":
+            return route.fulfill(json={"enrollments":RESPONSE["attendanceLearners"],"after":"suite"})
         if p == "/api/learning/groups/"+GROUP+"/sessions" and request.method == "GET":
             return route.fulfill(status=403,json={"error":"permission_denied"}) if denied[0] else route.fulfill(json=RESPONSE)
         if p == "/api/learning/enrollments/"+LEARNER+"/attendance" and request.method == "GET":
@@ -114,7 +116,13 @@ def exercise(pw, profile, width, height):
             assert page.evaluate("document.documentElement.scrollWidth<=window.innerWidth+2"), f"overflow {width} {lang}"
         register_group=page.locator("[data-action=sessionRegister] input[name=groupId]")
         await_history=page.locator("#office-history-summary")
+        page.locator("[data-action=directory] button").click()
+        page.locator("#office-directory-export").wait_for()
+        assert LEARNER in page.locator("#office-directory-items").inner_text()
         register_group.fill("GROUPE-B-TEST")
+        assert not page.locator("#office-directory-items").inner_text()
+        assert page.locator("#office-directory-export").is_hidden()
+        assert page.locator("#office-directory-next").is_hidden()
         assert sess.input_value()==learner.input_value()==""
         assert page.locator("[data-action=history] input[name=enrollmentId]").input_value()==""
         assert not await_history.inner_text() and not writes
@@ -127,6 +135,7 @@ def exercise(pw, profile, width, height):
         page.locator("[data-action=attendance] button").click()
         page.locator("#office-retry").wait_for(state="visible")
         assert not writes and not register_group.is_editable()
+        assert not page.locator("[data-action=directory] input").is_editable()
         page.locator("#office-queue-tools summary").click()
         page.locator("#office-queue-phrase").fill("Synthetic test passphrase 123")
         page.locator("#office-queue-save").click()
