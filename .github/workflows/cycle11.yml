@@ -1,0 +1,112 @@
+name: Cycle 11 • Réception Web et outils hors ligne
+on:
+  pull_request:
+    branches: [codex/cycle10-nour-reconnexion]
+    paths: [".github/workflows/cycle11.yml","qualification/cycle11-android.sh"]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  reception:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Comparer toutes les ressources publiques sans session
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17996577542/zip" > web.zip
+          unset GH_TOKEN
+          echo 'f852655768d59dea72d0fbab7298262c9df39f887163f2df9be0f0670770c572  web.zip' | sha256sum -c
+          unzip -q web.zip -d web-dist
+          cd web-dist
+          test "$(find . -type f|wc -l)" = 48
+          base=https://wat-connect-staging.ongwafaalturathinternational.workers.dev
+          find . -type f | sort | while read -r name; do
+            route="${name#./}"
+            route="${route%.html}"
+            if [[ "$route" == index ]]; then route=""; fi
+            curl -fsS --max-time 20 --retry 2 --compressed -H 'Cache-Control: no-cache' "$base/$route" -o "$RUNNER_TEMP/body"
+            cmp "$RUNNER_TEMP/body" "$name"
+            sha256sum "$name"
+          done
+          grep -o 'data-wat-staging-revision="c1504072b103d58dbbb82a35ef8154acd843eb6c"' index.html
+          test "$(curl -sS -o /dev/null -w '%{http_code}' "$base/api/staff/recipe/app-check")" = 401
+          echo 'PASS sonde anonyme 401'
+  outils:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Précharger les outils officiels sans aucune exécution métier
+        id: pieces
+        run: |
+          curl -fsSL --retry 2 https://storage.googleapis.com/firebase-preview-drop/emulator/cloud-firestore-emulator-v1.23.0.jar -o fs.jar
+          echo '05fc86a1b77fd2c2cb145b54a23755a48fdd990699aff2916b8d560bff55867a  fs.jar' | sha256sum -c
+          jlink --add-modules java.se,jdk.unsupported,jdk.crypto.ec,jdk.management,jdk.net,jdk.charsets,jdk.zipfs,jdk.httpserver,jdk.naming.dns --strip-debug --no-header-files --no-man-pages --output jre
+          tar cf - fs.jar jre | split -b 27M -d - part
+          sha256sum part*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: outil-00
+          path: part00
+          if-no-files-found: ignore
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: outil-01
+          path: part01
+          if-no-files-found: ignore
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: outil-02
+          path: part02
+          if-no-files-found: ignore
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: outil-03
+          path: part03
+          if-no-files-found: ignore
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: outil-04
+          path: part04
+          if-no-files-found: ignore
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: outil-05
+          path: part05
+          if-no-files-found: ignore
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: outil-06
+          path: part06
+          if-no-files-found: ignore
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: outil-07
+          path: part07
+          if-no-files-found: ignore
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: outil-08
+          path: part08
+          if-no-files-found: ignore
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: outil-09
+          path: part09
+          if-no-files-found: ignore
+          retention-days: 1
