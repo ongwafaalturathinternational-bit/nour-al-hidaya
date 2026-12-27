@@ -1,0 +1,41 @@
+name: Cycle 10 • Contrôle en lecture seule des paquets publics
+on:
+  pull_request:
+    branches: [codex/cycle9-nour-reprise]
+    paths: ['.github/workflows/cycle10-web.yml']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  comparer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Vérifier les deux ZIP, relever les fichiers publics modifiés
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for id in 17980090386 17993683999; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$id.zip"
+          done
+          echo '2977fe44f42ebfec3710675783bbb36c274b9f7ced7c69bbbd0eac50aafd4506  17980090386.zip' | sha256sum -c
+          echo 'f3e5ae570253ecd292e889603e65c18ea4dc8c9398cce1eb80738a00a38f8244  17993683999.zip' | sha256sum -c
+          unset GH_TOKEN
+          pip install --quiet blake3==1.0.8
+          python - <<'PY'
+          from zipfile import ZipFile
+          import base64,hashlib,json,pathlib,blake3
+          a,b=map(ZipFile,['17980090386.zip','17993683999.zip'])
+          assert len(set(b.namelist()))==len(b.namelist())
+          for n in b.namelist():
+              if n.endswith('/'): continue
+              raw=b.read(n)
+              data=base64.b64encode(raw)
+              h=blake3.blake3(data+pathlib.Path(n).suffix[1:].encode()).hexdigest()[:32]
+              changed=n not in a.namelist() or raw!=a.read(n)
+              print('WATFILE',json.dumps([n,h,len(raw),hashlib.sha256(raw).hexdigest(),changed]))
+              if changed:
+                  assert n in ['index.html','sw.js','lib/wat-nour-office.mjs','firebase-init.js','nour-al-hidaya.html']
+                  for i in range(0,len(data),2048): print('WATWEB',h,i,data[i:i+2048].decode())
+          PY
