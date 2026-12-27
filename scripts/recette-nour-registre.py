@@ -56,6 +56,8 @@ def exercise(pw, profile, width, height):
             return route.fulfill(content_type="application/javascript",body=MOCK)
         if p == "/api/learning/groups/"+GROUP+"/sessions" and request.method == "GET":
             return route.fulfill(status=403,json={"error":"permission_denied"}) if denied[0] else route.fulfill(json=RESPONSE)
+        if p == "/api/learning/enrollments/"+LEARNER+"/attendance" and request.method == "GET":
+            return route.fulfill(json={"records":[{"sessionId":SESSION,"sessionDate":"2026-12-18","status":"present"}],"after":None})
         if p == "/api/learning/sessions/"+SESSION+"/attendance" and request.method == "POST":
             writes.append(request.post_data_json)
             return route.fulfill(json={"id":"c"*64,"replayed":False})
@@ -99,6 +101,9 @@ def exercise(pw, profile, width, height):
         sess=page.locator("[data-action=attendance] input[name=sessionId]")
         learner=page.locator("[data-action=attendance] input[name=enrollmentId]")
         assert sess.input_value()==SESSION and learner.input_value()==LEARNER
+        page.get_by_role("button",name="Consulter ses présences",exact=True).click()
+        page.locator("#office-history-summary").filter(has_text="100%").wait_for()
+        assert sess.input_value()==SESSION and learner.input_value()==LEARNER and not writes
         assert page.locator("[data-action=history] input[name=enrollmentId]").input_value()==LEARNER
         for lang,direction,title in [("en","ltr","Class session register"),("ar","rtl","سجل الحصص"),("fr","ltr","Registre des séances")]:
             page.locator("[data-lang="+lang+"]").click()

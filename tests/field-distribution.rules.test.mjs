@@ -391,12 +391,18 @@ test("Lot 14 T1–T4 : réception approuvée, séparation, sortie, retour et pi�
     assert.equal((await receive(req)).reason,"budget_changed");
     await budget.update({revision:2});
     assert.equal((await receive(req)).reason,"proof_unverified");
+    await evidence.update({submittedBy:"deposant-test"});
+    assert.equal((await receive(req)).reason,"proof_unverified");
     await evidence.update({verifiedBy:verifier});
     assert.equal((await receive(req)).reason,"proof_changed");
     assert.equal((await db.doc("fieldStockLots/"+lotId).get()).exists,false);
     scan=original;
     const receipts=await Promise.all([receive(req),receive(req)]);
     assert.deepEqual(receipts.map(x=>x.replayed).sort(),[false,true]);
+    const secondActor="second-agent-test";
+    await db.doc("testGrants/"+secondActor).set({projectId,active:true});
+    assert.equal((await receive({...req,actorUid:secondActor})).reason,"receipt_conflict");
+    assert.equal((await db.doc("fieldPurchaseReceipts/"+purchaseId).get()).data().actorUid,actorUid);
     const options={...deps,authorize,authorizeReport:authorize,authorizeReturn:authorize,
       authorizeProofReview:async input=>input.actorUid===verifier&&input.projectId===projectId,
       readProofOriginal:async()=>back,authorizeFinanceReconciliation:authorize,

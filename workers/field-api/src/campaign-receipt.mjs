@@ -29,7 +29,7 @@ export function createCampaignReceipt({app,getFirestore,authorizeReceipt,readOri
         return no("budget_changed");
       if(!proof||proof.projectId!==projectId||proof.purchaseId!==purchaseId||
         proof.revision!==p.evidenceRevision||proof.units!==p.units||proof.status!=="verified"||
-        !id(proof.verifiedBy)||!id(proof.submittedBy)||proof.verifiedBy===proof.submittedBy||
+        !id(proof.verifiedBy)||!id(proof.submittedBy)||proof.verifiedBy===proof.submittedBy||proof.verifiedBy===actorUid||
         !/^[a-f0-9]{64}$/.test(proof.digest))return no("proof_unverified");
       return {ok:true,projectId,purchaseId,revision:p.revision,lotId:p.lotId,units:p.units,
         amountXof:p.amountXof,budgetId:p.budgetId,budgetRevision:p.budgetRevision,
@@ -52,7 +52,7 @@ export function createCampaignReceipt({app,getFirestore,authorizeReceipt,readOri
       const used=db.doc("fieldReceiptDigests/"+digest);
       const prior=(await tx.get(receipt)).data(), stock=(await tx.get(lot)).data(), seen=(await tx.get(used)).data();
       if(prior){
-        if(!stock||stock.projectId!==projectId||stock.received!==units||seen?.purchaseId!==purchaseId||
+        if(prior.actorUid!==actorUid||!stock||stock.projectId!==projectId||stock.received!==units||seen?.purchaseId!==purchaseId||
           prior.lotId!==lotId||prior.units!==units||prior.digest!==digest||
           Object.keys(trace).some(k=>trace[k]!==prior[k]))return no("receipt_conflict");
         return {ok:true,lotId,units,replayed:true};
