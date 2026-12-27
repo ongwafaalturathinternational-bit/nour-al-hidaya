@@ -1,0 +1,34 @@
+name: Cycle 9 • Qualification de V44 sans déploiement
+on:
+  pull_request:
+    branches: [codex/cycle8-v44]
+    paths: ['qualification/**', '.github/workflows/cycle9-qualification.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash qualification/paquet-v44.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Contrôler les ressources publiques sans session
+        run: |
+          set -euo pipefail
+          for name in index.html firebase-init.js sw.js lib/wat-nour-office.mjs lib/wat-nour-write-receipt.mjs nour-al-hidaya.html; do
+            route="${name%.html}"
+            if [[ "$name" == index.html ]]; then route=""; fi
+            curl -fsS --max-time 25 --compressed -H 'Cache-Control: no-cache' "https://wat-connect-staging.ongwafaalturathinternational.workers.dev/$route" -o "$RUNNER_TEMP/body"
+            sha256sum "$RUNNER_TEMP/body" "web-dist/$name"
+            cmp "$RUNNER_TEMP/body" "web-dist/$name"
+            if [[ "$name" == index.html ]]; then grep -o 'data-wat-staging-revision="[^"]*"' "$RUNNER_TEMP/body"; fi
+          done
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --test tests/staff-appcheck-probe.test.mjs tests/learning-api-app-check.test.js tests/staff-verified-context.test.mjs tests/learning-api-staff-auth.test.js
