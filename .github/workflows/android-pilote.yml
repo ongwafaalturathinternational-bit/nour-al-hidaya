@@ -1,0 +1,120 @@
+name: WAT pilote Android hors signature
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/android-pilote.yml"
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  build-pilote:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+        with:
+          ref: 876e560624b527e408701d91b92cc779a3c55f7f
+          persist-credentials: false
+
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Installer Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Configurer Android SDK
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          if [ -z "$SDKMANAGER" ]; then
+            echo "sdkmanager introuvable dans $SDK_ROOT"
+            exit 1
+          fi
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+          "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+
+      - name: Installer Capacitor
+        run: npm install --ignore-scripts --no-audit --no-fund
+
+      - name: Préparer les fichiers web avec Firebase staging
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17964559964/zip" > "$RUNNER_TEMP/web.zip"
+          echo "4220a4ece377693433a97e2073889954220d2c279453d32ad86090c03826aec9  $RUNNER_TEMP/web.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/web.zip" -d web-dist
+
+      - name: Vérifier le routage Firebase staging de l'APK
+        run: |
+          node --check web-dist/firebase-init.js
+          grep -Fq 'window.WAT_FIREBASE_ENV = "staging";' web-dist/firebase-init.js
+          grep -Fq "data-wat-staging-revision=\"$(git rev-parse HEAD)\"" web-dist/index.html
+
+      - name: Vérifier le précache du paquet web
+        run: node --test scripts/check-web-precache.mjs
+
+      - name: Préparer le canal pilote isolé
+        run: |
+          node scripts/android-pilot.mjs pilot
+          npx cap add android
+          node scripts/android-pilot.mjs version "43001"
+          echo 'android.buildTypes.debug.applicationIdSuffix = ".essai43"' >> android/app/build.gradle
+
+      - name: Générer les icônes natives Android
+        run: npx @capacitor/assets generate --android --iconBackgroundColor '#103047' --iconBackgroundColorDark '#103047' --splashBackgroundColor '#103047'
+
+      - name: Synchroniser les ressources web
+        run: npx cap sync android
+
+      - name: Construire l'APK de test
+        shell: bash
+        working-directory: android
+        run: |
+          log="$(mktemp "$RUNNER_TEMP/wat-android-gradle.XXXXXX")"
+          if ./gradlew --no-daemon assembleRelease assembleDebug 2>&1 | tee "$log"; then
+            exit 0
+          fi
+          if ! grep -Eq 'https://repo\.maven\.apache\.org/maven2/.*Received status code 429' "$log"; then
+            exit 1
+          fi
+          echo "::warning::Maven Central limite temporairement les téléchargements. Nouvelle tentative dans 30 secondes."
+          sleep 30
+          ./gradlew --no-daemon assembleRelease assembleDebug
+
+      - name: Vérifier le canal et préparer la signature locale
+        run: |
+          set -euo pipefail
+          sdk="$ANDROID_HOME/build-tools/36.0.0"
+          cp android/app/build/outputs/apk/release/app-release-unsigned.apk pilote.apk
+          "$sdk/aapt" dump badging pilote.apk > identite.txt
+          grep -F "package: name='org.wafaalturath.watconnect.staging.pilote' versionCode='43001'" identite.txt
+          if grep -q application-debuggable identite.txt; then exit 1; fi
+          min=$(awk -F"'" '/^sdkVersion:/{print $2}' identite.txt)
+          test "$min" -le 31
+          "$sdk/zipalign" -c -p 4 pilote.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk essai.apk
+          "$sdk/aapt" dump badging essai.apk > essai.txt
+          grep -F "package: name='org.wafaalturath.watconnect.staging.pilote.essai43'" essai.txt
+          "$sdk/apksigner" verify --verbose --print-certs essai.apk > certificat-essai.txt
+          git rev-parse HEAD > revision.txt
+          sha256sum pilote.apk essai.apk > empreinte.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pilote-non-signe
+          retention-days: 7
+          path: |
+            pilote.apk
+            essai.apk
+            essai.txt
+            certificat-essai.txt
+            identite.txt
+            revision.txt
+            empreinte.txt
