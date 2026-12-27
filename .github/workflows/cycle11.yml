@@ -1,0 +1,31 @@
+name: Cycle 11 • Réception Web et outils hors ligne
+on:
+  pull_request:
+    branches: [codex/cycle10-nour-reconnexion]
+    paths: [".github/workflows/cycle11.yml","qualification/cycle11-android.sh"]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Charger le paquet Web qualifié
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17996577542/zip" > web.zip
+          echo 'f852655768d59dea72d0fbab7298262c9df39f887163f2df9be0f0670770c572  web.zip' | sha256sum -c
+          unzip -q web.zip -d web-dist
+      - run: bash qualification/cycle11-android.sh
