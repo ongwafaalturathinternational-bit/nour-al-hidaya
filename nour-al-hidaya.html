@@ -2353,8 +2353,28 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(!t
 document.addEventListener("change",e=>{const t=e.target;if((t.tagName==="SELECT"||(t.tagName==="INPUT"&&t.type==="text"))&&A[t.dataset.a]){if(A[t.dataset.a](t.dataset.v,t)!==false)render()}});
 document.addEventListener("input",e=>{if(e.target.id==="refl"&&R.lesson){S.reflect[CUR()+":"+R.lesson.id]=e.target.value;save()}});
 document.addEventListener("change",e=>{if(e.target.id==="refl"&&R.lesson){const user=window.WATFirebase&&WATFirebase.auth.currentUser;if(user&&user.emailVerified)queueAndSyncLearning(user.uid,"reflection_"+R.lesson.id,{kind:"reflection",itemId:String(R.lesson.id),value:e.target.value,date:dayISO()}).catch(err=>console.error(err))}});
-window.addEventListener("online",()=>{if(S.role)render();const user=window.WATFirebase&&WATFirebase.ready&&WATFirebase.auth.currentUser;if(user&&user.emailVerified){Promise.all([syncPendingProgress(user.uid),syncPendingLearning(user.uid)]).then(([n,m])=>{if(n||m)toast((n+m)+" donnée(s) pédagogique(s) synchronisée(s).")}).catch(e=>console.error(e))}else{toast("Connexion Internet rétablie.")}});
-window.addEventListener("offline",()=>{if(S.role)render()});
+// Ne pas remplacer le DOM d’un formulaire pendant une saisie, même après perte du focus.
+function refreshNourNetworkView(){
+ if(S.role&&!document.querySelector('#app textarea,#app input:not([type="hidden"]),#app select,#app [contenteditable="true"]'))render();
+}
+let nourReconnectGeneration=0;
+window.addEventListener("online",async()=>{
+ const generation=firebaseAuthGeneration,round=++nourReconnectGeneration;
+ const user=window.WATFirebase&&WATFirebase.ready&&WATFirebase.auth.currentUser;
+ if(!user?.emailVerified){refreshNourNetworkView();toast("Connexion Internet rétablie.");return}
+ const uid=user.uid;
+ const active=()=>round===nourReconnectGeneration&&navigator.onLine&&isCurrentFirebaseSession(uid,generation)&&S.cur===uid&&S.role==="apprenant";
+ try{
+  const [n,m]=await Promise.all([syncPendingProgress(uid,generation),syncPendingLearning(uid,generation)]);
+  if(!active())return;
+  if(n||m)toast((n+m)+" donnée(s) pédagogique(s) synchronisée(s).");
+  const results=await Promise.allSettled([loadFirebaseProgress(uid,generation),loadFirebaseLearning(uid,generation)]);
+  if(!active())return;
+  for(const result of results)if(result.status==="rejected")console.error("Actualisation après reconnexion",result.reason);
+  save();refreshNourNetworkView();
+ }catch(error){console.error(error)}
+});
+window.addEventListener("offline",()=>{nourReconnectGeneration++;refreshNourNetworkView()});
 if(window.WATFirebase&&WATFirebase.ready){
  WATFirebase.auth.onAuthStateChanged(user=>{
   const generation=++firebaseAuthGeneration;
