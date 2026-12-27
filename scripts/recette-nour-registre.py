@@ -112,11 +112,21 @@ def exercise(pw, profile, width, height):
             assert page.locator("#office-session-register h2").text_content()==title
             assert sess.input_value()==SESSION and learner.input_value()==LEARNER
             assert page.evaluate("document.documentElement.scrollWidth<=window.innerWidth+2"), f"overflow {width} {lang}"
+        register_group=page.locator("[data-action=sessionRegister] input[name=groupId]")
+        await_history=page.locator("#office-history-summary")
+        register_group.fill("GROUPE-B-TEST")
+        assert sess.input_value()==learner.input_value()==""
+        assert page.locator("[data-action=history] input[name=enrollmentId]").input_value()==""
+        assert not await_history.inner_text() and not writes
+        page.locator("#office-select-group").click()
+        page.get_by_role("button",name="Choisir cette séance",exact=True).click()
+        page.get_by_role("button",name="Choisir ce dossier",exact=True).click()
+        assert sess.input_value()==SESSION and learner.input_value()==LEARNER
         page.locator("[data-action=attendance] select[name=status]").select_option("excused")
         context.set_offline(True)
         page.locator("[data-action=attendance] button").click()
         page.locator("#office-retry").wait_for(state="visible")
-        assert not writes
+        assert not writes and not register_group.is_editable()
         page.locator("#office-queue-tools summary").click()
         page.locator("#office-queue-phrase").fill("Synthetic test passphrase 123")
         page.locator("#office-queue-save").click()
