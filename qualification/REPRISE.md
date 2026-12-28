@@ -8,3 +8,6 @@ Serveur V50 conservé, 31 modules, 25 liaisons, paramètres identiques. Paquet W
 - Pilote non signé 876d777d0f5dc36d89b0b6135a0fe414812dffc9425f47299682a09ba2113384. Mode pilote63 sur support institutionnel hors ligne uniquement, aucune clé créée.
 
 A12 et PC disponibles. Attendre le résultat du démarrage hors connexion puis vérifier les versions privées entre appareils avec comptes fictifs. Mandat Formateur à confirmer avant App Check. Affectations nominatives, corrections privées et visa pédagogique réservés. Poursuivre validation documentaire et rapprochements métier sans élargir les droits. C8-TX-01 suspendu, témoin et rétention effective non établis. Aucune transaction réelle.
+
+## Recette physique V63 · retour de la Présidence
+Acquis sur Samsung A12 selon le constat communiqué par la Présidence : téléchargement, installation et ouverture sans Internet réussis. Ne pas les recommencer. Reprendre sur la navigation locale vers Nour, puis le compte apprenant fictif, la conservation hors connexion et les deux sens de synchronisation avec le PC. Ce constat ne qualifie ni l’attestation ni les mandats.
