@@ -1,0 +1,37 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import vm from "node:vm";
+
+test("App Check sur demande, refus du natif et suppression des résultats tardifs",async()=>{
+  const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
+  const user={emailVerified:true},elements={},$=id=>elements[id]??={};
+  let finish,calls=0;
+  const state={auth:{currentUser:user},environment:"staging",projectId:"wat-connect-staging",
+    probeWebAppCheck(){calls++;return new Promise(resolve=>finish=resolve)}};
+  const window={},location={origin:"https://wat-connect-staging.ongwafaalturathinternational.workers.dev"};
+  const context=vm.createContext({window,location,WATFirebase:state,$,tr:x=>x});
+  vm.runInContext(html.slice(html.indexOf("function canCheckWeb"),html.indexOf("async function access("))+
+    html.slice(html.indexOf("let authGeneration="),html.indexOf("function clearWorkspace()")),context);
+  const click=$("checkWebButton").onclick;
+  assert.equal(calls,0);
+  window.Capacitor={isNativePlatform:()=>true};
+  await click();
+  delete window.Capacitor;
+  $("checkWeb").hidden=true;
+  await click();
+  assert.equal(calls,0);
+  $("checkWeb").hidden=false;
+  const first=click();
+  await click();
+  assert.equal(calls,1);
+  finish({status:"verified",platform:"web"});
+  await first;
+  assert.match($("checkWebResult").textContent,/confirmé/);
+  const second=click();
+  vm.runInContext("++authGeneration",context);
+  $("checkWebResult").textContent="";
+  finish({status:"verified",platform:"web"});
+  await second;
+  assert.equal($("checkWebResult").textContent,"");
+});
