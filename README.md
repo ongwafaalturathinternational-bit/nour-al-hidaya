@@ -1,0 +1,1 @@
+Vérifier avec sha256sum -c SHA256SUMS. Pour chaque lot, concaténer ses segments dans l’ordre numérique avant de déchiffrer le flux GPG en privé avec la clé de conservation existante. Chaque flux restitue une archive tar. La base contient campagnes.bundle. Le dossier contient le complément preuves/cycle13.bundle.
