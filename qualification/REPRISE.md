@@ -12,3 +12,5 @@ GED Web V64 · PR #345 · a9cc41966c8cccaf0a5c16980a1a5c5ff281e86b · paquet 180
 - Pilote non signé 36bdf5eac49abdcee746b2a3e8ebc9489a13e9330371a3acfb3b703d57bfe843
 
 NH-62-01, NH-62-02 et NH-62-03 ouverts. Libellés non retrouvés dans les sources accessibles. Ne pas les assimiler aux constats V54 de la PR 333. Attendre la transmission d’origine. Mandats, neuf leçons et 44 questions, App Check, signature permanente et C8-TX-01 inchangés.
+
+A12 V63 · Présidence, suite hors connexion validée. Ouverture de Nour, « Commencer à apprendre », affichage de « Créer mon espace » et annulation sans saisie ni création de compte. Acquis. Suite en ligne avec boîte de recette contrôlée. Les trois descriptions NH-62 sont désormais reçues.
