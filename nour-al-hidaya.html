@@ -1329,9 +1329,12 @@ function workLesson(hw){
  const id=Number(/^personal_([0-9]+)_[a-f0-9-]{36}$/.exec(hw)?.[1]);
  return AVAIL.includes(id)?id:null;
 }
-function workEditor(){
+function workEditor(sourceId="",lesson=""){
  const user=window.WATFirebase?.auth.currentUser,generation=firebaseAuthGeneration;
  if(DEMO_MODE||!user?.emailVerified||S.cur!==user.uid||S.role!=="apprenant"||document.getElementById("personal-work"))return;
+ const source=sourceId?S.subs.find(x=>x.u===user.uid&&x.hw===sourceId&&typeof x.text==="string"):null;
+ const target=source?workLesson(source.hw):Number(lesson);
+ if((sourceId&&!source)||((sourceId||lesson)&&!AVAIL.includes(target)))return;
  const label=workLabel,dialog=document.createElement("dialog");
  dialog.id="personal-work";dialog.style.cssText="width:min(92vw,32rem);border:0;border-radius:16px;padding:16px;color:inherit";
  dialog.innerHTML=`<form class="list" autocomplete="off">
@@ -1342,13 +1345,22 @@ function workEditor(){
  <button class="btn ghost" type="button">${label("Annuler","Cancel","إلغاء")}</button></form>`;
  document.body.append(dialog);
  const form=dialog.querySelector("form"),answer=form.elements.answer;
+ if(source||lesson){
+  form.elements.lessonId.value=String(target);
+  form.elements.lessonId.disabled=true;
+  if(source)answer.value=source.text;
+ }
  const current=()=>dialog.isConnected&&isCurrentFirebaseSession(user.uid,generation)&&S.cur===user.uid&&S.role==="apprenant";
  dialog.onclose=()=>dialog.remove();
  form.querySelector('[type=button]').onclick=()=>dialog.close();
  form.onsubmit=async event=>{
   event.preventDefault();
   const value=answer.value.trim(),id=Number(form.elements.lessonId.value);
-  if(!current()||answer.readOnly||!AVAIL.includes(id))return;
+  if(!current()||answer.readOnly||!AVAIL.includes(id)||((source||lesson)&&id!==target))return;
+  if(source&&value===source.text.trim()){
+   form.querySelector("[role=alert]").textContent=label("Modifiez votre réponse avant de créer une version.","Edit your answer before saving a version.","عدّل إجابتك قبل حفظ نسخة جديدة.");
+   return;
+  }
   if(!value){answer.focus();return}
   const itemId="personal_"+id+"_"+crypto.randomUUID(),recordId="submission_"+itemId;
   const data={kind:"submission",itemId,value,date:dayISO()};
@@ -1357,7 +1369,7 @@ function workEditor(){
   const ok=await mutateLocalQueue(key,()=>current()&&enqueueLearning(user.uid,recordId,data)).catch(()=>false);
   if(!current())return;
   if(!ok){
-   answer.readOnly=form.elements.lessonId.disabled=false;
+   answer.readOnly=false;form.elements.lessonId.disabled=!!(source||lesson);
    form.querySelector("[role=alert]").textContent=label("Stockage indisponible. Copiez votre réponse.","Storage unavailable. Copy your answer.","التخزين غير متاح. انسخ إجابتك.");
    return;
   }
@@ -1366,7 +1378,7 @@ function workEditor(){
  };
  dialog.showModal();
 }
-document.addEventListener("click",event=>{if(event.target.closest("#app [data-personal-work]"))workEditor()});
+document.addEventListener("click",event=>{const b=event.target.closest("#app [data-personal-work]");if(b)workEditor(b.dataset.personalWork,b.dataset.workLesson)});
 function vDevoirsL(){
  const u=me();
  if(!DEMO_MODE&&u?.by==="firebase"){
@@ -1379,15 +1391,19 @@ function vDevoirsL(){
   const responses=S.subs.filter(item=>item.u===u.id&&typeof item.text==="string");
   const personal=responses.filter(x=>workLesson(x.hw)!==null);
   const covered=new Set(personal.map(x=>workLesson(x.hw)));
+  const follow=AVAIL.filter(n=>!covered.has(n)&&S.done[u.id]?.[n]);
+  const revise=item=>workLesson(item.hw)===null?"":`<button type="button" class="btn full" data-personal-work="${esc(item.hw)}">${workLabel("Reprendre dans une nouvelle version","Revise in a new version","مراجعة في نسخة جديدة")}</button>
+    <button type="button" class="btn ghost full" data-a="lesson" data-v="${workLesson(item.hw)}">${workLabel("Revoir la leçon et le quiz","Review lesson and quiz","مراجعة الدرس والاختبار")}</button>`;
   const caption=item=>{const n=workLesson(item.hw);if(n===null)return item.hw;
     const score=S.done[u.id]?.[n];
     return Lx(n).title+(score?" · Quiz "+score.s+"/"+score.t:"")+" · "+item.hw.slice(-6)};
   return `<h2>${esc(title)}</h2><p class="note">${esc(notice)}</p>
   <section class="card"><h3>${workLabel("Travaux personnels par leçon","Private work by lesson","أعمال شخصية حسب الدرس")} · ${covered.size}/${AVAIL.length}</h3>
+  ${follow.length?`<h4>${workLabel("Quiz réalisés sans travail écrit","Completed quizzes without written work","اختبارات مكتملة دون عمل كتابي")}</h4>${follow.map(n=>`<button type="button" class="btn ghost full" data-personal-work data-work-lesson="${n}">${workLabel("Écrire","Write","اكتب")} · ${esc(Lx(n).title)}</button>`).join("")}`:""}
   <button type="button" class="btn full" data-personal-work>${workLabel("Écrire un travail personnel","Write a personal response","كتابة عمل شخصي")}</button>
   <button type="button" class="btn ghost full" data-refresh-learner>${workLabel("Actualiser mes travaux","Refresh my work","تحديث أعمالـي")}</button></section>
   <div class="list">${responses.sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(item=>
-    `<details class="card"><summary>${esc(item.pending?pending:saved)} · ${esc(item.date)} · ${esc(caption(item))}</summary><p class="prose">${esc(item.text)}</p></details>`).join("")}</div>`;
+    `<details class="card"><summary>${esc(item.pending?pending:saved)} · ${esc(item.date)} · ${esc(caption(item))}</summary><p class="prose">${esc(item.text)}</p>${revise(item)}</details>`).join("")}</div>`;
  }
  return `<h2>Mes devoirs</h2><div class="list">${S.hw.map(h=>{const s=S.subs.find(x=>x.hw===h.id&&x.u===u.id);
   const st=s?(s.status==="corrigé"?`<span class="tag ok">Corrigé</span>`:s.pending?`<span class="tag warn">En attente d’envoi</span>`:`<span class="tag gold">Rendu</span>`):(h.due<dayISO()?`<span class="tag bad">En retard</span>`:`<span class="tag">À faire</span>`);
