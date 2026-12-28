@@ -1,4 +1,4 @@
-name: Cycle 12 • Vérification du Web V47
+name: Cycle 12 • Vérification du Web V47 et serveur 48
 on:
   push:
     branches: [codex/cycle12-recette]
@@ -28,3 +28,5 @@ jobs:
           grep -o 'data-wat-staging-revision="a964d9e1e98280e2f4b035418c33f0023d838b51"' index.html
           test "$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$base/api/staff/recipe/app-check")" = 401
           echo "PASS 401 anonyme"
+          test "$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$base/api/field/campaign")" = 404
+          echo 'PASS relais désactivé 404'
