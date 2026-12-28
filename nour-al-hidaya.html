@@ -1259,7 +1259,7 @@ function changeNourLanguage(language){
 }
 function langBar(){return `<div class="langs">${[["fr","Français"],["en","English"],["ar","العربية"]].map(([k,n])=>`<button type="button" data-a="lang" data-v="${k}" class="${S.set.lang===k?"on":""}" lang="${k}" aria-pressed="${S.set.lang===k}" translate="no">${n}</button>`).join("")}</div>`}
 const roleId=k=>{const o=k==="apprenant"?learner("u1"):S.accounts.find(a=>a.role===k&&a.active!==false);return o?o.code+" · code "+o.pin:"—"};
-let profileNotice="",checkingProfile=false,loginBusy=false;
+let profileNotice="",checkingProfile=false,loginBusy=false,signupBusy=false;
 function recipeProfile(){
  return !DEMO_MODE&&window.WATFirebase?.environment==="staging"&&WATFirebase.projectId==="wat-connect-staging";
 }
@@ -2187,7 +2187,7 @@ loginid(){if(!DEMO_MODE){toast("La connexion réelle sera activée avec l’auth
   lang(v){return changeNourLanguage(v)},
  checkProfile(){return A.loginFirebase("diagnostic")},
  async loginFirebase(mode){
-  if(checkingProfile||loginBusy)return false;
+  if(checkingProfile||loginBusy||signupBusy)return false;
   const check=mode==="diagnostic";
   if(check&&(!recipeProfile()||WATFirebase.auth?.currentUser||!navigator.onLine)){
    profileMessage(workLabel("Ouvrez une session invité en ligne sans compte connecté.","Use an online signed-out guest window.","استخدم نافذة ضيف متصلة دون حساب مفتوح."));return false;
@@ -2203,6 +2203,7 @@ loginid(){if(!DEMO_MODE){toast("La connexion réelle sera activée avec l’auth
   finally{loginBusy=false}
 },
  async forgotPassword(){
+  if(signupBusy)return false;
   const email=$("#liemail").value.trim().toLowerCase();
   if(!email||!/^\S+@\S+\.\S+$/.test(email)){toast("Saisissez d’abord votre adresse e-mail dans le champ de connexion.");return false}
   if(!window.WATFirebase||!WATFirebase.ready){toast("Le service sécurisé est momentanément indisponible.");return false}
@@ -2212,33 +2213,47 @@ loginid(){if(!DEMO_MODE){toast("La connexion réelle sera activée avec l’auth
  },
  signupo(){R.signup=true},signupx(){R.signup=false},
 async signup(){
-  if(checkingProfile||loginBusy)return false;
-  let createdUser=null;
+  if(checkingProfile||loginBusy||signupBusy)return false;
+  let createdUser=null,profileSaved=false,mailSent=false;
   const n=$("#sn").value.trim(),email=$("#se").value.trim().toLowerCase(),password=$("#spw").value;
   if(!n){toast("Choisissez un prénom ou un pseudonyme");return false}
   if(!email||!/^\S+@\S+\.\S+$/.test(email)){toast("Saisissez une adresse e-mail valide");return false}
   if(!password||password.length<8){toast("Le mot de passe doit contenir au moins 8 caractères");return false}
   if(!window.WATFirebase||!WATFirebase.ready){toast("Le service sécurisé est momentanément indisponible");return false}
+  if(WATFirebase.auth.currentUser){profileMessage(workLabel("Une session est déjà ouverte.","A session is already open.","هناك جلسة مفتوحة."));return false}
+  signupBusy=true;
+  profileMessage("");
   try{
     const credential=await WATFirebase.auth.createUserWithEmailAndPassword(email,password);
     createdUser=credential.user;
     const profile={email,displayName:n,role:"apprenant",country:$("#sc").value,interest:$("#sv").value,mosque:$("#sq").value||"",learningMode:$("#sm").value,createdAt:firebase.firestore.FieldValue.serverTimestamp()};
-    await WATFirebase.db.collection("users").doc(credential.user.uid).set(profile);
-    await credential.user.sendEmailVerification();
-    await WATFirebase.auth.signOut();
-    R.signup=false;render();
-    toast("Compte créé. Vérifiez votre boîte e-mail avant de vous connecter.");
+    if(WATFirebase.auth.currentUser?.uid!==createdUser.uid)throw Error("session");
+    await WATFirebase.db.collection("users").doc(createdUser.uid).set(profile);
+    profileSaved=true;
+    if(WATFirebase.auth.currentUser?.uid!==createdUser.uid)throw Error("session");
+    await createdUser.sendEmailVerification();
+    mailSent=true;
   }catch(error){
-    console.error("Inscription Firebase :",error);
-    if(createdUser){
-      try{await WATFirebase.db.collection("users").doc(createdUser.uid).delete()}catch(cleanupError){}
-      try{await createdUser.delete()}catch(cleanupError){}
-      try{await WATFirebase.auth.signOut()}catch(cleanupError){}
+    if(createdUser&&!profileSaved&&WATFirebase.auth.currentUser?.uid===createdUser.uid){
+      // Only roll back a newly created identity on a definitive refusal to write.
+      if(error.code==="permission-denied")try{await createdUser.delete()}catch{}
     }
-    const messages={"auth/email-already-in-use":"Cette adresse e-mail possède déjà un compte.","auth/invalid-email":"Adresse e-mail invalide.","auth/weak-password":"Choisissez un mot de passe plus robuste.","auth/network-request-failed":"Connexion Internet indisponible.","permission-denied":"Les règles de sécurité Firebase ne sont pas encore publiées. Ne réessayez pas avant leur activation."};
-    toast(messages[error.code]||"Impossible de créer le compte. Réessayez.");
-    return false;
+    const messages={"auth/email-already-in-use":"Cette adresse e-mail possède déjà un compte.","auth/invalid-email":"Adresse e-mail invalide.","auth/weak-password":"Choisissez un mot de passe plus robuste.","auth/network-request-failed":"Connexion Internet indisponible."};
+    if(!profileSaved)profileMessage(createdUser?workLabel("Profil non confirmé. Ne répétez pas l’inscription. Contactez le responsable.","Profile not confirmed. Do not register again. Contact the coordinator.","لم يتم تأكيد الملف. لا تكرر التسجيل. راجع المسؤول."):translated(messages[error.code]||"Impossible de créer le compte. Réessayez."));
+  }finally{
+    if(createdUser&&WATFirebase.auth.currentUser?.uid===createdUser.uid){
+      try{await WATFirebase.auth.signOut()}catch{}
+    }
+    signupBusy=false;
   }
+  if(createdUser){
+    R.signup=false;
+    if(WATFirebase.auth.currentUser)profileMessage(workLabel("Déconnexion incomplète. Fermez la session de test.","Sign-out incomplete. Close the test session.","لم يكتمل الخروج. أغلق جلسة الاختبار."));
+    else if(profileSaved)profileMessage(mailSent?translated("Compte créé. Vérifiez votre boîte e-mail avant de vous connecter."):
+      workLabel("Profil enregistré. Envoi du courriel non confirmé. Ne recréez pas le compte. Utilisez Se connecter pour demander un nouveau lien.","Profile saved. Email delivery unconfirmed. Sign in to request another link instead of registering again.","حُفظ الملف ولم يتأكد إرسال البريد. سجّل الدخول لطلب رابط جديد دون إعادة التسجيل."));
+    render();
+  }
+  return false;
 },
   mode(){S.set.mode=$("#mo").value;const l=learner(CUR());if(l.st==="libre"&&S.set.mode!=="seul")l.st="attente";else if(l.st==="attente"&&S.set.mode==="seul")l.st="libre";save()},
  cc(){learner(CUR()).cc=$("#mc").value;save()},
@@ -2548,7 +2563,8 @@ if(window.WATFirebase&&WATFirebase.ready){
   if(user)profileMessage("");
   const initialGuest=generation===1&&!user&&!S.role&&!S.cur&&!S.access;
   if(!DEMO_MODE){S.role=null;S.cur=null;S.access=null;R.tab=null;R.lesson=null;save();if(!initialGuest)render()}
-  if(user)enterFirebaseUser(user,generation).catch(error=>{console.error("Restauration session :",error);if(generation===firebaseAuthGeneration)toast("Impossible de charger votre profil.")});
+  // Firebase signs in immediately on creation. The signup flow owns verification and sign-out.
+  if(user&&!signupBusy)enterFirebaseUser(user,generation).catch(error=>{console.error("Restauration session :",error);if(generation===firebaseAuthGeneration)toast("Impossible de charger votre profil.")});
  });
 }
 render();
