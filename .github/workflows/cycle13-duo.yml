@@ -1,0 +1,31 @@
+name: Cycle 13 • Android et ordinateur sur émulateurs
+on:
+  push:
+    branches: [codex/cycle13-android51]
+    paths: [qualification/duo.*, .github/workflows/cycle13-duo.yml]
+permissions:
+  contents: read
+jobs:
+  duo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - run: |
+          git checkout --detach 6ac3e77d1ce227a59ecff4fd0eb0f1ef76536eda --quiet
+          git restore --source="${{ github.sha }}" -- qualification
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: bash qualification/duo.sh
