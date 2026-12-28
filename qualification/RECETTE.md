@@ -1,0 +1,11 @@
+# V60 • Recette à deux appareils
+
+Utiliser uniquement des comptes de recette existants et des textes fictifs. Garder les secrets hors du rapport. Utiliser un Samsung A12 dédié et un second appareil. Ne désinstaller aucune version. Le pilote non signé est réservé au responsable de signature.
+
+1. Avec les outils Android déjà installés, lancer `bash controle.sh`. Sur l’A12 en mode avion, Wi-Fi et données mobiles désactivés, lancer `bash controle.sh --appareil`. Ces commandes lisent les informations sans installer l’application. Vérifier aussi l’absence de réseau et le profil de test.
+2. Sur l’appareil dédié, ouvrir l’APK de recette. Contrôler l’ouverture hors connexion, puis reconnecter le réseau. Avec le compte apprenant fictif, ouvrir **Devoirs**. Couper le réseau et enregistrer un travail personnel. Vérifier la mention d’attente. Reconnecter, puis sur le second appareil avec le même compte choisir **Actualiser mes travaux**. Les versions successives doivent rester séparées. Les travaux ne sont pas transmis au formateur.
+3. Avec un compte administratif de recette habilité sur les deux appareils, enregistrer deux brouillons fictifs dans deux emplacements avec la même phrase de reprise. Choisir **Exporter les copies de cette phrase** et sélectionner un emplacement local. Transférer uniquement le fichier chiffré par le canal institutionnel autorisé. Sur le second appareil, ouvrir **Importer les copies sur cet appareil** et saisir la même phrase avant la sélection. Vérifier le nombre de nouvelles copies et la reprise par référence. Un deuxième import du même fichier ne doit pas créer de doublon. Une copie modifiée occupe un emplacement libre. Conserver les originaux.
+4. Avec un profil de parrainage fictif actif, saisir la date du dernier rendez-vous et enregistrer le calendrier. Vérifier les dates à quinze jours et les fins de mois dans un agenda local de recette. Ne pas importer plusieurs fois le calendrier.
+5. Dans une session Web Formateur autorisée, vérifier App Check et le périmètre du groupe sans modifier de dossier. Ne pas ouvrir les transactions Ramadan ou Tabaski.
+
+Consigner la version, le type d’appareil et les résultats agrégés uniquement. En cas de problème, conserver les saisies et suspendre l’étape concernée.
