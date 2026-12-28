@@ -1,0 +1,23 @@
+name: API Nour • tests hors ligne
+on:
+  pull_request:
+    paths:
+      - 'workers/learning-api/**'
+      - 'tests/learning-api-*.test.js'
+      - 'tests/learning-api-*.test.mjs'
+      - '.github/workflows/nour-api.yml'
+permissions:
+  contents: read
+jobs:
+  api-nour:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --test tests/learning-api-*.test.js tests/learning-api-*.test.mjs
