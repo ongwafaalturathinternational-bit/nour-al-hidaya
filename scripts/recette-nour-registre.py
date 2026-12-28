@@ -40,7 +40,8 @@ def exercise(pw, profile, width, height, links=False):
         ctx.route("**/*",intercept)
         return ctx
     writes, unexpected, errors = [], [], []
-    available=SCOPES+(["learning.enrollments.review"] if links else [])
+    lookup=["normal"]
+    available=SCOPES+(["learning.enrollments.review","learning.enrollments.decide"] if links else [])
     mock=MOCK.replace(json.dumps(SCOPES),json.dumps(available))
     denied = [True]
     def intercept(route):
@@ -51,6 +52,8 @@ def exercise(pw, profile, width, height, links=False):
         if f"{url.scheme}://{url.netloc}" != ORIGIN:
             return route.abort()
         p = url.path
+        if links and p=="/api/learning/registrations/waiting/decision" and request.method=="POST":
+            return route.fulfill(json={"enrollmentId":"waiting","status":"active"})
         if links and p == "/api/learning/registrations/review" and request.method=="GET":
             return route.fulfill(json={"enrollmentId":"waiting","groupId":GROUP,"status":"pending"})
         if links and p == "/api/learning/groups/"+GROUP+"/enrollments" and request.method=="GET":
@@ -63,6 +66,9 @@ def exercise(pw, profile, width, height, links=False):
         if p == "/api/learning/groups/"+GROUP+"/enrollments" and request.method == "GET":
             return route.fulfill(json={"enrollments":RESPONSE["attendanceLearners"],"after":"suite"})
         if p == "/api/learning/groups/"+GROUP+"/sessions" and request.method == "GET":
+            if links and lookup[0]!="normal" and not denied[0] and not url.query:
+                wrong={**RESPONSE["records"][0],"lesson":"RECETTE NOUR OTHER","sessionDate":"2026-12-19"}
+                return route.fulfill(json={**RESPONSE,"records":[wrong],"after":None if lookup[0]=="missing" else "e"*64})
             return route.fulfill(status=403,json={"error":"permission_denied"}) if denied[0] else route.fulfill(json=RESPONSE)
         if p == "/api/learning/enrollments/"+LEARNER+"/attendance" and request.method == "GET":
             return route.fulfill(json={"records":[{"sessionId":SESSION,"sessionDate":"2026-12-18","status":"present"}],"after":None})
@@ -101,9 +107,51 @@ def exercise(pw, profile, width, height, links=False):
             assert "waiting" in page.inner_text("#office-dossier")
             page.locator("[data-register-action=history]").click()
             page.wait_for_function("document.querySelector('#office-history-summary').textContent.includes('100%')")
+            lookup[0]="second"
+            draft=page.locator("[data-action=attendance] input[name=sessionId]")
+            draft.fill("b"*64)
+            assert LEARNER not in page.inner_text("#office-directory-items")
+            for lang in ("ar","en","fr"):
+                page.locator("[data-lang="+lang+"]").click()
+                assert page.locator("html").get_attribute("dir")==("rtl" if lang=="ar" else "ltr")
+                link=page.locator("[data-register-action=history]")
+                assert LEARNER[-8:] in link.get_attribute("aria-label")
+                link.press("Enter")
+                page.wait_for_function("document.activeElement.id==='office-history-summary'")
+                view=page.locator("#office-history-items button")
+                view.press("Enter")
+                result=page.locator("#office-history-items [role=status]")
+                result.filter(has_text="RECETTE NOUR Coran").wait_for()
+                assert "OTHER" not in result.inner_text() and draft.input_value()=="b"*64
+                assert result.evaluate("el=>el===document.activeElement")
+                page.locator("#office-history-summary button").first.press("Enter")
+                page.locator("#office-history-summary [role=status]").filter(has_text="Coran").wait_for()
+                assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+2")
+                page.locator("#office-history-summary button").last.press("Enter")
+                assert link.evaluate("el=>el===document.activeElement")
+            lookup[0]="missing"
+            view.press("Enter")
+            result.filter(has_text="introuvable").wait_for()
+            denied[0]=True
+            view.press("Enter")
+            result.filter(has_text="refusé").wait_for()
+            denied[0]=False
+            lookup[0]="normal"
             page.locator("[data-register-action=sessionRegister]").click()
             page.locator("#office-session-items li").first.wait_for()
+            assert page.locator("#office-directory-items li").last.locator("[data-register-action=history]").count()==0
+            page.locator("[data-action=decision] [value=admit]").click()
+            page.locator("[data-action=decision]").wait_for(state="hidden")
+            assert not page.locator("[data-register-action=review]").count()
+            page.locator("#office-directory-count button").click()
+            page.locator("[data-register-action=history]").wait_for()
+            held=[]
+            page.route("**/sessions",lambda route:held.append(route))
+            with page.expect_request("**/sessions"):
+                page.locator("#office-history-items button").click()
             group.fill("other")
+            with page.expect_response("**/sessions"):
+                held[0].fulfill(json=RESPONSE)
             for selector in ("#office-dossier","#office-history-items","#office-session-items"):
                 assert not page.inner_text(selector)
             page.evaluate("__switchAgent(1)")
@@ -151,7 +199,7 @@ def exercise(pw, profile, width, height, links=False):
         await_history=page.locator("#office-history-summary")
         page.locator("[data-action=directory] button").click()
         page.locator("#office-directory-export").wait_for()
-        assert LEARNER in page.locator("#office-directory-items").inner_text()
+        assert LEARNER[-8:] in page.locator("#office-directory-items").inner_text()
         register_group.fill("GROUPE-B-TEST")
         assert not page.locator("#office-directory-items").inner_text()
         assert page.locator("#office-directory-export").is_hidden()
