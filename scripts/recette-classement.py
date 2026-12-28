@@ -41,6 +41,19 @@ with sync_playwright() as w:
  for slot in [0,1]:
   operate(slot,False)
   assert body.input_value()=="Fictif "+str(slot)
+ query=page.locator(".draft-local-tools input[type=search]")
+ results=page.locator("[data-draft-results]")
+ def search(phrase):
+  query.fill("FÍCTIF 0")
+  secret.fill(phrase)
+  query.press("Enter")
+  page.wait_for_function("!document.querySelector('[data-draft-shelf]').disabled")
+ search("incorrect-passphrase")
+ assert "non lues · 2" in results.inner_text() and results.locator("button").count()==0
+ search("fictive-passphrase-local")
+ assert results.locator("button").count()==1 and not query.input_value() and not secret.input_value()
+ results.locator("button").click()
+ assert shelf.input_value()=="0" and body.input_value()=="Fictif 1" and not results.inner_text()
  page.evaluate("fire(null)")
  login("actor2")
  assert "Occupé" not in shelf.inner_text()
