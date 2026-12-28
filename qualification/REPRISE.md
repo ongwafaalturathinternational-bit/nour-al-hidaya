@@ -9,3 +9,8 @@
 A12 V63 · Acquis de la Présidence enregistrés dans 50302f65c5e94b12879b9b3aec0f7dd8fab20dd9. Pas de réinstallation. Boîte de recette disponible. Suite sur le compte apprenant fictif, sans secret dans le suivi. Diagnostic Formateur et attestation réelle distincts. Droits, visa pédagogique, signature permanente et réserves C8-TX-01 inchangés.
 
 Staging V65 100 % · version 8fedf255-191c-47cc-bc94-16a88115cd55 · déploiement 81f80a9b-d6b4-4db2-91ee-1421a2c365b0 · retour V64 24a5bc23-41e8-48c7-ab64-6aefcc93b79e. Serveur V50 et 25 liaisons préservés.
+
+[Réception V65](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52383805251) réussie sur 16 ressources modifiées, marqueur de révision et sondes. [Android V65](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52383524602) · 48 ressources, variante essai65, version 65001. Ne pas désinstaller V63.
+- APK SHA-256 061276a9afd50530182822112a3a08ea55e0952ed340ce7b42a8b55c34920bfc
+- Certificat de recette af57072f82f1be2f3f9d0409c5ee65598cfb8b21c51fa3706b5ee3daf1295d0f
+- Pilote non signé 3ccaed6e80acbad3f187e6381447e91c81cfde58f5b89877acd7d2670a35bc1c
