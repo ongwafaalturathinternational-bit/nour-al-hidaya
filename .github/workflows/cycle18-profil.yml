@@ -14,8 +14,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-        with:
-          persist-credentials: false
           ref: ${{ github.event.pull_request.head.sha }}
       - uses: actions/setup-node@v4
         with:
@@ -35,7 +33,7 @@ jobs:
           from pathlib import Path
           import functools, http.server, os, secrets, shutil, subprocess, threading
           from playwright.sync_api import sync_playwright
-          
+
           if (os.environ.get("FIRESTORE_EMULATOR_HOST"),os.environ.get("FIREBASE_AUTH_EMULATOR_HOST")) != ("127.0.0.1:8080","127.0.0.1:9099"):
               raise RuntimeError("Émulateurs locaux obligatoires")
           password=secrets.token_urlsafe(22)
