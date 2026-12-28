@@ -1353,13 +1353,54 @@ function hwDetail(){
  }
  return `<div class="card"><h3>${esc(h.title)}</h3><p class="small muted" style="margin:4px 0 8px">Pour le ${fmt(h.due)}</p><p style="margin:0">${esc(h.brief)}</p></div>${body}`}
 
+let refreshingLearner=false;
+async function refreshLearner(button){
+ const auth=window.WATFirebase?.auth,user=auth?.currentUser;
+ if(refreshingLearner||!user?.emailVerified||S.role!=="apprenant"||S.cur!==user.uid)return;
+ const uid=user.uid,generation=firebaseAuthGeneration;
+ const current=()=>auth.currentUser===user&&isCurrentFirebaseSession(uid,generation)&&S.role==="apprenant"&&S.cur===uid;
+ const say=(fr,en,ar)=>toast(S.set.lang==="ar"?ar:S.set.lang==="en"?en:fr);
+ if(!navigator.onLine)return say("Reconnectez-vous pour actualiser.","Reconnect to refresh.","اتصل بالإنترنت للتحديث.");
+ refreshingLearner=true;
+ button.disabled=true;
+ try{
+  const keys=[progressQueueKey(uid),learningQueueKey(uid)];
+  const before=keys.map(queueReadState);
+  const pending=()=>readProgressQueue(uid,true).length||readLearningQueue(uid,true).length;
+  if(pending())return say("Envoi en attente. Vos saisies sont conservées.","Upload pending. Your entries are kept.","الإرسال معلق. بياناتك محفوظة.");
+  const profile=WATFirebase.db.collection("users").doc(uid);
+  const [scores,work]=await Promise.all(["progress","learning"].map(k=>profile.collection(k).get({source:"server"})));
+  if(!current())return;
+  if([scores,work].some(s=>s.metadata.fromCache||s.metadata.hasPendingWrites)||pending()||
+     keys.some((k,i)=>queueChangedDuringRead(before[i],queueReadState(k))))throw Error();
+  scores.forEach(doc=>{
+   const id=Number(doc.id),p=doc.data();
+   if(AVAIL.includes(id)&&Number.isInteger(p.score)&&Number.isInteger(p.total)&&p.score>=0&&p.total>0&&p.score<=p.total&&p.total<=20)
+     S.done[uid][id]={s:p.score,t:p.total};
+  });
+  work.forEach(doc=>applyLearningRecord(uid,doc.data()));
+  save();
+  if(button.isConnected)refreshNourNetworkView();
+  say("Résultats et travaux actualisés.","Results and work refreshed.","تم تحديث النتائج والأعمال.");
+ }catch{
+  if(current())say("Actualisation interrompue. Réessayez.","Refresh interrupted. Try again.","توقف التحديث. أعد المحاولة.");
+ }finally{refreshingLearner=false;button.disabled=false}
+}
+document.addEventListener("click",event=>{
+ const button=event.target.closest("#app [data-refresh-learner]");
+ if(button)void refreshLearner(button);
+});
 function progress124(){
  const results=S.done[CUR()]||{},done=AVAIL.filter(n=>results[n]);
  const next=AVAIL.find(n=>!results[n])||AVAIL.find(n=>results[n].s<results[n].t);
  const label=(fr,en,ar)=>S.set.lang==="ar"?ar:S.set.lang==="en"?en:fr;
  const title=label("Quiz réalisés sur les leçons disponibles","Quizzes attempted for available lessons","اختبارات الدروس المتاحة المنجزة");
  const name=n=>esc(Lx(n).title);
+ const points=done.reduce((sum,id)=>sum+Number(results[id].s),0);
+ const total=done.reduce((sum,id)=>sum+Number(results[id].t),0);
  return `<section class="card progress124"><h3>${title} · ${done.length} / ${AVAIL.length}</h3>
+ ${total>0?`<p>${label("Points sur les quiz réalisés","Points on attempted quizzes","نقاط الاختبارات المنجزة")} · <b dir="ltr">${points} / ${total} (${Math.round(100*points/total)}%)</b></p>`:""}
+ ${!DEMO_MODE?`<button type="button" class="btn full" data-refresh-learner>${label("Actualiser mes résultats et travaux","Refresh my results and work","تحديث نتائجي وأعمالـي")}</button>`:""}
  <progress value="${done.length}" max="${AVAIL.length||1}" aria-label="${title}"></progress>
  ${AVAIL.map(n=>`<button type="button" class="item staffRow" data-a="lesson" data-v="${n}"><b class="sp">${name(n)}</b><span dir="ltr">${results[n]?Number(results[n].s)+" / "+Number(results[n].t):"—"}</span></button>`).join("")}
  ${next?`<button type="button" class="btn full" data-a="lesson" data-v="${next}">${label("Continuer","Continue","متابعة")} · ${name(next)}</button>`:""}</section>`;
