@@ -28,6 +28,9 @@ with sync_playwright() as pw:
  p.fill('textarea','B')
  p.click('[type=submit]')
  assert p.locator('details').count()==2 and p.evaluate('S.subs.filter(x=>x.u===uid).map(x=>x.text)')==['A','B']
+ labels=p.locator('summary').all_text_contents()
+ p.evaluate("S.done.fictif[1]={s:2,t:2};render()")
+ assert labels==p.locator('summary').all_text_contents() and all("Quiz" not in x for x in labels)
  p.evaluate("S.cur='autre';workEditor(original)")
  assert not p.locator('dialog').count()
  print('OK quiz, leçon verrouillée, conservation A+B, refus doublon et changement de compte')

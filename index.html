@@ -236,17 +236,23 @@ $("checkWebButton").onclick=async()=>{
       if(!valid())return;
       const staff=snap.data();
       if(snap.metadata.fromCache||snap.metadata.hasPendingWrites||staff?.active!==true||!Array.isArray(staff.scopes))throw Error();
-      const [auth,app]=await Promise.all([user.getIdToken(),WATFirebase.webAppCheck.getToken()]);
-      if(!valid()||!auth||!app?.token)throw Error();
+      let credentials;
+      const available=window.WAT_NOUR_AVAILABLE_SCOPES;
       for(const [path,scope,name] of [
         ["enrollments","learning.enrollments.read",tr("Registre","Register","السجل")],
         ["sessions","learning.sessions.manage",tr("Séances","Sessions","الحصص")],
         ["","learning.attendance.manage",tr("Présences","Attendance","الحضور")]]){
         if(!valid())return;
         let state=tr("Droit absent","Permission absent","لا توجد صلاحية");
-        if(staff.scopes.includes(scope)&&window.WAT_NOUR_AVAILABLE_SCOPES?.includes(scope)){
-          state=tr("Droit déclaré, à vérifier sur un inscrit actif","Declared, check an active enrollment","معلنة، تحقق من تسجيل نشط");
-          if(path){
+        if(staff.scopes.includes(scope)){
+          if(!Array.isArray(available)||!available.includes(scope)){
+            state=tr("Droit déclaré, fonction indisponible","Permission declared, feature unavailable","الصلاحية معلنة، الميزة غير متاحة");
+          }else if(!path){
+            state=tr("Droit déclaré, à vérifier sur un inscrit actif","Declared, check an active enrollment","معلنة، تحقق من تسجيل نشط");
+          }else{
+            credentials??=Promise.all([user.getIdToken(),WATFirebase.webAppCheck.getToken()]);
+            const [auth,app]=await credentials;
+            if(!valid()||!auth||!app?.token)throw Error();
             const r=await fetch("/api/learning/groups/NOUR-REC-20261218-01-GROUPE/"+path,{
               headers:{Authorization:"Bearer "+auth,"X-Firebase-AppCheck":app.token},credentials:"omit",cache:"no-store",redirect:"error"});
             if(!valid())return;
