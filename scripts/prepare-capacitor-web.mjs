@@ -67,7 +67,7 @@ for (const file of files) {
   if (file === "site-institutionnel.html") {
     execFileSync(process.execPath,[path.join(root,"scripts/WAT-Vitrine-V22.1-Raccordement.mjs"),source,target]);
     const digest=createHash("sha256").update(await fs.readFile(target)).digest("hex");
-    if(digest!=="5b28c0759020e7aada0fae1dbc7044565f8517ab790c14f9cf980361a7636f90") throw Error("Vitrine V22.1 différente du livrable");
+    if(digest!=="04d24328eae6fcb291053bb7834677a248b5d949eac4efb243f9320e5b9d9079") throw Error("Vitrine V22.1 différente du livrable");
   } else await fs.copyFile(source, target);
 }
 

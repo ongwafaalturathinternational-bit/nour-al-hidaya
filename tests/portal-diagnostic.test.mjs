@@ -35,3 +35,13 @@ test("App Check sur demande, refus du natif et suppression des résultats tardif
   await second;
   assert.equal($("checkWebResult").textContent,"");
 });
+
+test("la WebView Android 12 peut réinitialiser la session sans Object.hasOwn",()=>{
+  const source=readFileSync(new URL("../lib/espace.js",import.meta.url),"utf8");
+  const code=source.match(/function profileCards\(role\)\{[\s\S]*?\n  \}/)?.[0];
+  assert.ok(code);
+  const cards={replaceChildren(){}};
+  vm.runInNewContext("delete Object.hasOwn;"+code+";profileCards(null);profileCards('constructor')",
+    {measureSets:{},el:()=>cards});
+  assert.equal(cards.hidden,true);
+});

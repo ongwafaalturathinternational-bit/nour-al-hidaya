@@ -1,5 +1,6 @@
 /* WAT — lot vitrine V22.1, 20/12/2026.
  * Source : site-institutionnel.html, PR #311, commit b5dd5ba3f3ceaa54cb181182579cb6623dc5d537.
+ * Compatibilité Android 12, PR 332, révision 58986713ffea9384b7af8358b2b81f2e08800da3. Seul le contrôle de propriété propre change.
  * Usage : node WAT-Vitrine-V22.1-Raccordement.mjs source-v22.html sortie.html
  * Revérifier le diff sur la révision WAT Connect réellement retenue. Aucun déploiement, aucune modification Firebase.
  */
@@ -9,7 +10,7 @@ const [input,output]=process.argv.slice(2);
 if(!input||!output||input===output)throw Error('Indiquer une source et une destination distinctes.');
 let html=readFileSync(input,'utf8');
 const blob=createHash('sha1').update('blob '+Buffer.byteLength(html)+'\0').update(html).digest('hex');
-if(blob!=='35039cef18b908e2d029bebaefb88e3f37fa7154')throw Error('Source différente : rapprocher les modifications avant raccordement.');
+if(blob!=='4c06525bd59e3b6d507cfb56df5762241098a599')throw Error('Source différente : rapprocher les modifications avant raccordement.');
 function once(a,b){if(html.split(a).length!==2)throw Error('Repère non unique : '+a.slice(0,100));html=html.replace(a,()=>b)}
 const tr={};
 function T(fr,en,ar){tr[fr]=[en,ar];return fr}
