@@ -72,7 +72,10 @@ test("le raccourci Nour suit le profil accepté par le parcours apprenant", () =
   const portal = read("../index.html");
   const source = portal.match(/^function show\(user,profile,staff,application\)[\s\S]*?(?=^async function access\()/m)?.[0];
   assert.ok(source);
-  assert.match(read("../nour-al-hidaya.html"), /snap\.data\(\)\.role!=="apprenant"/);
+  const nour=read("../nour-al-hidaya.html");
+  assert.ok(nour.includes('const p=snap.exists?snap.data():null;'));
+  assert.ok(nour.includes('if(!snap.exists)return report("NH-MISSING"'));
+  assert.ok(nour.includes('if(p?.role!=="apprenant")return report("NH-ROLE"'));
   const elements = { modules: { replaceChildren() {} } };
   const links = [];
   const show = vm.runInNewContext(source + "\nshow", {
