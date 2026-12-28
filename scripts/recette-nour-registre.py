@@ -284,8 +284,9 @@ def campaign_ui(pw,width,height):
                 assert data["expectedRevision"]==1
                 return route.fulfill(json={"ok":True,"lotId":"LOT-TEST","units":12,"replayed":data["purchaseId"]=="ACHAT-T"})
             attempts.append(data)
-            if len(attempts)%2:return route.fulfill(status=503,json={"ok":False})
-            return route.fulfill(json={"ok":True,"remaining":7,"receiptReference":"test-receipt"})
+            if len(attempts)%3==1:return route.fulfill(status=503,json={"ok":False})
+            if len(attempts)%3==2:return route.fulfill(json={"ok":True,"receiptReference":"incomplet"})
+            return route.fulfill(json={"ok":True,"remaining":7,"receiptReference":"a"*64,"revision":2,"units":3,"replayed":True})
         ctx.route("**/*",intercept)
         page=ctx.new_page()
         page.on("pageerror",lambda err:errors.append(str(err)))
@@ -325,13 +326,17 @@ def campaign_ui(pw,width,height):
             page.locator("details button").click()
             page.wait_for_function("document.querySelector('details p').textContent.length>0")
             page.locator("details button").click()
-            page.wait_for_function("document.querySelector('details p').textContent.includes('test-receipt')")
+            page.wait_for_function("!document.querySelector('details button').disabled")
+            assert page.locator("details select").is_disabled()
+            page.locator("details button").click()
+            page.wait_for_function("document.querySelector('details p').textContent.includes('a'.repeat(64))")
+            assert attempts[-3]==attempts[-2]
             assert attempts[-2]==attempts[-1] and len(attempts[-1]["operationId"])==36
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+2")
             page.evaluate("WATPilotage.clear()")
             assert page.locator("details").count()==0
         assert not errors,errors
-        assert len(attempts)==6
+        assert len(attempts)==9
         print(f"PASS {width}x{height} - campagnes FR/EN/AR, droits affichés, rejeu et nettoyage",flush=True)
         ctx.close()
 
