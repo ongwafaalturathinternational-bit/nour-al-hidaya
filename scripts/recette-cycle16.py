@@ -46,10 +46,10 @@ with sync_playwright() as w:
   mock=mock.replace('role:"apprenant"',f'role:"{role}"').replace('role:"parrain"',f'role:"{role}"')
   page.goto(base+'/?r='+role)
   page.locator("#mentor-calendar input").fill("2028-01-31")
-  assert page.locator("#mentor-calendar li").count()==7
+  assert page.locator("#mentor-calendar li").count()==9
   with page.expect_download() as dl:page.locator("#mentor-calendar button").click()
   data=dl.value.path().read_text()
-  assert "20280229" in data and data.count("BEGIN:VEVENT")==7 and "fictif" not in data
+  assert "20280229" in data and "20280430" in data and "20280131" not in data and data.count("BEGIN:VEVENT")==9 and "fictif" not in data
   page.evaluate('WATSpace.reset()')
   assert not page.locator("#mentor-calendar").count()
   print("PASS",role)
