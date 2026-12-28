@@ -2,7 +2,7 @@ name: Cycle 16 • Vérification du Web V59 et serveur 50
 on:
   push:
     branches: [codex/cycle16-reception59]
-    paths: [qualification/V59.sha256, .github/workflows/cycle15-reception.yml]
+    paths: [qualification/V59.sha256, .github/workflows/cycle16-reception.yml]
 permissions:
   contents: read
 jobs:
@@ -19,12 +19,16 @@ jobs:
           base=https://wat-connect-staging.ongwafaalturathinternational.workers.dev
           mkdir -p "$RUNNER_TEMP/site/lib" "$RUNNER_TEMP/site/vendor"
           cd "$RUNNER_TEMP/site"
+          grep -E '  (firebase-init.js|lib/espace.js|nour-al-hidaya.html|projets.html|sw.js|index.html)$' "$GITHUB_WORKSPACE/qualification/V59.sha256" > cible
           while read -r hash name; do
             route="${name%.html}"
             if [[ "$name" == index.html ]]; then route=""; fi
             curl -fsS --retry 2 --max-time 20 --compressed -H 'Cache-Control: no-cache' "$base/$route" -o "$name"
-          done < "$GITHUB_WORKSPACE/qualification/V59.sha256"
-          sha256sum -c "$GITHUB_WORKSPACE/qualification/V59.sha256"
+            sha256sum "$name"
+            curl -fsS --retry 2 --max-time 20 --compressed "$base/$route?watrev=bba23f73852d061d9d26dc129f5bc68ab982b788" -o "$name.rev"
+            echo "$hash  $name.rev" | sha256sum -c
+          done < cible
+          sha256sum -c cible
           grep -o 'data-wat-staging-revision="bba23f73852d061d9d26dc129f5bc68ab982b788"' index.html
           test "$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$base/api/staff/recipe/app-check")" = 401
           echo "PASS 401 anonyme"
