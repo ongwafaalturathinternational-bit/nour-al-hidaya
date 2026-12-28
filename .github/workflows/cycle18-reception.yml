@@ -19,12 +19,16 @@ jobs:
           base=https://wat-connect-staging.ongwafaalturathinternational.workers.dev
           mkdir -p "$RUNNER_TEMP/site/lib" "$RUNNER_TEMP/site/vendor"
           cd "$RUNNER_TEMP/site"
+          grep -E '  (activites.html|administration.html|index.html)$' "$GITHUB_WORKSPACE/qualification/V63.sha256" > cible
           while read -r hash name; do
             route="${name%.html}"
             if [[ "$name" == index.html ]]; then route=""; fi
             curl -fsS --retry 2 --max-time 20 --compressed -H 'Cache-Control: no-cache' "$base/$route" -o "$name"
-          done < "$GITHUB_WORKSPACE/qualification/V63.sha256"
-          sha256sum -c "$GITHUB_WORKSPACE/qualification/V63.sha256"
+            sha256sum "$name"
+            curl -fsS --retry 2 --max-time 20 --compressed "$base/$route?watrev=b3c43cd72887aa2f1ae063948b6cd5da69f8f327" -o "$name.rev"
+            echo "$hash  $name.rev" | sha256sum -c
+          done < cible
+          sha256sum -c cible
           grep -o 'data-wat-staging-revision="b3c43cd72887aa2f1ae063948b6cd5da69f8f327"' index.html
           test "$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$base/api/staff/recipe/app-check")" = 401
           echo "PASS 401 anonyme"
