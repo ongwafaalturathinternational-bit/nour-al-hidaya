@@ -1,0 +1,44 @@
+name: Cycle 15 • APK isolé V58
+on:
+  push:
+    branches: [codex/cycle15-android58]
+    paths: [qualification/assemble.sh, .github/workflows/cycle15-android58.yml]
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - run: |
+          git checkout --detach 5b30f226615fffbfa6bdcc6716f5299b1d1838e5 --quiet
+          git restore --source="${{ github.sha }}" -- qualification
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Assembler uniquement depuis les 48 ressources vérifiées
+        run: |
+          set -eu
+          npm install --ignore-scripts --no-audit --no-fund
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" >/dev/null
+          WAT_FIREBASE_ENV=staging npm run build:android:web
+          (cd web-dist && sha256sum -c ../qualification/V58.sha256)
+          bash qualification/assemble.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android58
+          path: WAT58*.apk.gpg
+          retention-days: 1
+          if-no-files-found: error
