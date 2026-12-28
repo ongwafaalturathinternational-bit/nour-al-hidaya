@@ -31,7 +31,7 @@ window.WATFirebase={
 window.__switchAgent=n=>{auth.currentUser=n===1?a1:a2;return listener(auth.currentUser);};
 """.replace("SCOPES", json.dumps(SCOPES))
 
-def exercise(pw, profile, width, height):
+def exercise(pw, profile, width, height, links=False):
     from urllib.parse import urlsplit
     def launch():
         ctx=pw.chromium.launch_persistent_context(profile, executable_path=shutil.which("google-chrome") or shutil.which("chromium"),
@@ -40,6 +40,8 @@ def exercise(pw, profile, width, height):
         ctx.route("**/*",intercept)
         return ctx
     writes, unexpected, errors = [], [], []
+    available=SCOPES+(["learning.enrollments.review"] if links else [])
+    mock=MOCK.replace(json.dumps(SCOPES),json.dumps(available))
     denied = [True]
     def intercept(route):
         request = route.request
@@ -49,11 +51,15 @@ def exercise(pw, profile, width, height):
         if f"{url.scheme}://{url.netloc}" != ORIGIN:
             return route.abort()
         p = url.path
+        if links and p == "/api/learning/registrations/review" and request.method=="GET":
+            return route.fulfill(json={"enrollmentId":"waiting","groupId":GROUP,"status":"pending"})
+        if links and p == "/api/learning/groups/"+GROUP+"/enrollments" and request.method=="GET":
+            return route.fulfill(json={"enrollments":RESPONSE["attendanceLearners"]+[{"enrollmentId":"waiting","status":"pending"}],"after":None})
         if p == "/api/learning/office-config.js":
             return route.fulfill(content_type="application/javascript",
-                body="window.WAT_ENABLE_NOUR_OFFICE=true;window.WAT_NOUR_AVAILABLE_SCOPES="+json.dumps(SCOPES)+";")
+                body="window.WAT_ENABLE_NOUR_OFFICE=true;window.WAT_NOUR_AVAILABLE_SCOPES="+json.dumps(available)+";")
         if p == "/firebase-init.js":
-            return route.fulfill(content_type="application/javascript",body=MOCK)
+            return route.fulfill(content_type="application/javascript",body=mock)
         if p == "/api/learning/groups/"+GROUP+"/enrollments" and request.method == "GET":
             return route.fulfill(json={"enrollments":RESPONSE["attendanceLearners"],"after":"suite"})
         if p == "/api/learning/groups/"+GROUP+"/sessions" and request.method == "GET":
@@ -84,6 +90,30 @@ def exercise(pw, profile, width, height):
         p.locator("#office-session-register").wait_for(state="visible")
         return p
     try:
+        if links:
+            denied[0]=False
+            page=new_page()
+            group=page.locator("[data-action=directory] input")
+            group.fill(GROUP)
+            page.locator("[data-action=directory] button").click()
+            page.locator("[data-register-action=review]").click()
+            page.locator("#office-dossier dd").first.wait_for()
+            assert "waiting" in page.inner_text("#office-dossier")
+            page.locator("[data-register-action=history]").click()
+            page.wait_for_function("document.querySelector('#office-history-summary').textContent.includes('100%')")
+            page.locator("[data-register-action=sessionRegister]").click()
+            page.locator("#office-session-items li").first.wait_for()
+            group.fill("other")
+            for selector in ("#office-dossier","#office-history-items","#office-session-items"):
+                assert not page.inner_text(selector)
+            page.evaluate("__switchAgent(1)")
+            group.fill(GROUP)
+            page.locator("[data-action=directory] button").click()
+            page.locator("#office-directory-items li").first.wait_for()
+            assert not page.locator("[data-register-action]").count()
+            assert not writes and not errors and not unexpected,(errors,unexpected)
+            print("PASS registre vers admission, historique et séances, changement de groupe et accès restreint")
+            return
         page=new_page()
         page.locator("#office-select-group").click()
         page.wait_for_function("document.querySelector('#office-status').textContent.includes('Accès')")
@@ -359,6 +389,8 @@ def nh29(pw,width,height):
 
 if __name__=="__main__":
     with sync_playwright() as pw:
+        with tempfile.TemporaryDirectory() as profile:
+            exercise(pw,profile,360,800,links=True)
         for viewport in [(360,800),(1366,768)]:
             with tempfile.TemporaryDirectory() as profile:
                 exercise(pw,profile,*viewport)
