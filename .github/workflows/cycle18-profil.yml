@@ -1,0 +1,93 @@
+name: Nour • Diagnostic du profil sur émulateurs
+on:
+  pull_request:
+    branches: [codex/cycle18-nh62]
+    paths: ['nour-al-hidaya.html', '.github/workflows/cycle18-profil.yml']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  comparer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Contrôler les trois profils de recette isolés
+        run: |
+          node --test scripts/nour-profil66.test.mjs
+          pip install -q playwright==1.56.0
+          npm install --ignore-scripts --no-save --no-audit --no-fund firebase-tools@16.0.1 firebase-admin
+          WAT_FIREBASE_ENV=staging node scripts/prepare-capacitor-web.mjs
+          cat > reprise.py <<'PY'
+          """Deux navigateurs distincts sur émulateurs de boucle locale, jamais sur une base partagée."""
+          from pathlib import Path
+          import functools, http.server, os, secrets, shutil, subprocess, threading
+          from playwright.sync_api import sync_playwright
+          
+          if (os.environ.get("FIRESTORE_EMULATOR_HOST"),os.environ.get("FIREBASE_AUTH_EMULATOR_HOST")) != ("127.0.0.1:8080","127.0.0.1:9099"):
+              raise RuntimeError("Émulateurs locaux obligatoires")
+          password=secrets.token_urlsafe(22)
+          subprocess.run(["node","--input-type=module","-e","""
+          import {initializeApp} from 'firebase-admin/app';
+          import {getAuth} from 'firebase-admin/auth';
+          import {getFirestore} from 'firebase-admin/firestore';
+          const app=initializeApp({projectId:'demo-wat-connect'});
+          for(const [name,role] of [["eleve9","apprenant"],["absent",null],["autre","autre"]]){
+          const user=await getAuth(app).createUser({email:name+'@example.invalid',emailVerified:true,password:process.env.TEST_PASS});
+          if(role)await getFirestore(app).doc('users/'+user.uid).set({role,displayName:'Essai',learningMode:'seul'});
+          }
+          """],env={**os.environ,"TEST_PASS":password},check=True)
+          server=http.server.ThreadingHTTPServer(("127.0.0.1",0),functools.partial(http.server.SimpleHTTPRequestHandler,directory="web-dist"))
+          threading.Thread(target=server.serve_forever,daemon=True).start()
+          base=f"http://127.0.0.1:{server.server_port}/"
+          init=Path("web-dist/firebase-init.js").read_text()
+          marker="const db = window.firebase.firestore();"
+          assert init.count(marker)==1 and 'projectId: "wat-connect-staging"' in init
+          init=init.replace('projectId: "wat-connect-staging"','projectId: "demo-wat-connect"').replace(marker,marker+"""
+          db.useEmulator("127.0.0.1",8080);
+          window.firebase.auth().useEmulator("http://127.0.0.1:9099",{disableWarnings:true});
+          """)
+          def local(route):
+              url=route.request.url
+              if url.split("?")[0]==base+"firebase-init.js":
+                  return route.fulfill(content_type="application/javascript",body=init)
+              if url.startswith((base,"http://127.0.0.1:8080/","http://127.0.0.1:9099/")):
+                  return route.continue_()
+              route.abort()
+          with sync_playwright() as pw:
+              def client(width):
+                  b=pw.chromium.launch(executable_path=shutil.which("google-chrome"),args=["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"])
+                  ctx=b.new_context(viewport={"width":width,"height":800},service_workers="block")
+                  ctx.route("**/*",local)
+                  p=ctx.new_page()
+                  p.set_default_timeout(20000)
+                  p.goto(base+"nour-al-hidaya.html#nowelcome")
+                  assert p.evaluate("WATFirebase.projectId")== "demo-wat-connect"
+                  p.evaluate("window.recipeProfile=()=>true;render()")
+                  for name,code in [("absent","NH-MISSING"),("autre","NH-ROLE"),("eleve9","NH-OK")]:
+                      p.fill("#liemail",name+"@example.invalid")
+                      p.fill("#lipass",password)
+                      p.click("[data-a=checkProfile]")
+                      p.wait_for_function("code=>!WATFirebase.auth.currentUser&&!S.role&&document.querySelector('#nour-profile-status')?.textContent.startsWith(code)",arg=code)
+                      print("PASS",code,flush=True)
+                  p.fill("#liemail","eleve9@example.invalid")
+                  p.fill("#lipass",password)
+                  p.click("[data-a=loginFirebase]")
+                  p.wait_for_function("S.role==='apprenant' && WATFirebase.auth.currentUser.emailVerified && S.cur===WATFirebase.auth.currentUser.uid")
+                  print("PASS profil personnel et connexion normale",flush=True)
+                  b.close()
+              client(360)
+          PY
+          node_modules/.bin/firebase emulators:exec --only auth,firestore --project demo-wat-connect 'python reprise.py'
