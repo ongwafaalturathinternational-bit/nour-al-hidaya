@@ -1,0 +1,44 @@
+name: Cycle 18 • APK isolé V65
+on:
+  push:
+    branches: [codex/cycle18-android65]
+    paths: [qualification/assemble.sh, .github/workflows/cycle18-android65.yml]
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - run: |
+          git checkout --detach 180b4085b12e167e035a79d9a26d348e974dace2 --quiet
+          git restore --source="${{ github.sha }}" -- qualification
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Assembler uniquement depuis les 48 ressources vérifiées
+        run: |
+          set -eu
+          npm install --ignore-scripts --no-audit --no-fund
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" >/dev/null
+          WAT_FIREBASE_ENV=staging npm run build:android:web
+          (cd web-dist && sha256sum -c ../qualification/V65.sha256)
+          bash qualification/assemble.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android65
+          path: WAT65*.apk.gpg
+          retention-days: 1
+          if-no-files-found: error
