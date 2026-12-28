@@ -327,7 +327,7 @@ def campaign_ui(pw,width,height):
             if data["action"]=="access":
                 access_calls.append(data)
                 if len(access_calls)%2:return route.fulfill(status=503,json={"ok":False})
-                return route.fulfill(json={"ok":True,"actions":["report","distribute","receive"]})
+                return route.fulfill(json={"ok":True,"actions":["report","distribute","receive","returnUnits"]})
             if data["action"]=="receive":
                 assert data["expectedRevision"]==1
                 return route.fulfill(json={"ok":True,"lotId":"LOT-TEST","units":12,"replayed":data["purchaseId"]=="ACHAT-T"})
@@ -358,26 +358,33 @@ def campaign_ui(pw,width,height):
             page.wait_for_timeout(100)
             page.locator("summary").click()
             page.locator("select").select_option("receive")
-            assert page.locator("option").count()==3
+            assert page.locator("option").count()==4
             for purchase in ["ACHAT-1","ACHAT-T"]:
                 page.locator('input[name="purchaseId"]').fill(purchase)
                 page.locator('input[name="expectedRevision"]').fill("1")
-                page.locator("details button").click()
+                page.locator("details form button").click()
                 page.wait_for_function("p=>document.querySelector('details p').textContent.includes(p)",arg=purchase)
                 response=page.locator("details p").inner_text()
                 assert "LOT-TEST" in response and "12" in response
                 marker={"fr":"Aucun ajout","en":"No stock added","ar":"لم تُضف"}[lang]
                 assert (marker in response)==(purchase=="ACHAT-T"),response
+            page.locator("details form + div button").click()
+            assert page.locator("[name=lotId]").input_value()=="LOT-TEST"
             page.locator("select").select_option("distribute")
             for name,value in dict(lotId="lot",trackingRef="req",units="3",expectedRevision="1",expectedRequestRevision="1").items():
                 page.locator(f"input[name={name}]").fill(value)
-            page.locator("details button").click()
+            page.locator("details form button").click()
             page.wait_for_function("document.querySelector('details p').textContent.length>0")
-            page.locator("details button").click()
+            page.locator("details form button").click()
             page.wait_for_function("!document.querySelector('details button').disabled")
             assert page.locator("details select").is_disabled()
-            page.locator("details button").click()
+            page.locator("details form button").click()
             page.wait_for_function("document.querySelector('details p').textContent.includes('a'.repeat(64))")
+            page.locator("details form + div button").last.click()
+            assert page.locator("[name=distributionReference]").input_value()=="a"*64
+            assert page.locator("[name=expectedRevision]").input_value()=="2"
+            assert page.locator("[name=units]").get_attribute("max")=="3"
+            assert not page.locator("[name=proofRef]").input_value()
             assert attempts[-3]==attempts[-2]
             assert attempts[-2]==attempts[-1] and len(attempts[-1]["operationId"])==36
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+2")
