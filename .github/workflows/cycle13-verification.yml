@@ -1,0 +1,34 @@
+name: Cycle 13 • Vérification du Web V49 et serveur 48
+on:
+  push:
+    branches: [codex/cycle13-verification]
+    paths: [qualification/V49.sha256, .github/workflows/cycle13-verification.yml]
+permissions:
+  contents: read
+jobs:
+  comparer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Vérifier les ressources de staging et la sonde publique
+        run: |
+          set -euo pipefail
+          base=https://wat-connect-staging.ongwafaalturathinternational.workers.dev
+          mkdir -p "$RUNNER_TEMP/site/lib" "$RUNNER_TEMP/site/vendor"
+          cd "$RUNNER_TEMP/site"
+          while read -r hash name; do
+            route="${name%.html}"
+            if [[ "$name" == index.html ]]; then route=""; fi
+            curl -fsS --retry 2 --max-time 20 --compressed -H 'Cache-Control: no-cache' "$base/$route" -o "$name"
+          done < "$GITHUB_WORKSPACE/qualification/V49.sha256"
+          sha256sum -c "$GITHUB_WORKSPACE/qualification/V49.sha256"
+          grep -o 'data-wat-staging-revision="c302db4b5bdf220515196e7b50bec323b73de20f"' index.html
+          test "$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$base/api/staff/recipe/app-check")" = 401
+          echo "PASS 401 anonyme"
+          test "$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$base/api/field/campaign")" = 404
+          echo 'PASS relais désactivé 404'
+          curl -fsS --max-time 20 "$base/api/learning/office-config.js" -o office.js
+          node -e 'const context={window:{}};require("vm").runInNewContext(require("fs").readFileSync("office.js","utf8"),context,{timeout:1000});console.log("PASS Nour",JSON.stringify(context.window.WAT_NOUR_AVAILABLE_SCOPES))'
