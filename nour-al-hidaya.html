@@ -1324,6 +1324,49 @@ function sessionCard(){
  const d=new Date();d.setUTCDate(d.getUTCDate()+((6-d.getUTCDay()+7)%7||7));d.setUTCHours(15,0,0,0);
  const mine=d.toLocaleString(loc(),{weekday:"long",day:"numeric",month:"long",hour:"2-digit",minute:"2-digit",timeZoneName:"short"});
  return `<div class="card"><div class="lbl">Prochaine séance en ligne</div><h3 style="margin:2px 0 4px">${esc(mine)}</h3><p class="small muted" style="margin:0">Cette heure est affichée dans votre fuseau horaire. À Cotonou : 16 h 00.</p></div>`}
+function workLabel(fr,en,ar){return S.set.lang==="ar"?ar:S.set.lang==="en"?en:fr}
+function workLesson(hw){
+ const id=Number(/^personal_([0-9]+)_[a-f0-9-]{36}$/.exec(hw)?.[1]);
+ return AVAIL.includes(id)?id:null;
+}
+function workEditor(){
+ const user=window.WATFirebase?.auth.currentUser,generation=firebaseAuthGeneration;
+ if(DEMO_MODE||!user?.emailVerified||S.cur!==user.uid||S.role!=="apprenant"||document.getElementById("personal-work"))return;
+ const label=workLabel,dialog=document.createElement("dialog");
+ dialog.id="personal-work";dialog.style.cssText="width:min(92vw,32rem);border:0;border-radius:16px;padding:16px;color:inherit";
+ dialog.innerHTML=`<form class="list" autocomplete="off">
+ <label>${label("Leçon","Lesson","الدرس")}<select required name="lessonId">${AVAIL.map(n=>`<option value="${n}">${esc(Lx(n).title)}</option>`).join("")}</select></label>
+ <label>${label("Mon travail personnel","My own work","عملي الشخصي")}<textarea required rows="6" maxlength="5000" name="answer"></textarea></label>
+ <p>${label("Privé. Une nouvelle version sera conservée sur ce compte, sans envoi au formateur.","Private. A new version is saved in your account without sending it to a teacher.","خاص. تُحفظ نسخة جديدة في حسابك دون إرسالها إلى المعلم.")}</p>
+ <p role="alert"></p><button class="btn" type="submit">${label("Enregistrer","Save","حفظ")}</button>
+ <button class="btn ghost" type="button">${label("Annuler","Cancel","إلغاء")}</button></form>`;
+ document.body.append(dialog);
+ const form=dialog.querySelector("form"),answer=form.elements.answer;
+ const current=()=>dialog.isConnected&&isCurrentFirebaseSession(user.uid,generation)&&S.cur===user.uid&&S.role==="apprenant";
+ dialog.onclose=()=>dialog.remove();
+ form.querySelector('[type=button]').onclick=()=>dialog.close();
+ form.onsubmit=async event=>{
+  event.preventDefault();
+  const value=answer.value.trim(),id=Number(form.elements.lessonId.value);
+  if(!current()||answer.readOnly||!AVAIL.includes(id))return;
+  if(!value){answer.focus();return}
+  const itemId="personal_"+id+"_"+crypto.randomUUID(),recordId="submission_"+itemId;
+  const data={kind:"submission",itemId,value,date:dayISO()};
+  answer.readOnly=form.elements.lessonId.disabled=true;
+  const key=learningQueueKey(user.uid);
+  const ok=await mutateLocalQueue(key,()=>current()&&enqueueLearning(user.uid,recordId,data)).catch(()=>false);
+  if(!current())return;
+  if(!ok){
+   answer.readOnly=form.elements.lessonId.disabled=false;
+   form.querySelector("[role=alert]").textContent=label("Stockage indisponible. Copiez votre réponse.","Storage unavailable. Copy your answer.","التخزين غير متاح. انسخ إجابتك.");
+   return;
+  }
+  applyLearningRecord(user.uid,data,true);dialog.close();render();
+  if(navigator.onLine)void syncPendingLearning(user.uid,generation).catch(()=>{});
+ };
+ dialog.showModal();
+}
+document.addEventListener("click",event=>{if(event.target.closest("#app [data-personal-work]"))workEditor()});
 function vDevoirsL(){
  const u=me();
  if(!DEMO_MODE&&u?.by==="firebase"){
@@ -1334,8 +1377,17 @@ function vDevoirsL(){
   };
   const [title,notice,saved,pending]=copy[S.set.lang]||copy.fr;
   const responses=S.subs.filter(item=>item.u===u.id&&typeof item.text==="string");
-  return `<h2>${esc(title)}</h2><p class="note">${esc(notice)}</p><div class="list">${responses.map(item=>
-    `<details class="card"><summary>${esc(item.pending?pending:saved)} · ${esc(item.date)} · ${esc(item.hw)}</summary><p class="prose">${esc(item.text)}</p></details>`).join("")}</div>`;
+  const personal=responses.filter(x=>workLesson(x.hw)!==null);
+  const covered=new Set(personal.map(x=>workLesson(x.hw)));
+  const caption=item=>{const n=workLesson(item.hw);if(n===null)return item.hw;
+    const score=S.done[u.id]?.[n];
+    return Lx(n).title+(score?" · Quiz "+score.s+"/"+score.t:"")+" · "+item.hw.slice(-6)};
+  return `<h2>${esc(title)}</h2><p class="note">${esc(notice)}</p>
+  <section class="card"><h3>${workLabel("Travaux personnels par leçon","Private work by lesson","أعمال شخصية حسب الدرس")} · ${covered.size}/${AVAIL.length}</h3>
+  <button type="button" class="btn full" data-personal-work>${workLabel("Écrire un travail personnel","Write a personal response","كتابة عمل شخصي")}</button>
+  <button type="button" class="btn ghost full" data-refresh-learner>${workLabel("Actualiser mes travaux","Refresh my work","تحديث أعمالـي")}</button></section>
+  <div class="list">${responses.sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(item=>
+    `<details class="card"><summary>${esc(item.pending?pending:saved)} · ${esc(item.date)} · ${esc(caption(item))}</summary><p class="prose">${esc(item.text)}</p></details>`).join("")}</div>`;
  }
  return `<h2>Mes devoirs</h2><div class="list">${S.hw.map(h=>{const s=S.subs.find(x=>x.hw===h.id&&x.u===u.id);
   const st=s?(s.status==="corrigé"?`<span class="tag ok">Corrigé</span>`:s.pending?`<span class="tag warn">En attente d’envoi</span>`:`<span class="tag gold">Rendu</span>`):(h.due<dayISO()?`<span class="tag bad">En retard</span>`:`<span class="tag">À faire</span>`);
@@ -2418,6 +2470,7 @@ window.addEventListener("online",async()=>{
 window.addEventListener("offline",()=>{nourReconnectGeneration++;refreshNourNetworkView()});
 if(window.WATFirebase&&WATFirebase.ready){
  WATFirebase.auth.onAuthStateChanged(user=>{
+  document.getElementById("personal-work")?.remove();
   const generation=++firebaseAuthGeneration;
   const initialGuest=generation===1&&!user&&!S.role&&!S.cur&&!S.access;
   if(!DEMO_MODE){S.role=null;S.cur=null;S.access=null;R.tab=null;R.lesson=null;save();if(!initialGuest)render()}
@@ -2426,5 +2479,5 @@ if(window.WATFirebase&&WATFirebase.ready){
 }
 render();
 if(!/nowelcome/.test(location.hash))showSplash(!S.set.welcomed);
-if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").then(r=>{r.update();navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!window.__rl&&!document.querySelector("#app input,#app textarea,#app select")){window.__rl=1;location.reload()}})}).catch(()=>{})}
+if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").then(r=>{r.update();navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!window.__rl&&!document.querySelector("#personal-work,#app input,#app textarea,#app select")){window.__rl=1;location.reload()}})}).catch(()=>{})}
 </script>
