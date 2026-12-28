@@ -220,6 +220,48 @@ $("checkWebButton").onclick=async()=>{
     ?tr("App Check Web confirmé.","Web App Check verified.","تم التحقق من App Check للويب.")
     :response?.status==="denied"?tr("Attestation refusée.","Attestation denied.","رُفض التحقق.")
     :tr("Vérification indisponible.","Verification unavailable.","التحقق غير متاح.");
+  if(response?.status!=="verified"||response.platform!=="web")return;
+  if(!/^nour-recette-20261218-0[12]@example\.invalid$/i.test(user.email||""))return;
+  const current=()=>generation===authGeneration&&canCheckWeb(user)&&!$("checkWeb").hidden;
+  const check=document.createElement("button");check.type="button";check.className="btn secondary";
+  check.textContent=tr("Tester le groupe fictif en lecture","Test read access to training group","اختبار قراءة المجموعة التجريبية");
+  const info=document.createElement("p");info.setAttribute("role","status");
+  result.append(document.createElement("br"),check,info);
+  check.onclick=async()=>{
+    const valid=()=>current()&&check.isConnected;
+    if(!valid()||check.disabled)return;
+    check.disabled=true;info.textContent="";
+    try{
+      const snap=await WATFirebase.db.collection("staffAccess").doc(user.uid).get({source:"server"});
+      if(!valid())return;
+      const staff=snap.data();
+      if(snap.metadata.fromCache||snap.metadata.hasPendingWrites||staff?.active!==true||!Array.isArray(staff.scopes))throw Error();
+      const [auth,app]=await Promise.all([user.getIdToken(),WATFirebase.webAppCheck.getToken()]);
+      if(!valid()||!auth||!app?.token)throw Error();
+      for(const [path,scope,name] of [
+        ["enrollments","learning.enrollments.read",tr("Registre","Register","السجل")],
+        ["sessions","learning.sessions.manage",tr("Séances","Sessions","الحصص")],
+        ["","learning.attendance.manage",tr("Présences","Attendance","الحضور")]]){
+        if(!valid())return;
+        let state=tr("Droit absent","Permission absent","لا توجد صلاحية");
+        if(staff.scopes.includes(scope)&&window.WAT_NOUR_AVAILABLE_SCOPES?.includes(scope)){
+          state=tr("Droit déclaré, à vérifier sur un inscrit actif","Declared, check an active enrollment","معلنة، تحقق من تسجيل نشط");
+          if(path){
+            const r=await fetch("/api/learning/groups/NOUR-REC-20261218-01-GROUPE/"+path,{
+              headers:{Authorization:"Bearer "+auth,"X-Firebase-AppCheck":app.token},credentials:"omit",cache:"no-store",redirect:"error"});
+            if(!valid())return;
+            const data=r.ok?await r.json():null;
+            if(!valid())return;
+            state=[401,403].includes(r.status)?tr("Accès refusé","Denied","مرفوض"):
+              Array.isArray(data?.[path==="sessions"?"records":"enrollments"])?tr("Lecture confirmée","Read confirmed","تمت القراءة"):
+              tr("Indisponible","Unavailable","غير متاح");
+          }
+        }
+        info.append(document.createTextNode(name+" · "+state),document.createElement("br"));
+      }
+    }catch{if(valid())info.textContent=tr("Vérification interrompue","Check interrupted","توقف التحقق")}
+    finally{check.disabled=false}
+  };
 };
 function clearWorkspace(){
   $("checkWeb").hidden=true;
