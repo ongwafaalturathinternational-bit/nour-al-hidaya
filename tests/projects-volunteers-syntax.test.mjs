@@ -319,7 +319,9 @@ test("le changement de session efface le détail des registres même si le dialo
       "activites.html": ["projectId", "selectedActivity", "clubVolunteer", "projectFilter"]
     }[file] ?? [];
     lists.forEach(element);
-    vm.runInNewContext(clear + "\nclearPrivateView()", { $: element });
+    const picker = file === "activites.html" ? html.slice(html.indexOf("let assignmentRead="),html.indexOf("\n}",html.indexOf("function resetAssignmentPicker"))+2)+"\n" : "";
+    vm.runInNewContext(picker + clear + "\nclearPrivateView()", { $: element });
+    if (picker) assert.equal(element("projectVolunteers").textContent, "");
     for (const id of lists) assert.equal(element(id).textContent, "", file + ": " + id);
     assert.equal(element(prefix + "Title").textContent, "", file);
     assert.equal(element(prefix + "Content").textContent, "", file);

@@ -1,0 +1,21 @@
+import assert from "node:assert/strict";
+import vm from "node:vm";
+import {readFileSync} from "node:fs";
+const get=(path,start,end)=>{
+ const s=readFileSync(path,"utf8");
+ return vm.runInNewContext(s.slice(s.indexOf("function "+start+"("),s.indexOf(end))+";"+start);
+};
+const audit=get("finance.html","projectAudit","function projectAuditCell");
+const t={projectId:"A",status:"validee",accountId:"C",date:"2026-01-02"};
+const r={id:"R",status:"validee",date:"2026-01-03",accountId:"C",difference:20};
+const result=audit("A","2026",[t,{...t,status:"soumise"},{...t,projectId:"B"},{...t,date:"2025-01-01"},{...t,paymentMethod:"nature"},{...t,accountId:"D"}],[r,{...r,status:"soumise",date:"2026-01-04"},{...r,accountId:"D",date:"2026-01-01"}]);
+assert.equal(result.length,3);
+assert.equal(result[0].statement,r);
+assert.equal(result[1].statement,null);
+assert.equal(result[2].statement,null);
+const pick=get("activites.html","assignedVolunteers","let assignmentRead");
+const snap={metadata:{},docs:["a","b","c"].map(id=>({id,data:()=>({volunteerId:id,status:id==="c"?"propose":"confirme"})}))};
+assert.equal(pick(snap,[{id:"a",status:"actif"},{id:"b",status:"retire"},{id:"c",status:"actif"}]).length,1);
+assert.throws(()=>pick({...snap,metadata:{fromCache:true}},[]));
+assert.throws(()=>pick({...snap,size:201},[]));
+console.log("PASS séparation des projets et comptes, dates, nature, affectations et cache");

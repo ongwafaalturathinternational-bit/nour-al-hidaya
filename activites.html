@@ -24,7 +24,7 @@
 <label for="selectedActivity">Activité</label><select id="selectedActivity"></select>
 <div class="tools" id="attendanceTools"><div class="attendance-row"><div><label for="attendanceSearch">Rechercher un participant</label><input id="attendanceSearch" type="search" placeholder="Nom ou type…"></div><div><label for="attendanceFilter">Filtrer les présences</label><select id="attendanceFilter"><option value="">Tous les statuts</option><option value="present">Présents</option><option value="absent">Absents</option><option value="excuse">Excusés</option></select></div><button type="button" class="secondary" id="exportAttendance" hidden>Exporter la liste filtrée (CSV)</button></div></div>
 <form id="attendanceForm">
-<div id="clubVolunteerPicker" hidden><label for="clubVolunteer">Choisir un bénévole du Club Khuddam (facultatif)</label><select id="clubVolunteer"><option value="">Saisie manuelle ou autre participant</option></select></div><label for="participantLabel">Nom affiché du participant *</label><input id="participantLabel" maxlength="120" required>
+<div id="clubVolunteerPicker" hidden><button type="button" id="readAssignments" class="secondary" hidden>Charger les bénévoles confirmés du projet</button><span role="status" id="assignmentFeedback"></span><select id="projectVolunteers" aria-label="Affectations confirmées du projet" hidden></select><label for="clubVolunteer">Choisir un bénévole du Club Khuddam (facultatif)</label><select id="clubVolunteer"><option value="">Saisie manuelle ou autre participant</option></select></div><label for="participantLabel">Nom affiché du participant *</label><input id="participantLabel" maxlength="120" required>
 <label for="participantRef">Référence du participant *</label><input id="participantRef" maxlength="100" required placeholder="Ex. MEM-001 ou identifiant apprenant">
 <label for="participantType">Type *</label><select id="participantType"><option value="benevole">Bénévole</option><option value="membre">Membre</option><option value="apprenant">Apprenant</option><option value="beneficiaire">Bénéficiaire</option><option value="invite">Invité</option></select>
 <label for="attendanceStatus">Présence *</label><select id="attendanceStatus"><option value="present">Présent</option><option value="absent">Absent</option><option value="excuse">Excusé</option></select>
@@ -49,7 +49,7 @@ $("periodFilter").onchange=()=>render();
 function campaignActivities(rows, project){
   return project==="/" ? [] : project ? rows.filter(a=>a.projectId===project) : rows;
 }
-function render(){
+function render(){resetAssignmentPicker();
 $("projectFilter").dataset.previous=$("projectFilter").value;
 const campaign=campaignActivities(activities,$("projectFilter").value);
 const period=$("periodFilter"),previous=period.value;
@@ -97,8 +97,8 @@ async function updateAttendanceStatus(recordId,status){const actor=user,generati
 async function changeStatus(id,status){const actor=user,generation=authGeneration;if(!canManage||!isCurrentStaffSession(actor,generation))return;try{await WATFirebase.db.collection("activities").doc(id).update({status,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),updatedBy:actor.uid});if(!isCurrentStaffSession(actor,generation))return;await load(generation);if(isCurrentStaffSession(actor,generation))say("Statut de l’activité mis à jour.","success")}catch(e){console.error(e);if(isCurrentStaffSession(actor,generation))say("Mise à jour refusée ou indisponible. Vérifiez activities.manage.","error")}}
 function isCurrentAuthAccount(account,generation){return !!account&&generation===authGeneration&&WATFirebase.auth.currentUser?.uid===account.uid}
 function isCurrentStaffSession(account,generation){return !!account&&generation===authGeneration&&WATFirebase.auth.currentUser?.uid===account.uid&&user?.uid===account.uid}
-function clearPrivateView(){$("periodFilter").length=1;$("message").textContent="";$("message").hidden=true;user=null;activities=[];attendanceRecords=[];clubVolunteers=[];linkedProjects=[];canManage=false;canAttendanceRead=false;canAttendanceManage=false;canSelectClubVolunteers=false;canFilterProject=false;canLinkProject=false;$("app").hidden=true;$("rows").replaceChildren();$("attendanceRows").replaceChildren();$("activityForm").reset();$("attendanceForm").reset();$("projectId").replaceChildren();$("selectedActivity").replaceChildren();$("clubVolunteer").replaceChildren();delete $("projectFilter").dataset?.previous;$("projectFilter").replaceChildren();$("saveActivity").disabled=false;$("saveAttendance").disabled=true;if($("detailDialog").open)$("detailDialog").close();$("detailTitle").textContent="";$("detailContent").replaceChildren()}
-async function init(account){const generation=++authGeneration;clearPrivateView();if(!account){say("Connectez-vous depuis WAT Connect.");return}await WATFirebase.persistenceReady;if(!isCurrentAuthAccount(account,generation))return;if(!account.emailVerified){say("Votre adresse e-mail doit être vérifiée.","error");return}const snap=await WATFirebase.db.collection("staffAccess").doc(account.uid).get();if(!isCurrentAuthAccount(account,generation))return;const staff=snap.exists?snap.data():null;if(!staff||staff.active!==true){say("Aucun accès équipe actif n’est associé à ce compte.","error");return}const scopes=Array.isArray(staff.scopes)?staff.scopes:[];const canRead=scopes.includes("activities.read")||scopes.includes("activities.manage");canManage=scopes.includes("activities.manage");canFilterProject=canRead&&(scopes.includes("projects.read")||scopes.includes("projects.manage"));canLinkProject=canManage&&canFilterProject;$("projectLinkField").hidden=!canLinkProject;$("projectFilter").hidden=!canFilterProject;canAttendanceRead=scopes.includes("attendance.read")||scopes.includes("attendance.manage");canAttendanceManage=scopes.includes("attendance.manage");canSelectClubVolunteers=canAttendanceManage&&(scopes.includes("volunteers.read")||scopes.includes("volunteers.manage"));$("clubVolunteerPicker").hidden=!canAttendanceManage||!canSelectClubVolunteers;if(!canRead){const hasAttendance=scopes.includes("attendance.read")||scopes.includes("attendance.manage");say(hasAttendance?"Votre compte possède un droit Présences, mais cet écran commun exige aussi activities.read. Aucun accès aux activités ne sera accordé automatiquement.":"Votre compte ne possède pas le périmètre activities.read.","error");return}user=account;$("app").hidden=false;$("activityFormPanel").hidden=!canManage;$("actionHead").hidden=!canManage;$("attendancePanel").hidden=!canAttendanceRead;$("saveAttendance").disabled=!canAttendanceManage;$("exportAttendance").hidden=!canAttendanceRead;await load(generation,true);if(!isCurrentStaffSession(account,generation))return;say("Accès sécurisé aux activités chargé.","success");const filter=new URLSearchParams(location.hash.slice(1));
+function clearPrivateView(){resetAssignmentPicker();$("readAssignments").hidden=true;$("periodFilter").length=1;$("message").textContent="";$("message").hidden=true;user=null;activities=[];attendanceRecords=[];clubVolunteers=[];linkedProjects=[];canManage=false;canAttendanceRead=false;canAttendanceManage=false;canSelectClubVolunteers=false;canFilterProject=false;canLinkProject=false;$("app").hidden=true;$("rows").replaceChildren();$("attendanceRows").replaceChildren();$("activityForm").reset();$("attendanceForm").reset();$("projectId").replaceChildren();$("selectedActivity").replaceChildren();$("clubVolunteer").replaceChildren();delete $("projectFilter").dataset?.previous;$("projectFilter").replaceChildren();$("saveActivity").disabled=false;$("saveAttendance").disabled=true;if($("detailDialog").open)$("detailDialog").close();$("detailTitle").textContent="";$("detailContent").replaceChildren()}
+async function init(account){const generation=++authGeneration;clearPrivateView();if(!account){say("Connectez-vous depuis WAT Connect.");return}await WATFirebase.persistenceReady;if(!isCurrentAuthAccount(account,generation))return;if(!account.emailVerified){say("Votre adresse e-mail doit être vérifiée.","error");return}const snap=await WATFirebase.db.collection("staffAccess").doc(account.uid).get();if(!isCurrentAuthAccount(account,generation))return;const staff=snap.exists?snap.data():null;if(!staff||staff.active!==true){say("Aucun accès équipe actif n’est associé à ce compte.","error");return}const scopes=Array.isArray(staff.scopes)?staff.scopes:[];const canRead=scopes.includes("activities.read")||scopes.includes("activities.manage");canManage=scopes.includes("activities.manage");canFilterProject=canRead&&(scopes.includes("projects.read")||scopes.includes("projects.manage"));canLinkProject=canManage&&canFilterProject;$("projectLinkField").hidden=!canLinkProject;$("projectFilter").hidden=!canFilterProject;canAttendanceRead=scopes.includes("attendance.read")||scopes.includes("attendance.manage");canAttendanceManage=scopes.includes("attendance.manage");canSelectClubVolunteers=canAttendanceManage&&(scopes.includes("volunteers.read")||scopes.includes("volunteers.manage"));$("clubVolunteerPicker").hidden=!canAttendanceManage||!canSelectClubVolunteers;$("readAssignments").hidden=!(canFilterProject&&canSelectClubVolunteers);if(!canRead){const hasAttendance=scopes.includes("attendance.read")||scopes.includes("attendance.manage");say(hasAttendance?"Votre compte possède un droit Présences, mais cet écran commun exige aussi activities.read. Aucun accès aux activités ne sera accordé automatiquement.":"Votre compte ne possède pas le périmètre activities.read.","error");return}user=account;$("app").hidden=false;$("activityFormPanel").hidden=!canManage;$("actionHead").hidden=!canManage;$("attendancePanel").hidden=!canAttendanceRead;$("saveAttendance").disabled=!canAttendanceManage;$("exportAttendance").hidden=!canAttendanceRead;await load(generation,true);if(!isCurrentStaffSession(account,generation))return;say("Accès sécurisé aux activités chargé.","success");const filter=new URLSearchParams(location.hash.slice(1));
 if(Object.prototype.hasOwnProperty.call(statusLabels,filter.get("statut"))){
   $("statusFilter").value=filter.get("statut");
   $("periodFilter").value=filter.get("mois")||"";
@@ -176,6 +176,54 @@ $("attendanceSearch").addEventListener("input",renderAttendance);$("attendanceFi
   render();
   if(canAttendanceRead)loadAttendance().catch(()=>say("Impossible de charger les présences.","error"));
 });$("logout").addEventListener("click",async()=>{try{await WATFirebase.signOutSafely()}catch(e){say(e.message||"Déconnexion impossible.","error")}});
+function assignedVolunteers(snapshot,active){
+ if(snapshot.metadata.fromCache||snapshot.metadata.hasPendingWrites||snapshot.size>200)throw Error("incomplete");
+ const names=new Map(active.filter(v=>v.status==="actif").map(v=>[v.id,v.fullName]));
+ return snapshot.docs.flatMap(doc=>{
+  const row=doc.data();
+  return row.volunteerId===doc.id&&names.has(doc.id)&&row.status==="confirme"
+   ?[{id:doc.id,name:names.get(doc.id),role:row.assignmentRole}]:[];
+ });
+}
+let assignmentRead=0;
+function resetAssignmentPicker(){
+ assignmentRead++;
+ $("projectVolunteers").replaceChildren();
+ $("projectVolunteers").hidden=true;
+ $("assignmentFeedback").textContent="";
+ $("readAssignments").disabled=false;
+}
+$("readAssignments").addEventListener("click",async()=>{
+ resetAssignmentPicker();
+ if(!canFilterProject||!canSelectClubVolunteers)return;
+ const actor=user,epoch=authGeneration,revision=assignmentRead;
+ const activityId=$("selectedActivity").value;
+ const projectId=activities.find(a=>a.id===activityId)?.projectId;
+ if(!projectId){$("assignmentFeedback").textContent="Choisissez une activité rattachée à un projet.";return}
+ const current=()=>revision===assignmentRead&&isCurrentStaffSession(actor,epoch)&&$("selectedActivity").value===activityId;
+ if(!current())return;
+ $("readAssignments").disabled=true;
+ try{
+  const snapshot=await WATFirebase.db.collection("projects").doc(projectId).collection("volunteers")
+   .where("status","==","confirme").limit(201).get({source:"server"});
+  if(!current())return;
+  const list=assignedVolunteers(snapshot,clubVolunteers);
+  const picker=$("projectVolunteers");
+  picker.append(new Option("Choisir une affectation confirmée",""));
+  for(const v of list)picker.append(new Option([v.name,v.role].filter(Boolean).join(" · "),v.id));
+  picker.hidden=!list.length;
+  picker.onchange=()=>{
+   if(!current()||!picker.value||!list.some(v=>v.id===picker.value))return;
+   if(($("participantRef").value||$("participantLabel").value)&&!confirm("Remplacer le participant saisi ?")){picker.value="";return}
+   $("clubVolunteer").value=picker.value;
+   $("clubVolunteer").dispatchEvent(new Event("change"));
+   picker.value="";
+  };
+  $("assignmentFeedback").textContent=list.length+" bénévole(s) actif(s) avec affectation confirmée.";
+ }catch{if(current())$("assignmentFeedback").textContent="Affectations indisponibles ou liste trop longue. Aucune présence enregistrée."}
+ finally{if(current())$("readAssignments").disabled=false}
+});
+$("selectedActivity").addEventListener("change",resetAssignmentPicker);
 if(window.WATFirebase&&WATFirebase.ready)WATFirebase.auth.onAuthStateChanged(account=>{const expectedGeneration=authGeneration+1;init(account).catch(e=>{console.error(e);if(expectedGeneration===authGeneration)say("Impossible de charger le module.","error")})});else say("Service sécurisé indisponible. Réessayez plus tard.","error");
 function renderActivityDistribution(activities){const root=$("activityDistribution");root.replaceChildren();const total=activities.length||1;for(const [status,label] of Object.entries(statusLabels)){const count=activities.filter(a=>a.status===status).length,row=document.createElement("div"),name=document.createElement("span"),bar=document.createElement("progress"),value=document.createElement("strong");row.className="distribution-row";name.textContent=label;bar.max=100;bar.value=Math.round(count/total*100);bar.setAttribute("aria-label",label+" : "+count);value.textContent=count;row.append(name,bar,value);root.append(row)}}
 
