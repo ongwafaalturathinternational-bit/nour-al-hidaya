@@ -14,3 +14,5 @@ Staging V65 100 % · version 8fedf255-191c-47cc-bc94-16a88115cd55 · déploiemen
 - APK SHA-256 061276a9afd50530182822112a3a08ea55e0952ed340ce7b42a8b55c34920bfc
 - Certificat de recette af57072f82f1be2f3f9d0409c5ee65598cfb8b21c51fa3706b5ee3daf1295d0f
 - Pilote non signé 3ccaed6e80acbad3f187e6381447e91c81cfde58f5b89877acd7d2670a35bc1c
+
+Dernier retour A12 V63 en ligne · « Adresse déjà utilisée ». Ne pas réinscrire ni réinitialiser le compte. Vérifier avec le dépositaire sa destination Apprenant fictif avant connexion existante, sinon utiliser un nouvel alias de recette dédié. Aucun rôle ni statut de vérification déduit de ce message. Puis session Samsung, écriture hors ligne, reprise et comparaison avec le PC dans les deux sens.
