@@ -1,0 +1,48 @@
+import shutil
+from playwright.sync_api import sync_playwright
+from pathlib import Path
+from urllib.parse import urlparse
+base='https://wat-connect-staging.ongwafaalturathinternational.workers.dev'
+def route(r):
+ u=urlparse(r.request.url)
+ if 'https://'+u.netloc!=base:return r.abort()
+ if u.path=='/firebase-init.js':
+  return r.fulfill(content_type='application/javascript',body="""window.WATFirebase={ready:true,environment:'staging',projectId:'wat-connect-staging',auth:{currentUser:null,onAuthStateChanged(f){window.fire=u=>{this.currentUser=u;return f(u)};fire(null)}},db:{collection(c){return {doc(){return {onSnapshot(){return ()=>{}},get:async()=>({metadata:{fromCache:false,hasPendingWrites:false},exists:c==='staffAccess',data:()=>({active:true,role:'responsable_administratif',scopes:[]})})}}}}},probeWebAppCheck:async()=>({status:'denied'})};""")
+ p=Path(__file__).resolve().parents[1]/(u.path.strip('/') or 'index.html')
+ if p.is_file():return r.fulfill(path=str(p))
+ return r.fulfill(body='')
+with sync_playwright() as w:
+ b=w.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('google-chrome'),args=['--no-sandbox','--disable-dev-shm-usage'])
+ page=b.new_page(service_workers='block',viewport={'width':1366,'height':768})
+ page.on('pageerror',lambda err:print(str(err)[:115]))
+ page.route('**/*',route)
+ page.goto(base+'/')
+ page.set_default_timeout(4000)
+ page.on("dialog",lambda d:d.accept())
+ def login(uid):
+  page.evaluate("id=>fire({uid:id,emailVerified:true})",uid)
+  page.evaluate("""document.querySelector('[data-action="s18:new:mail"]').click()""")
+  page.locator(".draft-local-tools summary").click()
+ login("actor1")
+ shelf=page.locator("[data-draft-shelf]")
+ secret=page.locator(".draft-local-tools input[type=password]")
+ body=page.locator("#writing textarea[name=body]")
+ def operate(slot,save):
+  shelf.select_option(str(slot))
+  secret.fill("fictive-passphrase-local")
+  page.locator("[data-draft-save]" if save else ".draft-local-actions button:first-child").click()
+  page.wait_for_function("!document.querySelector('[data-draft-shelf]').disabled")
+ for slot in [0,1]:
+  body.fill("Fictif "+str(slot))
+  operate(slot,True)
+  assert "Occupé" in shelf.locator("option:checked").inner_text()
+ assert page.evaluate("""localStorage.getItem(JSON.stringify(['wat-draft','wat-connect-staging','actor1','responsable_administratif']))!==null""")
+ assert "Fictif" not in page.evaluate("JSON.stringify(localStorage)")
+ for slot in [0,1]:
+  operate(slot,False)
+  assert body.input_value()=="Fictif "+str(slot)
+ page.evaluate("fire(null)")
+ login("actor2")
+ assert "Occupé" not in shelf.inner_text()
+ print("PASS deux copies chiffrées distinctes, emplacement historique et isolation du second compte")
+ b.close()

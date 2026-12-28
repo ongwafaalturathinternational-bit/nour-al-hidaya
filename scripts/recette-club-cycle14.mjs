@@ -1,0 +1,10 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import vm from "node:vm";
+const html=readFileSync("club-khuddam.html","utf8");
+const filter=vm.runInNewContext(html.slice(html.indexOf("function filterApplications"),html.indexOf('$("applicationSearch").addEventListener'))+";filterApplications");
+const data=[{fullName:"Test Un",availability:"Samedi",skills:["Éducation"],interests:["Ramadan"]},{fullName:"Test Deux",availability:"Lundi"}];
+assert.equal(filter(data,"samEDI EDUCATION rama")[0],data[0]);
+assert.equal(filter(data,"Lundi Ramadan").length,0);
+assert.equal(filter(data," ").length,2);
+console.log("PASS recherche Club multi-critères");
