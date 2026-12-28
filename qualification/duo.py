@@ -64,12 +64,16 @@ with sync_playwright() as pw:
     desktop.route("**/*",lambda r:r.continue_() if r.request.url.startswith((base,"http://127.0.0.1:8080/","http://127.0.0.1:9099/")) else r.abort())
     desktop.goto(base)
     mobile=Android()
-    for p in (mobile,desktop):
+    for p in (desktop,mobile):
+        print("Client",type(p).__name__,flush=True)
         wait(p,"window.WATFirebase?.ready===true")
         assert p.evaluate("WATFirebase.projectId")== "demo-wat-connect"
-        p.evaluate("location.hash='connexion'")
+        wait(p,"document.readyState==='complete' && document.querySelector('#splash')?.hidden")
+        p.evaluate("""document.querySelector('[data-action="go:login"]').click()""")
+        time.sleep(1)
+        print("Portail",p.evaluate("[typeof WATSpace,typeof Object.hasOwn,location.hash==='#connexion',document.querySelector('#loginMain').hidden,document.querySelector('#loginButton').disabled,typeof document.querySelector('#loginForm').requestSubmit]"),flush=True)
         wait(p,"document.querySelector('#loginButton')?.disabled===false && !document.querySelector('#loginMain').hidden")
-        p.evaluate("document.querySelector('#email').value='eleve9@example.invalid';document.querySelector('#password').value="+json.dumps(password)+";document.querySelector('#loginForm').requestSubmit()")
+        p.evaluate("document.querySelector('#email').value='eleve9@example.invalid';document.querySelector('#password').value="+json.dumps(password)+";document.querySelector('#loginButton').click()")
         wait(p,"!document.querySelector('#workspace').hidden && document.querySelector('#links a[href*=nour-al-hidaya]')!==null")
         assert p.evaluate("document.querySelector('#checkWeb').hidden && document.querySelector('#skipContent').hash==='#main'")
         print("PASS connexion portail et lien apprenant",flush=True)
