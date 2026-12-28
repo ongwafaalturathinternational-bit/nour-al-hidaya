@@ -77,8 +77,13 @@ with sync_playwright() as pw:
         wait(p,"!document.querySelector('#workspace').hidden && document.querySelector('#links a[href*=nour-al-hidaya]')!==null")
         assert p.evaluate("document.querySelector('#checkWeb').hidden && document.querySelector('#skipContent').hash==='#main'")
         print("PASS connexion portail et lien apprenant",flush=True)
-        p.evaluate("setTimeout(()=>document.querySelector('#links a[href*=nour-al-hidaya]').click(),150);true")
-        time.sleep(2)
+        if p is desktop:
+            with desktop.expect_navigation(url="**/nour-al-hidaya.html*",wait_until="load"):
+                desktop.locator("#links a[href*=nour-al-hidaya]").evaluate("(link)=>link.click()")
+        else:
+            p.evaluate("setTimeout(()=>document.querySelector('#links a[href*=nour-al-hidaya]').click(),150);true")
+            time.sleep(3)
+            wait(p,"location.pathname.endsWith('nour-al-hidaya.html') && document.readyState==='complete'")
         wait(p,"typeof S!=='undefined' && S.role==='apprenant' && WATFirebase.auth.currentUser.emailVerified && S.cur===WATFirebase.auth.currentUser.uid")
     assert mobile.evaluate("S.cur")==desktop.evaluate("S.cur")
     print("PASS Auth apprenant vérifié Android et Chrome",flush=True)
