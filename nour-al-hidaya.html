@@ -1259,11 +1259,21 @@ function changeNourLanguage(language){
 }
 function langBar(){return `<div class="langs">${[["fr","Français"],["en","English"],["ar","العربية"]].map(([k,n])=>`<button type="button" data-a="lang" data-v="${k}" class="${S.set.lang===k?"on":""}" lang="${k}" aria-pressed="${S.set.lang===k}" translate="no">${n}</button>`).join("")}</div>`}
 const roleId=k=>{const o=k==="apprenant"?learner("u1"):S.accounts.find(a=>a.role===k&&a.active!==false);return o?o.code+" · code "+o.pin:"—"};
+let profileNotice="",checkingProfile=false,loginBusy=false;
+function recipeProfile(){
+ return !DEMO_MODE&&window.WATFirebase?.environment==="staging"&&WATFirebase.projectId==="wat-connect-staging";
+}
+function profileMessage(text){
+ profileNotice=text;
+ const box=document.getElementById("nour-profile-status");
+ if(box){box.textContent=text;box.hidden=!text}
+}
 function loginView(){
  const reg=R.signup;
  return `<div class="login"><div class="brand"><img src="${LOGO}" alt=""><h1 class="sr">Nour Al-Hidaya</h1><p class="muted small" style="margin:6px 0 0">Apprendre le Coran, l’arabe et les bases de l’islam</p></div>
  ${langBar()}
  <a class="btn ghost" href="./index.html#connexion">Retour à WAT Connect</a>
+ <p id="nour-profile-status" class="note info" role="status" ${profileNotice?"":"hidden"}>${esc(profileNotice)}</p>
  <div class="free"><b>Gratuit pour tous, partout dans le monde.</b><br>Sans paiement, sans publicité. Vos données ne sont jamais vendues.</div>
  ${reg?`<div class="card"><h3>Créer mon espace</h3><div class="list" style="margin-top:10px">
   <div><label class="lbl" for="sn">Prénom ou pseudonyme</label><input id="sn" type="text" maxlength="120" autocomplete="off" placeholder="Pas de nom de famille nécessaire"></div>
@@ -1278,7 +1288,7 @@ function loginView(){
   <p class="small muted">Un e-mail de vérification sera envoyé avant l’accès à votre espace.</p>
   <button class="btn gold full" data-a="signup">Commencer gratuitement</button><button class="btn ghost full" data-a="signupx">Annuler</button></div></div>`
  :`<button class="btn gold full" data-a="signupo">Commencer à apprendre</button>`}
- <div class="card"><h3>J’ai déjà un compte</h3><p class="small muted" style="margin:4px 0 10px">Connectez-vous avec l’adresse e-mail et le mot de passe utilisés à l’inscription.</p><div class="list"><div><label class="lbl" for="liemail">Adresse e-mail</label><input id="liemail" type="email" autocomplete="email" placeholder="vous@exemple.com" dir="ltr"></div><div><label class="lbl" for="lipass">Mot de passe</label><input id="lipass" type="password" autocomplete="current-password" dir="ltr"></div><button class="btn full" data-a="loginFirebase">Se connecter</button><button class="btn ghost full" data-a="forgotPassword">Mot de passe oublié ?</button></div></div>
+ <div class="card"><h3>J’ai déjà un compte</h3><p class="small muted" style="margin:4px 0 10px">Connectez-vous avec l’adresse e-mail et le mot de passe utilisés à l’inscription.</p><div class="list"><div><label class="lbl" for="liemail">Adresse e-mail</label><input id="liemail" type="email" autocomplete="email" placeholder="vous@exemple.com" dir="ltr"></div><div><label class="lbl" for="lipass">Mot de passe</label><input id="lipass" type="password" autocomplete="current-password" dir="ltr"></div><button class="btn full" data-a="loginFirebase">Se connecter</button>${recipeProfile()?`<button class="btn ghost full" data-a="checkProfile">${workLabel("Vérifier mon profil de recette","Check my test profile","تحقق من ملف الاختبار")}</button><small>${workLabel("Compte fictif uniquement. Lecture du profil puis déconnexion, sans synchronisation.","Test account only. Read profile and sign out without syncing.","لحساب اختبار فقط. قراءة الملف ثم الخروج دون مزامنة.")}</small>`:""}<button class="btn ghost full" data-a="forgotPassword">Mot de passe oublié ?</button></div></div>
  <div class="note info"><b>Les cours en présentiel continuent.</b> L’application s’y ajoute pour celles et ceux qui préfèrent suivre les cours sur leur téléphone, seuls ou en groupe.</div>
  ${DEMO_MODE?`<div class="lbl" style="margin-top:6px">Mode démonstration activé — comptes fictifs</div>${Object.entries(ROLES).map(([k,r])=>`<button class="role" data-a="login" data-v="${k}"><span class="ic">${r.ic}</span><span><b>${r.label}</b> <span class="small muted" dir="ltr">(${roleId(k)})</span><span class="muted small">${r.desc}</span></span></button>`).join("")}`:`<div class="note info"><b>Mode démonstration désactivé.</b> Les comptes fictifs ne sont pas accessibles. Vous pouvez créer un compte apprenant avec une adresse e-mail et un mot de passe ; son profil de base sera enregistré dans WAT Connect.</div>`}
  <div class="note info"><b>Version en cours de développement.</b> Les comptes, résultats de quiz, notes personnelles, pratiques et devoirs écrits sont synchronisés avec Firebase pour les apprenants connectés. Les présences, pièces jointes et espaces réels de l’équipe restent à développer.</div>
@@ -2055,23 +2065,57 @@ let firebaseAuthGeneration=0;
 function isCurrentFirebaseSession(uid,generation){return generation===firebaseAuthGeneration&&WATFirebase.auth.currentUser?.uid===uid}
 async function enterFirebaseUser(user,generation){
   const id=user.uid;
+  const check=typeof checkingProfile!=="undefined"&&checkingProfile;
+  const current=()=>isCurrentFirebaseSession(id,generation);
+  const report=async(code,text)=>{
+    if(!current())return false;
+    let message=code+" · "+text;
+    if(check&&user.emailVerified){
+      let probe;
+      try{probe=await WATFirebase.probeWebAppCheck?.()}catch{}
+      if(!current())return false;
+      message+=" · "+(probe?.status==="verified"&&probe.platform==="web"?"AC-WEB-OK":
+        probe?.status==="denied"?"AC-PROBE-DENIED":"AC-UNKNOWN");
+      message+=" · "+workLabel("Groupe et mandats non contrôlés.","Group and grants not checked.","لم يتم فحص المجموعة والصلاحيات.");
+    }
+    profileMessage(message);
+    try{await WATFirebase.auth.signOut()}catch{
+      if(current())profileMessage(message+" · "+workLabel("Déconnexion incomplète.","Sign-out incomplete.","لم يكتمل الخروج."));
+    }
+    return false;
+  };
   try{await user.reload()}catch(e){}
   if(!isCurrentFirebaseSession(id,generation))return false;
   const activeUser=WATFirebase.auth.currentUser;
   if(!activeUser?.emailVerified){
+    if(check)return report("NH-EMAIL",workLabel("Adresse non vérifiée.","Email unverified.","البريد غير موثق."));
     try{await user.sendEmailVerification()}catch(e){}
     if(isCurrentFirebaseSession(id,generation))await WATFirebase.auth.signOut();
     toast("Vérifiez votre adresse e-mail avant de vous connecter.");
     return false;
   }
-  const snap=await WATFirebase.db.collection("users").doc(id).get();
-  if(!isCurrentFirebaseSession(id,generation))return false;
-  if(!snap.exists||snap.data().role!=="apprenant"){
-    if(isCurrentFirebaseSession(id,generation))await WATFirebase.auth.signOut();
-    toast("Profil introuvable ou accès non autorisé. Contactez l’ONG.");
+  const offline=globalThis.navigator?.onLine===false;
+  let snap;
+  try{
+    snap=await WATFirebase.db.collection("users").doc(id).get({source:offline&&!check?"cache":"server"});
+  }catch(error){
+    if(!current())return false;
+    if(error?.code==="permission-denied")return report("NH-DENIED",workLabel("Lecture du profil refusée. Cause non déterminée.","Profile read denied. Cause unknown.","رُفضت قراءة الملف. السبب غير محدد."));
+    if(check)return report("NH-UNKNOWN",workLabel("Serveur indisponible. Profil non vérifié.","Server unavailable. Profile unchecked.","الخادم غير متاح. لم يُفحص الملف."));
+    profileMessage("NH-UNKNOWN · "+workLabel("Profil non vérifié. Rétablissez la connexion et rouvrez Nour.","Profile unchecked. Reconnect and reopen Nour.","أعد الاتصال وافتح نور مجدداً."));
     return false;
   }
-  const p=snap.data();
+  if(!isCurrentFirebaseSession(id,generation))return false;
+  const cached=offline||snap.metadata?.fromCache;
+  const p=snap.exists?snap.data():null;
+  if(snap.metadata?.hasPendingWrites||cached&&(check||!offline||p?.role!=="apprenant")){
+    const msg=workLabel("Profil non confirmé par le serveur.","Profile not confirmed by server.","لم يؤكد الخادم الملف.");
+    if(check)return report("NH-UNKNOWN",msg);
+    profileMessage("NH-UNKNOWN · "+msg);return false;
+  }
+  if(!snap.exists)return report("NH-MISSING",workLabel("Connexion réussie. Profil personnel absent sur le serveur.","Signed in. No personal profile on the server.","تم الدخول. لا يوجد ملف شخصي على الخادم."));
+  if(p?.role!=="apprenant")return report("NH-ROLE",workLabel("Profil présent, rôle Apprenant non confirmé. Utilisez le portail WAT pour les autres rôles.","Profile found without the learner role. Use WAT for other roles.","الملف موجود دون دور المتعلم. استخدم بوابة وات للأدوار الأخرى."));
+  if(check)return report("NH-OK",workLabel("Adresse vérifiée et profil Apprenant confirmé.","Verified email and learner profile confirmed.","تم تأكيد البريد وملف المتعلم."));
   let l=learner(id);
   if(!l){l={id,name:p.displayName||"Apprenant",sex:"",age:"",level:1,cc:p.country||"BJ",mosq:p.mosque||"",st:p.learningMode==="seul"?"libre":"attente",by:"firebase",volet:p.interest||"C"};S.learners.push(l)}
   else{l.name=p.displayName||l.name;l.cc=p.country||l.cc;l.mosq=p.mosque||l.mosq;l.st=p.learningMode==="seul"?"libre":"attente";l.by="firebase"}
@@ -2141,12 +2185,22 @@ loginid(){if(!DEMO_MODE){toast("La connexion réelle sera activée avec l’auth
  gsl(v,e){S.groups[+v].slot=e.value;save();return false},
  gpar(v,e){if(e.value)S.par[v]=e.value;else delete S.par[v];save();return false},
   lang(v){return changeNourLanguage(v)},
- async loginFirebase(){
+ checkProfile(){return A.loginFirebase("diagnostic")},
+ async loginFirebase(mode){
+  if(checkingProfile||loginBusy)return false;
+  const check=mode==="diagnostic";
+  if(check&&(!recipeProfile()||WATFirebase.auth?.currentUser||!navigator.onLine)){
+   profileMessage(workLabel("Ouvrez une session invité en ligne sans compte connecté.","Use an online signed-out guest window.","استخدم نافذة ضيف متصلة دون حساب مفتوح."));return false;
+  }
+  profileMessage("");
   const email=$("#liemail").value.trim().toLowerCase(),password=$("#lipass").value;
   if(!email||!password){toast("Saisissez votre adresse e-mail et votre mot de passe");return false}
   if(!window.WATFirebase||!WATFirebase.ready){toast("Le service sécurisé est momentanément indisponible");return false}
+  checkingProfile=check;loginBusy=true;
   try{await WATFirebase.auth.signInWithEmailAndPassword(email,password)}
-  catch(error){console.error("Connexion Firebase :",error);const messages={"auth/invalid-credential":"Adresse e-mail ou mot de passe incorrect.","auth/user-disabled":"Ce compte est désactivé.","auth/too-many-requests":"Trop de tentatives. Réessayez plus tard.","auth/network-request-failed":"Connexion Internet indisponible."};toast(messages[error.code]||"Connexion impossible. Vérifiez vos identifiants.");return false}
+  catch(error){checkingProfile=false;const messages={"auth/invalid-credential":"Adresse e-mail ou mot de passe incorrect.","auth/user-disabled":"Ce compte est désactivé.","auth/too-many-requests":"Trop de tentatives. Réessayez plus tard.","auth/network-request-failed":"Connexion Internet indisponible."};const msg=messages[error.code]||"Connexion impossible. Vérifiez vos identifiants.";
+    if(check)profileMessage("NH-AUTH · "+translated(msg));else toast(msg);return false}
+  finally{loginBusy=false}
 },
  async forgotPassword(){
   const email=$("#liemail").value.trim().toLowerCase();
@@ -2158,6 +2212,7 @@ loginid(){if(!DEMO_MODE){toast("La connexion réelle sera activée avec l’auth
  },
  signupo(){R.signup=true},signupx(){R.signup=false},
 async signup(){
+  if(checkingProfile||loginBusy)return false;
   let createdUser=null;
   const n=$("#sn").value.trim(),email=$("#se").value.trim().toLowerCase(),password=$("#spw").value;
   if(!n){toast("Choisissez un prénom ou un pseudonyme");return false}
@@ -2468,6 +2523,7 @@ function refreshNourNetworkView(){
 }
 let nourReconnectGeneration=0;
 window.addEventListener("online",async()=>{
+ if(typeof checkingProfile!=="undefined"&&checkingProfile)return;
  const generation=firebaseAuthGeneration,round=++nourReconnectGeneration;
  const user=window.WATFirebase&&WATFirebase.ready&&WATFirebase.auth.currentUser;
  if(!user?.emailVerified){refreshNourNetworkView();toast("Connexion Internet rétablie.");return}
@@ -2488,6 +2544,8 @@ if(window.WATFirebase&&WATFirebase.ready){
  WATFirebase.auth.onAuthStateChanged(user=>{
   document.getElementById("personal-work")?.remove();
   const generation=++firebaseAuthGeneration;
+  if(!user&&generation>1)checkingProfile=false;
+  if(user)profileMessage("");
   const initialGuest=generation===1&&!user&&!S.role&&!S.cur&&!S.access;
   if(!DEMO_MODE){S.role=null;S.cur=null;S.access=null;R.tab=null;R.lesson=null;save();if(!initialGuest)render()}
   if(user)enterFirebaseUser(user,generation).catch(error=>{console.error("Restauration session :",error);if(generation===firebaseAuthGeneration)toast("Impossible de charger votre profil.")});
