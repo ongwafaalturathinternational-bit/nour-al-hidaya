@@ -79,3 +79,5 @@ A12 V71 · Le formulaire et le bandeau ont persisté 30 secondes hors réseau. A
 b375dc65d4a8c5f83bd201d8e76184bd37ff455a · artefact 18123846821 · SHA-256 38a577d5279a72858bee23f1f476425426f6bbfc688fcc1310d01fbbdc3849c0
 Staging 100 % b8ea794a-1c12-44dc-a694-935520554209 · déploiement 19d1c173-8f4b-4b05-8304-65817459c6aa · retour V71 6c72579f-4ff2-4e89-99a1-89a4d250b005. Serveur V50 conservé et 25 liaisons identiques en nom et type.
 Émulation Auth/Firestore 52471910593 réussie, page et profil contrôlés séparément. Confirmer NH-READY sur le Samsung avant de couper le réseau. Ne pas activer sur PC partagé.
+
+Réception V72 52472361381 réussie, 15 ressources conformes après revalidation du cache et réouverture hors connexion sans compte confirmée. Le premier contrôle de l’URL versionnée des activités avait relevé une empreinte différente. La session hors réseau sur le Samsung reste à confirmer.
