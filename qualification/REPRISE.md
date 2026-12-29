@@ -143,3 +143,6 @@ V76 Web · PR #355 2bba82f68b185e0a69509d1ac68e5b0afd0f8326. CI 52517420838 et 5
 Staging 40c2f305-2a26-41fc-bce8-7d1db3aa3846 déploiement a84fca27-25e8-4e0d-9422-d0981ca481fd, retour V75 3960817b-29ed-4ad2-a79d-21d62c410c99. Comparaison champ par champ après déchiffrement local, choix explicite et sauvegarde séparée avec contrôle de révision. Test isolé PC/mobile scripts/recette-ged.py --comparaison réussi avec service simulé. Aucun mandat accordé. Réserve sur la qualification distante avec profils habilités.
 
 V76 · Réception 52517832895 réussie. Les 16 ressources changées sont conformes, y compris le module de rédaction. V76 à 100 % et serveur V50 inchangé. Préparation du paquet Android b6bfbf0, page embarquée Nour identique à la V74 hors identifiant de révision.
+
+Android V76 · 52517936797 réussie, artefact 18142517838. APK de recette séparé essai76, SHA-256 0651f391eeacab08f20e60b264f5c555d5ac5c093fc75b058e3663aa0017dacd. Pilote non signé conservé. Aucun test physique demandé. Le constat physique de l’étape 28 porte sur V74.
+Reprise autonome · poursuivre le suivi des candidatures et affectations du Club et l’exploitation des justificatifs en finance. Travaux individuels Nour réservés aux mandats et sources autorisées. Réserves institutionnelles inchangées, campagnes réelles suspendues. Conservation chiffrée sur archives/cycle18-2bba82f.
