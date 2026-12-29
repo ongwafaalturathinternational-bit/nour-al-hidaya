@@ -111,3 +111,5 @@ Android V72 · Web b375dc6, construction 993d774, GitHub Actions 52479980941 ré
 Étape 23 · Samsung A12, APK V72 en ligne. La Présidence confirme la récupération des cinq lignes de la note Web dans « Pause réflexion ». Lecture hors connexion après fermeture de l’APK à qualifier.
 
 Étape 24 · APK V72, retour D. Préparation hors connexion non confirmée. Distinguer bouton absent, absence de réaction et message après confirmation. Le code exige un service worker actif avant de mémoriser le consentement. Aucune cause attribuée à ce stade.
+
+Étape 24 · Précision du Samsung A12 sur V72. « Cache en préparation » après confirmation, aucune inscription du consentement par ce chemin. Android V73 en construction au commit 051ce90, base Web V72 inchangée. Sept cas ciblés réussis localement. Pas de nouvel essai sur V72.
