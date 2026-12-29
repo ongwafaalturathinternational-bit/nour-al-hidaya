@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   prepare:
-    if: github.event_name == 'push' && !startsWith(github.event.head_commit.message, 'Livraison ') && !startsWith(github.event.head_commit.message, 'Diagnostic ') && github.repository == 'ongwafaalturathinternational-bit/nour-al-hidaya'
+    if: github.event_name == 'push' && !startsWith(github.event.head_commit.message, 'Manifeste ') && !startsWith(github.event.head_commit.message, 'Livraison ') && !startsWith(github.event.head_commit.message, 'Diagnostic ') && github.repository == 'ongwafaalturathinternational-bit/nour-al-hidaya'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     env:
@@ -41,3 +41,14 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -B publication/diagnostic.py
+  manifest:
+    if: startsWith(github.event.head_commit.message, 'Manifeste ')
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 -B publication/manifest.py
+        env:
+          GH_TOKEN: ${{ github.token }}
