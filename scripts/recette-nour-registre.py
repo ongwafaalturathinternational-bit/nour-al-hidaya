@@ -40,6 +40,7 @@ def exercise(pw, profile, width, height, links=False, monthly=False):
         ctx.route("**/*",intercept)
         return ctx
     writes, unexpected, errors = [], [], []
+    followup="--followup" in __import__("sys").argv
     cursors=[]
     missed=dict(sessionId=SESSION,sessionDate="2026-12-18",status="absent")
     other=dict(missed,sessionId="2"*64,status="excused")
@@ -56,12 +57,19 @@ def exercise(pw, profile, width, height, links=False, monthly=False):
             return route.abort()
         p = url.path
         if monthly and p=="/api/learning/enrollments/"+LEARNER+"/attendance":
+            if followup:
+                return route.fulfill(json={"records":[missed,other,dict(missed,sessionId="3"*64,status="present",sessionDate="2027-01-02")],"after":"a"*64})
             if not url.query:return route.fulfill(json={"records":[missed,dict(missed,sessionId="1"*64,sessionDate="2026-11-02")],"after":"f"*64})
             cursors.append(url.query)
             if len(cursors)==1:return route.abort("internetdisconnected")
             if len(cursors)==2:return route.fulfill(json={"records":[missed,other],"after":"b"*64})
             return route.fulfill(status=403,json={"error":"permission_denied"})
         if monthly and p=="/api/learning/groups/"+GROUP+"/sessions":
+            if followup:
+                def lesson(s,title):return dict(s,status="scheduled",lesson="RECETTE NOUR WAT-NH-V1-L"+title)
+                if not url.query:return route.fulfill(json={**RESPONSE,"records":[lesson(missed,"2"),lesson(other,"1")],"after":"c"*64})
+                assert url.query=="after="+"c"*64
+                return route.fulfill(json={**RESPONSE,"records":[lesson(dict(missed,sessionId="3"*64,sessionDate="2027-01-02"),"2")]})
             return route.fulfill(json={**RESPONSE,"records":[dict(missed,status="scheduled",lesson=writes[0]["lesson"]),dict(other,status="scheduled",lesson="RECETTE NOUR Le Tawhid")]})
         if links and p=="/api/learning/registrations/waiting/decision" and request.method=="POST":
             return route.fulfill(json={"enrollmentId":"waiting","status":"active"})
@@ -122,6 +130,16 @@ def exercise(pw, profile, width, height, links=False, monthly=False):
             page.click("[data-action=directory] button")
             page.click("[data-register-action=history]")
             page.select_option("#office-period","2026-12")
+            if followup:
+                page.get_by_text("Retrouver les cours manqués",exact=True).click()
+                summary=page.locator("#office-history-summary")
+                later=summary.get_by_text("Présence ultérieure",exact=False)
+                later.wait_for()
+                assert later.count()==1 and "2027-01-02" in later.inner_text() and "Tawhid" in later.inner_text()
+                assert "Suivi partiel" in summary.inner_text() and page.input_value("#office-period")=="2026-12"
+                assert len(writes)==1 and not errors
+                print("PASS suivi inter-mois, deuxième page de séances, correspondance stricte et historique incomplet")
+                return
             nxt=page.locator("#office-history-next")
             nxt.click()
             page.get_by_text("Reprendre la page interrompue",exact=True).wait_for()
