@@ -7,3 +7,10 @@ Staging V67 à 100 % · version ee3aa25f-64ec-48ef-9627-c2c24c080297 · déploie
 Le traitement de la session attend la création du profil avant la vérification. [Qualification isolée](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52392144682) réussie pour la création, le courriel unique, sa vérification et la connexion libre. Simulation complémentaire de panne de messagerie après enregistrement.
 
 A12 · conserver V63 et ses acquis hors connexion. La Présidence dispose désormais d’une boîte dédiée. Sauter V66. Création unique sur staging, pseudonyme de test et mode individuel sans groupe. Aucun identifiant, lien ou code de vérification à consigner. Puis diagnostic du profil et synchronisation des écrits fictifs sur A12 et PC. Aucun changement de mandat, de registre institutionnel, de règles ou de production.
+
+[Réception initiale](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52416848282) puis [réception ciblée réussie](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52416960613) sur les six écarts, la révision et les protections. Quinze fichiers modifiés conformes.
+
+[Android V67](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52416602408) · 48 ressources, variante essai67, version 67001. Recette physique à poursuivre sur V67 sans désinstaller V63. Attendre le constat du dépositaire, sans présumer la création ni la vérification du profil.
+- APK SHA-256 66433b8d72de4ff2ea09dec82e48468ac329a3884be39cd3b11495fce140f20c
+- Certificat de recette c07622d2ff2ec22892cc07359673e735616575f835c4956b86855ed04a425fcf
+- Pilote non signé b53eb0859e0724de4501dab38141bdd8317b0ed83bb1f8a4d8b8b47d7f476ac0
