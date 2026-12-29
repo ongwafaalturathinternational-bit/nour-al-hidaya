@@ -199,3 +199,5 @@ V88 · PR #367 · Rapprocher présences et distributions par activité réalisé
 V88 · #367 · réception 52629121919 à 100 % · 7d336209-6dd7-47cf-b152-f7256ab810fd. Retour V87 69cf6f28-a716-4c1a-9dbb-634ea2bef16c. Comparaison des présences et distributions par activité réalisée. Registre des affectations Club facultatif et soumis à son propre mandat.
 
 V89 · PR #368 · Suivi Nour des présences après un cours manqué · 850d2900a92b7f6ff34782ce56c4dde9a2f7d865 · CI 52629244559 et 52629244596 et 52629244605. Paquet 18191150997 · SHA-256 3d80580c9e8f54873e9cf6c174b9666638519431e856e677126fedc1bd85ef8d.
+
+V89 reçue à 100 % · 52629456607 · 9d7645a3-0613-4af6-8480-2736cedf1d4e · retour V88 7d336209-6dd7-47cf-b152-f7256ab810fd · 31 modules et 25 liaisons conservés · sondes 401 et 404. Base métier 850d2900a92b7f6ff34782ce56c4dde9a2f7d865. Les rapprochements Nour portent sur les présences chargées et les références visées. Prochaine reprise · contrôle de versions des PV #188 et #191 puis rattachement des pièces de partenariat selon mandat. Voir qualification/historique. Aucun droit de signature, de publication institutionnelle ou de transaction accordé.
