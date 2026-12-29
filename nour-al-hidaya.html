@@ -1541,9 +1541,31 @@ function progress124(){
  ${AVAIL.map(n=>`<button type="button" class="item staffRow" data-a="lesson" data-v="${n}"><b class="sp">${name(n)}</b><span dir="ltr">${results[n]?Number(results[n].s)+" / "+Number(results[n].t):"—"}</span></button>`).join("")}
  ${next?`<button type="button" class="btn full" data-a="lesson" data-v="${next}">${label("Continuer","Continue","متابعة")} · ${name(next)}</button>`:""}</section>`;
 }
+// Corrections de la tentative courante uniquement. Aucun résultat historique recalculé.
+function quizReview(id,q){
+ const questions=LESSONS[id].quiz;
+ const wrong=(q.missed||[]).map(i=>questions[i]).filter(Boolean);
+ if(!wrong.length)return "";
+ const answer=item=>item.t==="qcm"?item.o[item.a]:item.t==="order"?item.items.join(" → "):
+  item.p.map(pair=>pair.join(" — ")).join(" · ");
+ return `<section class="card"><h3>${workLabel("Mes corrections","My corrections","تصحيحاتي")}</h3>
+ ${wrong.map(item=>`<p><b>${esc(item.q)}</b><br>${esc(answer(item))}</p>${item.why?`<p class="small">${esc(item.why)}</p>`:""}`).join("")}
+ ${me()?.by==="firebase"&&AVAIL.includes(id)?`<button class="btn full" data-personal-work data-work-lesson="${id}">${workLabel("Expliquer mes corrections par écrit","Explain my corrections in writing","شرح تصحيحاتي كتابة")}</button>`:""}</section>`;
+}
+function revisionList(u){
+ if(u?.by!=="firebase"||u.id!==S.cur)return "";
+ const results=S.done[u.id]||{};
+ const retry=AVAIL.filter(n=>{
+  const r=results[n];
+  return r&&Number.isInteger(r.s)&&r.s>=0&&Number.isInteger(r.t)&&r.s<r.t;
+ }).sort((a,b)=>results[a].s/results[a].t-results[b].s/results[b].t);
+ if(!retry.length)return "";
+ return `<section class="card"><h3>${workLabel("Leçons à revoir","Lessons to revisit","دروس للمراجعة")}</h3>
+ ${retry.map(n=>`<button type="button" class="btn ghost full" data-a="lesson" data-v="${n}">${esc(Lx(n).title)} · ${results[n].s}/${results[n].t}</button>`).join("")}</section>`;
+}
 function vProgres(){
  const u=me(),as=assid(u.id),r=readiness(u.id),v=S.val[u.id];
- return `<h2>Mes progrès</h2>${progress124()}<div class="kpis"><div class="kpi"><span class="lbl">Leçons</span><b>${lessonsDone(u.id)}/${AVAIL.length}</b></div><div class="kpi"><span class="lbl">Présence</span><b>${as===null?"—":as+" %"}</b></div></div>
+ return `<h2>Mes progrès</h2>${progress124()}${revisionList(u)}<div class="kpis"><div class="kpi"><span class="lbl">Leçons</span><b>${lessonsDone(u.id)}/${AVAIL.length}</b></div><div class="kpi"><span class="lbl">Présence</span><b>${as===null?"—":as+" %"}</b></div></div>
  <div class="card"><h3>Pour obtenir l’attestation du niveau 1</h3><div class="list" style="margin-top:10px;gap:8px">${r.items.map(i=>`<div class="chk-row"><span class="tag ${i[1]?"ok":""}">${i[1]?"✓":"…"}</span><span class="sp">${i[0]}<br><span class="muted small">${i[2]}</span></span></div>`).join("")}<div class="chk-row"><span class="tag ${v?"ok":""}">${v?"✓":"…"}</span><span class="sp">Validation par le formateur</span></div></div>
  ${v?`<button class="btn gold full" style="margin-top:12px" data-a="attest" data-v="${u.id}">Voir mon attestation</button>`:""}</div>
  <div class="card"><h3>Mon avis sur ce module</h3><p class="small muted" style="margin:2px 0 8px">Un geste suffit : cela aide l’ONG à améliorer les cours.</p><div class="row" style="gap:6px">${[1,2,3,4,5].map(n=>`<button class="btn ghost sm sp" data-a="sat" data-v="${n}" aria-label="${n} sur 5">${"★".repeat(n)}</button>`).join("")}</div></div>`}
@@ -1568,7 +1590,7 @@ function lessonView(){
 function quizView(){
  const{id,q}=R.lesson,L=LESSONS[id],n=L.quiz.length;
  if(q.fin){const stars=q.score===n?"Parfait !":q.score>=n/2?"Bien joué !":"Continuez, vous y arrivez.";
-  return `<div class="card" style="text-align:center"><div class="lbl">Leçon terminée</div><h2 style="margin:6px 0">${q.score} / ${n}</h2><p style="margin:0 0 12px">${stars}</p><button class="btn gold full" data-a="finish">Retour au parcours</button></div>`}
+  return `<div class="card" style="text-align:center"><div class="lbl">Leçon terminée</div><h2 style="margin:6px 0">${q.score} / ${n}</h2><p style="margin:0 0 12px">${stars}</p><button class="btn gold full" data-a="finish">Retour au parcours</button></div>${quizReview(id,q)}`}
  const Q=L.quiz[q.i];let h=`<div class="lbl">Question ${q.i+1} sur ${n}</div><h3 style="margin:2px 0 12px">${esc(Q.q)}</h3>`;
  if(Q.t==="qcm"){h+=Q.o.map((o,i)=>{let c="opt";if(q.fb){if(i===Q.a)c+=" right";else if(i===q.fb.pick)c+=" wrong"}return `<button class="${c}" data-a="pick" data-v="${i}" ${q.fb?"disabled":""}>${esc(o)}</button>`}).join("");
   if(q.fb)h+=`<div class="fb ${q.fb.ok?"ok":"no"}"><b>${q.fb.ok?"Oui !":"Pas tout à fait."}</b> ${esc(Q.why)}</div>`}
@@ -2454,7 +2476,7 @@ finishLearner,
  seqclr(){R.lesson.q.seq=[]},
  seqok(){const{id,q}=R.lesson,Q=LESSONS[id].quiz[q.i];const ok=q.seq.every((x,i)=>x===i);q.fb={ok};if(ok)q.score++},
  matchok(){const{id,q}=R.lesson,Q=LESSONS[id].quiz[q.i];let ok=true;Q.p.forEach((p,i)=>{const v=$("#m"+i).value;q.sel[i]=v;if(v!==p[1])ok=false});if(Object.keys(q.sel).length&&Q.p.some((p,i)=>!q.sel[i])){toast("Choisissez une réponse pour chaque nom");return false}q.fb={ok};if(ok)q.score++},
- qnext(){const{id,q}=R.lesson;if(q.i+1<LESSONS[id].quiz.length){q.i++;q.fb=null;q.seq=[];q.sel={};q.shuf=null;q.mo=null}else{q.fin=true;finishLessonScore()}},
+ qnext(){const{id,q}=R.lesson;if(q.fin||!q.fb)return;if(!q.fb.ok)(q.missed??=[]).push(q.i);if(q.i+1<LESSONS[id].quiz.length){q.i++;q.fb=null;q.seq=[];q.sel={};q.shuf=null;q.mo=null}else{q.fin=true;finishLessonScore()}},
  finish(){R.lesson=null;toast("Leçon enregistrée ✓")},
  prac(v,e){const k=CUR()+":"+R.lesson.id;const a=S.practice[k]||(S.practice[k]=[]);const i=+v;if(a.includes(i))a.splice(a.indexOf(i),1);else a.push(i);save();const user=window.WATFirebase&&WATFirebase.auth.currentUser;if(user&&user.emailVerified)queueAndSyncLearning(user.uid,"practice_"+R.lesson.id,{kind:"practice",itemId:String(R.lesson.id),value:[...a],date:dayISO()})},
  sendtext(){const t=$("#hwt").value.trim();if(!t){toast("Écrivez d’abord votre réponse");return false}submit({text:t})},
