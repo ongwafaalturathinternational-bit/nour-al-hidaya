@@ -162,3 +162,4 @@ Réception 52567727432 réussie · 16 ressources conformes, sonde anonyme 401, r
 
 V80 Web · PR #359 · fef3b3acdf44bd7ff96bbf7a7c70e93c952495dd. CI 52571296841, 52571296880 et 52571296900. Paquet 18165991956, SHA-256 b7a4dee3c35327d603125c12002efe4510afce9236181a99c5a392162b9d148a. 16 ressources à réceptionner. Aucun déploiement V80 confirmé.
 Leçons 1, 2 et 7 sur référence explicite, retour au dossier. Bilan mensuel partiel récupérable après interruption. Remises et notes privées protégées, décision dans NOUR-ACCES-FORMATEUR.md. Conserver V79 et serveur V50. Publication réservée à un mécanisme officiel authentifié. Ne pas utiliser la configuration staging statique seule.
+Reprise · disponibilité 52572654581 incomplète, aucun environnement Actions staging ni session Wrangler locale disponible. V80 qualifiée en attente. Archive chiffrée archives/cycle18-fef3b3a. Suite registres V81.
