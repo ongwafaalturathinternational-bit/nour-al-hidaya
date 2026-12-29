@@ -149,3 +149,4 @@ Reprise autonome · poursuivre le suivi des candidatures et affectations du Club
 
 Web V77 · a171393d7d19c3792d9f843276eacd0fd141f66b · PR #356 · artefact 18144457207. Missions après admission, empreinte de pièce par projet et vérification locale par le validateur. Recette isolée scripts/recette-club-finance77.cjs.
 SHA-256 d6f2c82899f5ceef35198f724e7432273cae0aa8ae4bb425eba9768eba2c8a6f. Staging db86c49e-8079-4d79-89b5-c7f0ba46a16e, déploiement 2bede0a1-5127-4f2c-8e91-7a4346c60ef4, retour V76 40c2f305-2a26-41fc-bce8-7d1db3aa3846. Serveur V50 conservé. Aucun changement de droits. Transactions réelles suspendues.
+Réception 52520585353 réussie après propagation de V76 vers V77. 15 ressources conformes. Suite PR #357. Conservation chiffrée prévue sur archives/cycle18-a171393.
