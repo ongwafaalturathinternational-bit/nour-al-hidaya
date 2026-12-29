@@ -31,7 +31,7 @@ window.WATFirebase={
 window.__switchAgent=n=>{auth.currentUser=n===1?a1:a2;return listener(auth.currentUser);};
 """.replace("SCOPES", json.dumps(SCOPES))
 
-def exercise(pw, profile, width, height, links=False):
+def exercise(pw, profile, width, height, links=False, monthly=False):
     from urllib.parse import urlsplit
     def launch():
         ctx=pw.chromium.launch_persistent_context(profile, executable_path=shutil.which("google-chrome") or shutil.which("chromium"),
@@ -40,6 +40,9 @@ def exercise(pw, profile, width, height, links=False):
         ctx.route("**/*",intercept)
         return ctx
     writes, unexpected, errors = [], [], []
+    cursors=[]
+    missed=dict(sessionId=SESSION,sessionDate="2026-12-18",status="absent")
+    other=dict(missed,sessionId="2"*64,status="excused")
     lookup=["normal"]
     available=SCOPES+(["learning.enrollments.review","learning.enrollments.decide"] if links else [])
     mock=MOCK.replace(json.dumps(SCOPES),json.dumps(available))
@@ -52,6 +55,14 @@ def exercise(pw, profile, width, height, links=False):
         if f"{url.scheme}://{url.netloc}" != ORIGIN:
             return route.abort()
         p = url.path
+        if monthly and p=="/api/learning/enrollments/"+LEARNER+"/attendance":
+            if not url.query:return route.fulfill(json={"records":[missed,dict(missed,sessionId="1"*64,sessionDate="2026-11-02")],"after":"f"*64})
+            cursors.append(url.query)
+            if len(cursors)==1:return route.abort("internetdisconnected")
+            if len(cursors)==2:return route.fulfill(json={"records":[missed,other],"after":"b"*64})
+            return route.fulfill(status=403,json={"error":"permission_denied"})
+        if monthly and p=="/api/learning/groups/"+GROUP+"/sessions":
+            return route.fulfill(json={**RESPONSE,"records":[dict(missed,status="scheduled",lesson=writes[0]["lesson"]),dict(other,status="scheduled",lesson="RECETTE NOUR Le Tawhid")]})
         if links and p=="/api/learning/registrations/waiting/decision" and request.method=="POST":
             return route.fulfill(json={"enrollmentId":"waiting","status":"active"})
         if links and p == "/api/learning/registrations/review" and request.method=="GET":
@@ -96,6 +107,45 @@ def exercise(pw, profile, width, height, links=False):
         p.locator("#office-session-register").wait_for(state="visible")
         return p
     try:
+        if monthly:
+            denied[0]=False
+            page=new_page()
+            page.set_default_timeout(4000)
+            schedule=page.locator("[data-action=schedule]")
+            schedule.locator("[name=groupId]").fill(GROUP)
+            schedule.locator("[name=sessionDate]").fill("2026-12-18")
+            page.select_option("#office-lesson-ref","RECETTE NOUR WAT-NH-V1-L2")
+            schedule.locator("button").click()
+            page.wait_for_function("!document.querySelector('#office-lesson-ref').value")
+            assert writes[0]["lesson"]=="RECETTE NOUR WAT-NH-V1-L2"
+            page.fill("[data-action=directory] input",GROUP)
+            page.click("[data-action=directory] button")
+            page.click("[data-register-action=history]")
+            page.select_option("#office-period","2026-12")
+            nxt=page.locator("#office-history-next")
+            nxt.click()
+            page.get_by_text("Reprendre la page interrompue",exact=True).wait_for()
+            assert "Cumul partiel" in page.inner_text("#office-history-summary")
+            assert page.input_value("#office-period")=="2026-12"
+            nxt.click()
+            page.wait_for_function("document.querySelectorAll('#office-history-items li').length===2")
+            assert cursors==["after="+"f"*64]*2
+            assert page.input_value("#office-period")=="2026-12"
+            assert "statut de remise est inconnu" in page.inner_text("#office-history-summary")
+            page.get_by_text("Retrouver les cours manqués",exact=True).click()
+            link=page.get_by_text("Ouvrir la leçon",exact=True)
+            link.click()
+            assert "Le Tawhid" in page.locator("dialog[open]").inner_text()
+            page.get_by_text("Revenir au bilan",exact=True).click()
+            assert link.count()==1 and link.evaluate("el=>el===document.activeElement")
+            assert page.input_value("#office-period")=="2026-12"
+            assert page.input_value("[data-action=history] input")==LEARNER
+            nxt.click()
+            page.wait_for_function("!document.querySelector('#office-history-summary').textContent")
+            assert nxt.is_hidden() and not page.inner_text("#office-history-items")
+            assert not errors,errors
+            print("PASS séance liée, cumul partiel, reprise sans doublon, retour au mois et purge sur refus")
+            return
         if links:
             denied[0]=False
             page=new_page()
@@ -449,6 +499,10 @@ def nh29(pw,width,height):
 
 if __name__=="__main__":
     with sync_playwright() as pw:
+        if "--monthly" in __import__("sys").argv:
+            with tempfile.TemporaryDirectory() as profile:
+                exercise(pw,profile,360,800,links=True,monthly=True)
+            raise SystemExit(0)
         with tempfile.TemporaryDirectory() as profile:
             exercise(pw,profile,360,800,links=True)
         for viewport in [(360,800),(1366,768)]:
