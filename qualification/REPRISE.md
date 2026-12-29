@@ -179,3 +179,5 @@ V82 reçue à 100 % · 52622338480 · e27b5df8-40c8-423c-b9c7-975d9e875f33 · 16
 V83 · PR #362 · b548c4dc0800b9bd8d75064857939d2e7b76036d · CI 52623713002 et 52623712883. Artefact 18188916023, SHA-256 fb71a395e09cbc2265843053ccdc56949d89f2612c02493ab8d5a92ee57ca512. Manifeste GitHub 52624034854. Calcul physique et documentaire indépendant, bordereau local et jalon réservé aux gestionnaires. Relais suspendu.
 
 V83 reçue à 100 % · 52624130584 · 02ede893-8a5b-41f7-946d-5fdcc4a6b242 · 16 ressources, sondes 401/404. Retour V82 e27b5df8-40c8-423c-b9c7-975d9e875f33. Reprise sur b548c4d · associer les réceptions et sorties aux justificatifs et au suivi des bénéficiaires sans ouvrir le relais. Le constat rapproche des quantités déclarées, sans certifier les originaux. Rappel de renouvellement programmé le 8 mars 2027.
+
+V84 · PR #363 · Rapprochement des dossiers Ramadan et Tabaski et indicateurs · 66696f163b9045e4af145e500021b0d87652d71c · CI 52626485452 et 52626485455. Paquet 18187224778 · SHA-256 bfd04d7433530d9768a58d6bb175fbd6fae40f77e8f8620064ca4a649a6bdae2.
