@@ -109,3 +109,5 @@ Android V72 · Web b375dc6, construction 993d774, GitHub Actions 52479980941 ré
 Étape 22 · Samsung A12, APK V72 en ligne. La Présidence confirme la connexion du compte Apprenant fictif et la récupération du score Web 3/3 avec la leçon terminée dans Progrès. Suite prévue dans Pause réflexion, lecture des cinq lignes sans modification.
 
 Étape 23 · Samsung A12, APK V72 en ligne. La Présidence confirme la récupération des cinq lignes de la note Web dans « Pause réflexion ». Lecture hors connexion après fermeture de l’APK à qualifier.
+
+Étape 24 · APK V72, retour D. Préparation hors connexion non confirmée. Distinguer bouton absent, absence de réaction et message après confirmation. Le code exige un service worker actif avant de mémoriser le consentement. Aucune cause attribuée à ce stade.
