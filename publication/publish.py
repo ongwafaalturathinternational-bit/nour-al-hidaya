@@ -90,10 +90,7 @@ def pending(r):
     require(existing(r)==[vid] and api("/versions")["items"][0]["id"]==vid)
     history=api("/deployments")["deployments"]
     uses=[d for d in history if any(v["version_id"]==vid for v in d["versions"])]
-    if uses:
-        require(r.get("resumeAfterReceipt403")==vid and len(uses)==1 and history[1]==uses[0])
-        require(history[0]["annotations"]["workers/message"]=="WAT retour après réception incomplète")
-        require(deployed()==baseline and receipt(prior))
+    require(not uses)
     info=version(vid)
     require(info["annotations"]["workers/message"]==label(r))
     return info
