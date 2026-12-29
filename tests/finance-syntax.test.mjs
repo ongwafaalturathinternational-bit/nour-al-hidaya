@@ -594,6 +594,7 @@ test("le chargeur Finance résout les liens malgré les identifiants hérités",
   };
   const select = { value: "", replaceChildren() {}, add() {} };
   const context = {
+    clearLookup() {},
     financeSession: 1,
     canRead: true, canBudgetRead: true, canProjectsRead: true, canAccountsRead: true, canPeriodsRead: true,
     WATFirebase: { db: { collection(name) {
@@ -764,12 +765,14 @@ test("la transition Finance efface le détail et la fiche avant toute lecture de
   const context = {
     $: id => elements[id],
     financeSession: 1,
+    clearLookup() { elements.lookupCleared = true; },
     say() {}
   };
   const run = vm.runInNewContext(details + init + "\ninit", context);
   await run({ uid: "autre-compte", emailVerified: true }, { exists: true, data() {
     assert.equal(elements.transactionDialog.open, false);
     assert.equal(elements.transactionForm.cleared, true);
+    assert.equal(elements.lookupCleared, true);
     assert.equal(elements.transactionDetailContent.content, "");
     assert.equal(elements.printSheet.content, "");
     assert.equal(elements.printSheet.hidden, true);
