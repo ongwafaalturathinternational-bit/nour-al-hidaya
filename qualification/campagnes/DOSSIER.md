@@ -1,0 +1,12 @@
+# Dossier interne Ramadan et Tabaski
+
+Utiliser uniquement les données fictives autorisées sur staging. Aucun achat, décaissement ou mouvement de stock réel. Les références bénéficiaires restent sur le poste.
+
+1. Dans Projets, ouvrir la campagne puis Préparer une distribution. Reporter les quantités réceptionnées, sorties et réintégrées du même lot. Dans Rapprocher le stock et les retours, indiquer le comptage physique et chaque original de retour avec le nombre indiqué sur la pièce.
+2. Exporter le bordereau WAT-stock et conserver ce fichier intact. Préparer le constat, ajouter la date et, en présence d’un écart, la mesure corrective. Le gestionnaire habilité enregistre le jalon du projet.
+3. Pour une seule dépense validée correspondant au lot, utiliser la pièce originale dont l’empreinte a été enregistrée en Finance sur ce projet. Préparer séparément le bon de réception.
+4. Compléter [le CSV](distributions.csv) en UTF-8. Saisir une ligne par distribution, par exemple `D01;B01;4;1`. Le premier code doit être unique. Réutiliser le deuxième pour le même bénéficiaire dans ce dossier. Utiliser uniquement lettres sans accents, chiffres, tirets ou tirets bas. Les sorties sont positives, les retours vont de zéro aux sorties. Sans nom, courriel ni téléphone.
+5. Dans Rapprocher le dossier de campagne, sélectionner le bordereau, le justificatif financier, le bon, sa quantité, le CSV et les originaux des retours. Comparer. Un écart de réception signifie quantité du bon moins quantité enregistrée. Les écarts de sorties et retours correspondent au CSV moins le bordereau. Le dernier nombre est celui des originaux absents.
+6. Conserver le rapprochement exporté sous accès financier restreint. Le gestionnaire peut reporter la synthèse au projet après examen. Toute nouvelle mesure du même dossier doit être datée sans écraser la précédente. Sur le tableau de bord, actualiser le portefeuille puis consulter les constats de la campagne.
+
+La concordance des quantités et empreintes ne prouve ni la remise individuelle ni l’authenticité des documents. La Présidence voit le dernier constat par bordereau, toutes périodes confondues. Un nouveau bordereau constitue un nouveau dossier. Ne pas additionner les références bénéficiaires entre dossiers.

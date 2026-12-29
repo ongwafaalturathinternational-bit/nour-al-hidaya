@@ -182,3 +182,5 @@ V83 reçue à 100 % · 52624130584 · 02ede893-8a5b-41f7-946d-5fdcc4a6b242 · 16
 
 V84 · PR #363 · Rapprochement des dossiers Ramadan et Tabaski et indicateurs · 66696f163b9045e4af145e500021b0d87652d71c · CI 52626485452 et 52626485455. Paquet 18187224778 · SHA-256 bfd04d7433530d9768a58d6bb175fbd6fae40f77e8f8620064ca4a649a6bdae2.
 V84 reçue à 100 % · 52626671841 · e8c9e2dd-c9b4-4115-9284-eec3d92eb20f. Retour V83 02ede893-8a5b-41f7-946d-5fdcc4a6b242. Sondes 401 et 404. Dossier interne par bordereau, une pièce d’achat unique dans les dépenses validées du projet, un bon de réception et un CSV de distributions à références anonymes. Aucun décompte de personnes uniques entre dossiers.
+
+V85 · PR #364 · Nour · programmer une reprise depuis le bilan individuel · 08e8db3f00ad0a6f2cd19324dac42d4fc57166e5 · CI 52626871072 et 52626870981 et 52626871097. Paquet 18190485029 · SHA-256 f57643f9cbf3ede63ab24dd858929e0241e8f29b5b377833656d944eb94fb9ab.
