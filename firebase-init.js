@@ -107,7 +107,11 @@
     const offlinePages = new Set(["", "index.html", "administration.html", "programmes.html", "activites.html", "projets.html", "club-khuddam.html"]);
     const routeName = window.location.pathname.split("/").pop();
     const pageName = offlinePages.has(routeName + ".html") ? routeName + ".html" : routeName;
-    const offlineCacheRequested = offlinePages.has(pageName);
+    let trustedNour = false;
+    if (environment === "staging" && ["nour-al-hidaya", "nour-al-hidaya.html"].includes(routeName)) {
+      try { trustedNour = window.localStorage.getItem("wat.nour.trusted.v1") === "yes"; } catch {}
+    }
+    const offlineCacheRequested = offlinePages.has(pageName) || trustedNour;
     let persistenceEnabled = false;
     let persistenceStatus = offlineCacheRequested ? "initializing" : "disabled";
     const persistenceReady = offlineCacheRequested
@@ -200,6 +204,7 @@
       environment: environment,
       revision: window.WAT_STAGING_REVISION,
       persistenceReady: persistenceReady,
+      trustedNour,
       webAppCheck,
       get persistenceEnabled() { return persistenceEnabled; },
       get persistenceStatus() { return persistenceStatus; },
