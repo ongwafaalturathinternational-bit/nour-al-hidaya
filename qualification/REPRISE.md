@@ -166,3 +166,4 @@ Reprise · disponibilité 52572654581 incomplète, aucun environnement Actions s
 
 V81 Web · PR #360 · bedff5424938ea7f2c2a18a6ba0648c6e98ca2a6. Artefact 18166977625, SHA-256 fa2b8de9ac418ab6968def94f769a56ebc4456f7a732b1a1a61aca233cd3010d. CI Web 52573395309, Android Web 52573395195 et Agenda/Nour 52573395452 réussies.
 Recherche des écritures par fichier local et sélection des bénévoles confirmés restant à pointer. Recette scripts/recette-registres81.cjs isolée. Aucun téléversement ni pointage automatique. Attendre la réception V80 avant toute publication V81. Voir PUBLICATION.md.
+CI Firestore et parcours navigateur sur émulateurs 52573395299 réussie. V80 et V81 qualifiées, non publiées. Prochaine opération · publication officielle de V80 avec authentification autorisée. Archive V81 sur archives/cycle18-bedff54.
