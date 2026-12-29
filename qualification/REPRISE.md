@@ -72,3 +72,10 @@ Android 52464570709 · paquet de recette isolé essai71 (71001), 48 ressources W
 V71 Web · Étape 9. La Présidence confirme le message de profil hors connexion activé sur le Samsung A12. Prochaine étape, ajouter une cinquième ligne hors réseau puis rouvrir la leçon après fermeture de l’onglet, toujours sans réseau.
 
 V71 · A12 étape 10, interface visible sans réseau, formulaire de connexion et bandeau indiquant un cache indisponible au moment de la capture. Conservation de la cinquième ligne non établie. Conserver les données du navigateur, ne rien ressaisir. V72 PR 353 en qualification.
+
+A12 V71 · Le formulaire et le bandeau ont persisté 30 secondes hors réseau. Après reconnexion et actualisation, la Présidence confirme que les cinq lignes sont présentes. Réouverture sans Internet non acquise. Ne pas effacer les données, ne pas ressaisir la note.
+
+## V72 Web · PR 353
+b375dc65d4a8c5f83bd201d8e76184bd37ff455a · artefact 18123846821 · SHA-256 38a577d5279a72858bee23f1f476425426f6bbfc688fcc1310d01fbbdc3849c0
+Staging 100 % b8ea794a-1c12-44dc-a694-935520554209 · déploiement 19d1c173-8f4b-4b05-8304-65817459c6aa · retour V71 6c72579f-4ff2-4e89-99a1-89a4d250b005. Serveur V50 conservé et 25 liaisons identiques en nom et type.
+Émulation Auth/Firestore 52471910593 réussie, page et profil contrôlés séparément. Confirmer NH-READY sur le Samsung avant de couper le réseau. Ne pas activer sur PC partagé.

@@ -1,8 +1,8 @@
-name: Cycle 18 • Vérification du Web V71 et serveur 50
+name: Cycle 18 • Vérification du Web V72 et serveur 50
 on:
   push:
-    branches: [codex/cycle18-reception71]
-    paths: [qualification/V71.sha256, .github/workflows/cycle18-reception.yml]
+    branches: [codex/cycle18-reception72]
+    paths: [qualification/V72.sha256, .github/workflows/cycle18-reception.yml]
 permissions:
   contents: read
 jobs:
@@ -19,17 +19,17 @@ jobs:
           base=https://wat-connect-staging.ongwafaalturathinternational.workers.dev
           mkdir -p "$RUNNER_TEMP/site/lib" "$RUNNER_TEMP/site/vendor"
           cd "$RUNNER_TEMP/site"
-          cat "$GITHUB_WORKSPACE/qualification/V71.sha256" > cible
+          cat "$GITHUB_WORKSPACE/qualification/V72.sha256" > cible
           while read -r hash name; do
             route="${name%.html}"
             if [[ "$name" == index.html ]]; then route=""; fi
             curl -fsS --retry 2 --max-time 20 --compressed -H 'Cache-Control: no-cache' "$base/$route" -o "$name"
             sha256sum "$name"
-            curl -fsS --retry 2 --max-time 20 --compressed "$base/$route?watrev=5eea672ad3cf6d03995778c23bdfdf4644ef3c32" -o "$name.rev"
+            curl -fsS --retry 2 --max-time 20 --compressed "$base/$route?watrev=b375dc65d4a8c5f83bd201d8e76184bd37ff455a" -o "$name.rev"
             echo "$hash  $name.rev" | sha256sum -c
           done < cible
           sha256sum -c cible
-          grep -o 'data-wat-staging-revision="5eea672ad3cf6d03995778c23bdfdf4644ef3c32"' index.html
+          grep -o 'data-wat-staging-revision="b375dc65d4a8c5f83bd201d8e76184bd37ff455a"' index.html
           test "$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$base/api/staff/recipe/app-check")" = 401
           echo "PASS 401 anonyme"
           test "$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$base/api/field/campaign")" = 404
@@ -52,13 +52,13 @@ jobs:
               p.goto(base+"nour-al-hidaya",wait_until="domcontentloaded")
               p.wait_for_function("navigator.serviceWorker.controller!==null",timeout=90000)
               rev=p.evaluate("WATFirebase.revision")
-              assert rev=="5eea672ad3cf6d03995778c23bdfdf4644ef3c32"
+              assert rev=="b375dc65d4a8c5f83bd201d8e76184bd37ff455a"
               p.close()
               ctx.set_offline(True)
               p=ctx.new_page()
               res=p.goto(base+"nour-al-hidaya?watrev="+rev,wait_until="domcontentloaded")
               assert res.from_service_worker and res.status==200
-              p.wait_for_selector("[data-a=signupo]")
+              p.wait_for_selector("#nh-offline-login")
               assert p.evaluate("!navigator.onLine && WATFirebase.ready && !WATFirebase.trustedNour && WATFirebase.revision") == rev
               print("PASS interface Nour hors ligne, stockage de profil désactivé par défaut")
               browser.close()
