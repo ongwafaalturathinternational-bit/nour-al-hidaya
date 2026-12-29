@@ -40,3 +40,5 @@ La fonction signedInAs visible en console exige email_verified. Aucune modificat
 Réception 52430620584 réussie · 15 ressources V70 servies et sondes staging conformes. Livraison réelle du courriel à vérifier sur A12.
 
 A12 · V70 Web, étape 1 acquise selon la Présidence. NH-SENT et réception effective du courriel de vérification. Reprise sans réinscription ni renvoi, validation du lien puis connexion dans le même navigateur avant création du profil fictif.
+
+A12 · V70 Web. Affichage de l’étape 2 confirmé par la Présidence. Adresse vérifiée et connexion reconnues. Enregistrement du profil fictif individuel et accès à l’espace Apprenant encore à confirmer.
