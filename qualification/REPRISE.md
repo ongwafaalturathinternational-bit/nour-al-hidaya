@@ -103,3 +103,5 @@ Android V72 · Web b375dc6, construction 993d774, GitHub Actions 52479980941 ré
 Étape 19 · La Présidence confirme l’installation de WAT Connect Pilote V72 sur Samsung A12 et l’affichage de l’accueil. Authentification dans l’APK et Play Integrity non évalués à cette étape.
 
 Étape 20 · Samsung A12, APK V72 fermé puis rouvert en mode avion, Wi-Fi coupé. La Présidence confirme l’accès à l’accueil et à Nour Al-Hidaya hors connexion. Accès au profil hors ligne non évalué.
+
+Étape 21 · APK V72 sur Samsung A12. La Présidence rapporte NH-OK et AC-UNKNOWN. Authentification de recette et lecture du profil Apprenant confirmées. Diagnostic Web indéterminé dans l’APK, aucun verdict Play Integrity. Reprise par la connexion normale et la consultation des progrès existants.
