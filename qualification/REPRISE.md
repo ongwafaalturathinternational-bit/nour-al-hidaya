@@ -154,3 +154,7 @@ Réception 52520585353 réussie après propagation de V76 vers V77. 15 ressource
 Web V78 · 0858ff7412ee4149521b14d0388fb11cfadb30a2 · PR #357 · artefact 18144461316. Relecture des erreurs, travail personnel et projection des achats en jalon. Recette scripts/recette-suivi78.cjs.
 SHA-256 baed2b066cbaa2211a6520c5cf8de32ba6f3436f059e0e95546de7b6f4d72f5e. Staging 8d391fcc-607b-439f-be81-8e8c42331c32, déploiement c552009d-aa11-4989-937c-c63312ec5a21, retour V77 db86c49e-8079-4d79-89b5-c7f0ba46a16e. Serveur V50 conservé. Aucun changement de droits. Transactions réelles suspendues.
 Réception 52521135234 conforme, 16 ressources, V50 et 25 liaisons conservées. Reprise GED, préparation de réponse depuis le courrier entrant sans écrasement. Suivi enseignant à limiter aux sources mandatées. Conservation chiffrée prévue sur archives/cycle18-0858ff7.
+
+V79 Web · PR #358 · 8275b6b1f7c6e51679814f8ec23aa9fc8a43c9fa · CI 52521481916 et 52521482006 réussies. Artefact 18143239225 · SHA-256 060cb51df73b854165621ec5cb137cac62a94ff5f6efa76016e1e7e3368811ce.
+Staging f14466b9-35c9-4136-9b89-503fa7a1088d à 100 %, déploiement 7c0e755a-88a6-4e84-90cc-9039cd1c7096. Retour V78 8d391fcc-607b-439f-be81-8e8c42331c32. Serveur V50, 31 modules identiques, 25 liaisons. Aucun changement de droits.
+Administration · courrier entrant déchiffré vers réponse sortante à compléter. Copie séparée, référence entrante rappelée, aucun envoi. Recette isolée scripts/recette-ged.py --reponse réussie.
