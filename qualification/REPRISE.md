@@ -16,3 +16,5 @@ Staging V68 à 100 % · version f8bb11e8-9f76-44bb-b5ae-3d6e0cc77f75 · déploie
 - APK SHA-256 55ea7fdb5c1f09a0b3deb3e161d6f3ef803611e99ff4bedb9395c63234fd3281
 - Certificat de recette 6007bf95ca9c871865b87544a681cdc2c53daac1f771f0cb6a2389ab4a305ce2
 - Pilote non signé feed22feba245baf109c2c7f8b6d7d8aefbb4e20b47d236440fd81088df062b7
+
+Dernier constat V68 · NH-AUTH avec auth/invalid-credential. Cette tentative a échoué avant lecture du profil et renvoi du courriel. Elle ne détermine pas lequel des identifiants est en cause ni la cause initiale de non-réception. Conserver les acquis V67. Vérifier la saisie du compte fictif dédié. En cas de doute sur le mot de passe, utiliser une seule demande de récupération sur cette boîte confirmée, sans réinscription ni communication de secret.
