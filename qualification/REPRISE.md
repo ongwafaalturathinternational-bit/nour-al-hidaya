@@ -105,3 +105,5 @@ Android V72 · Web b375dc6, construction 993d774, GitHub Actions 52479980941 ré
 Étape 20 · Samsung A12, APK V72 fermé puis rouvert en mode avion, Wi-Fi coupé. La Présidence confirme l’accès à l’accueil et à Nour Al-Hidaya hors connexion. Accès au profil hors ligne non évalué.
 
 Étape 21 · APK V72 sur Samsung A12. La Présidence rapporte NH-OK et AC-UNKNOWN. Authentification de recette et lecture du profil Apprenant confirmées. Diagnostic Web indéterminé dans l’APK, aucun verdict Play Integrity. Reprise par la connexion normale et la consultation des progrès existants.
+
+Étape 22 · Samsung A12, APK V72 en ligne. La Présidence confirme la connexion du compte Apprenant fictif et la récupération du score Web 3/3 avec la leçon terminée dans Progrès. Suite prévue dans Pause réflexion, lecture des cinq lignes sans modification.
