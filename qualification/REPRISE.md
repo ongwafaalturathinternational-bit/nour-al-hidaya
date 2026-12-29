@@ -117,3 +117,5 @@ Android V72 · Web b375dc6, construction 993d774, GitHub Actions 52479980941 ré
 Android V73 · 051ce90, Actions 52484687265 réussie, artefact 18129412082. Seule la page Nour embarquée change à partir du Web V72. Simulation Chromium avec profil fictif et Capacitor simulé, rechargement .html et NH-READY sans service worker. APK de recette .essai73, SHA-256 1af253adeddf0505163c2555570e2a49f33245ddc656b5720510b92a95acb144. Reprise à l’étape 24 sur A12 après installation séparée et connexion du même profil fictif. Essai physique et Play Integrity en attente.
 
 Étape 24 validée · Samsung A12, APK V73. La Présidence confirme NH-READY après préparation et rechargement. Blocage V72 levé pour ce profil. Reprise à la lecture des cinq lignes après fermeture et réouverture hors connexion, sans modification.
+
+Étape 25 · Après NH-READY sur A12 V73, la Présidence observe le formulaire et NH-UNKNOWN au redémarrage hors connexion. Aucune perte constatée ni lecture de note confirmée. Diagnostic limité à la restauration.
