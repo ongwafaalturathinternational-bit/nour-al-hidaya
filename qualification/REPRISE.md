@@ -146,3 +146,6 @@ V76 · Réception 52517832895 réussie. Les 16 ressources changées sont conform
 
 Android V76 · 52517936797 réussie, artefact 18142517838. APK de recette séparé essai76, SHA-256 0651f391eeacab08f20e60b264f5c555d5ac5c093fc75b058e3663aa0017dacd. Pilote non signé conservé. Aucun test physique demandé. Le constat physique de l’étape 28 porte sur V74.
 Reprise autonome · poursuivre le suivi des candidatures et affectations du Club et l’exploitation des justificatifs en finance. Travaux individuels Nour réservés aux mandats et sources autorisées. Réserves institutionnelles inchangées, campagnes réelles suspendues. Conservation chiffrée sur archives/cycle18-2bba82f.
+
+Web V77 · a171393d7d19c3792d9f843276eacd0fd141f66b · PR #356 · artefact 18144457207. Missions après admission, empreinte de pièce par projet et vérification locale par le validateur. Recette isolée scripts/recette-club-finance77.cjs.
+SHA-256 d6f2c82899f5ceef35198f724e7432273cae0aa8ae4bb425eba9768eba2c8a6f. Staging db86c49e-8079-4d79-89b5-c7f0ba46a16e, déploiement 2bede0a1-5127-4f2c-8e91-7a4346c60ef4, retour V76 40c2f305-2a26-41fc-bce8-7d1db3aa3846. Serveur V50 conservé. Aucun changement de droits. Transactions réelles suspendues.
