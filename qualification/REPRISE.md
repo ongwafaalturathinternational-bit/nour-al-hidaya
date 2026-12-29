@@ -131,3 +131,5 @@ Android V74 · Actions 52510390586 réussie, artefact 18141070068. APK de recett
 Étape 26 validée · Samsung A12, APK V74 en mode avion. La Présidence confirme les six lignes après ajout hors connexion et retour à la leçon depuis le parcours. Reste à vérifier la conservation de la nouvelle saisie après fermeture de l’application puis la synchronisation vers le PC.
 
 Étape 27 validée · Samsung A12, APK V74 en mode avion. La Présidence confirme les six lignes après fermeture et réouverture de l’application, y compris la saisie hors connexion. Reste à contrôler la réception sur le PC après rétablissement du réseau.
+
+Étape 28 validée · La Présidence confirme sur PC les six lignes de la note, dont « Test APK V74 hors connexion », après reconnexion du Samsung A12. Saisie hors connexion, conservation après fermeture et synchronisation automatique APK V74 vers Web acquises pour ce profil de recette. Suite autonome, qualifications ciblées automatisées et interventions physiques regroupées.
