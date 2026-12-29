@@ -524,7 +524,8 @@ self.addEventListener("fetch", event => {
   // A staging history link can read the current public shell on network failure.
   // Never cache a query response, rewrite the network request or intercept other parameters.
   if (request.mode === "navigate" && url.pathname === new URL("./nour-al-hidaya", scope).pathname &&
-      /^\?watrev=[a-f0-9]{40}$/.test(url.search) && !url.hash &&
+      (!url.search || /^\?watrev=[a-f0-9]{40}$/.test(url.search)) &&
+      ["#nowelcome", "#parcours", "#devoirs", "#progres", "#moi", ""].includes(url.hash) && (url.search || url.hash) &&
       APP_FILES.includes("./nour-al-hidaya.html") && APP_FILES.some(file => file.startsWith("./firebase-init.js?watrev="))) {
     const page = new URL("./nour-al-hidaya.html", scope).href;
     event.respondWith(fetch(request).catch(async () => (await matchAppCache(page)) || offlinePage()));
