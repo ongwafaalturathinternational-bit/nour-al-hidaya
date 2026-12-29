@@ -14,3 +14,5 @@ A12 · conserver V63 et ses acquis hors connexion. La Présidence dispose désor
 - APK SHA-256 66433b8d72de4ff2ea09dec82e48468ac329a3884be39cd3b11495fce140f20c
 - Certificat de recette c07622d2ff2ec22892cc07359673e735616575f835c4956b86855ed04a425fcf
 - Pilote non signé b53eb0859e0724de4501dab38141bdd8317b0ed83bb1f8a4d8b8b47d7f476ac0
+
+A12 V67 · installation et soumission du formulaire confirmées par la Présidence. Courriel de vérification non reçu. Ne pas recréer le compte. Distinguer la réponse Auth, le profil serveur et la livraison du courriel.
