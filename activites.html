@@ -186,8 +186,6 @@ function assignedVolunteers(snapshot,active){
  });
 }
 let assignmentRead=0;
-// Invalider la liste après une saisie, y compris si une lecture reste en vol.
-$("attendanceForm").addEventListener("submit",resetAssignmentPicker);
 function resetAssignmentPicker(){
  assignmentRead++;
  $("projectVolunteers").replaceChildren();
@@ -195,6 +193,8 @@ function resetAssignmentPicker(){
  $("assignmentFeedback").textContent="";
  $("readAssignments").disabled=false;
 }
+// Invalider la liste après une saisie, y compris si une lecture reste en vol.
+$("attendanceForm").addEventListener("submit",resetAssignmentPicker);
 $("readAssignments").addEventListener("click",async()=>{
  resetAssignmentPicker();
  if(!canFilterProject||!canSelectClubVolunteers||!canAttendanceRead||!canAttendanceManage)return;
