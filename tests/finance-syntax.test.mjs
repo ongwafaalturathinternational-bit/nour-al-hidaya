@@ -758,6 +758,7 @@ test("la transition Finance efface le détail et la fiche avant toute lecture de
     printSheet: { hidden: false, content: "ancienne fiche", replaceChildren() { this.content = ""; } },
     transactionDetailContent: { content: "ancien détail", replaceChildren() { this.content = ""; } },
     transactionDialog: { open: true, close() { this.open = false; } },
+    transactionForm: { cleared: false, reset() { this.cleared = true; } },
     app: {}
   };
   const context = {
@@ -768,6 +769,7 @@ test("la transition Finance efface le détail et la fiche avant toute lecture de
   const run = vm.runInNewContext(details + init + "\ninit", context);
   await run({ uid: "autre-compte", emailVerified: true }, { exists: true, data() {
     assert.equal(elements.transactionDialog.open, false);
+    assert.equal(elements.transactionForm.cleared, true);
     assert.equal(elements.transactionDetailContent.content, "");
     assert.equal(elements.printSheet.content, "");
     assert.equal(elements.printSheet.hidden, true);
