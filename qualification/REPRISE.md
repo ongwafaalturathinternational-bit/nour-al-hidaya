@@ -52,3 +52,5 @@ V70 Web · La Présidence confirme que la note de réflexion saisie sur le Samsu
 V70 Web · La Présidence confirme que les deux lignes apparaissent sur le Samsung après actualisation, dont la seconde ajoutée sur PC. Synchronisation en ligne dans les deux sens acquise pour cette note et ce compte fictif. Suite prévue, ajout hors connexion sur A12 puis contrôle du transfert au retour du réseau.
 
 V70 Web · A12 hors connexion. La Présidence confirme que les trois lignes de la note restent visibles après navigation Précédent puis Suivant dans la leçon. Transfert de la troisième ligne au retour du réseau et conservation après fermeture non vérifiés.
+
+V70 Web · Étape 7 acquise selon la Présidence. Les trois lignes, dont celle ajoutée hors connexion sur A12, apparaissent sur le PC après retour du réseau et actualisation du PC. Prochain essai, réouverture hors ligne de la leçon après fermeture de l’onglet sur A12.
