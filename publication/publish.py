@@ -67,15 +67,20 @@ def public(path):
     except HTTPError as exc:
         return exc.code,b""
 def receive(i):
-    r=releases[i]
+    return receipt(releases[i])
+def receipt(r):
     manifest=(root.parent/f"qualification/V{r['version']}.sha256").read_text().splitlines()
     require(any(row.endswith("  index.html") for row in manifest))
     for h,name in (line.split() for line in manifest):
         route="/" if name=="index.html" else "/"+name.removesuffix(".html")
         for suffix in ("","?watrev="+r["sha"]):
             code,data=public(route+suffix)
-            if code!=200 or sha(data)!=h:return False
-    return public("/api/staff/recipe/app-check")[0]==401 and public("/api/field/campaign")[0]==404
+            if code!=200 or sha(data)!=h:
+                print("Diagnostic réception",name,bool(suffix),code,len(data),flush=True)
+                return False
+    codes=(public("/api/staff/recipe/app-check")[0],public("/api/field/campaign")[0])
+    print("Diagnostic sondes",*codes,flush=True)
+    return codes==(401,404)
 def existing(r):
     items=api("/versions")["items"]
     return [v["id"] for v in items if (v.get("annotations") or {}).get("workers/message")==label(r)]
