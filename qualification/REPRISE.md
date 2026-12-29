@@ -26,3 +26,8 @@ A12 · Rectification après consultation de la liste Auth staging. Aucune créat
 A12 · Recherche exacte de la boîte dédiée dans Authentication staging négative selon la Présidence. Prochaine étape en lecture seule dans Firestore (default), collection users, filtre displayName égal au pseudonyme fictif saisi, comparaison locale du champ email. Ne publier aucune donnée ni relancer les envois ou la création.
 
 A12 · Vue Firestore (default) users communiquée, seuls les anciens documents de recette sont visibles. Aucun profil nouveau observable, cause V67 indéterminée. Reprise proposée sur Web staging V68 depuis le téléphone, une seule tentative avec la même boîte fictive, arrêt au premier résultat. Aucun ajout manuel ni renvoi.
+
+## V69 Web · PR 350
+cb2a1e29261ae30648e6d435653d61dfc8a7c720 · paquet 18105248820 · SHA-256 d0c6422b10962cc0c2241d96dae5ee6693b3a58d9088cb76a257f39195ac7869
+Staging à 100 % a31d0730-5e1b-44af-a38e-03c635d06ca2 · déploiement 40d4e23c-9857-49a3-bc8e-861a2b6fef3d · retour V68 f8bb11e8-9f76-44bb-b5ae-3d6e0cc77f75. ETag serveur V50, configuration et noms/types des 25 liaisons identiques. Six tests ciblés réussis.
+V68 · création Auth initiale puis profil non confirmé, aucun envoi, identité absente après essai. Refus Firestore suivi de l’annulation plausible. Bloc users non retrouvé dans la console selon le dépositaire. Comparer les règles actives au dépôt en lecture seule avant toute suite. Aucun changement de règles, aucune nouvelle inscription. V69 précise les échecs futurs.

@@ -1,8 +1,8 @@
-name: Cycle 18 • Vérification du Web V68 et serveur 50
+name: Cycle 18 • Vérification du Web V69 et serveur 50
 on:
   push:
-    branches: [codex/cycle18-reception68]
-    paths: [qualification/V68.sha256, .github/workflows/cycle18-reception.yml]
+    branches: [codex/cycle18-reception69]
+    paths: [qualification/V69.sha256, .github/workflows/cycle18-reception.yml]
 permissions:
   contents: read
 jobs:
@@ -19,17 +19,17 @@ jobs:
           base=https://wat-connect-staging.ongwafaalturathinternational.workers.dev
           mkdir -p "$RUNNER_TEMP/site/lib" "$RUNNER_TEMP/site/vendor"
           cd "$RUNNER_TEMP/site"
-          grep -E '  (club-khuddam-inscription.html|index.html)$' "$GITHUB_WORKSPACE/qualification/V68.sha256" > cible
+          cat "$GITHUB_WORKSPACE/qualification/V69.sha256" > cible
           while read -r hash name; do
             route="${name%.html}"
             if [[ "$name" == index.html ]]; then route=""; fi
             curl -fsS --retry 2 --max-time 20 --compressed -H 'Cache-Control: no-cache' "$base/$route" -o "$name"
             sha256sum "$name"
-            curl -fsS --retry 2 --max-time 20 --compressed "$base/$route?watrev=b82e5dd8bdddabb932b364b8e094f0fe8651d57f" -o "$name.rev"
+            curl -fsS --retry 2 --max-time 20 --compressed "$base/$route?watrev=cb2a1e29261ae30648e6d435653d61dfc8a7c720" -o "$name.rev"
             echo "$hash  $name.rev" | sha256sum -c
           done < cible
           sha256sum -c cible
-          grep -o 'data-wat-staging-revision="b82e5dd8bdddabb932b364b8e094f0fe8651d57f"' index.html
+          grep -o 'data-wat-staging-revision="cb2a1e29261ae30648e6d435653d61dfc8a7c720"' index.html
           test "$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$base/api/staff/recipe/app-check")" = 401
           echo "PASS 401 anonyme"
           test "$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$base/api/field/campaign")" = 404
