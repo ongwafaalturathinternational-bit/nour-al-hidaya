@@ -140,6 +140,18 @@ def exercise(pw, profile, width, height, links=False, monthly=False):
             assert link.count()==1 and link.evaluate("el=>el===document.activeElement")
             assert page.input_value("#office-period")=="2026-12"
             assert page.input_value("[data-action=history] input")==LEARNER
+            prepare=page.get_by_text("Préparer une séance de reprise",exact=True)
+            assert prepare.count()==1
+            title=schedule.locator("[name=lesson]")
+            title.fill("RECETTE NOUR Brouillon")
+            prepare.click()
+            assert title.input_value()=="RECETTE NOUR Brouillon"
+            title.fill("")
+            prepare.click()
+            assert title.input_value()==writes[0]["lesson"]
+            assert schedule.locator("[name=groupId]").input_value()==GROUP
+            assert schedule.locator("[name=sessionDate]").evaluate("e=>e===document.activeElement&&!e.value")
+            assert len(writes)==1 and not schedule.locator("[name=operationId]").input_value()
             nxt.click()
             page.wait_for_function("!document.querySelector('#office-history-summary').textContent")
             assert nxt.is_hidden() and not page.inner_text("#office-history-items")
