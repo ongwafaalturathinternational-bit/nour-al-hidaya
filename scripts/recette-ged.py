@@ -61,6 +61,33 @@ with sync_playwright() as pw:
         p.fill("#writing input[type=password]","phrase de test uniquement")
         p.get_by_text(button,exact=True).click()
         p.wait_for_function("s=>document.querySelector('#writing [role=status]').textContent.includes(s)",arg=expected)
+    if "--comparaison" in __import__("sys").argv:
+        a=visit(1366)
+        a.fill("#writing textarea","TEST-PRIVE document initial")
+        run(a,"Enregistrer le brouillon en GED","GED · 1")
+        mobile=visit(360)
+        run(mobile,"Reprendre depuis la GED","Brouillon")
+        mobile.fill("#writing textarea","TEST-PRIVE mobile")
+        a.fill('#writing input[name="name"]',"Nouvel objet")
+        run(a,"Enregistrer le brouillon en GED","GED · 2")
+        run(mobile,"Comparer avec la GED","Comparaison disponible")
+        assert mobile.locator("[data-draft-field]").count()==2
+        mobile.locator('[data-draft-field="name"]').check()
+        mobile.once("dialog",lambda d:d.accept())
+        mobile.get_by_text("Préparer la version retenue",exact=True).click()
+        mobile.get_by_text("Sélection appliquée. GED inchangée.",exact=True).wait_for()
+        assert mobile.locator('#writing input[name="name"]').input_value()=="Nouvel objet"
+        assert mobile.locator("#writing textarea").input_value()=="TEST-PRIVE mobile"
+        assert store["revision"]==2
+        run(mobile,"Enregistrer le brouillon en GED","GED · 3")
+        run(a,"Comparer avec la GED","Comparaison disponible")
+        a.fill("#writing textarea","TEST-PRIVE modifié")
+        assert a.locator("[data-draft-reader]").is_hidden()
+        run(a,"Enregistrer le brouillon en GED","autre version")
+        assert store["revision"]==3 and not errors, errors
+        print("PASS comparaison GED, sélection, effacement et concurrence")
+        b.close()
+        raise SystemExit(0)
     a=visit(1366)
     a.fill("#writing textarea","TEST-PRIVE")
     a.evaluate("window.denied=true")
