@@ -17,7 +17,15 @@
       const persistenceUnavailable = window.WATFirebase?.persistenceStatus === "unavailable";
       notice.style.display = offline || persistenceUnavailable ? "block" : "none";
       const persistenceEnabled = window.WATFirebase?.persistenceEnabled === true;
-      // Nour uses its own pedagogical queue, not persistent Firestore caching.
+      if(offline && window.WATFirebase?.environment==="staging" && /^\/nour-al-hidaya(?:\.html)?$/.test(window.location.pathname)){
+        const status=window.WATFirebase.persistenceStatus;
+        notice.textContent=status==="initializing"?"Hors connexion · Ouverture du stockage local…":
+          status==="disabled"?"Hors connexion · Profil hors ligne non activé dans ce navigateur.":
+          status==="unavailable"?"Hors connexion · Stockage local inaccessible. Conservez les données de ce navigateur.":
+          "Hors connexion · Stockage local ouvert. Les envois attendent le retour du réseau.";
+        return;
+      }
+      // Admissions uses its own pedagogical queue.
       // Do not promise availability of a form, durable storage or new reads.
       if (offline && window.WATFirebase?.ready === true &&
           window.WATFirebase.environment === "staging" &&

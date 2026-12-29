@@ -467,6 +467,20 @@ self.addEventListener("install", event => {
 self.addEventListener("message", event => {
   const client = event.source;
   if (!client || client.type !== "window" || !client.id || !client.url.startsWith(self.registration.scope)) return;
+  if (event.data?.type === "WAT_NOUR_READY" && event.ports?.[0]) {
+    const port = event.ports[0];
+    event.waitUntil((async () => {
+      try {
+        const init = APP_FILES.find(x => x.startsWith("./firebase-init.js?watrev="));
+        if (!init || init.split("=")[1] !== event.data.revision) return port.postMessage("update");
+        const required = [init, "./nour-al-hidaya.html", ...APP_FILES.filter(x => x.startsWith("./vendor/firebase-"))];
+        const entries = await Promise.all(required.map(file => matchAppCache(new URL(file, self.registration.scope).href)));
+        const valid = entries.every(Boolean) && (await entries[1].text()).includes(init);
+        port.postMessage(valid ? "ready" : "missing");
+      } catch { port.postMessage("missing"); }
+    })());
+    return;
+  }
   if (event.data?.type === "WAT_CACHE_STATUS") {
     event.ports?.[0]?.postMessage({ name: CACHE_NAME });
     return;

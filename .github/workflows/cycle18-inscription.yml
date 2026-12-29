@@ -1,7 +1,7 @@
 name: Nour • Création et vérification sur émulateurs
 on:
   pull_request:
-    branches: [codex/cycle18-verification70]
+    branches: [codex/cycle18-horsligne71]
     paths: ['nour-al-hidaya.html', '.github/workflows/cycle18-inscription.yml']
 permissions:
   actions: read
@@ -113,6 +113,7 @@ jobs:
                   print("Offline setup",p.evaluate("[window.WATFirebase?.ready,window.WATFirebase?.trustedNour,window.WATFirebase?.persistenceStatus]"),flush=True)
                   p.wait_for_function("window.WATFirebase?.trustedNour && WATFirebase.persistenceEnabled && typeof S!=='undefined' && S.role==='apprenant'")
                   assert p.evaluate("accepted() && accKey()==='apprenant:uid:'+WATFirebase.auth.currentUser.uid")
+                  p.wait_for_function("document.querySelector('#nh-readiness')?.textContent.startsWith('NH-READY')")
                   rev=p.evaluate("WATFirebase.revision")
                   p.locator("[data-a=lesson]").first.click()
                   for _ in range(3):p.click("[data-a=next]")
@@ -127,6 +128,7 @@ jobs:
                   p=ctx.new_page()
                   p.set_default_timeout(25000)
                   p.goto(base+"nour-al-hidaya?watrev="+rev+"#nowelcome")
+                  assert p.locator("#lipass").count()==0
                   print("Reopened",p.evaluate("[window.WATFirebase?.ready,window.WATFirebase?.trustedNour,window.WATFirebase?.persistenceStatus]"),flush=True)
                   p.wait_for_function("typeof S!=='undefined' && S.role==='apprenant' && !navigator.onLine")
                   p.locator("[data-a=lesson]").first.click()
