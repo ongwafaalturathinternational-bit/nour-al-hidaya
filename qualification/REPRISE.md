@@ -123,3 +123,5 @@ Android V73 · 051ce90, Actions 52484687265 réussie, artefact 18129412082. Seul
 Étape 25 · Android V74 candidat 4f905ae. Chromium isolé avec IndexedDB réel, appels Firebase et réseau Android simulés. Le scénario navigateur en ligne et serveur indisponible reproduit NH-UNKNOWN en V73. En V74, les deux scénarios (absence réseau Android ou lecture serveur indisponible) restituent le score 3/3 et les cinq lignes fictives. 14 cas unitaires réussis. La cause exacte sur le Samsung reste à confirmer.
 
 Android V74 · Actions 52510390586 réussie, artefact 18141070068. APK de recette .essai74, SHA-256 34560e6fefaaca785bebdfec488277ba7fe809872038ca7a715b94a982a341aa. Module de lecture de l’état réseau embarqué, page testée identique. Installation séparée, préparer le même profil en ligne avant la reprise de l’étape 25. Web V72 et serveur inchangés.
+
+Étape 25 · Samsung A12 V74 · NH-READY confirmé par la Présidence après préparation en ligne. Reste à vérifier la réouverture hors connexion du profil et des cinq lignes après fermeture de l’application.
