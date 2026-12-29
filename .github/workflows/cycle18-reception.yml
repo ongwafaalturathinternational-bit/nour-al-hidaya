@@ -1,8 +1,8 @@
-name: Cycle 18 • Vérification du Web V70 et serveur 50
+name: Cycle 18 • Vérification du Web V71 et serveur 50
 on:
   push:
-    branches: [codex/cycle18-reception70]
-    paths: [qualification/V70.sha256, .github/workflows/cycle18-reception.yml]
+    branches: [codex/cycle18-reception71]
+    paths: [qualification/V71.sha256, .github/workflows/cycle18-reception.yml]
 permissions:
   contents: read
 jobs:
@@ -19,17 +19,17 @@ jobs:
           base=https://wat-connect-staging.ongwafaalturathinternational.workers.dev
           mkdir -p "$RUNNER_TEMP/site/lib" "$RUNNER_TEMP/site/vendor"
           cd "$RUNNER_TEMP/site"
-          cat "$GITHUB_WORKSPACE/qualification/V70.sha256" > cible
+          cat "$GITHUB_WORKSPACE/qualification/V71.sha256" > cible
           while read -r hash name; do
             route="${name%.html}"
             if [[ "$name" == index.html ]]; then route=""; fi
             curl -fsS --retry 2 --max-time 20 --compressed -H 'Cache-Control: no-cache' "$base/$route" -o "$name"
             sha256sum "$name"
-            curl -fsS --retry 2 --max-time 20 --compressed "$base/$route?watrev=f14f53989090857b245cd57d5deb669e540e32a0" -o "$name.rev"
+            curl -fsS --retry 2 --max-time 20 --compressed "$base/$route?watrev=5eea672ad3cf6d03995778c23bdfdf4644ef3c32" -o "$name.rev"
             echo "$hash  $name.rev" | sha256sum -c
           done < cible
           sha256sum -c cible
-          grep -o 'data-wat-staging-revision="f14f53989090857b245cd57d5deb669e540e32a0"' index.html
+          grep -o 'data-wat-staging-revision="5eea672ad3cf6d03995778c23bdfdf4644ef3c32"' index.html
           test "$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$base/api/staff/recipe/app-check")" = 401
           echo "PASS 401 anonyme"
           test "$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$base/api/field/campaign")" = 404
@@ -38,3 +38,28 @@ jobs:
           node -e 'const context={window:{}};require("vm").runInNewContext(require("fs").readFileSync("office.js","utf8"),context,{timeout:1000});console.log("PASS Nour",JSON.stringify(context.window.WAT_NOUR_AVAILABLE_SCOPES))'
           test "$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$base/api/institutional/draft")" = 403
           echo "PASS GED anonyme refusée"
+      - name: Réouverture publique hors ligne avec un navigateur sans compte
+        run: |
+          python -m pip install -q playwright==1.56.0
+          python - <<'PY'
+          import shutil
+          from playwright.sync_api import sync_playwright
+          base="https://wat-connect-staging.ongwafaalturathinternational.workers.dev/"
+          with sync_playwright() as pw:
+              browser=pw.chromium.launch(executable_path=shutil.which("google-chrome"))
+              ctx=browser.new_context()
+              p=ctx.new_page()
+              p.goto(base+"nour-al-hidaya",wait_until="domcontentloaded")
+              p.wait_for_function("navigator.serviceWorker.controller!==null",timeout=90000)
+              rev=p.evaluate("WATFirebase.revision")
+              assert rev=="5eea672ad3cf6d03995778c23bdfdf4644ef3c32"
+              p.close()
+              ctx.set_offline(True)
+              p=ctx.new_page()
+              res=p.goto(base+"nour-al-hidaya?watrev="+rev,wait_until="domcontentloaded")
+              assert res.from_service_worker and res.status==200
+              p.wait_for_selector("[data-a=signupo]")
+              assert p.evaluate("!navigator.onLine && WATFirebase.ready && !WATFirebase.trustedNour && WATFirebase.revision") == rev
+              print("PASS interface Nour hors ligne, stockage de profil désactivé par défaut")
+              browser.close()
+          PY

@@ -56,3 +56,8 @@ V70 Web · A12 hors connexion. La Présidence confirme que les trois lignes de l
 V70 Web · Étape 7 acquise selon la Présidence. Les trois lignes, dont celle ajoutée hors connexion sur A12, apparaissent sur le PC après retour du réseau et actualisation du PC. Prochain essai, réouverture hors ligne de la leçon après fermeture de l’onglet sur A12.
 
 V70 Web · Étape 8 non concluante sur Samsung. La page ne se rouvre pas hors connexion via l’historique. Quatrième ligne non vérifiée. Le test Chromium reproduit le défaut pour le lien de révision. Aucun effacement de données.
+
+## V71 Web · PR 352
+5eea672ad3cf6d03995778c23bdfdf4644ef3c32 · artefact 18120409310 · SHA-256 1ff5b553def332225ba30d2ea3d40dfd8eea8f6c5f340cda70fcd61f602894c2
+Staging 100 % 6c72579f-4ff2-4e89-99a1-89a4d250b005 · déploiement fce3307f-1388-42b9-a6d5-b5894928bec7 · retour V70 1833bd85-504c-44a4-8186-e93ce01d3ed8. Serveur V50, noms et types des 25 liaisons et paramètres préservés.
+Émulation 52464167449 réussie. Reprise après fermeture sans réseau, profil sur appareil de confiance uniquement, règlement associé au compte. Prochaine étape physique, retrouver la quatrième ligne dans le même Chrome après reconnexion avant de préparer le stockage sur A12. Ne pas l’activer sur PC partagé.
