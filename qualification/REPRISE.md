@@ -9,3 +9,10 @@ A12 V67 · le message « Profil enregistré. Envoi du courriel non confirmé » 
 Sur [Nour staging](https://wat-connect-staging.ongwafaalturathinternational.workers.dev/nour-al-hidaya), utiliser « J’ai déjà un compte » et « Vérifier mon profil de recette ». NH-EMAIL confirme le profil serveur en attente de vérification. Saisir à nouveau les mêmes identifiants, choisir une fois « Renvoyer le courriel de vérification ». NH-SENT indique une demande acceptée par Firebase, livraison à constater séparément. NH-LIMIT ou NH-QUOTA impose de suspendre les demandes. NH-NET ou NH-SEND indique un envoi non confirmé. En cas de NH-OK, aucun renvoi. Ne communiquer que les codes de statut. Reprendre ensuite les essais de conservation et de synchronisation avec le PC.
 
 Staging V68 à 100 % · version f8bb11e8-9f76-44bb-b5ae-3d6e0cc77f75 · déploiement d8f76cdd-572d-4a4c-85c8-41c768b4442a · retour V67 ee3aa25f-64ec-48ef-9627-c2c24c080297. Serveur V50 inchangé et 25 liaisons conservées.
+
+[Première réception](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52420851636) puis [réception complémentaire](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52420938132) · 15 fichiers modifiés conformes, sondes réussies.
+
+[Android V68](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52420719521) · 48 ressources, variante essai68, version 68001. Renvoi disponible dans Chrome sans réinstallation. Conserver V67.
+- APK SHA-256 55ea7fdb5c1f09a0b3deb3e161d6f3ef803611e99ff4bedb9395c63234fd3281
+- Certificat de recette 6007bf95ca9c871865b87544a681cdc2c53daac1f771f0cb6a2389ab4a305ce2
+- Pilote non signé feed22feba245baf109c2c7f8b6d7d8aefbb4e20b47d236440fd81088df062b7
