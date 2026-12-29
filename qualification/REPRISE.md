@@ -119,3 +119,5 @@ Android V73 · 051ce90, Actions 52484687265 réussie, artefact 18129412082. Seul
 Étape 24 validée · Samsung A12, APK V73. La Présidence confirme NH-READY après préparation et rechargement. Blocage V72 levé pour ce profil. Reprise à la lecture des cinq lignes après fermeture et réouverture hors connexion, sans modification.
 
 Étape 25 · Après NH-READY sur A12 V73, la Présidence observe le formulaire et NH-UNKNOWN au redémarrage hors connexion. Aucune perte constatée ni lecture de note confirmée. Diagnostic limité à la restauration.
+
+Étape 25 · Android V74 candidat 4f905ae. Chromium isolé avec IndexedDB réel, appels Firebase et réseau Android simulés. Le scénario navigateur en ligne et serveur indisponible reproduit NH-UNKNOWN en V73. En V74, les deux scénarios (absence réseau Android ou lecture serveur indisponible) restituent le score 3/3 et les cinq lignes fictives. 14 cas unitaires réussis. La cause exacte sur le Samsung reste à confirmer.
