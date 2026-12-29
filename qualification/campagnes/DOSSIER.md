@@ -16,3 +16,7 @@ La concordance des quantités et empreintes ne prouve ni la remise individuelle 
 Dans le même panneau, sélectionner les derniers exports DOSSIER de chaque dossier à rapprocher. « Comparer les dossiers enregistrés » contrôle les empreintes contre les jalons et signale les pièces communes, même utilisées sous deux rubriques différentes. Un export sélectionné deux fois ne forme pas deux dossiers. Écarter les anciennes versions et les fichiers modifiés. Le contrôle accepte jusqu’à 40 fichiers de 64 Kio chacun.
 
 Pour examiner un dossier en préparation, sélectionner aussi les exports antérieurs dans le formulaire de comparaison des documents. Le constat signale les écarts à examiner. Les autres dépenses validées sont recherchées avec le mandat financier. L’écart de compte concerne le compte entier. Au-delà de 200 lignes par lecture, le contrôle concerné est indisponible. L’absence d’alerte ne couvre ni les dossiers non sélectionnés ni les originaux numérisés différemment.
+
+## Contrôle par activité depuis la V88
+
+Dans la fiche projet, choisir « Comparer présences et distributions » avec les droits projets, activités et présences. Choisir une activité réalisée et son seul CSV. Les deux registres doivent utiliser les mêmes références anonymes. Les doublons de présence concordants sont comptés une seule fois. Les pointages contradictoires sont comptés séparément. Un écart appelle une vérification du registre, sans modification automatique. Cette comparaison ne demande aucun accès aux finances ou aux affectations du Club.

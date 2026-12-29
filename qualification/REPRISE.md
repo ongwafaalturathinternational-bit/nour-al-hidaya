@@ -195,3 +195,7 @@ V87 · PR #366 · Rapprochement du courrier chiffré avec son original · f15e70
 V87 · #366 · réception 52628611867 à 100 % · 69cf6f28-a716-4c1a-9dbb-634ea2bef16c. Retour V86 4a4a21b6-0a3a-4546-939c-5f77b2b5cf5a. Courrier chiffré, comparaison locale des originaux. Aucun envoi ni archivage officiel.
 
 V88 · PR #367 · Rapprocher présences et distributions par activité réalisée · b0bf4d91c0ae305697963112a6b1a02627b65a85 · CI 52628938453 et 52628938554. Paquet 18190586224 · SHA-256 bf443089672cd5a0b434a8c40583b98241bc91515b3112087056b98e472d890b.
+
+V88 · #367 · réception 52629121919 à 100 % · 7d336209-6dd7-47cf-b152-f7256ab810fd. Retour V87 69cf6f28-a716-4c1a-9dbb-634ea2bef16c. Comparaison des présences et distributions par activité réalisée. Registre des affectations Club facultatif et soumis à son propre mandat.
+
+V89 · PR #368 · Suivi Nour des présences après un cours manqué · 850d2900a92b7f6ff34782ce56c4dde9a2f7d865 · CI 52629244559 et 52629244596 et 52629244605. Paquet 18191150997 · SHA-256 3d80580c9e8f54873e9cf6c174b9666638519431e856e677126fedc1bd85ef8d.
