@@ -61,6 +61,35 @@ with sync_playwright() as pw:
         p.fill("#writing input[type=password]","phrase de test uniquement")
         p.get_by_text(button,exact=True).click()
         p.wait_for_function("s=>document.querySelector('#writing [role=status]').textContent.includes(s)",arg=expected)
+    if "--reponse" in __import__("sys").argv:
+        p=visit(360)
+        p.fill('#writing [name=external]',"Service fictif")
+        p.fill('#writing [name=name]',"Demande de matériel")
+        p.fill('#writing [name=ref]',"RECETTE-79")
+        p.select_option('#writing [name=direction]',"in")
+        p.fill('#writing textarea',"Texte privé à ne pas recopier")
+        run(p,"Enregistrer sur cet appareil","enregistré sur cet appareil")
+        before=p.evaluate("Object.entries(localStorage).filter(([k])=>k.includes('wat-draft'))")
+        assert len(before)==1
+        p.fill('#writing input[type=search]',"RECETTE-79")
+        p.fill("#writing input[type=password]","phrase de test uniquement")
+        p.get_by_text("Rechercher avec la phrase de reprise",exact=True).click()
+        p.get_by_text("Consulter la copie 1",exact=True).click()
+        p.get_by_text("Préparer une réponse",exact=True).click()
+        p.wait_for_function("document.querySelector('#writing [name=direction]').value==='out'")
+        assert p.input_value('#writing [name=external]')=="Service fictif"
+        assert p.input_value('#writing [name=ref]')==""
+        assert p.input_value('#writing [data-draft-shelf]')=="1"
+        reply=p.input_value('#writing textarea')
+        assert "RECETTE-79" in reply and "privé" not in reply
+        p.fill('#writing textarea',reply+"Réponse de test")
+        run(p,"Enregistrer sur cet appareil","enregistré sur cet appareil")
+        after=p.evaluate("Object.entries(localStorage).filter(([k])=>k.includes('wat-draft'))")
+        assert len(after)==2 and before[0] in after and "RECETTE-79" not in str(after)
+        assert store["revision"]==0 and not errors, errors
+        print("PASS courrier entrant vers réponse chiffrée séparée, original intact et aucun envoi")
+        b.close()
+        raise SystemExit(0)
     if "--comparaison" in __import__("sys").argv:
         a=visit(1366)
         a.fill("#writing textarea","TEST-PRIVE document initial")
