@@ -10,3 +10,9 @@ Utiliser uniquement les données fictives autorisées sur staging. Aucun achat, 
 6. Conserver le rapprochement exporté sous accès financier restreint. Le gestionnaire peut reporter la synthèse au projet après examen. Toute nouvelle mesure du même dossier doit être datée sans écraser la précédente. Sur le tableau de bord, actualiser le portefeuille puis consulter les constats de la campagne.
 
 La concordance des quantités et empreintes ne prouve ni la remise individuelle ni l’authenticité des documents. La Présidence voit le dernier constat par bordereau, toutes périodes confondues. Un nouveau bordereau constitue un nouveau dossier. Ne pas additionner les références bénéficiaires entre dossiers.
+
+## Réemploi des pièces depuis la V86
+
+Dans le même panneau, sélectionner les derniers exports DOSSIER de chaque dossier à rapprocher. « Comparer les dossiers enregistrés » contrôle les empreintes contre les jalons et signale les pièces communes, même utilisées sous deux rubriques différentes. Un export sélectionné deux fois ne forme pas deux dossiers. Écarter les anciennes versions et les fichiers modifiés. Le contrôle accepte jusqu’à 40 fichiers de 64 Kio chacun.
+
+Pour examiner un dossier en préparation, sélectionner aussi les exports antérieurs dans le formulaire de comparaison des documents. Le constat signale les écarts à examiner. Les autres dépenses validées sont recherchées avec le mandat financier. L’écart de compte concerne le compte entier. Au-delà de 200 lignes par lecture, le contrôle concerné est indisponible. L’absence d’alerte ne couvre ni les dossiers non sélectionnés ni les originaux numérisés différemment.

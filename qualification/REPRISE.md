@@ -187,3 +187,5 @@ V85 · PR #364 · Nour · programmer une reprise depuis le bilan individuel · 0
 V85 reçue à 100 % · 52627047371 · 34c6e4e9-6cf0-4ae9-b427-c04be520a015. Retour V84 e8c9e2dd-c9b4-4115-9284-eec3d92eb20f. Sondes 401 et 404. Reprise métier 08e8db3 · prochain travail sur le contrôle des réemplois de pièces entre dossiers distincts, sans exposer les originaux ni activer le relais. Nour conserve les droits existants et les leçons visées uniquement.
 
 V86 · PR #365 · Contrôle des pièces communes et du rapprochement financier · a7123625746001f7c04ff8ae53f704e60a5434c3 · CI 52627994127 et 52627994126. Paquet 18189916849 · SHA-256 abcee9c76e577a3bea072ba6ba39030b4e279ed5b1ac2d1a8602642b7dc01685.
+
+V86 · #365 · réception 52628151396 à 100 % · 4a4a21b6-0a3a-4546-939c-5f77b2b5cf5a. Retour V85 34c6e4e9-6cf0-4ae9-b427-c04be520a015. Sondes 401 et 404. Les comparaisons locales sont limitées aux exports sélectionnés. Voir qualification/historique pour les décisions issues des 131 lignes du cycle 13.
