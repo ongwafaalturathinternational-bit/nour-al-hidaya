@@ -36,3 +36,5 @@ V68 · création Auth initiale puis profil non confirmé, aucun envoi, identité
 f14f53989090857b245cd57d5deb669e540e32a0 · paquet 18106149328 · SHA-256 97ddf7a379ff29efd09e492b900aa29b24410a13071619b43dd9540c098ab643
 Staging 100 % 1833bd85-504c-44a4-8186-e93ce01d3ed8 · déploiement f9b1071b-6f41-4ec9-8e6f-3b465fd9a1f8 · retour V69 a31d0730-5e1b-44af-a38e-03c635d06ca2. Serveur V50, 25 liaisons et configuration conservés.
 La fonction signedInAs visible en console exige email_verified. Aucune modification Firebase distante. Émulation Auth et Firestore sur projet demo avec la condition renforcée, parcours accepté (52430251971). Vérification de l’adresse avant lecture ou création du nouveau profil. Inscription en deux étapes, même navigateur normal, marqueur local lié au compte, sans stockage des champs. Relire le profil et refuser tout écrasement. Reprise A12 dans Chrome sur Nour staging, étape 1, attendre le code avant la suite. APK V67 intact.
+
+Réception 52430620584 réussie · 15 ressources V70 servies et sondes staging conformes. Livraison réelle du courriel à vérifier sur A12.
