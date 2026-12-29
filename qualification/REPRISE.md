@@ -68,3 +68,5 @@ A12 · La Présidence confirme les quatre lignes dans la leçon après reconnexi
 Android 52464570709 · paquet de recette isolé essai71 (71001), 48 ressources Web vérifiées, contrôle de signature réussi, pilote non signé conservé. Aucun usage de clé institutionnelle. 
 - SHA-256 APK recette bd7d316579302e80d578a099ae1f904ddca9b1fa033c814d03428a31fe67b9c7
 - SHA-256 pilote non signé 90319374243b6bd17d398b09b9abfed81ebdbbd6c1139717dca2a3b7834cdd76
+
+V71 Web · Étape 9. La Présidence confirme le message de profil hors connexion activé sur le Samsung A12. Prochaine étape, ajouter une cinquième ligne hors réseau puis rouvrir la leçon après fermeture de l’onglet, toujours sans réseau.
