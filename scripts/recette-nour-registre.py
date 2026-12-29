@@ -184,7 +184,8 @@ def exercise(pw, profile, width, height, links=False, monthly=False):
             result.filter(has_text="introuvable").wait_for()
             denied[0]=True
             view.press("Enter")
-            result.filter(has_text="refusé").wait_for()
+            page.locator("#office-status").filter(has_text="refusé").wait_for()
+            assert not page.inner_text("#office-history-items") and not page.inner_text("#office-history-summary")
             denied[0]=False
             lookup[0]="normal"
             page.locator("[data-register-action=sessionRegister]").click()
@@ -195,6 +196,7 @@ def exercise(pw, profile, width, height, links=False, monthly=False):
             assert not page.locator("[data-register-action=review]").count()
             page.locator("#office-directory-count button").click()
             page.locator("[data-register-action=history]").wait_for()
+            page.locator("[data-register-action=history]").click()
             held=[]
             page.route("**/sessions",lambda route:held.append(route))
             with page.expect_request("**/sessions"):
