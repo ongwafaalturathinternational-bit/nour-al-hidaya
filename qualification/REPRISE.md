@@ -48,3 +48,5 @@ A12 · V70 Web. Après enregistrement du profil fictif, ouverture de l’espace 
 A12 · V70 Web. La note fictive reste affichée après saisie selon la Présidence. Prochain constat sur PC en session isolée, même compte et même leçon, sans ressaisie. Synchronisation et persistance après réouverture encore à confirmer.
 
 V70 Web · La Présidence confirme que la note de réflexion saisie sur le Samsung A12 apparaît sans ressaisie sur PC dans la même leçon. Sens A12 vers PC acquis pour cette note. Prochain essai dans le sens inverse, en conservant la première ligne.
+
+V70 Web · La Présidence confirme que les deux lignes apparaissent sur le Samsung après actualisation, dont la seconde ajoutée sur PC. Synchronisation en ligne dans les deux sens acquise pour cette note et ce compte fictif. Suite prévue, ajout hors connexion sur A12 puis contrôle du transfert au retour du réseau.
