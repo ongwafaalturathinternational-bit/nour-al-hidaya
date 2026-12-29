@@ -107,8 +107,11 @@ jobs:
                       p.check("#rok")
                       p.click("[data-a=accept]")
                   p.on("dialog",lambda d:d.accept())
-                  p.click("[data-a=trustNour]")
-                  p.wait_for_function("WATFirebase.trustedNour && WATFirebase.persistenceEnabled && S.role==='apprenant'")
+                  p.on("pageerror",lambda err:print("Browser error",str(err)[:90],flush=True))
+                  with p.expect_navigation(wait_until="load"):
+                      p.click("[data-a=trustNour]")
+                  print("Offline setup",p.evaluate("[window.WATFirebase?.ready,window.WATFirebase?.trustedNour,window.WATFirebase?.persistenceStatus]"),flush=True)
+                  p.wait_for_function("window.WATFirebase?.trustedNour && WATFirebase.persistenceEnabled && typeof S!=='undefined' && S.role==='apprenant'")
                   rev=p.evaluate("WATFirebase.revision")
                   p.evaluate("A.lesson(AVAIL[0]);R.lesson.step=3;render()")
                   ctx.set_offline(True)
@@ -121,7 +124,8 @@ jobs:
                   p=ctx.new_page()
                   p.set_default_timeout(25000)
                   p.goto(base+"nour-al-hidaya?watrev="+rev+"#nowelcome")
-                  p.wait_for_function("S.role==='apprenant' && !navigator.onLine")
+                  print("Reopened",p.evaluate("[window.WATFirebase?.ready,window.WATFirebase?.trustedNour,window.WATFirebase?.persistenceStatus]"),flush=True)
+                  p.wait_for_function("typeof S!=='undefined' && S.role==='apprenant' && !navigator.onLine")
                   p.evaluate("A.lesson(AVAIL[0]);R.lesson.step=3;render()")
                   assert p.input_value("#refl")=="Test hors ligne"
                   assert p.evaluate("readLearningQueue(S.cur).length===1")
