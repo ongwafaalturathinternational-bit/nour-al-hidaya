@@ -26,7 +26,7 @@ class TestPublication(unittest.TestCase):
             deployed=lambda:self.live,version=info,
             modules=lambda index:True,upload=candidate,activate=activate,
             bindings=lambda x:x["id"]==p.baseline or self.consistent,
-            receive=lambda i:True,check_served=accept,stage=lambda message:None)
+            receipt=lambda r:True,receive=lambda i:True,check_served=accept,stage=lambda message:None)
         patches.start()
         self.addCleanup(patches.stop)
         delay=patch.object(p.time,"sleep",return_value=None)

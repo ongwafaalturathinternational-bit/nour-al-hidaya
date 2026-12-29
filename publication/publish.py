@@ -61,7 +61,7 @@ def modules(index):
         return False
     return True
 def public(path):
-    req=Request(site+path,headers={"Cache-Control":"no-cache","Accept-Encoding":"identity"})
+    req=Request(site+path,headers={"User-Agent":"WAT-Connect-Staging-Receipt/1.0 (+https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya)","Cache-Control":"no-cache","Accept-Encoding":"identity"})
     try:
         with http.open(req,timeout=15) as res:return res.status,res.read(10000000)
     except HTTPError as exc:
@@ -88,13 +88,16 @@ def pending(r):
     vid=r.get("inactive")
     if not vid:return None
     require(existing(r)==[vid] and api("/versions")["items"][0]["id"]==vid)
-    require(all(v["version_id"]!=vid for d in api("/deployments")["deployments"] for v in d["versions"]))
+    history=api("/deployments")["deployments"]
+    uses=[d for d in history if any(v["version_id"]==vid for v in d["versions"])]
+    if uses:
+        require(r.get("resumeAfterReceipt403")==vid and len(uses)==1 and history[1]==uses[0])
+        require(history[0]["annotations"]["workers/message"]=="WAT retour après réception incomplète")
+        require(deployed()==baseline and receipt(prior))
     info=version(vid)
     require(info["annotations"]["workers/message"]==label(r))
     return info
 def upload(r):
-    saved=pending(r)
-    if saved:return saved
     before=existing(r)
     if before:
         # Refuser toute réactivation aveugle après une interruption ou un retour.
@@ -130,10 +133,12 @@ def publish_batch():
     index=rank(info)
     reference=bindings(info)
     # Le contenu du script correspond au dernier dépôt, même inactif.
+    saved=None
     latest=api("/versions")["items"][0]["id"]
     if latest!=prev:
         require(index+1<len(releases) and releases[index+1].get("inactive")==latest)
-        require(pending(releases[index+1]) and modules(index+1))
+        saved=pending(releases[index+1])
+        require(saved and modules(index+1))
     else:require(modules(index))
     if index>=0:
         require(reference==bindings(version(baseline)) and receive(index))
@@ -141,7 +146,8 @@ def publish_batch():
         r=releases[i]
         stage(f"V{r['version']} · version inactive Wrangler")
         require(deployed()==prev)
-        candidate=upload(r)
+        candidate=saved or upload(r)
+        saved=None
         stage("Comparaison des paramètres, gestionnaires et 25 liaisons")
         require(rank(candidate)==i and bindings(candidate)==reference and api("/versions")["items"][0]["id"]==candidate["id"] and modules(i))
         vid=candidate["id"]
@@ -154,7 +160,7 @@ def publish_batch():
                 stage("Réception non confirmée, retour à la version précédente")
                 activate(prev,vid,"WAT retour après réception incomplète")
                 time.sleep(15)
-                require(deployed()==prev and bindings(version(prev))==reference and (i==0 or receive(i-1)))
+                require(deployed()==prev and bindings(version(prev))==reference and (receipt(prior) if i==0 else receive(i-1)))
                 stage("Retour confirmé")
             raise
         prev=vid
