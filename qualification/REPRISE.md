@@ -46,3 +46,5 @@ A12 · V70 Web. Affichage de l’étape 2 confirmé par la Présidence. Adresse 
 A12 · V70 Web. Après enregistrement du profil fictif, ouverture de l’espace Apprenant confirmée par la Présidence. Synchronisation PC et fonctionnement hors connexion de cette session à qualifier.
 
 A12 · V70 Web. La note fictive reste affichée après saisie selon la Présidence. Prochain constat sur PC en session isolée, même compte et même leçon, sans ressaisie. Synchronisation et persistance après réouverture encore à confirmer.
+
+V70 Web · La Présidence confirme que la note de réflexion saisie sur le Samsung A12 apparaît sans ressaisie sur PC dans la même leçon. Sens A12 vers PC acquis pour cette note. Prochain essai dans le sens inverse, en conservant la première ligne.
