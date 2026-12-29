@@ -191,3 +191,5 @@ V86 · PR #365 · Contrôle des pièces communes et du rapprochement financier �
 V86 · #365 · réception 52628151396 à 100 % · 4a4a21b6-0a3a-4546-939c-5f77b2b5cf5a. Retour V85 34c6e4e9-6cf0-4ae9-b427-c04be520a015. Sondes 401 et 404. Les comparaisons locales sont limitées aux exports sélectionnés. Voir qualification/historique pour les décisions issues des 131 lignes du cycle 13.
 
 V87 · PR #366 · Rapprochement du courrier chiffré avec son original · f15e70e708e971ff7bac5937adb82600a1358c11 · CI 52628435371 et 52628435339. Paquet 18188534004 · SHA-256 d369ab81ef027324a20b96a86e5b947cce05cfd874b1c03b3b54499adc4cbd82.
+
+V87 · #366 · réception 52628611867 à 100 % · 69cf6f28-a716-4c1a-9dbb-634ea2bef16c. Retour V86 4a4a21b6-0a3a-4546-939c-5f77b2b5cf5a. Courrier chiffré, comparaison locale des originaux. Aucun envoi ni archivage officiel.

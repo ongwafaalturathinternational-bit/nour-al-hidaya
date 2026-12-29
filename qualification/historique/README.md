@@ -1,0 +1,13 @@
+# Décisions de reprise depuis novembre 2026
+
+Source unique du classement initial, le fichier du cycle 13 `preuves/divergences.csv`. Son empreinte est conservée dans [source.sha256](source.sha256). Le [registre par PR](decisions.csv) reprend les 131 décisions, révisions et liens d’origine. Les catégories initiales se répartissent entre 91 recoupements fonctionnels, 32 remplacements, 6 éléments à conserver séparément et 2 récupérations ciblées. Un recoupement ne prouve pas la livraison intégrale de chaque ancienne PR.
+
+| Situation | Décision et preuve |
+| --- | --- |
+| Intégré et déployé | Navigation clavier #33 reprise par #330 et contrôle serveur #92 par #331. Perte d’accusé Club #249 traitée par la relecture du dossier côté serveur. Diagnostic des décisions #226 dans les alertes de gouvernance. Rapprochement des justificatifs de campagne #363 et #365. Contrôle local des originaux inspiré de #253 publié par #366, réception 52628611867. |
+| Remplacé ou redondant | Conserver le classement des 32 remplacements. Ne pas restaurer les anciens déploiements, caches ou parcours d’identité. Garder les six preuves et sauvegardes en dehors de l’application. |
+| Exploitable à intégrer | #188 et #191 apportent les références de versions et les contrôles de pièces pour PV. Reprendre ces contrôles uniquement dans un parcours autorisé. Maintenir la séparation du suivi de décision #194. La comparaison V87 ne constitue pas une signature de PV. |
+| Intégré au code, sans publication active | Le registre de distribution et le rapprochement terrain figurent dans workers/field-api/src. Ils ne sont pas activés par la publication du Web. Les anciennes PR #214, #218, #223 et #234 restent des références de fonctionnement. |
+| Réserve technique ou institutionnelle | C8-TX-01 reste suspendu en attente du témoin et de la rétention vérifiable. Aucun droit supplémentaire sur les travaux privés Nour. Neuf leçons et 44 questions attendent un visa. Les originaux, signatures et archives institutionnelles ne sont pas transférés par le contrôle local. |
+
+Les [réceptions successives](../REPRISE.md) relient les versions Web aux preuves de publication. Pour clore une ligne restante, renseigner le fichier ou le circuit reprenant le besoin, la PR de destination et le résultat de réception. Ne pas réimporter de branche cumulative. Un élément sous réserve ne devient pas déployable par sa seule présence dans le dépôt.
