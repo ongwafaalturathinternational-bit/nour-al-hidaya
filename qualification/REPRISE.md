@@ -87,3 +87,5 @@ A12 · Étape 11, NH-UPDATE. Lecture du profil local réussie, disponibilité de
 A12 · Étape 12. NH-READY confirmé par la Présidence après réouverture de Nour en ligne. Profil local et ressources V72 détectés. Prochaine vérification sans réseau, fermer puis rouvrir la page et consulter les cinq lignes sans modifier la note.
 
 A12 · Étape 13 validée par la Présidence sur Chrome V72. Après fermeture de l’onglet et réouverture par l’historique sans réseau, accès à l’espace Apprenant et aux cinq lignes de la note. Reste à confirmer leur présence sur le PC partagé en session privée.
+
+Étape 14 · V72 Web. Après reconnexion du Samsung et actualisation du PC, la Présidence retrouve les cinq lignes dans la même leçon. Recette de cette note achevée. Suite : premier quiz de cette leçon sur A12 puis comparaison du résultat et de la progression sur PC.
