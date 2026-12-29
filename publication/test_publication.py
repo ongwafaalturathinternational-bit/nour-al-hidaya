@@ -21,7 +21,9 @@ class TestPublication(unittest.TestCase):
         def accept(i,vid):
             self.events.append(("receive",vid))
             return self.ok
-        patches=patch.multiple(p,deployed=lambda:self.live,version=info,
+        patches=patch.multiple(p,releases=[dict(version=80,sha="a"*40),dict(version=81,sha="b"*40)],
+            api=lambda path:{"items":[{"id":self.events[-1][0]=="upload" and str(self.events[-1][1]) or self.live if self.events else self.live}]},
+            deployed=lambda:self.live,version=info,
             modules=lambda index:True,upload=candidate,activate=activate,
             bindings=lambda x:x["id"]==p.baseline or self.consistent,
             receive=lambda i:True,check_served=accept,stage=lambda message:None)

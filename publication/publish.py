@@ -56,7 +56,10 @@ def modules(index):
     expected=json.loads((work/"modules.json").read_text())
     if index<0 and not prior["adapter"]:del expected["entry.mjs"]
     actual={p.get_param("name",header="content-disposition"):sha(p.get_payload(decode=True)) for p in parts}
-    return len(parts)==len(expected) and actual==expected
+    if len(parts)!=len(expected) or actual!=expected:
+        print("Diagnostic modules",len(parts),len(expected),len(set(actual)-set(expected)),sum(actual.get(k)!=v for k,v in expected.items()))
+        return False
+    return True
 def public(path):
     req=Request(site+path,headers={"Cache-Control":"no-cache","Accept-Encoding":"identity"})
     try:
@@ -76,7 +79,17 @@ def receive(i):
 def existing(r):
     items=api("/versions")["items"]
     return [v["id"] for v in items if (v.get("annotations") or {}).get("workers/message")==label(r)]
+def pending(r):
+    vid=r.get("inactive")
+    if not vid:return None
+    require(existing(r)==[vid] and api("/versions")["items"][0]["id"]==vid)
+    require(all(v["version_id"]!=vid for d in api("/deployments")["deployments"] for v in d["versions"]))
+    info=version(vid)
+    require(info["annotations"]["workers/message"]==label(r))
+    return info
 def upload(r):
+    saved=pending(r)
+    if saved:return saved
     before=existing(r)
     if before:
         # Refuser toute réactivation aveugle après une interruption ou un retour.
@@ -111,16 +124,21 @@ def publish_batch():
     info=version(prev)
     index=rank(info)
     reference=bindings(info)
-    require(modules(index))
+    # Le contenu du script correspond au dernier dépôt, même inactif.
+    latest=api("/versions")["items"][0]["id"]
+    if latest!=prev:
+        require(index+1<len(releases) and releases[index+1].get("inactive")==latest)
+        require(pending(releases[index+1]) and modules(index+1))
+    else:require(modules(index))
     if index>=0:
         require(reference==bindings(version(baseline)) and receive(index))
     for i in range(index+1,len(releases)):
         r=releases[i]
-        stage(f"V{r['version']} · dépôt de la version inactive avec Wrangler")
+        stage(f"V{r['version']} · version inactive Wrangler")
         require(deployed()==prev)
         candidate=upload(r)
         stage("Comparaison des paramètres, gestionnaires et 25 liaisons")
-        require(rank(candidate)==i and bindings(candidate)==reference and modules(i-1))
+        require(rank(candidate)==i and bindings(candidate)==reference and api("/versions")["items"][0]["id"]==candidate["id"] and modules(i))
         vid=candidate["id"]
         stage(f"V{r['version']} · activation staging et réception")
         try:
@@ -131,7 +149,7 @@ def publish_batch():
                 stage("Réception non confirmée, retour à la version précédente")
                 activate(prev,vid,"WAT retour après réception incomplète")
                 time.sleep(15)
-                require(deployed()==prev and modules(i-1))
+                require(deployed()==prev and bindings(version(prev))==reference and (i==0 or receive(i-1)))
                 stage("Retour confirmé")
             raise
         prev=vid

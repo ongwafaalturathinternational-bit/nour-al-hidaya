@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   prepare:
-    if: github.repository == 'ongwafaalturathinternational-bit/nour-al-hidaya'
+    if: github.event_name == 'push' && !startsWith(github.event.head_commit.message, 'Livraison ') && github.repository == 'ongwafaalturathinternational-bit/nour-al-hidaya'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     env:
