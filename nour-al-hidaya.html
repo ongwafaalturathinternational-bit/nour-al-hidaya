@@ -2251,7 +2251,8 @@ const A={
      if(!reg?.active){toast("Cache en préparation. Réessayez dans un instant.");return false}
      if(!isCurrentFirebaseSession(S.cur,firebaseAuthGeneration))return false;
      localStorage.setItem("wat.nour.trusted.v1","yes");
-     location.replace("./nour-al-hidaya#nowelcome");
+     history.replaceState(null,"","./nour-al-hidaya#nowelcome");
+     location.reload();
    }catch{toast("Préparation hors connexion indisponible.")}
    return false;
  },

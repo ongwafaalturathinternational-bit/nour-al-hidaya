@@ -73,7 +73,7 @@ jobs:
                   ctx.route("**/*",local)
                   p=ctx.new_page()
                   p.set_default_timeout(20000)
-                  p.goto(base+"nour-al-hidaya.html#nowelcome")
+                  p.goto(base+"nour-al-hidaya#nowelcome")
                   assert p.evaluate("WATFirebase.projectId")== "demo-wat-connect"
                   p.wait_for_function("navigator.serviceWorker.controller!==null")
                   p.click("[data-a=signupo]")
