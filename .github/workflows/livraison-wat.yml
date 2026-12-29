@@ -1,0 +1,42 @@
+name: WAT • Publication protégée sur wat-connect-staging
+on:
+  push:
+    branches: [codex/publication-staging]
+    paths: [publication/ordre]
+permissions:
+  actions: read
+  contents: read
+concurrency:
+  group: wat-connect-staging-publication
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'ongwafaalturathinternational-bit/nour-al-hidaya'
+    environment: wat-connect-staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+      WRANGLER_WRITE_LOGS: 'false'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: npm ci --prefix publication --ignore-scripts --no-audit --no-fund
+      - name: Contrôler la commande officielle et la reprise
+        run: |
+          publication/node_modules/.bin/wrangler versions upload --help > "$RUNNER_TEMP/usage"
+          grep -q -- '--keep-vars' "$RUNNER_TEMP/usage"
+          python3 -B publication/test_publication.py
+      - name: Vérifier les paquets et les modules sans déployer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 publication/prepare.py
+      - name: Publier avec Wrangler puis vérifier la réception
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set +x
+          test "${RUNNER_DEBUG:-0}" != 1
+          python3 -B publication/publish.py

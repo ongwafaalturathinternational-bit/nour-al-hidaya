@@ -1,10 +1,11 @@
 """Préparation de paquets GitHub déjà qualifiés, sans accès Cloudflare."""
-import hashlib, io, json, os, re, shutil, subprocess, sys, zipfile
+import hashlib, io, json, os, re, subprocess, sys, zipfile
 from pathlib import Path
 from urllib.request import Request, urlopen
 
 root = Path(__file__).resolve().parent
 work = Path(os.environ["RUNNER_TEMP"]) / "wat-release"
+prior=json.loads((root/"base.json").read_text())
 api = "https://api.github.com/repos/ongwafaalturathinternational-bit/nour-al-hidaya"
 entry = 'export { default, createStagingRuntime } from "./workers/governance-api/src/staging-runtime.mjs";\n'
 worker = "wat-connect-staging"
@@ -36,7 +37,7 @@ def prepare():
     runs=json.loads((root/"releases.json").read_text())
     for i,r in enumerate(runs):
         v=r["version"]
-        require(v==80+i and re.fullmatch("[a-f0-9]{40}",r["sha"]))
+        require(v==prior["version"]+1+i and re.fullmatch("[a-f0-9]{40}",r["sha"]))
         print(f"V{v} · contrôle de provenance",flush=True)
         for rid in r["checks"]:
             run=get(f"/actions/runs/{rid}")

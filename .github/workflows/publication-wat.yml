@@ -1,8 +1,8 @@
-name: WAT • Publication sécurisée en staging
+name: WAT • Répétition sans accès Cloudflare
 on:
   push:
     branches: [codex/publication-staging]
-    paths: [publication/**, .github/workflows/publication-wat.yml]
+    paths: ['publication/**', '!publication/ordre', .github/workflows/publication-wat.yml]
 permissions:
   actions: read
   contents: read
@@ -22,6 +22,11 @@ jobs:
         with:
           persist-credentials: false
       - run: npm ci --prefix publication --ignore-scripts --no-audit --no-fund
+      - name: Contrôler la commande officielle et la reprise
+        run: |
+          publication/node_modules/.bin/wrangler versions upload --help > "$RUNNER_TEMP/usage"
+          grep -q -- '--keep-vars' "$RUNNER_TEMP/usage"
+          python3 -B publication/test_publication.py
       - name: Vérifier les paquets et les modules sans déployer
         env:
           GH_TOKEN: ${{ github.token }}
