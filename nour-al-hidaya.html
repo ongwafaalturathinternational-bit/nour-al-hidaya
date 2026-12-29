@@ -2260,12 +2260,19 @@ async signup(){
     mailSent=true;
   }catch(error){
     if(profileSaved)issue=mailIssue(error);
-    if(createdUser&&!profileSaved&&WATFirebase.auth.currentUser?.uid===createdUser.uid){
-      // Only roll back a newly created identity on a definitive refusal to write.
-      if(error.code==="permission-denied")try{await createdUser.delete()}catch{}
+    if(createdUser&&!profileSaved){
+      const denied=error?.code==="permission-denied";
+      issue=denied?"NH-WRITE-DENIED":error?.message==="session"?"NH-SESSION":
+        error?.code==="unavailable"?"NH-WRITE-NET":error?.code==="unauthenticated"?"NH-WRITE-AUTH":"NH-WRITE-UNKNOWN";
+      let removed=false;
+      // Only roll back our newly created identity on a definitive refusal.
+      if(denied&&WATFirebase.auth.currentUser?.uid===createdUser.uid){
+        try{await createdUser.delete();removed=true}catch{}
+      }
+      issue+=removed?" · NH-CANCELLED":" · NH-CHECK-AUTH";
     }
     const messages={"auth/email-already-in-use":"Cette adresse e-mail possède déjà un compte.","auth/invalid-email":"Adresse e-mail invalide.","auth/weak-password":"Choisissez un mot de passe plus robuste.","auth/network-request-failed":"Connexion Internet indisponible."};
-    if(!profileSaved)profileMessage(createdUser?workLabel("Profil non confirmé. Ne répétez pas l’inscription. Contactez le responsable.","Profile not confirmed. Do not register again. Contact the coordinator.","لم يتم تأكيد الملف. لا تكرر التسجيل. راجع المسؤول."):translated(messages[error.code]||"Impossible de créer le compte. Réessayez."));
+    if(!profileSaved)profileMessage(createdUser?issue+" · "+workLabel("Profil non confirmé. Ne répétez pas l’inscription. Contactez le responsable.","Profile not confirmed. Do not register again. Contact the coordinator.","لم يتم تأكيد الملف. لا تكرر التسجيل. راجع المسؤول."):translated(messages[error.code]||"Impossible de créer le compte. Réessayez."));
   }finally{
     if(createdUser&&WATFirebase.auth.currentUser?.uid===createdUser.uid){
       try{await WATFirebase.auth.signOut()}catch{}
