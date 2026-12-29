@@ -193,9 +193,11 @@ function resetAssignmentPicker(){
  $("assignmentFeedback").textContent="";
  $("readAssignments").disabled=false;
 }
+// Invalider la liste après une saisie, y compris si une lecture reste en vol.
+$("attendanceForm").addEventListener("submit",resetAssignmentPicker);
 $("readAssignments").addEventListener("click",async()=>{
  resetAssignmentPicker();
- if(!canFilterProject||!canSelectClubVolunteers)return;
+ if(!canFilterProject||!canSelectClubVolunteers||!canAttendanceRead||!canAttendanceManage)return;
  const actor=user,epoch=authGeneration,revision=assignmentRead;
  const activityId=$("selectedActivity").value;
  const projectId=activities.find(a=>a.id===activityId)?.projectId;
@@ -204,12 +206,18 @@ $("readAssignments").addEventListener("click",async()=>{
  if(!current())return;
  $("readAssignments").disabled=true;
  try{
-  const snapshot=await WATFirebase.db.collection("projects").doc(projectId).collection("volunteers")
-   .where("status","==","confirme").limit(201).get({source:"server"});
+  const [snapshot,sheet]=await Promise.all([
+   WATFirebase.db.collection("projects").doc(projectId).collection("volunteers")
+     .where("status","==","confirme").limit(201).get({source:"server"}),
+   WATFirebase.db.collection("attendance").where("activityId","==",activityId).where("participantType","==","benevole").limit(201).get({source:"server"})
+ ]);
   if(!current())return;
-  const list=assignedVolunteers(snapshot,clubVolunteers);
+  const assigned=assignedVolunteers(snapshot,clubVolunteers);
+  if(sheet.metadata.fromCache||sheet.metadata.hasPendingWrites||sheet.size>200)throw Error("incomplete");
+  const recorded=new Set(sheet.docs.map(d=>d.data()).filter(r=>r.activityId===activityId&&r.participantType==="benevole").map(r=>r.participantRef));
+  const list=assigned.filter(v=>!recorded.has(v.id));
   const picker=$("projectVolunteers");
-  picker.append(new Option("Choisir une affectation confirmée",""));
+  picker.append(new Option("Choisir un bénévole restant à pointer",""));
   for(const v of list)picker.append(new Option([v.name,v.role].filter(Boolean).join(" · "),v.id));
   picker.hidden=!list.length;
   picker.onchange=()=>{
@@ -219,7 +227,7 @@ $("readAssignments").addEventListener("click",async()=>{
    $("clubVolunteer").dispatchEvent(new Event("change"));
    picker.value="";
   };
-  $("assignmentFeedback").textContent=list.length+" bénévole(s) actif(s) avec affectation confirmée.";
+  $("assignmentFeedback").textContent=assigned.length+" confirmé(s) · "+(assigned.length-list.length)+" déjà pointé(s) · "+list.length+" à pointer. Pour une correction, utilisez la feuille de présence.";
  }catch{if(current())$("assignmentFeedback").textContent="Affectations indisponibles ou liste trop longue. Aucune présence enregistrée."}
  finally{if(current())$("readAssignments").disabled=false}
 });
