@@ -24,3 +24,5 @@ A12 · courriel de récupération non reçu après la demande. Le message géné
 A12 · Rectification après consultation de la liste Auth staging. Aucune création récente visible. Les paquets Android V67 et Web V68 sélectionnent le même projet staging et la même clé cliente. Le message V67 indique une écriture acquittée côté application. Présence actuelle du compte et du profil non confirmée. Actualiser puis rechercher uniquement la boîte dédiée en lecture seule. Aucun renvoi ni réinscription.
 
 A12 · Recherche exacte de la boîte dédiée dans Authentication staging négative selon la Présidence. Prochaine étape en lecture seule dans Firestore (default), collection users, filtre displayName égal au pseudonyme fictif saisi, comparaison locale du champ email. Ne publier aucune donnée ni relancer les envois ou la création.
+
+A12 · Vue Firestore (default) users communiquée, seuls les anciens documents de recette sont visibles. Aucun profil nouveau observable, cause V67 indéterminée. Reprise proposée sur Web staging V68 depuis le téléphone, une seule tentative avec la même boîte fictive, arrêt au premier résultat. Aucun ajout manuel ni renvoi.
