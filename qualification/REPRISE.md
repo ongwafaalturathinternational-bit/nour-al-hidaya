@@ -61,3 +61,10 @@ V70 Web · Étape 8 non concluante sur Samsung. La page ne se rouvre pas hors co
 5eea672ad3cf6d03995778c23bdfdf4644ef3c32 · artefact 18120409310 · SHA-256 1ff5b553def332225ba30d2ea3d40dfd8eea8f6c5f340cda70fcd61f602894c2
 Staging 100 % 6c72579f-4ff2-4e89-99a1-89a4d250b005 · déploiement fce3307f-1388-42b9-a6d5-b5894928bec7 · retour V70 1833bd85-504c-44a4-8186-e93ce01d3ed8. Serveur V50, noms et types des 25 liaisons et paramètres préservés.
 Émulation 52464167449 réussie. Reprise après fermeture sans réseau, profil sur appareil de confiance uniquement, règlement associé au compte. Prochaine étape physique, retrouver la quatrième ligne dans le même Chrome après reconnexion avant de préparer le stockage sur A12. Ne pas l’activer sur PC partagé.
+
+Réception V71 réussie · GitHub Actions 52464511133. Les 15 fichiers modifiés ont été servis aux empreintes attendues. Réouverture de la page publique hors connexion validée dans Chrome sans compte et sans stockage de profil par défaut. Restauration d’un profil fictif et de la note en attente validée séparément sur émulateurs. Confirmation physique avec le Samsung A12 encore requise.
+
+A12 · La Présidence confirme les quatre lignes dans la leçon après reconnexion, sans ressaisie. À confirmer sur PC, puis essai de réouverture sans réseau après préparation du Samsung sur V71.
+Android 52464570709 · paquet de recette isolé essai71 (71001), 48 ressources Web vérifiées, contrôle de signature réussi, pilote non signé conservé. Aucun usage de clé institutionnelle. 
+- SHA-256 APK recette bd7d316579302e80d578a099ae1f904ddca9b1fa033c814d03428a31fe67b9c7
+- SHA-256 pilote non signé 90319374243b6bd17d398b09b9abfed81ebdbbd6c1139717dca2a3b7834cdd76
