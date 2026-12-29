@@ -1,0 +1,20 @@
+name: V80 • Disponibilité de la publication sécurisée
+on:
+  push:
+    branches: [codex/cycle18-reception80]
+    paths: [.github/workflows/cycle18-disponibilite80.yml]
+permissions: {}
+jobs:
+  disponibilite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Présence des paramètres de publication du dépôt
+        env:
+          READY: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+        run: |
+          if [ "$READY" = true ]; then
+            echo "Paramètres disponibles. Publication distincte requise."
+          else
+            echo "Paramètres de publication incomplets."
+          fi
