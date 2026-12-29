@@ -95,3 +95,5 @@ A12 · Étape 13 validée par la Présidence sur Chrome V72. Après fermeture de
 Étape 16 · V72 Web. La Présidence confirme le score 3/3 et la leçon comptabilisée comme terminée sur PC après actualisation. Synchronisation Samsung A12 vers PC validée pour ce quiz. App Check Web à qualifier séparément.
 
 Étape 17 · V72 Web sur PC en navigation privée. La Présidence rapporte NH-OK et AC-WEB-OK. Adresse vérifiée, profil Apprenant confirmé et contrôle App Check Web réussi pour cette session. Groupe et mandats non contrôlés. Prochaine étape sur Chrome du Samsung A12, distincte de Play Integrity dans l’APK.
+
+Étape 18 · V72 Web sur Samsung A12, Chrome privé. La Présidence confirme NH-OK et AC-WEB-OK. Profil Apprenant et App Check Web validés pour cette session. Play Integrity, groupe et mandats restent hors de ce contrôle.
