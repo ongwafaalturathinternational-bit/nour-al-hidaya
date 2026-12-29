@@ -81,3 +81,5 @@ Staging 100 % b8ea794a-1c12-44dc-a694-935520554209 · déploiement 19d1c173-8f4b
 Émulation Auth/Firestore 52471910593 réussie, page et profil contrôlés séparément. Confirmer NH-READY sur le Samsung avant de couper le réseau. Ne pas activer sur PC partagé.
 
 Réception V72 52472361381 réussie, 15 ressources conformes après revalidation du cache et réouverture hors connexion sans compte confirmée. Le premier contrôle de l’URL versionnée des activités avait relevé une empreinte différente. La session hors réseau sur le Samsung reste à confirmer.
+
+A12 · Étape 11, NH-UPDATE. Lecture du profil local réussie, disponibilité de la page hors ligne non confirmée. Laisser terminer le téléchargement puis fermer les onglets de staging et rouvrir dans le même Chrome, sans effacer le stockage.
