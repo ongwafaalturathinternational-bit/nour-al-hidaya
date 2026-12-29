@@ -153,3 +153,4 @@ Réception 52520585353 réussie après propagation de V76 vers V77. 15 ressource
 
 Web V78 · 0858ff7412ee4149521b14d0388fb11cfadb30a2 · PR #357 · artefact 18144461316. Relecture des erreurs, travail personnel et projection des achats en jalon. Recette scripts/recette-suivi78.cjs.
 SHA-256 baed2b066cbaa2211a6520c5cf8de32ba6f3436f059e0e95546de7b6f4d72f5e. Staging 8d391fcc-607b-439f-be81-8e8c42331c32, déploiement c552009d-aa11-4989-937c-c63312ec5a21, retour V77 db86c49e-8079-4d79-89b5-c7f0ba46a16e. Serveur V50 conservé. Aucun changement de droits. Transactions réelles suspendues.
+Réception 52521135234 conforme, 16 ressources, V50 et 25 liaisons conservées. Reprise GED, préparation de réponse depuis le courrier entrant sans écrasement. Suivi enseignant à limiter aux sources mandatées. Conservation chiffrée prévue sur archives/cycle18-0858ff7.
