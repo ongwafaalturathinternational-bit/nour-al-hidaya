@@ -91,3 +91,5 @@ A12 · Étape 13 validée par la Présidence sur Chrome V72. Après fermeture de
 Étape 14 · V72 Web. Après reconnexion du Samsung et actualisation du PC, la Présidence retrouve les cinq lignes dans la même leçon. Recette de cette note achevée. Suite : premier quiz de cette leçon sur A12 puis comparaison du résultat et de la progression sur PC.
 
 Étape 15 · Quiz du compte fictif sur Samsung A12, score 3/3 communiqué. Mention de fin et synchronisation de la progression sur PC à confirmer sans rejouer le quiz.
+
+Étape 16 · V72 Web. La Présidence confirme le score 3/3 et la leçon comptabilisée comme terminée sur PC après actualisation. Synchronisation Samsung A12 vers PC validée pour ce quiz. App Check Web à qualifier séparément.
