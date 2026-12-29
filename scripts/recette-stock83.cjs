@@ -26,7 +26,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
  });
  for(const campaign of ["Ramadan","Tabaski"]){
   await page.evaluate(n=>openProject(n),campaign);
-  const root=page.locator("[data-preparation]"), review=root.locator("[data-review]");
+  const root=page.locator("[data-preparation]"), review=page.locator("[data-review]");
   await root.locator("summary").first().click();await review.locator("summary").click();
   for(const [i,n] of ["18","10","2"].entries())await root.locator("input").nth(i).fill(n);
   await review.locator("input").first().fill("9");
