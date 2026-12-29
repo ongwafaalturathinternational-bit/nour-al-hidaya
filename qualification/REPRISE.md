@@ -125,3 +125,5 @@ Android V73 · 051ce90, Actions 52484687265 réussie, artefact 18129412082. Seul
 Android V74 · Actions 52510390586 réussie, artefact 18141070068. APK de recette .essai74, SHA-256 34560e6fefaaca785bebdfec488277ba7fe809872038ca7a715b94a982a341aa. Module de lecture de l’état réseau embarqué, page testée identique. Installation séparée, préparer le même profil en ligne avant la reprise de l’étape 25. Web V72 et serveur inchangés.
 
 Étape 25 · Samsung A12 V74 · NH-READY confirmé par la Présidence après préparation en ligne. Reste à vérifier la réouverture hors connexion du profil et des cinq lignes après fermeture de l’application.
+
+Étape 25 validée · Samsung A12, APK V74. La Présidence confirme la réouverture du profil Apprenant et des cinq lignes dans Pause réflexion après fermeture en mode avion. Prochaine étape, saisie hors connexion avant synchronisation.
