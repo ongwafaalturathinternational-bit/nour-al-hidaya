@@ -44,3 +44,5 @@ A12 · V70 Web, étape 1 acquise selon la Présidence. NH-SENT et réception eff
 A12 · V70 Web. Affichage de l’étape 2 confirmé par la Présidence. Adresse vérifiée et connexion reconnues. Enregistrement du profil fictif individuel et accès à l’espace Apprenant encore à confirmer.
 
 A12 · V70 Web. Après enregistrement du profil fictif, ouverture de l’espace Apprenant confirmée par la Présidence. Synchronisation PC et fonctionnement hors connexion de cette session à qualifier.
+
+A12 · V70 Web. La note fictive reste affichée après saisie selon la Présidence. Prochain constat sur PC en session isolée, même compte et même leçon, sans ressaisie. Synchronisation et persistance après réouverture encore à confirmer.
