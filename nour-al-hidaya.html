@@ -1289,7 +1289,18 @@ function learnerFields(){return `  <div><label class="lbl" for="sn">Prénom ou p
   <div><label class="lbl" for="sq">Ma mosquée (facultatif)</label><select id="sq"><option value="">Aucune, ou je suis loin</option>${MOSQ.map(m=>`<option value="${m[0]}">${esc(m[1])}</option>`).join("")}</select></div>
   <div><label class="lbl" for="sm">Comment je veux apprendre</label><select id="sm"><option value="seul">Seul(e), avec l’application, à mon rythme</option><option value="groupe">Avec un groupe en ligne</option><option value="presentiel">Cours en présentiel près de chez moi (l’application en complément)</option></select></div>
 `}
+let offlineRestore="NH-RESTORE";
+function offlineSessionPanel(){
+ return !DEMO_MODE&&!navigator.onLine&&window.WATFirebase?.environment==="staging";
+}
 function loginView(){
+ if(offlineSessionPanel()){
+   const code=!WATFirebase.trustedNour?"NH-DEVICE":WATFirebase.persistenceStatus==="unavailable"?"NH-STORAGE":offlineRestore;
+   const message=code==="NH-RESTORE"?workLabel("Restauration de la session…","Restoring session…","جار استعادة الجلسة…"):
+    workLabel("Rétablissez Internet dans ce navigateur. Ne supprimez pas les données locales.","Reconnect in this browser. Keep local data.","أعد الاتصال ولا تمسح البيانات المحلية.");
+   return `<div id="nh-offline-login" class="login"><h1>Nour Al-Hidaya</h1><p id="nour-profile-status" role="status" class="note info">${esc(profileNotice||code+" · "+message)}</p></div>`;
+ }
+
  if(completing)return `<div class="login"><div class="card"><h3>${workLabel("Étape 2 sur 2 · Mon profil Apprenant","Step 2 of 2 · My learner profile","الخطوة الثانية · ملف المتعلم")}</h3>
  <p id="nour-profile-status" role="status">${esc(profileNotice)}</p><div class="list">${learnerFields()}
  <button class="btn gold full" data-a="finishLearner">${workLabel("Enregistrer mon profil","Save my profile","حفظ ملفي")}</button>
@@ -1322,13 +1333,37 @@ function tabView(){
  })[k];const first=R.tab===ROLES[S.role].tabs[0][0];return (first&&v?todoCard():"")+(v?v():vMoi())}
 
 /* --- apprenant --- */
+function offlineReadiness(){
+ const uid=S.cur,generation=firebaseAuthGeneration;
+ queueMicrotask(async()=>{
+   const box=document.getElementById("nh-readiness");
+   if(!box)return;
+   const show=(text)=>{if(box.isConnected&&isCurrentFirebaseSession(uid,generation))box.textContent=text};
+   const update="NH-UPDATE · "+workLabel("Restez en ligne. Fermez les autres onglets WAT, puis rouvrez Nour.","Stay online. Close other WAT tabs and reopen Nour.","أغلق صفحات التطبيق الأخرى ثم افتح نور وأنت متصل.");
+   try{
+     if(!await WATFirebase.persistenceReady){show("NH-STORAGE · Stockage hors connexion indisponible.");return}
+     const snap=await WATFirebase.db.collection("users").doc(uid).get({source:"cache"});
+     if(!snap.exists||snap.data().role!=="apprenant"||snap.metadata.hasPendingWrites){show("NH-CACHE · Profil local non confirmé.");return}
+     const sw=navigator.serviceWorker?.controller;
+     if(!sw){show(update);return}
+     const ch=new MessageChannel();
+     const timer=setTimeout(()=>{ch.port1.close();show(update)},3500);
+     ch.port1.onmessage=e=>{
+       clearTimeout(timer);ch.port1.close();
+       show(e.data==="ready"?"NH-READY · "+workLabel("Profil et page disponibles hors connexion.","Offline profile and page ready.","الملف والصفحة متاحان دون اتصال."):update);
+     };
+     sw.postMessage({type:"WAT_NOUR_READY",revision:WATFirebase.revision},[ch.port2]);
+   }catch{show("NH-CACHE · Profil local non confirmé.")}
+ });
+ return '<p id="nh-readiness" class="note" role="status">Vérification du profil et de la page hors connexion…</p>';
+}
 function vParcours(){
  const u=me(),tot=AVAIL.length,d=lessonsDone(u.id),pct=Math.round(100*d/tot);
  const next=AVAIL.find(n=>!(S.done[u.id]&&S.done[u.id][n]));
  return `<div class="hero"><div class="lbl" style="color:#EBCB7C">Niveau 1 · mois 1 à 3</div><h2>As-Salamu alaykum ${esc(u.name)}</h2><div class="small" style="opacity:.9;margin-top:4px">${d} leçon${d>1?"s":""} terminée${d>1?"s":""} sur ${tot} disponibles dans ce prototype</div><div class="bar-p"><i style="width:${pct}%"></i></div>
  ${next?`<button class="btn gold full" style="margin-top:14px" data-a="lesson" data-v="${next}">Continuer : leçon ${next} · ${esc(LESSONS[next].title)}</button>`:`<div style="margin-top:12px">Toutes les leçons disponibles sont terminées. Bravo !</div>`}</div>
  ${recipeProfile()&&u.by==="firebase"?(WATFirebase.trustedNour?
-   `<p class="note">${WATFirebase.persistenceEnabled?workLabel("Profil hors connexion activé sur cet appareil.","Offline profile enabled on this device.","تم تفعيل الملف دون اتصال."):workLabel("Stockage hors connexion indisponible.","Offline storage unavailable.","التخزين غير متاح.")}</p>`:
+   offlineReadiness():
    `<button class="btn ghost full" data-a="trustNour">${workLabel("Préparer cet appareil hors connexion","Prepare this device for offline use","إعداد هذا الجهاز دون اتصال")}</button>`):""}
  ${S.access&&S.access.code===u.code?accessCard():""}
  ${prayerCard()}
@@ -2690,6 +2725,11 @@ window.addEventListener("online",async()=>{
  if(typeof checkingProfile!=="undefined"&&checkingProfile)return;
  const generation=firebaseAuthGeneration,round=++nourReconnectGeneration;
  const user=window.WATFirebase&&WATFirebase.ready&&WATFirebase.auth.currentUser;
+ if(document.getElementById("nh-offline-login")&&!S.role&&!signupBusy&&!loginBusy){
+   profileMessage("");
+   if(user?.emailVerified){await enterFirebaseUser(user,generation).catch(()=>profileMessage("NH-UNKNOWN"));return}
+   render();return;
+ }
  if(!user?.emailVerified){refreshNourNetworkView();toast("Connexion Internet rétablie.");return}
  const uid=user.uid;
  const active=()=>round===nourReconnectGeneration&&navigator.onLine&&isCurrentFirebaseSession(uid,generation)&&S.cur===uid&&S.role==="apprenant";
@@ -2703,16 +2743,21 @@ window.addEventListener("online",async()=>{
   save();refreshNourNetworkView();
  }catch(error){console.error(error)}
 });
-window.addEventListener("offline",()=>{nourReconnectGeneration++;refreshNourNetworkView()});
+window.addEventListener("offline",()=>{
+ nourReconnectGeneration++;
+ if(!S.role&&offlineSessionPanel()&&!completing&&!R.signup&&!$("#liemail")?.value&&!$("#lipass")?.value)render();
+ else refreshNourNetworkView();
+});
 if(window.WATFirebase&&WATFirebase.ready){
  WATFirebase.auth.onAuthStateChanged(user=>{
   document.getElementById("personal-work")?.remove();
   completing=null;
+  offlineRestore=user?"NH-RESTORE":"NH-SESSION";
   const generation=++firebaseAuthGeneration;
   if(!user&&generation>1)checkingProfile=false;
   if(user)profileMessage("");
   const initialGuest=generation===1&&!user&&!S.role&&!S.cur&&!S.access;
-  if(!DEMO_MODE){S.role=null;S.cur=null;S.access=null;R.tab=null;R.lesson=null;save();if(!initialGuest)render()}
+  if(!DEMO_MODE){S.role=null;S.cur=null;S.access=null;R.tab=null;R.lesson=null;save();if(!initialGuest||offlineSessionPanel())render()}
   // Firebase signs in immediately on creation. The signup flow owns verification and sign-out.
   if(user&&!signupBusy)enterFirebaseUser(user,generation).catch(error=>{console.error("Restauration session :",error);if(generation===firebaseAuthGeneration)toast("Impossible de charger votre profil.")});
  });
