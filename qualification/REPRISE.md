@@ -70,3 +70,5 @@ Android 52464570709 · paquet de recette isolé essai71 (71001), 48 ressources W
 - SHA-256 pilote non signé 90319374243b6bd17d398b09b9abfed81ebdbbd6c1139717dca2a3b7834cdd76
 
 V71 Web · Étape 9. La Présidence confirme le message de profil hors connexion activé sur le Samsung A12. Prochaine étape, ajouter une cinquième ligne hors réseau puis rouvrir la leçon après fermeture de l’onglet, toujours sans réseau.
+
+V71 · A12 étape 10, interface visible sans réseau, formulaire de connexion et bandeau indiquant un cache indisponible au moment de la capture. Conservation de la cinquième ligne non établie. Conserver les données du navigateur, ne rien ressaisir. V72 PR 353 en qualification.
