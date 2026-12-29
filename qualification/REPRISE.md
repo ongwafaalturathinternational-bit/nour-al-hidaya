@@ -97,3 +97,5 @@ A12 · Étape 13 validée par la Présidence sur Chrome V72. Après fermeture de
 Étape 17 · V72 Web sur PC en navigation privée. La Présidence rapporte NH-OK et AC-WEB-OK. Adresse vérifiée, profil Apprenant confirmé et contrôle App Check Web réussi pour cette session. Groupe et mandats non contrôlés. Prochaine étape sur Chrome du Samsung A12, distincte de Play Integrity dans l’APK.
 
 Étape 18 · V72 Web sur Samsung A12, Chrome privé. La Présidence confirme NH-OK et AC-WEB-OK. Profil Apprenant et App Check Web validés pour cette session. Play Integrity, groupe et mandats restent hors de ce contrôle.
+
+Android V72 · Web b375dc6, construction 993d774, GitHub Actions 52479980941 réussie, artefact chiffré 18126753769. Contrôle des 48 ressources, signature de recette et empreintes après transport réussi. WAT-V72-recette.apk, variante .essai72 (72001), SHA-256 91c1e739ef1b7181a596db2aa9397303f1d062ce76e3b20c2d81eddbe3d759f4. Pilote institutionnel conservé non signé. Reprise à l’installation séparée sur A12, sans identifiants. Play Integrity reste à qualifier.
