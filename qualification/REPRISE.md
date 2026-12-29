@@ -31,3 +31,8 @@ A12 · Vue Firestore (default) users communiquée, seuls les anciens documents d
 cb2a1e29261ae30648e6d435653d61dfc8a7c720 · paquet 18105248820 · SHA-256 d0c6422b10962cc0c2241d96dae5ee6693b3a58d9088cb76a257f39195ac7869
 Staging à 100 % a31d0730-5e1b-44af-a38e-03c635d06ca2 · déploiement 40d4e23c-9857-49a3-bc8e-861a2b6fef3d · retour V68 f8bb11e8-9f76-44bb-b5ae-3d6e0cc77f75. ETag serveur V50, configuration et noms/types des 25 liaisons identiques. Six tests ciblés réussis.
 V68 · création Auth initiale puis profil non confirmé, aucun envoi, identité absente après essai. Refus Firestore suivi de l’annulation plausible. Bloc users non retrouvé dans la console selon le dépositaire. Comparer les règles actives au dépôt en lecture seule avant toute suite. Aucun changement de règles, aucune nouvelle inscription. V69 précise les échecs futurs.
+
+## V70 Web · PR 351
+f14f53989090857b245cd57d5deb669e540e32a0 · paquet 18106149328 · SHA-256 97ddf7a379ff29efd09e492b900aa29b24410a13071619b43dd9540c098ab643
+Staging 100 % 1833bd85-504c-44a4-8186-e93ce01d3ed8 · déploiement f9b1071b-6f41-4ec9-8e6f-3b465fd9a1f8 · retour V69 a31d0730-5e1b-44af-a38e-03c635d06ca2. Serveur V50, 25 liaisons et configuration conservés.
+La fonction signedInAs visible en console exige email_verified. Aucune modification Firebase distante. Émulation Auth et Firestore sur projet demo avec la condition renforcée, parcours accepté (52430251971). Vérification de l’adresse avant lecture ou création du nouveau profil. Inscription en deux étapes, même navigateur normal, marqueur local lié au compte, sans stockage des champs. Relire le profil et refuser tout écrasement. Reprise A12 dans Chrome sur Nour staging, étape 1, attendre le code avant la suite. APK V67 intact.
