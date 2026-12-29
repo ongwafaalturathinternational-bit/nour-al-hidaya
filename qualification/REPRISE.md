@@ -83,3 +83,5 @@ Staging 100 % b8ea794a-1c12-44dc-a694-935520554209 · déploiement 19d1c173-8f4b
 Réception V72 52472361381 réussie, 15 ressources conformes après revalidation du cache et réouverture hors connexion sans compte confirmée. Le premier contrôle de l’URL versionnée des activités avait relevé une empreinte différente. La session hors réseau sur le Samsung reste à confirmer.
 
 A12 · Étape 11, NH-UPDATE. Lecture du profil local réussie, disponibilité de la page hors ligne non confirmée. Laisser terminer le téléchargement puis fermer les onglets de staging et rouvrir dans le même Chrome, sans effacer le stockage.
+
+A12 · Étape 12. NH-READY confirmé par la Présidence après réouverture de Nour en ligne. Profil local et ressources V72 détectés. Prochaine vérification sans réseau, fermer puis rouvrir la page et consulter les cinq lignes sans modifier la note.
