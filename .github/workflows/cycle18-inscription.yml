@@ -102,6 +102,10 @@ jobs:
                   assert p.evaluate("learner(S.cur).st==='libre'")
                   print("PASS création, courriel unique, vérification et profil libre",flush=True)
                   assert not p.evaluate("WATFirebase.trustedNour")
+                  p.wait_for_selector("#rok, [data-a=trustNour]")
+                  if p.locator("#rok").count():
+                      p.check("#rok")
+                      p.click("[data-a=accept]")
                   p.on("dialog",lambda d:d.accept())
                   p.click("[data-a=trustNour]")
                   p.wait_for_function("WATFirebase.trustedNour && WATFirebase.persistenceEnabled && S.role==='apprenant'")
