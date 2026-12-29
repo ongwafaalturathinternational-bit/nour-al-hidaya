@@ -138,3 +138,6 @@ V75 Web · PR #354 d2970030d5d5bd369f856eb43a569da83189ff30. Actions 52516472586
 Staging 3960817b-29ed-4ad2-a79d-21d62c410c99, déploiement 23de5039-b778-4300-9120-bbfe0c227e29, retour V72 b8ea794a-1c12-44dc-a694-935520554209. Serveur V50, 31 modules et 25 liaisons conservés. Suivi mensuel Nour et cours manqués, objectifs de campagne sans mouvement, reconduction datée des indicateurs, projection budgétaire et présence par mission. Aucun essai réel. APK V74 conservé.
 
 V75 · Réception 52517021568 réussie. Les 17 fichiers modifiés sont conformes sur les URL directes et versionnées. Aucun changement aux 31 modules serveur après publication. Prochaine intervention sur les conflits GED.
+
+V76 Web · PR #355 2bba82f68b185e0a69509d1ac68e5b0afd0f8326. CI 52517420838 et 52517420860 réussies, artefact 18142083709 SHA-256 d15c5794d9fef64ececb7d78e40e5e17b5fa48bf93c296c10495af78becdcc70.
+Staging 40c2f305-2a26-41fc-bce8-7d1db3aa3846 déploiement a84fca27-25e8-4e0d-9422-d0981ca481fd, retour V75 3960817b-29ed-4ad2-a79d-21d62c410c99. Comparaison champ par champ après déchiffrement local, choix explicite et sauvegarde séparée avec contrôle de révision. Test isolé PC/mobile scripts/recette-ged.py --comparaison réussi avec service simulé. Aucun mandat accordé. Réserve sur la qualification distante avec profils habilités.

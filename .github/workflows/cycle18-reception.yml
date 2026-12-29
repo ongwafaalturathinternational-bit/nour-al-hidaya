@@ -1,8 +1,8 @@
-name: Cycle 18 • Vérification du Web V75 et serveur 50
+name: Cycle 18 • Vérification du Web V76 et serveur 50
 on:
   push:
-    branches: [codex/cycle18-reception75]
-    paths: [qualification/V75.sha256, .github/workflows/cycle18-reception.yml]
+    branches: [codex/cycle18-reception76]
+    paths: [qualification/V76.sha256, .github/workflows/cycle18-reception.yml]
 permissions:
   contents: read
 jobs:
@@ -19,19 +19,19 @@ jobs:
           base=https://wat-connect-staging.ongwafaalturathinternational.workers.dev
           mkdir -p "$RUNNER_TEMP/site/lib" "$RUNNER_TEMP/site/vendor"
           cd "$RUNNER_TEMP/site"
-          cat "$GITHUB_WORKSPACE/qualification/V75.sha256" > cible
+          cat "$GITHUB_WORKSPACE/qualification/V76.sha256" > cible
           failed=0
           while read -r hash name; do
             route="${name%.html}"
             if [[ "$name" == index.html ]]; then route=""; fi
             curl -fsS --retry 2 --max-time 20 --compressed -H 'Cache-Control: no-cache' "$base/$route" -o "$name"
             sha256sum "$name"
-            curl -fsS --retry 2 --max-time 20 --compressed -H 'Cache-Control: no-cache' "$base/$route?watrev=d2970030d5d5bd369f856eb43a569da83189ff30" -o "$name.rev"
+            curl -fsS --retry 2 --max-time 20 --compressed -H 'Cache-Control: no-cache' "$base/$route?watrev=2bba82f68b185e0a69509d1ac68e5b0afd0f8326" -o "$name.rev"
             echo "$hash  $name.rev" | sha256sum -c || { sha256sum "$name.rev"; failed=1; }
           done < cible
           sha256sum -c cible
           test "$failed" = 0
-          grep -o 'data-wat-staging-revision="d2970030d5d5bd369f856eb43a569da83189ff30"' index.html
+          grep -o 'data-wat-staging-revision="2bba82f68b185e0a69509d1ac68e5b0afd0f8326"' index.html
           test "$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$base/api/staff/recipe/app-check")" = 401
           echo "PASS 401 anonyme"
           test "$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$base/api/field/campaign")" = 404
