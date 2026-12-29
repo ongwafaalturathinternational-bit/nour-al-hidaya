@@ -1324,6 +1324,9 @@ function vParcours(){
  const next=AVAIL.find(n=>!(S.done[u.id]&&S.done[u.id][n]));
  return `<div class="hero"><div class="lbl" style="color:#EBCB7C">Niveau 1 · mois 1 à 3</div><h2>As-Salamu alaykum ${esc(u.name)}</h2><div class="small" style="opacity:.9;margin-top:4px">${d} leçon${d>1?"s":""} terminée${d>1?"s":""} sur ${tot} disponibles dans ce prototype</div><div class="bar-p"><i style="width:${pct}%"></i></div>
  ${next?`<button class="btn gold full" style="margin-top:14px" data-a="lesson" data-v="${next}">Continuer : leçon ${next} · ${esc(LESSONS[next].title)}</button>`:`<div style="margin-top:12px">Toutes les leçons disponibles sont terminées. Bravo !</div>`}</div>
+ ${recipeProfile()&&u.by==="firebase"?(WATFirebase.trustedNour?
+   `<p class="note">${WATFirebase.persistenceEnabled?workLabel("Profil hors connexion activé sur cet appareil.","Offline profile enabled on this device.","تم تفعيل الملف دون اتصال."):workLabel("Stockage hors connexion indisponible.","Offline storage unavailable.","التخزين غير متاح.")}</p>`:
+   `<button class="btn ghost full" data-a="trustNour">${workLabel("Préparer cet appareil hors connexion","Prepare this device for offline use","إعداد هذا الجهاز دون اتصال")}</button>`):""}
  ${S.access&&S.access.code===u.code?accessCard():""}
  ${prayerCard()}
  ${sessionCard()}
@@ -1883,7 +1886,7 @@ function queueChangedDuringRead(before,after) {
 async function readNourSnapshot(uid,collection,key,generation) {
  const query=WATFirebase.db.collection("users").doc(uid).collection(collection);
  const before=queueReadState(key);
- const snapshot=await query.get();
+ const snapshot=globalThis.navigator?.onLine===false?await query.get({source:"cache"}):await query.get();
  if(!isCurrentFirebaseSession(uid,generation))return null;
  const after=queueReadState(key);
  if(!queueChangedDuringRead(before,after))return snapshot;
@@ -2163,7 +2166,7 @@ async function enterFirebaseUser(user,generation){
     }
     return false;
   };
-  try{await user.reload()}catch(e){}
+  if(globalThis.navigator?.onLine!==false)try{await user.reload()}catch(e){}
   if(!isCurrentFirebaseSession(id,generation))return false;
   const activeUser=WATFirebase.auth.currentUser;
   const pendingEmail=!activeUser?.emailVerified;
@@ -2194,6 +2197,8 @@ async function enterFirebaseUser(user,generation){
   if(pending&&pendingEmail)return pendingReport();
   let snap;
   try{
+    if(offline&&!check&&WATFirebase.trustedNour)await WATFirebase.persistenceReady;
+    if(!current())return false;
     snap=await WATFirebase.db.collection("users").doc(id).get({source:offline&&!check?"cache":"server"});
   }catch(error){
     if(!current())return false;
@@ -2235,6 +2240,18 @@ async function enterFirebaseUser(user,generation){
 /* ---------- actions ---------- */
 function finishLessonScore(){const{id,q}=R.lesson;(S.done[CUR()]=S.done[CUR()]||{})[id]={s:q.score,t:LESSONS[id].quiz.length};save();const user=window.WATFirebase&&WATFirebase.ready&&WATFirebase.auth.currentUser;if(user&&user.emailVerified)queueAndSyncProgress(user.uid,id,q.score,LESSONS[id].quiz.length)}
 const A={
+ async trustNour(){
+   if(!recipeProfile()||S.role!=="apprenant"||!navigator.onLine||!WATFirebase.auth.currentUser?.emailVerified)return false;
+   if(!confirm(workLabel("Conserver le profil et les données pédagogiques sur cet appareil de confiance ? Refusez sur un appareil partagé. La page sera rechargée.","Keep the profile and learning data on this trusted device? Decline on shared devices. The page will reload.","حفظ الملف على هذا الجهاز الموثوق؟ ارفض على جهاز مشترك. ستتم إعادة التحميل.")))return false;
+   try{
+     const reg=await navigator.serviceWorker.getRegistration();
+     if(!reg?.active){toast("Cache en préparation. Réessayez dans un instant.");return false}
+     if(!isCurrentFirebaseSession(S.cur,firebaseAuthGeneration))return false;
+     localStorage.setItem("wat.nour.trusted.v1","yes");
+     location.replace("./nour-al-hidaya");
+   }catch{toast("Préparation hors connexion indisponible.")}
+   return false;
+ },
  login(v){if(!DEMO_MODE){toast("Accès de démonstration désactivé. Ajoutez ?demo=1 à l’adresse pour tester.");return false}S.role=v;if(v==="apprenant")S.cur="u1";S.access=null;R.tab=null;save()},
 loginid(){if(!DEMO_MODE){toast("La connexion réelle sera activée avec l’authentification sécurisée. Pour tester les comptes fictifs, ajoutez ?demo=1 à l’adresse.");return false}const c=$("#lid").value.trim().toUpperCase(),p=$("#lpin").value.trim();
   if(!c||!p){toast("Écrivez votre identifiant et votre code d’accès");return false}
@@ -2376,7 +2393,16 @@ finishLearner,
 },
   mode(){S.set.mode=$("#mo").value;const l=learner(CUR());if(l.st==="libre"&&S.set.mode!=="seul")l.st="attente";else if(l.st==="attente"&&S.set.mode==="seul")l.st="libre";save()},
  cc(){learner(CUR()).cc=$("#mc").value;save()},
- async logout(){try{if(window.WATFirebase&&WATFirebase.ready)await WATFirebase.auth.signOut()}catch(e){console.error(e);toast("Déconnexion impossible. Réessayez.");return}S.role=null;S.access=null;save();location.assign("./index.html#connexion")},
+ async logout(){try{
+   if(window.WATFirebase?.trustedNour){
+     if(!navigator.onLine||readLearningQueue(S.cur,true).length||readProgressQueue(S.cur,true).length){
+       toast("Reconnectez-vous et synchronisez les saisies avant la déconnexion.");return false;
+     }
+     await WATFirebase.signOutSafely();
+     localStorage.removeItem("wat.nour.trusted.v1");
+     return false;
+   }
+   if(window.WATFirebase&&WATFirebase.ready)await WATFirebase.auth.signOut()}catch(e){console.error(e);toast("Déconnexion impossible. Réessayez.");return}S.role=null;S.access=null;save();location.assign("./index.html#connexion")},
  tab(v){R.tab=v;R.newhw=false},
  back(){R.lesson=R.hw=R.attest=R.learner=null;R.cl=null;R.rl=false;R.cf=null;R.report=false;R.hwu=null},
  lesson(v){startLesson(+v)},

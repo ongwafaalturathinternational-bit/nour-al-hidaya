@@ -1,7 +1,7 @@
 name: Nour • Création et vérification sur émulateurs
 on:
   pull_request:
-    branches: [codex/cycle18-profil69]
+    branches: [codex/cycle18-verification70]
     paths: ['nour-al-hidaya.html', '.github/workflows/cycle18-inscription.yml']
 permissions:
   actions: read
@@ -43,7 +43,12 @@ jobs:
           password=secrets.token_urlsafe(22)
           import urllib.request,json
           localAuth="http://127.0.0.1:9099"
-          server=http.server.ThreadingHTTPServer(("127.0.0.1",0),functools.partial(http.server.SimpleHTTPRequestHandler,directory="web-dist"))
+          class Handler(http.server.SimpleHTTPRequestHandler):
+              def do_GET(self):
+                  if self.path.split("?")[0]=="/nour-al-hidaya":
+                      self.path="/nour-al-hidaya.html"
+                  return super().do_GET()
+          server=http.server.ThreadingHTTPServer(("127.0.0.1",0),functools.partial(Handler,directory="web-dist"))
           threading.Thread(target=server.serve_forever,daemon=True).start()
           base=f"http://127.0.0.1:{server.server_port}/"
           init=Path("web-dist/firebase-init.js").read_text()
@@ -53,6 +58,7 @@ jobs:
           db.useEmulator("127.0.0.1",8080);
           window.firebase.auth().useEmulator("http://127.0.0.1:9099",{disableWarnings:true});
           """)
+          Path("web-dist/firebase-init.js").write_text(init)
           def local(route):
               url=route.request.url
               if url.split("?")[0]==base+"firebase-init.js":
@@ -63,12 +69,13 @@ jobs:
           with sync_playwright() as pw:
               def client(width):
                   b=pw.chromium.launch(executable_path=shutil.which("google-chrome"),args=["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"])
-                  ctx=b.new_context(viewport={"width":width,"height":800},service_workers="block")
+                  ctx=b.new_context(viewport={"width":width,"height":800},service_workers="allow")
                   ctx.route("**/*",local)
                   p=ctx.new_page()
                   p.set_default_timeout(20000)
                   p.goto(base+"nour-al-hidaya.html#nowelcome")
                   assert p.evaluate("WATFirebase.projectId")== "demo-wat-connect"
+                  p.wait_for_function("navigator.serviceWorker.controller!==null")
                   p.click("[data-a=signupo]")
                   email="eleve67@example.invalid"
                   assert p.locator("#sn").count()==0
@@ -94,6 +101,27 @@ jobs:
                   p.wait_for_function("S.role==='apprenant' && WATFirebase.auth.currentUser.emailVerified && S.cur===WATFirebase.auth.currentUser.uid")
                   assert p.evaluate("learner(S.cur).st==='libre'")
                   print("PASS création, courriel unique, vérification et profil libre",flush=True)
+                  assert not p.evaluate("WATFirebase.trustedNour")
+                  p.on("dialog",lambda d:d.accept())
+                  p.click("[data-a=trustNour]")
+                  p.wait_for_function("WATFirebase.trustedNour && WATFirebase.persistenceEnabled && S.role==='apprenant'")
+                  rev=p.evaluate("WATFirebase.revision")
+                  p.evaluate("A.lesson(AVAIL[0]);R.lesson.step=3;render()")
+                  ctx.set_offline(True)
+                  p.fill("#refl","Test hors ligne")
+                  p.locator("#refl").blur()
+                  p.wait_for_function("readLearningQueue(S.cur).length===1")
+                  p.close()
+                  server.shutdown()
+                  server.server_close()
+                  p=ctx.new_page()
+                  p.set_default_timeout(25000)
+                  p.goto(base+"nour-al-hidaya?watrev="+rev+"#nowelcome")
+                  p.wait_for_function("S.role==='apprenant' && !navigator.onLine")
+                  p.evaluate("A.lesson(AVAIL[0]);R.lesson.step=3;render()")
+                  assert p.input_value("#refl")=="Test hors ligne"
+                  assert p.evaluate("readLearningQueue(S.cur).length===1")
+                  print("PASS fermeture, nouvelle navigation hors ligne, saisie en attente",flush=True)
                   b.close()
               client(360)
           PY
