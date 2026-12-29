@@ -112,6 +112,7 @@ jobs:
                       p.click("[data-a=trustNour]")
                   print("Offline setup",p.evaluate("[window.WATFirebase?.ready,window.WATFirebase?.trustedNour,window.WATFirebase?.persistenceStatus]"),flush=True)
                   p.wait_for_function("window.WATFirebase?.trustedNour && WATFirebase.persistenceEnabled && typeof S!=='undefined' && S.role==='apprenant'")
+                  assert p.evaluate("accepted() && accKey()==='apprenant:uid:'+WATFirebase.auth.currentUser.uid")
                   rev=p.evaluate("WATFirebase.revision")
                   p.locator("[data-a=lesson]").first.click()
                   for _ in range(3):p.click("[data-a=next]")

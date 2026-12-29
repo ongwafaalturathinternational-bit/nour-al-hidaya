@@ -1151,7 +1151,10 @@ const RULE_T={
  bureau:["Règlement du bureau exécutif",["J’administre l’application dans l’intérêt du programme et de l’ONG, selon ses statuts et ses décisions.","Je crée, remplace ou retire les accès avec soin, et je garde la trace de chaque changement.","Je traite les signalements de protection avec confidentialité, sans suppression, et je décide des suites dans le respect de la loi.","Je n’utilise les données personnelles que pour la mission de l’ONG ; je ne les communique à aucun tiers sans base légale ou accord.","Je publie le règlement en vigueur et ses nouvelles versions ; chaque acteur doit l’accepter avant d’entrer.","Je conserve les preuves d’acceptation (date, version, identifiant) et les exports nécessaires aux rapports.","Je veille à ce que le programme reste gratuit, libre et sans contrepartie.","Toute action d’administration est enregistrée dans un journal."]]
 };
 const ruleLines=r=>(S.rules.txt&&S.rules.txt[r])||RULE_T[r][1];
-const accKey=()=>S.role+":"+myId();
+// A new Firebase learner has no local code until the next page load.
+// Only an acceptance bound to this account can survive a restart.
+const accKey=()=>!DEMO_MODE&&S.role==="apprenant"&&me()?.by==="firebase"
+ ? "apprenant:uid:"+CUR() : S.role+":"+myId();
 const accepted=()=>{const a=S.acc[accKey()];return a&&a.v===S.rules.v};
 /* ---------- prière, rappels ---------- */
 const PR=[["Fajr","Fajr","الفجر","05:13"],["Dhuhr","Dhuhr","الظهر","12:19"],["Asr","Asr","العصر","15:35"],["Maghrib","Maghrib","المغرب","18:21"],["Isha","Isha","العشاء","19:31"]];
@@ -2248,7 +2251,7 @@ const A={
      if(!reg?.active){toast("Cache en préparation. Réessayez dans un instant.");return false}
      if(!isCurrentFirebaseSession(S.cur,firebaseAuthGeneration))return false;
      localStorage.setItem("wat.nour.trusted.v1","yes");
-     location.replace("./nour-al-hidaya");
+     location.replace("./nour-al-hidaya#nowelcome");
    }catch{toast("Préparation hors connexion indisponible.")}
    return false;
  },
