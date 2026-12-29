@@ -1,7 +1,7 @@
 name: Nour • Création et vérification sur émulateurs
 on:
   pull_request:
-    branches: [codex/cycle18-profil-nour]
+    branches: [codex/cycle18-profil69]
     paths: ['nour-al-hidaya.html', '.github/workflows/cycle18-inscription.yml']
 permissions:
   actions: read
@@ -25,9 +25,13 @@ jobs:
       - name: Créer uniquement le compte fictif local et vérifier son espace
         run: |
           pip install -q playwright==1.56.0
-          python scripts/recette-inscription67.py
+          node --test scripts/nour-profil66.test.mjs scripts/nour-profil69.test.mjs
           npm install --ignore-scripts --no-save --no-audit --no-fund firebase-tools@16.0.1 firebase-admin
           WAT_FIREBASE_ENV=staging node scripts/prepare-capacitor-web.mjs
+          # Only the ephemeral demo project gets this stricter condition.
+          sed -i 's/return request.auth != null && request.auth.uid == userId;/return request.auth != null \&\& request.auth.token.email_verified == true \&\& request.auth.uid == userId;/' firestore.rules
+          head -8 firestore.rules | grep -F 'email_verified == true'
+          sed -i 's/WATFirebase.projectId==="wat-connect-staging"/WATFirebase.projectId==="demo-wat-connect"/' web-dist/nour-al-hidaya.html
           cat > reprise.py <<'PY'
           """Deux navigateurs distincts sur émulateurs de boucle locale, jamais sur une base partagée."""
           from pathlib import Path
@@ -67,12 +71,16 @@ jobs:
                   assert p.evaluate("WATFirebase.projectId")== "demo-wat-connect"
                   p.click("[data-a=signupo]")
                   email="eleve67@example.invalid"
-                  p.fill("#sn","Recette A12")
-                  p.select_option("#sm","seul")
+                  assert p.locator("#sn").count()==0
                   p.fill("#se",email)
                   p.fill("#spw",password)
                   p.click("[data-a=signup]")
                   p.wait_for_function("!signupBusy&&!WATFirebase.auth.currentUser&&profileNotice.includes('Compte créé')")
+                  p.fill("#liemail",email)
+                  p.fill("#lipass",password)
+                  p.click("[data-a=loginFirebase]")
+                  p.wait_for_function("profileNotice.startsWith('NH-EMAIL')&&!WATFirebase.auth.currentUser")
+                  assert not p.evaluate("S.role")
                   codes=json.load(urllib.request.urlopen(localAuth+"/emulator/v1/projects/demo-wat-connect/oobCodes"))["oobCodes"]
                   assert len(codes)==1 and codes[0]["email"]==email
                   verify=urllib.request.Request(localAuth+"/identitytoolkit.googleapis.com/v1/accounts:update?key=fake",data=json.dumps({"oobCode":codes[0]["oobCode"]}).encode(),headers={"Content-Type":"application/json"})
@@ -80,6 +88,9 @@ jobs:
                   p.fill("#liemail",email)
                   p.fill("#lipass",password)
                   p.click("[data-a=loginFirebase]")
+                  p.fill("#sn","Recette A12")
+                  p.select_option("#sm","seul")
+                  p.click("[data-a=finishLearner]")
                   p.wait_for_function("S.role==='apprenant' && WATFirebase.auth.currentUser.emailVerified && S.cur===WATFirebase.auth.currentUser.uid")
                   assert p.evaluate("learner(S.cur).st==='libre'")
                   print("PASS création, courriel unique, vérification et profil libre",flush=True)
