@@ -24,7 +24,7 @@ def respond(route):
         window.enter=()=>show(person,{},staff,null);
         """)
     if path=="api/institutional/workspace":
-        if "--citations" in __import__("sys").argv:
+        if "--citations" in __import__("sys").argv or "--partners" in __import__("sys").argv:
             if request.method!="GET" or request.post_data or request.url!=origin+"/api/institutional/workspace":raise ValueError()
             return route.fulfill(json={"areas":["decisions"],"decisions":[
                 dict(reference="ESSAI-1",minutes="signed",minutesRevision=3,decisionRevision=4,adoption="verified",authorization="expired",execution="recorded",dueOn=due_on),
@@ -66,6 +66,50 @@ with sync_playwright() as pw:
         p.fill("#writing input[type=password]","phrase de test uniquement")
         p.get_by_text(button,exact=True).click()
         p.wait_for_function("s=>document.querySelector('#writing [role=status]').textContent.includes(s)",arg=expected)
+    if "--partners" in __import__("sys").argv:
+        p=visit(1366)
+        p.evaluate("""()=>{
+          window.reads=[];const old=WATFirebase.db.collection;
+          WATFirebase.db.collection=key=>({doc:id=>({get:async options=>{
+            if(options?.source!=="server")throw Error();
+            if(key==="staffAccess"){
+              const data=(await old(key).doc(id).get()).data();
+              return {metadata:{fromCache:false,hasPendingWrites:false},data:()=>({...data,scopes:window.revoked?[]:[...data.scopes,"projects.read"]})};
+            }
+            if(key!=="projects")throw Error();
+            reads.push(id);
+            return {id,exists:true,metadata:{fromCache:id==="B",hasPendingWrites:false},data:()=>({name:id==="A"?"Projet autorisé":"HORS PERIMETRE"})};
+          }})});
+        }""")
+        p.locator("#closeDraft").click()
+        p.locator("#writing .wat24-more summary").click()
+        p.get_by_role("button",name="Convention de partenariat",exact=True).click()
+        p.fill('#writing [name=external]',"Association fictive")
+        p.fill('#writing [name=name]',"Convention fictive")
+        p.fill('#writing [name=ref]',"CONV-98")
+        p.fill('#writing textarea',"[PROJET:A] [PROJET:A] [PROJET:B] [DEC:ESSAI-1]")
+        run(p,"Enregistrer sur cet appareil","enregistré sur cet appareil")
+        before=p.evaluate("Object.entries(localStorage).filter(([k])=>k.includes('wat-draft'))")
+        p.fill('#writing input[type=search]',"CONV-98")
+        p.fill("#writing input[type=password]","phrase de test uniquement")
+        p.get_by_text("Rechercher avec la phrase de reprise",exact=True).click()
+        p.get_by_text("Consulter la copie 1",exact=True).click()
+        check=p.get_by_text("Vérifier les projets cités",exact=True)
+        check.click()
+        link=p.get_by_text("A · Projet autorisé",exact=True)
+        assert link.get_attribute("href")=="projets.html#fiche=A"
+        assert "HORS PERIMETRE" not in p.inner_text("#writing")
+        p.get_by_text("Consulter les décisions citées",exact=True).click()
+        p.locator("#writing").get_by_text("Autorisation expirée",exact=False).wait_for()
+        p.evaluate("window.revoked=true")
+        check.click()
+        link.wait_for(state="detached")
+        assert p.evaluate("reads")==["A","B"]
+        assert before==p.evaluate("Object.entries(localStorage).filter(([k])=>k.includes('wat-draft'))")
+        assert not errors and store["revision"]==0,errors
+        print("PASS convention chiffrée, référence unique, refus cache, décision expirée, retrait du droit projet")
+        b.close()
+        raise SystemExit(0)
     if "--convention" in __import__("sys").argv:
         p=visit(1366)
         p.locator("#closeDraft").click()
