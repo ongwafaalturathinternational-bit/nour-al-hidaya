@@ -213,3 +213,4 @@ V92 reçue à 100 % · 52670209899 · 391568f9-30b8-45f4-899e-8e0fccbc8e5c · re
 Finance #252 · Ajouts retrouvés dans les six fichiers du correctif. Le recalcul du registre est limité à l’émulateur et finance.html suspend les deux clôtures. #153 reste ouverte. Suite · traiter les écarts de lecture du registre financier sous mandat sans exposer la transaction de clôture.
 
 V93 · #372 · c910789aef01b290be7bd0be7cb9aaae71a0a8b5 · CI 52671479580, 52671479548 et 52671479610. Paquet 18208420659 · SHA-256 68c998c36ab473fdf1a78d162f3b708ff2cfcbcb853fdc3bbac67539525dbdbc.
+V93 reçue à 100 % · 52671793826 · 6947f2e8-d944-4d16-a1fc-faa06e0945ec · retour V92 391568f9-30b8-45f4-899e-8e0fccbc8e5c. Sondes 401/404. Reprise métier c910789 codex/cycle18-controle93. Voir historique/FINANCE93.md. Suite ciblée · relier les écarts de rapprochement aux mouvements datés, puis poursuivre la reprise hors ligne Nour à partir de #109. Clôtures et transactions réelles suspendues.
