@@ -159,6 +159,82 @@ function budgetExpenseTotal(b){
  if(!canRead)return null;
  return transactions.filter(t=>matchesBudget(b,t)).reduce((sum,t)=>sum+t.amount,0);
 }
+// A commitment is an explicit working assumption. A submitted expense is never a commitment.
+function commitmentReport(report,entries,year,until){
+ const refs=new Set(),used=new Set(),due=new Map(),uncertain=new Set();
+ for(const t of report.issues)for(const line of report.matches.get(t))uncertain.add(line);
+ if(!Array.isArray(entries)||entries.length>250)throw Error("Limite de 250 engagements par exercice.");
+ const details=entries.map(e=>{
+  const line=report.lines.find(l=>l.b.id===e.budget);
+  if(!line||line.b.status!=="actif"||!Number.isSafeInteger(e.amount)||e.amount<=0||e.amount>1e12||
+    typeof e.date!=="string"||!/^\d{4}-\d\d-\d\d$/.test(e.date)||!e.date.startsWith(year+"-")||e.date>until||
+    !Number.isFinite(Date.parse(e.date))||new Date(e.date).toISOString().slice(0,10)!==e.date||
+    typeof e.ref!=="string"||!/^[A-Za-z0-9][A-Za-z0-9._/-]{1,63}$/.test(e.ref)||
+    !Array.isArray(e.paid))throw Error("Vérifiez la pièce, la date, le budget actif et le montant.");
+  const id=e.ref.toUpperCase();
+  if(refs.has(id))throw Error("Référence déjà retenue pour cet exercice.");
+  refs.add(id);
+  let left=e.amount;
+  for(const key of e.paid){
+   const t=[...report.matches.keys()].find(t=>t.id===key);
+   const found=report.matches.get(t);
+   if(!t||found.length!==1||found[0]!==line||t.date<e.date||!t.evidenceRef?.trim()||!t.accountId||
+      used.has(key)||t.amount>left)throw Error("Paiement incompatible, sans pièce, en double ou supérieur à l’engagement.");
+   used.add(key);left-=t.amount;
+  }
+  due.set(line,(due.get(line)||0)+left);
+  return {e,line,left};
+ });
+ return {details,due,uncertain};
+}
+function renderCommitments(panel,report,state,year,until,live,el,table,button,allowed){
+ const entries=state.commitments??=[];
+ const body=el(panel,"div","");
+ function paint(){
+  body.replaceChildren();
+  const {details,due,uncertain}=commitmentReport(report,entries,year,until);
+  const totals=table(body,["Budget","Projet","Prévu","Décaissé identifié","Engagé non payé","Disponible simulé","Exécution"]);
+  for(const line of report.lines){
+   const {b,spent}=line,left=due.get(line)||0,total=spent+left;
+   const blocked=uncertain.has(line)||!Number.isSafeInteger(total)||!Number.isSafeInteger(b.amount);
+   totals([b.name,allowed.get(b.projectId)?.name||(b.category==="projet"?"Tous projets":"Hors projet"),money(b.amount),money(spent),money(left),blocked?"À arbitrer":money(b.amount-total),!blocked&&b.amount>0?(100*total/b.amount).toFixed(1)+" %":"—"]);
+  }
+  if(details.length){
+   const row=table(body,["Pièce","Budget","Engagement","Paiements liés","Reste à payer","Action"]);
+   for(const {e,line,left} of details){
+    const cell=row([e.date+" · "+e.ref,line.b.name,money(e.amount),e.paid.join(", ")||"—",money(left),""])[5];
+    button(cell,"Retirer de la simulation",()=>{entries.splice(entries.indexOf(e),1);paint()});
+   }
+  }
+  const editor=el(body,"details","");el(editor,"summary","Ajouter un engagement documenté");
+  el(editor,"p","Montant intégral du bon ou contrat. Cochez les règlements entiers déjà décaissés sur cette pièce. Ne saisissez pas de données personnelles. Une demande soumise ne vaut pas engagement.");
+  const input=(text,type)=>{
+   const label=el(editor,"label",text),node=el(label,type==="select"?"select":"input","");
+   if(type!=="select")node.type=type;
+   node.autocomplete="off";return node;
+  };
+  const budget=input("Enveloppe active","select");
+  budget.add(new Option("Choisir",""));
+  for(const {b} of report.lines)if(b.status==="actif")budget.add(new Option(b.name+" · "+b.id,b.id));
+  const ref=input("Référence du bon","text"),date=input("Date d’engagement","date"),amount=input("Montant engagé en FCFA","number");
+  ref.maxLength=64;date.min=year+"-01-01";date.max=until;amount.min="1";amount.max="1000000000000";
+  const payments=el(editor,"div",""),msg=el(editor,"p","");msg.setAttribute("role","status");
+  budget.onchange=()=>{
+   payments.replaceChildren();
+   for(const [t,found] of report.matches)if(found.length===1&&found[0].b.id===budget.value&&t.accountId&&t.evidenceRef?.trim()){
+    const l=el(payments,"label",[t.date,t.id,t.evidenceRef,money(t.amount)].join(" · "));
+    const c=el(l,"input","");c.type="checkbox";c.value=t.id;
+   }
+  };
+  button(editor,"Calculer le reste à payer",()=>{
+   if(!live()||!canBudgetRead||!canProjectsRead)return;
+   const e={budget:budget.value,ref:ref.value.trim(),date:date.value,amount:amount.valueAsNumber,paid:[...payments.querySelectorAll(":checked")].map(c=>c.value)};
+   try{commitmentReport(report,[...entries,e],year,until);entries.push(e);paint()}
+   catch(error){msg.textContent=error.message}
+  });
+ }
+ paint();
+}
 function compareBudgets(year,until,allowed,rows,entries){
  const lines=rows.filter(b=>String(b.year)===year&&(!b.projectId||allowed.has(b.projectId))).map(b=>({b,spent:0}));
  const matches=new Map(),issues=[];
@@ -758,11 +834,8 @@ function showBook(choices=new Map(),state={}){
   let report;
   try{report=compareBudgets(year,until,allowed,budgets,transactions)}catch(e){return note(e.message)}
   const panel=el(bookView,"details","");el(panel,"summary","Budgets · rapprochement des décaissements");
-  el(panel,"p","Une dépense est retenue si une seule enveloppe correspond au projet, à la catégorie et à l’exercice. Les soldes ci-dessous excluent les dépenses à arbitrer. Les engagements non payés restent à déterminer.");
-  const totals=table(panel,["Budget","Projet","Prévu","Décaissé identifié","Écart provisoire","Exécution"]);
-  for(const {b,spent} of report.lines){
-   totals([b.name,allowed.get(b.projectId)?.name||(b.category==="projet"?"Tous projets":"Hors projet"),money(b.amount),money(spent),money(b.amount-spent),b.amount>0?(100*spent/b.amount).toFixed(1)+" %":"—"]);
-  }
+  el(panel,"p","Simulation sur les dépenses validées et les engagements saisis. Un chevauchement suspend le disponible des enveloppes concernées. Les dépenses hors enveloppe restent à affecter. Les choix sont effacés en quittant la comptabilité de travail.");
+  renderCommitments(panel,report,state,year,until,live,el,table,button,allowed);
   el(panel,"p",report.issues.length+" dépense(s) sans affectation unique.");
   const detail=table(panel,["Dépense","Enveloppes possibles","Montant","Justificatif","Détail"]);
   for(const [t,found] of report.matches){
