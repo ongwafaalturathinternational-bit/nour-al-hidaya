@@ -222,3 +222,4 @@ V95 · #373 · 82a7791cbe53e9440e60e4534b8ae4d8771e1cb6 · CI 52710112553, 52710
 V95 reçue à 100 % · 52710427356 · 9d97c12c-9632-4116-b29d-5b4c75378966 · retour V94 5f1892cb-dc38-4433-a78e-9c046a51c15b. Sondes 401/404. Reprise métier 82a7791 sur codex/cycle18-journal94, PR #373 commune V94 et V95. Voir historique/ESPACES95.md. Suite · rapprocher conventions de partenariat et décisions citées avec les projets visibles. Aucun transfert réel, aucune clôture.
 
 V96 · #374 · afcb9b5df56ef0a1ca35e85c66142b5a33b7ef4b · CI 52715137016, 52715137026 et 52715137020. Paquet 18225931633 · SHA-256 47f1b9d345f85b91ab4c12eb5fd53051940d18919d389e591f71064a893c9873.
+V96 reçue à 100 % · 52715486399 · 75407e0e-b736-459e-9d15-0eadb5236496 · retour V95 9d97c12c-9632-4116-b29d-5b4c75378966. Sondes 401/404. Reprise métier afcb9b5 sur codex/cycle18-tresorerie96. Registre permanent [FINANCE.md](FINANCE.md). Régime non décidé, aucune clôture ou transaction réelle.

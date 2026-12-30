@@ -29,3 +29,11 @@ Conserver les périmètres de lecture, la séparation entre auteur, valideur et 
 - Obtenir auprès de la [DGI du Bénin](https://www.impots.bj/) les prescriptions et spécifications e-MECeF applicables. L’accès direct aux deux portails a renvoyé HTTP 403 pendant ce lot. Aucune conformité déclarée.
 
 ## Journal des lots
+
+### V96 · WAT Trésorerie et WAT Contrôle
+
+[PR #374](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/pull/374) · afcb9b5df56ef0a1ca35e85c66142b5a33b7ef4b · [qualification](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52715137020) · [réception](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52715486399).
+
+Dans Finance → Relevé de trésorerie par compte, choisir le compte et la période. Le report intègre les mouvements antérieurs. Les mouvements validés présentent une valeur signée, le solde progressif et un accès à la pièce. Le dernier rapprochement est comparé à sa propre date. Les montants sans compte sont exclus et les opérations concernées sont dénombrées. Un doublon de référence dans le même registre ou un écart avec le calcul du solde empêche l’export. Les lectures ne constituent pas un arrêté transactionnel.
+
+E09 livré pour les comptes de trésorerie. E03, E04 et E05 restent à produire en partie double. Reprises #70, #71, #119–121, #127. Le scénario #203 reste une preuve de test. Prochaine dépendance documentaire, texte et annexe officiels SYCEBNL. En parallèle, poursuivre les justificatifs de conventions par projet avec les seules références habilitées.
