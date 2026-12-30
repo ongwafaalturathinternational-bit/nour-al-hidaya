@@ -214,3 +214,5 @@ Finance #252 · Ajouts retrouvés dans les six fichiers du correctif. Le recalcu
 
 V93 · #372 · c910789aef01b290be7bd0be7cb9aaae71a0a8b5 · CI 52671479580, 52671479548 et 52671479610. Paquet 18208420659 · SHA-256 68c998c36ab473fdf1a78d162f3b708ff2cfcbcb853fdc3bbac67539525dbdbc.
 V93 reçue à 100 % · 52671793826 · 6947f2e8-d944-4d16-a1fc-faa06e0945ec · retour V92 391568f9-30b8-45f4-899e-8e0fccbc8e5c. Sondes 401/404. Reprise métier c910789 codex/cycle18-controle93. Voir historique/FINANCE93.md. Suite ciblée · relier les écarts de rapprochement aux mouvements datés, puis poursuivre la reprise hors ligne Nour à partir de #109. Clôtures et transactions réelles suspendues.
+
+V94 · #373 · ca05f5d7f8c18a72a55fae9af5e6d0fb742bcd31 · CI 52672635311, 52672635370 et 52672635302. Paquet 18207587892 · SHA-256 a4f5e905e58458e9e17486bfdaa5beffbf690a0fcb59863f10e14ecbbd0590e7.
