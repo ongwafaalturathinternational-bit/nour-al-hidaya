@@ -201,6 +201,28 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   assert.equal(await report.count(),0);
   console.log("OK · enveloppes concurrentes, justificatifs, projets autorisés, achats, don et règlement fournisseur");return;
  }
+ if(process.argv.includes("--carry")){
+  const results=await page.evaluate(async()=>{
+   canProjectsRead=true;
+   const [x,d]=store.financeTransactions;
+   for(const t of [x,d])Object.assign(t,{type:"depense",counterparty:"Tiers test",evidenceRef:"PJ-"+t.id});
+   await load();
+   const previous={year:"2024",choices:[["x","4011"]],items:[{code:"4011",amount:80,ref:"PJ-A",ids:["x"]}],commitments:[]};
+   const payload={previous,choices:[["d","4011"]],items:[{code:"4011",amount:30,ref:"PJ-A",ids:["d"]}],commitments:[]};
+   const read=p=>restoreBook(p,"2025","2025-12-31",new Map())[2];
+   const book=read(JSON.parse(JSON.stringify(payload)));
+   const supplier=[...book.balances].find(([a])=>a.id==="4011")[1];
+   const checks=[supplier.prior===-30,supplier.net===0,book.journal.length===3,book.debit===70,book.credit===70,book.residuals.get("PJ-A").remaining===0,book.balances.get(accounts.find(a=>a.id==="a")).net===-20];
+   for(const p of [{...payload,previous:{...previous,year:"2023"}},{...payload,items:[{...payload.items[0],amount:80}]}]){
+    try{read(p);checks.push(false)}catch{checks.push(true)}
+   }
+   const cost=read({...payload,items:[],previous:{...previous,choices:[["x","6041"]],items:[]}});
+   checks.push([...cost.balances.values()].some(b=>b.label.includes("résultat antérieur")&&b.prior===50));
+   return checks;
+  });
+  assert.deepEqual(results,Array(10).fill(true));
+  console.log("OK · reprise des soldes, tiers, reliquat, résultat, unicité et exercice");return;
+ }
  if(process.argv.includes("--plan")){
   const checks=await page.evaluate(()=>{
    const data=Object.entries(sycebnlPlan),zeros=Array(10).fill("0");
