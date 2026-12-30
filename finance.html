@@ -17,7 +17,7 @@
 <button class="primary" type="submit">Consulter le registre</button></form>
 <div id="controlResult" aria-live="polite"></div></details>
 <details class="panel" id="bookPanel"><summary>Comptabilité de travail · partie double</summary>
-<p>Lecture seule. Trésorerie avec repères partiels du guide SYCEBNL, applications 1 et 2. Les contreparties à imputer et les reports cumulés restent provisoires. Aucun régime SMT ou SN appliqué, aucune écriture enregistrée.</p>
+<p>Lecture seule. Trésorerie avec repères partiels du guide SYCEBNL, applications 1, 2 et 9. Les contreparties à imputer et les reports cumulés restent provisoires. Aucun régime SMT ou SN appliqué, aucune écriture enregistrée.</p>
 <label>Exercice <select id="bookYear"></select></label><div id="bookView"></div></details>
 <details class="panel" id="cashPanel"><summary>Relevé de trésorerie par compte</summary>
 <p>Écritures validées du registre chargé, transferts compris. Les contributions en nature sont exclues. Ce relevé de gestion ne vaut pas certification.</p>
@@ -475,7 +475,15 @@ function duesAccount(t,a){
  if(a?.type==="caisse"&&t.paymentMethod==="especes")return "57";
  return "";
 }
-function workingBook(year,until,accounts,transactions,transfers,choices=new Map()){
+function giftProject(t,allowed){
+ if(t.status!=="validee"||t.type!=="recette"||t.category!=="don"||t.paymentMethod!=="nature"||t.accountId||
+    !t.projectId||typeof t.evidenceRef!=="string"||!t.evidenceRef.trim())return;
+ return allowed.get(t.projectId);
+}
+function workingBook(year,until,accounts,transactions,transfers,choices=new Map(),allowed=new Map()){
+ const charge={id:"654",name:"Dons en nature courants à distribuer"},gift={id:"7542",name:"Dons en nature courants reçus à distribuer"};
+ const gifts=new Map();
+
  const dues={id:"701",name:"Cotisations des adhérents"},members={id:"411",name:"Adhérents"};
 
  const requireBook=(ok,message)=>{if(!ok)throw Error(message)};
@@ -490,7 +498,7 @@ function workingBook(year,until,accounts,transactions,transfers,choices=new Map(
   requireBook(a&&a.openingDate<=date,"Compte absent ou mouvement avant ouverture.");
   return a;
  };
- const label=a=>a.review?a.label:[a===dues||a===members?a.id:a.type==="banque"?"52":a.type==="caisse"?"57":"",a.name,a===dues||a===members?"":a.id].filter(Boolean).join(" · ");
+ const label=a=>a.review?a.label:[a===dues||a===members||a===charge||a===gift?a.id:a.type==="banque"?"52":a.type==="caisse"?"57":"",a.name,a===dues||a===members||a===charge||a===gift?"":a.id].filter(Boolean).join(" · ");
  function post(kind,source,date,lines){
   const ref=kind+" · "+source.id;
   requireBook(source.id&&!sources.has(ref),"Référence en double dans le registre.");
@@ -520,6 +528,11 @@ function workingBook(year,until,accounts,transactions,transfers,choices=new Map(
  }
  for(const t of transactions){
   if(t.status!=="validee"||t.date>until)continue;
+  if(t.date>=start&&choices.get(t)==="distribution"&&giftProject(t,allowed)){
+   post("Don en nature",t,t.date,[[charge,t.amount,0],[gift,0,t.amount]]);
+   gifts.set(t.projectId,add(gifts.get(t.projectId)||0,t.amount));
+   continue;
+  }
   if(t.paymentMethod==="nature"||!t.accountId){
    if(t.date>=start)exceptions.push(t);
    continue;
@@ -545,7 +558,7 @@ function workingBook(year,until,accounts,transactions,transfers,choices=new Map(
   prior=add(prior,b.prior);end=add(end,b.net);debit=add(debit,b.debit);credit=add(credit,b.credit);
  }
  requireBook(!prior&&!end&&debit===credit,"Balance déséquilibrée.");
- return {debit,credit,balances,journal,exceptions};
+ return {debit,credit,balances,journal,exceptions,gifts};
 }
 const bookPanel=$("bookPanel"),bookYear=$("bookYear"),bookView=$("bookView");
 function showBook(choices=new Map()){
@@ -560,7 +573,8 @@ function showBook(choices=new Map()){
  const until=[todayLocal(),year+"-12-31"].sort()[0];
  if(until<year+"-01-01"||!annualProjection(year))return note("Exercice indisponible ou registre incomplet.");
  let book;
- try{book=workingBook(year,until,accounts,transactions,transfers,choices)}
+ const allowed=new Map(canProjectsRead?projects.map(p=>[p.id,p]):[]);
+ try{book=workingBook(year,until,accounts,transactions,transfers,choices,allowed)}
  catch(error){return note(error.message)}
  for(const a of accounts)if((book.balances.get(a)?.net??0)!==accountComputedBalance(a.id,until))return note("Écart avec le solde de trésorerie. Consultation suspendue.");
  function table(parent,headers){
@@ -601,6 +615,25 @@ function showBook(choices=new Map()){
     choices.set(t,field.value);showBook(choices);
    };
   }
+ }
+ const candidates=transactions.filter(t=>t.date>=year+"-01-01"&&t.date<=until&&giftProject(t,allowed));
+ if(candidates.length){
+  el(bookView,"h3","Dons courants à distribuer · hors trésorerie");
+  note("Guide SYCEBNL p. 22. Vérifiez la convention, la valeur et la destination du don avant de cocher. Débit 654 et crédit 7542 à la réception. Choix temporaire, sans mouvement de stock, distribution ni clôture.");
+  const row=table(bookView,["Projet","Réception","Montant","Justificatif","Affectation vérifiée"]);
+  for(const t of candidates){
+   const project=allowed.get(t.projectId);
+   const cells=row([project.name||project.id,t.date,money(t.amount),t.evidenceRef,""]);
+   source(cells[1],{source:t});
+   const field=el(cells[4],"input","");field.type="checkbox";field.checked=choices.get(t)==="distribution";
+   field.setAttribute("aria-label","Don à distribuer "+t.id);
+   field.onchange=()=>{
+    if(!live()||!canProjectsRead||!field.isConnected)return;
+    if(field.checked)choices.set(t,"distribution");else choices.delete(t);
+    showBook(choices);
+   };
+  }
+  for(const [id,total] of book.gifts)note("Réceptions retenues · "+(allowed.get(id).name||id)+" · "+money(total));
  }
  invoiceCheck(bookView,live,book.journal,el);
  el(bookView,"h3","Balance de travail · FCFA");
