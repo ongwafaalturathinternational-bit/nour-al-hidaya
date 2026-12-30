@@ -1,4 +1,8 @@
-// Banc de recette sans réseau. Node 22+, chemin du paquet Web V113 en argument.
+// Banc de recette sans réseau. Node 24+, chemin du paquet Web V113 en argument.
+import {DatabaseSync} from "node:sqlite";
+import {mkdtempSync,unlinkSync,rmdirSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
 import assert from "node:assert/strict";
 import {execFileSync} from "node:child_process";
 import {createHash,randomUUID} from "node:crypto";
@@ -53,9 +57,21 @@ function client(api,queue){
   if(queue.has(key))throw Error("pending");
   queue.set(key,request);
   const result=api.commit(request);
-  queue.delete(key);
+  queue.delete(key,id);
   return result;
  };
+}
+// Uniquement le message chiffré du titulaire et la révision de départ.
+class Outbox {
+ constructor(path){
+  this.db=new DatabaseSync(path);
+  this.db.exec("PRAGMA synchronous=FULL; CREATE TABLE IF NOT EXISTS pending(scope TEXT PRIMARY KEY, base TEXT, id TEXT, bytes BLOB)");
+ }
+ get(key){return this.db.prepare("SELECT scope AS key,base,id,bytes FROM pending WHERE scope=?").get(key)}
+ has(key){return !!this.get(key)}
+ set(key,r){this.db.prepare("INSERT INTO pending VALUES(?,?,?,?)").run(key,r.base,r.id,r.bytes)}
+ delete(key,id){this.db.prepare("DELETE FROM pending WHERE scope=? AND id=?").run(key,id)}
+ close(){this.db.close()}
 }
 const aad=new TextEncoder().encode("recette-fictive-113");
 const key=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",aad))).join(".");
@@ -84,3 +100,27 @@ assert.throws(()=>transport({...account,attested:false}).read(key),/denied/);
 assert.deepEqual(transport({...account,owner:"tiers"}).read(key),[]);
 assert.equal(events.length,2);
 console.log("OK · deux clients fictifs, perte de réponse, reprise unique, conflits et isolement");
+
+
+// Second cas indépendant · fermeture du stockage après mise en file, avant transport.
+const dir=mkdtempSync(join(tmpdir(),"wat-queue-")),file=join(dir,"outbox.sqlite");
+let durable=new Outbox(file);
+try{
+ const saved=events.length;
+ const sendLater=client({...api,commit:()=>{throw Error("disconnected")}},durable);
+ await assert.rejects(run(stateA,sendLater,"save",sample),/disconnected/);
+ durable.close();durable=new Outbox(file);
+ const message=durable.get(key);
+ assert(message&&!Buffer.from(message.bytes).includes("essai-113"));
+ assert.throws(()=>durable.set(key,message),/UNIQUE/);
+ durable.delete(key,randomUUID());
+ assert(durable.has(key));
+ const accepted=api.commit(message);
+ assert.equal(accepted[0].id,message.id);
+ durable.delete(key,message.id);
+ durable.close();durable=new Outbox(file);
+ assert(!durable.has(key));
+ assert.equal(events.length,saved+1);
+ assert.deepEqual((await run(stateB,B,"latest")).data,sample);
+ console.log("OK · file persistante chiffrée, reprise après fermeture et retrait sur reçu correspondant");
+}finally{durable.close();unlinkSync(file);rmdirSync(dir)}

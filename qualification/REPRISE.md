@@ -276,4 +276,4 @@ V112 reçue à 100 % · 52819922892 · e9cb2aa4-a1c4-40f5-a992-606670c56692 · r
 
 V113 · #391 · 1fd4d9769ba5413a4ee7051babd0e4ccc23dfd37 · CI 52819842477, 52819842484, 52819842634, 52819842487. Paquet 18268878097 · SHA-256 bd57ec640763fdf8a7a15ad4df160e4a0a3694ea06dd24879faf5923856d11c8.
 V113 reçue à 100 % · 52861056574 · 53029b64-8ccc-40ae-8519-631e8f8984a2 · retour V112 e9cb2aa4-a1c4-40f5-a992-606670c56692. Sondes 401/404. Reprise métier 1fd4d97 sur codex/cycle18-retour113.
-Après V113 · stockage simulé qualifié avec qualification/synchro-finance113.mjs, hors paquet Web. Prochaine étape, rendre la file de reprise persistante en environnement isolé et traiter les conflits sans écrasement. Aucun déploiement serveur ni changement de règles.
+Après V113 · stockage simulé qualifié avec qualification/synchro-finance113.mjs, hors paquet Web. Reprise sur disque qualifiée dans le banc SQLite. Prochaine étape, file de reprise navigateur isolée et arbitrage explicite des versions concurrentes. Aucun déploiement serveur ni changement de règles.
