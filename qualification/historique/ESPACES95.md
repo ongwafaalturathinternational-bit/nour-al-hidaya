@@ -56,3 +56,7 @@ Les autres réserves V95 restent inchangées, notamment les mandats Nour. Détai
 - Trésorerie et contrôle financier · engagements, règlements partiels, ventilation et contrepassation des ventilations, sauvegarde locale chiffrée et lettrage des soldes d’ouverture sur pièces. Les parcours et les références de réception sont dans [FINANCE.md](../FINANCE.md).
 - Responsables de projets et campagnes · rapprochement par projet visible, exercice et catégorie. Le traitement d’une enveloppe concurrente reste soumis à arbitrage. Aucun achat, stock ou bénéficiaire modifié.
 - La conservation en fichier local ne remplace pas le registre atomique réservé à l’émulateur. Les réserves #207 et #252 demeurent ouvertes.
+
+## V113 · Nour Al-Hidaya · [#391](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/pull/391) · 1fd4d97
+Mes progrès → Mon suivi personnel. Reprise du quiz, des pratiques, des réflexions et des versions écrites privées, par leçon disponible. Une file locale non vide est signalée sur la leçon concernée. Recette Chromium isolée scripts/nour-suivi113.cjs. Seul le titulaire Apprenant accède à ce suivi. Il ne vaut ni remise à un formateur ni ouverture des travaux personnels au parrainage. Les contenus sous visa restent exclus.
+Publication https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52861056574 · V113 reçue à 100 % · 53029b64-8ccc-40ae-8519-631e8f8984a2.
