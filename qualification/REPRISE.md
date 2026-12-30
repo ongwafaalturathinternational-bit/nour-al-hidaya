@@ -228,3 +228,4 @@ V97 · #375 · e492d0b318c188105322f2be2f235b90ba6acac3 · CI 52716647926, 52716
 V97 reçue à 100 % · 52717030422 · 376e9eaf-7262-44a7-a8ce-677fdbec40ac · retour V96 75407e0e-b736-459e-9d15-0eadb5236496. Lecture de travail sans imputation officielle.
 
 V98 · #376 · 7fdb1354657644d531649137b3a626a6b2295f3b · CI 52717044738, 52717044727. Paquet 18225269489 · SHA-256 d12e2589bf5dd027305a7157a8a28adad748896f381af1379b15dd631f34152e.
+V98 reçue à 100 % · 52717333836 · 03b6596c-e640-4a90-ae2b-8985195a1242 · retour V97 376e9eaf-7262-44a7-a8ce-677fdbec40ac. Accès aux projets cités et aux décisions depuis les conventions chiffrées. Reprise 7fdb135 sur codex/cycle18-conventions98.
