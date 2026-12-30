@@ -36,6 +36,34 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   await init(WATFirebase.auth.currentUser,{exists:true,data:()=>({active:true,scopes:["finance.control.read"]})});
   downloadCsv=rows=>{window.csv=rows.map(row=>row.map(csvCell).join(";")).join("\n")};
  });
+ if(process.argv.includes("--guide")){
+  await page.evaluate(async()=>{
+   const base={...store.financeTransactions[0],date:"2025-01-02",fiscalYear:"2025",paymentMethod:"virement",accountId:"b",category:"cotisation",evidenceRef:"TEST"};
+   store.financeTransactions.push({...base,id:"cot"},{...base,id:"sans",evidenceRef:""},{...base,id:"vente",category:"vente"});
+   await load();
+  });
+  await page.click("#bookPanel summary");
+  await page.selectOption("#bookYear","2025");
+  const view=page.locator("#bookView"),field=view.locator('select[aria-label^="Cotisation"]');
+  assert.equal(await field.count(),1);
+  for(const choice of ["411","701",""]){
+   await field.selectOption(choice);
+   for(const code of ["411","701"])assert.equal(await view.getByRole("button",{name:new RegExp("^"+code)}).count(),Number(choice===code));
+  }
+  await view.getByText(/Facturation · contrôler/).click();
+  await view.locator('select[aria-label^="Vente"]').selectOption("0");
+  const d={type:"FV",ifu:"test",client:{name:"test",address:"test",ifu:"test"},items:[{name:"test",quantity:1,price:50,taxGroup:"A"}],payment:[{name:"ESPECES",amount:50}]};
+  for(const [patch,msg] of [[{},/Montant rapproché/],[{type:"FA"},/référence/],[{items:[{quantity:"1"}]},/OpenAPI/],[{payment:[{name:"VIREMENT",amount:51}]},/différent/],[{secret:"interdit"},/inconnu/]]){
+   await view.locator('input[type=file]').setInputFiles({name:"test.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify({...d,...patch}))});
+   await view.locator('[role=status]:not(:empty)').waitFor();
+   const result=await view.locator('[role=status]').innerText();
+   assert.match(result,msg);assert.doesNotMatch(result,/secret|interdit/);
+  }
+  await field.selectOption("701");
+  await page.click("#bookPanel summary");await page.waitForFunction(()=>!bookView.childElementCount);
+  console.log("OK · cotisation, balance, rapprochement, erreurs DGI, confidentialité et fermeture");
+  return;
+ }
  if(process.argv.includes("--book")){
   await page.click("#bookPanel summary");
   await page.selectOption("#bookYear","2025");
