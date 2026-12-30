@@ -40,7 +40,8 @@ def exercise(pw, profile, width, height, links=False, monthly=False):
         ctx.route("**/*",intercept)
         return ctx
     writes, unexpected, errors = [], [], []
-    followup="--followup" in __import__("sys").argv
+    grouped="--grouped" in __import__("sys").argv
+    followup=grouped or "--followup" in __import__("sys").argv
     cursors=[]
     missed=dict(sessionId=SESSION,sessionDate="2026-12-18",status="absent")
     other=dict(missed,sessionId="2"*64,status="excused")
@@ -79,8 +80,10 @@ def exercise(pw, profile, width, height, links=False, monthly=False):
         if monthly and p=="/api/learning/groups/"+GROUP+"/sessions":
             if followup:
                 def lesson(s,title):return dict(s,status="scheduled",lesson="RECETTE NOUR WAT-NH-V1-L"+title)
-                if not url.query:return route.fulfill(json={**RESPONSE,"records":[lesson(missed,"2"),lesson(other,"1")],"after":"c"*64})
+                if not url.query:return route.fulfill(json={**RESPONSE,"records":[lesson(missed,"2"),lesson(other,"2" if grouped else "1")],"after":"c"*64})
                 assert url.query=="after="+"c"*64
+                if grouped:
+                    return route.fulfill(json={**RESPONSE,"records":[lesson(dict(missed,sessionId="3"*64,sessionDate="2027-01-02"),"1"),lesson(dict(missed,sessionId="4"*64,sessionDate="2099-01-10"),"2")]})
                 return route.fulfill(json={**RESPONSE,"records":[lesson(dict(missed,sessionId="3"*64,sessionDate="2027-01-02"),"2")]})
             return route.fulfill(json={**RESPONSE,"records":[dict(missed,status="scheduled",lesson=writes[0]["lesson"]),dict(other,status="scheduled",lesson="RECETTE NOUR Le Tawhid")]})
         if links and p=="/api/learning/registrations/waiting/decision" and request.method=="POST":
@@ -176,6 +179,14 @@ def exercise(pw, profile, width, height, links=False, monthly=False):
             if followup:
                 page.get_by_text("Retrouver les cours manqués",exact=True).click()
                 summary=page.locator("#office-history-summary")
+                if grouped:
+                    summary.get_by_text("Séance de cette leçon déjà programmée",exact=False).wait_for()
+                    assert "2099-01-10" in summary.inner_text() and "Présence ultérieure" not in summary.inner_text()
+                    assert "Absences ou excuses pour cette leçon · 2" in summary.inner_text()
+                    assert summary.get_by_text("Préparer une séance de reprise",exact=True).count()==1
+                    assert page.locator("#office-history-items li").count()==2 and len(writes)==1 and not errors
+                    print("PASS une action par leçon, dates conservées, prochaine séance du groupe et aucune écriture supplémentaire")
+                    return
                 later=summary.get_by_text("Présence ultérieure",exact=False)
                 later.wait_for()
                 assert later.count()==1 and "2027-01-02" in later.inner_text() and "Tawhid" in later.inner_text()
