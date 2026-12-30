@@ -211,3 +211,5 @@ V91 reçue à 100 % · 52668921802 · 71d253ad-1fab-46cc-a5e6-33b83bbbffb8 · re
 V92 · #371 · 0528770a31ca52e7f12c48f1fcc3bfbbf14c7e97 · CI 52669992375, 52669992373 et 52669992386. Paquet 18207036943 · SHA-256 787ce04f5d909954fccc0b97fcc47ad3c57682224c438a034cfabae546069e83.
 V92 reçue à 100 % · 52670209899 · 391568f9-30b8-45f4-899e-8e0fccbc8e5c · retour V91 71d253ad-1fab-46cc-a5e6-33b83bbbffb8. Sondes 401/404. Reprise métier 0528770 codex/cycle18-recus92. Voir historique/RECUS.md et #226 dans historique/README.md. Suite ciblée #252 et #153, distinguer le recalcul de clôture sur émulateur du contrôle disponible en lecture. Aucune clôture réelle.
 Finance #252 · Ajouts retrouvés dans les six fichiers du correctif. Le recalcul du registre est limité à l’émulateur et finance.html suspend les deux clôtures. #153 reste ouverte. Suite · traiter les écarts de lecture du registre financier sous mandat sans exposer la transaction de clôture.
+
+V93 · #372 · c910789aef01b290be7bd0be7cb9aaae71a0a8b5 · CI 52671479580, 52671479548 et 52671479610. Paquet 18208420659 · SHA-256 68c998c36ab473fdf1a78d162f3b708ff2cfcbcb853fdc3bbac67539525dbdbc.
