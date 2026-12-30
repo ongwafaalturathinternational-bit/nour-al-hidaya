@@ -1,0 +1,37 @@
+# État fonctionnel des quinze espaces · V95
+
+Les quinze entrées correspondent aux choix de profil de lib/espace.js. Une réception Web démontre la livraison du parcours indiqué. Elle ne certifie ni l’ouverture d’un mandat ni la disponibilité de toutes les fonctions du rôle. Les numéros V renvoient aux [réceptions enregistrées](../REPRISE.md).
+
+| Espace | Fonction documentée et preuve | Reste à établir avant clôture complète |
+|---|---|---|
+| Présidence | V84 · indicateurs de rapprochement des campagnes | Concordance avec les décisions habilitées et le registre distant |
+| Secrétariat général | V91 · consultation des décisions citées dans un PV | Correspondance à l’original adopté et signé |
+| Trésorerie et comptabilité | V94 et V95 · mouvements datés, références et rapprochement des pièces | Liaison serveur des pièces et contrôle de clôture atomique |
+| Contrôle financier | V93 à V95 · neuf indicateurs, écarts et empreintes partagées | #207 reste sur émulateur pour les écarts par révision |
+| Responsable de projet | V95 · consultation des transferts citant une opération du projet, sous droits Finance et Projets | Couverture des transferts historiques sans référence explicite |
+| Agent terrain | V88 · comparaison des présences et distributions | Registre distant de terrain suspendu |
+| Action sociale | V83 et V84 · rapprochement de dossiers de campagne | Accès nominatif et retours sous mandat, sans transaction réelle |
+| Formateur | V85 et V89 · reprise individuelle et suivi des absences | Corrections et évaluations sous mandat actif |
+| Apprenant | V94 · files hors connexion des résultats et devoirs | Retour de correction sur travaux remis |
+| Administration pédagogique | V92 · rapprochement des reçus d’admission | Admission indépendante sous mandat de décision |
+| Volontaire | V88 · rapprochement des affectations et présences selon accès | Validation de mission et restitution individuelle |
+| Documentation | V87 et V90 · comparaison locale des originaux et révisions | Archivage officiel et synchronisation habilitée |
+| Achats et stocks | V83 et V86 · écarts et pièces communes | Validation des retours et service transactionnel isolé |
+| Partenariats et communication | V90 · contrôle des pièces documentaires, périmètre partagé | Lien convention, projet et décision à démontrer |
+| Formation islamique | V89 · suivi pédagogique partagé | Visa des neuf leçons et 44 questions avant diffusion |
+
+## Finance · parcours V95
+
+Dans le formulaire de transfert, choisir les comptes, puis éventuellement une opération validée rattachée à l’un des deux comptes et à un projet visible. Choisir le fichier local si disponible. La référence bancaire reste intacte. La référence d’opération et l’empreinte sont inscrites dans le motif, visible dans le registre financier. La limite de 500 caractères inclut ces mentions.
+
+Les deux comptes et la référence du transfert restent consultables dans son détail. Depuis le journal, le tableau projet ou la recherche par fichier, ouvrir la pièce et la comparer à l’original. Les transferts ne sont pas ajoutés aux recettes ou dépenses. La citation est documentaire. Le serveur ne certifie pas le lien. Une pièce commune seule ne rattache pas un projet. Les anciens transferts restent inchangés.
+
+Recette isolée scripts/recette-transfert95.cjs avec passerelle simulée. Contrôles du compte, du mandat projet, de la recherche inverse, d’un original conforme et d’un fichier différent. Aucune transaction réelle. [PR #373](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/pull/373) · [Qualification](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52710112568).
+
+## Reprise historique ciblée
+
+**#207** · Le rapport de reconstruction dans workers/finance-api/src/rebuild-firestore.mjs compare les valeurs par support, période et révision. Le test 148 de la qualification V95 a réussi sur émulateur. La V95 Web ne publie aucune route de reconstruction distante.
+
+**#65** · La mention historique de recette téléphonique entièrement à faire est dépassée pour les cas suivants. Les étapes 27 et 28 du [journal](../REPRISE.md) établissent la conservation de la réflexion après fermeture hors réseau et son arrivée sur PC avec l’APK V74. L’étape 16 établit le score synchronisé du quiz Web V72. Cela ne prouve pas une reprise du quiz hors réseau après fermeture. Conserver séparément les réserves physiques sur la modification pendant l’envoi, la reprise sur deux onglets et la séparation de deux comptes. Ne pas rejouer les étapes acquises.
+
+[Réception V95](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52710427356) · 9d97c12c-9632-4116-b29d-5b4c75378966. Les 657 tests et le parcours navigateur ont réussi.

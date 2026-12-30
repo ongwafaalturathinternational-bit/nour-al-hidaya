@@ -20,3 +20,5 @@ Les [réceptions successives](../REPRISE.md) relient les versions Web aux preuve
 [V93 · Finance et files Nour](FINANCE93.md) distingue la consultation publiée, les protections historiques reçues, les tests conservés et les fonctions réservées aux émulateurs.
 
 [V94 · Journal détaillé et reprise des deux files Nour](JOURNAL94.md) · réception documentée de #104 à #109.
+
+[V95 · Premier état des quinze espaces, pièces de transfert et réserves #65 et #207](ESPACES95.md).
