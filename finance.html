@@ -1349,6 +1349,94 @@ function journalLines(byId){
  }
  return {statementRows,entryLine,openingLine,transferLine,accountLabel};
 }
+function bankPanel(parent,account,from,until,carry,balance,period,current,unassigned){
+ const root=document.createElement("details");parent.append(root);
+ const live=()=>current()&&root.isConnected;
+ function el(p,tag,text=""){const n=document.createElement(tag);n.textContent=text;p.append(n);return n}
+ function button(p,text,fn){const n=el(p,"button",text);n.type="button";n.className="secondary small";n.onclick=()=>{if(live()&&n.isConnected)fn()};return n}
+ el(root,"summary","Pointage détaillé du relevé externe");
+ el(root,"p","Simulation locale sur données fictives. Saisissez les soldes en FCFA et une ligne par mouvement, sans en-tête. Date AAAA-MM-JJ, référence unique et montant signé séparés par des points-virgules. Une sortie est négative. Utilisez une période complète à partir de l’ouverture du compte ou après celle-ci.");
+ const input=text=>{const n=el(el(root,"label",text),"input");n.autocomplete="off";return n};
+ const start=input("Solde initial externe"),end=input("Solde final externe");
+ const raw=el(el(root,"label","Lignes du relevé externe"),"textarea");
+ raw.rows=5;raw.maxLength=100000;raw.placeholder="2025-02-01;VIR-01;-1500";
+ const output=el(root,"div");
+ const reset=()=>output.replaceChildren();
+ for(const n of [raw,start,end])n.oninput=reset;
+ function integer(s){
+  if(!/^-?\d{1,15}$/.test(s.trim()))throw Error("Montant entier en FCFA requis.");
+  return Number(s);
+ }
+ function safe(n){if(!Number.isSafeInteger(n))throw Error("Cumul hors limite.");return n}
+ button(root,"Comparer les mouvements",()=>{
+  reset();
+  try{
+   const first=integer(start.value),last=integer(end.value);
+   const ids=new Set(),lines=raw.value.trim()?raw.value.trim().split(/\r?\n/):[];
+   if(lines.length>500||period.length>500)throw Error("Limitez la période à 500 mouvements par registre.");
+   let sum=first;
+   const bank=lines.map((line,i)=>{
+    const fields=line.split(";").map(s=>s.trim()),[date,ref,value]=fields;
+    if(fields.length!==3||!/^\d{4}-\d\d-\d\d$/.test(date)||date<from||date<account.openingDate||date>until||
+     !Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date||
+     !ref||ref.length>100||ids.has(ref.toUpperCase()))throw Error("Date ou référence invalide ou en double à la ligne "+(i+1)+".");
+    ids.add(ref.toUpperCase());
+    const amount=integer(value);
+    if(!amount)throw Error("Mouvement nul à la ligne "+(i+1)+".");
+    sum=safe(sum+amount);
+    return {date,ref,amount};
+   });
+   if(sum!==last)throw Error("Relevé incohérent. Solde calculé "+money(sum)+". Vérifiez les lignes et les soldes.");
+   const gap=safe(last-balance),opening=safe(first-carry);
+   const exposure=bank.reduce((s,b)=>safe(s+Math.abs(b.amount)),Math.abs(opening));
+   period.reduce((s,r)=>safe(s+Math.abs(r.signed)),exposure);
+   const key=r=>(r.transfer?"Transfert ":"Opération ")+r.id;
+   const eligible=b=>period.filter(r=>r.signed===b.amount);
+   const exact=bank.map(b=>eligible(b).filter(r=>r.date===b.date&&(r.id===b.ref||(r.transfer?.reference||r.entry?.evidenceRef)===b.ref)));
+   const matches=exact.map(list=>list.length===1&&exact.filter(a=>a.includes(list[0])).length===1?list[0]:null);
+   const status=el(output,"p");
+   el(output,"p","Pointage automatique si date, montant signé et référence concordent sans ambiguïté. Pour les décalages, sélectionnez la pièce de même montant après contrôle. Les choix sont perdus au changement de période ou au rechargement.");
+   const selectors=bank.map((b,i)=>{
+    const sel=el(el(output,"label",b.date+" · "+b.ref+" · "+money(b.amount)),"select");
+    sel.add(new Option("Non pointé",""));
+    for(const r of eligible(b))sel.add(new Option(r.date+" · "+key(r)+" · "+r.proof,String(period.indexOf(r))));
+    sel.onchange=()=>{
+     if(!live())return;
+     const r=sel.value===""?null:period[Number(sel.value)];
+     if(r&&(!eligible(b).includes(r)||matches.includes(r))){refresh();return}
+     matches[i]=r;refresh();
+    };
+    return sel;
+   });
+   const missing=el(output,"div");
+   let csv;
+   const download=button(output,"Exporter le pointage CSV",()=>downloadCsv(csv,"pointage-"+from+"-"+until+".csv"));
+   function refresh(){
+    download.disabled=true;
+    const used=new Set(matches.filter(Boolean)),left=period.filter(r=>!used.has(r));
+    missing.replaceChildren();
+    selectors.forEach((sel,i)=>{
+     sel.value=matches[i]?String(period.indexOf(matches[i])):"";
+     for(const opt of sel.options)opt.disabled=opt.value!==""&&opt.value!==sel.value&&used.has(period[Number(opt.value)]);
+    });
+    const entries=bank.filter((b,i)=>!matches[i]);
+    const external=entries.reduce((s,b)=>safe(s+b.amount),0),internal=left.reduce((s,r)=>safe(s+r.signed),0);
+    if(safe(safe(opening+external)-internal)!==gap)throw Error("Écart non expliqué.");
+    const summary="Écart initial "+money(opening)+" · Pointés "+used.size+" · Externe seul "+entries.length+" ("+money(external)+") · WAT seul "+left.length+" ("+money(internal)+") · Écart final "+money(gap);
+    status.textContent=summary+(opening||entries.length||left.length||unassigned?" · À examiner":" · Concordance de travail");
+    for(const r of left)el(missing,"p","WAT seul · "+r.date+" · "+key(r)+" · "+r.proof+" · "+money(r.signed));
+    csv=[["Simulation",account.id,from,until],["Initial externe",first,"Initial WAT",carry],["Final externe",last,"Final WAT",balance], [status.textContent],["Date externe","Référence externe","FCFA externe","Date WAT","Mouvement","Justificatif","FCFA WAT","Pointage"]];
+    bank.forEach((b,i)=>{
+     const r=matches[i];
+     csv.push([b.date,b.ref,b.amount,r?.date||"",r?key(r):"",r?.proof||"",r?.signed??"",!r?"Externe seul":exact[i].length===1&&exact[i][0]===r?"Concordance":"Manuel"]);
+    });
+    for(const r of left)csv.push(["","","",r.date,key(r),r.proof,r.signed,"WAT seul"]);
+    download.disabled=false;
+   }
+   refresh();
+  }catch(e){output.textContent=e.message}
+ });
+}
 const cashForm=$("cashPeriod"),cashReport=$("cashReport");
 function resetCashReport(){
  cashReport.replaceChildren();
@@ -1426,6 +1514,7 @@ cashForm.onsubmit=event=>{
  const download=document.createElement("button");download.type="button";download.textContent="Exporter le relevé CSV";
  download.onclick=()=>{if(current()&&download.isConnected)downloadCsv(csv,"releve-"+from+"-"+until+".csv")};
  cashReport.append(download);
+ if(["banque","mobile_money"].includes(account.type))bankPanel(cashReport,account,from,until,carry,balance,period,current,unassigned);
 };
 function renderAudit(){
  auditOutput.replaceChildren();
