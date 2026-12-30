@@ -36,9 +36,9 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   await init(WATFirebase.auth.currentUser,{exists:true,data:()=>({active:true,scopes:["finance.control.read"]})});
   downloadCsv=rows=>{window.csv=rows.map(row=>row.map(csvCell).join(";")).join("\n")};
  });
- if(process.argv.includes("--vault")||process.argv.includes("--split")||process.argv.includes("--posting")||process.argv.includes("--commitments")){
+ if(process.argv.includes("--match")||process.argv.includes("--vault")||process.argv.includes("--split")||process.argv.includes("--posting")||process.argv.includes("--commitments")){
   await page.evaluate(async()=>{
-   const tx={...store.financeTransactions[1],accountId:"b",paymentMethod:"virement",projectId:"r",category:"logistique",evidenceRef:"fictif"};
+   const tx={...store.financeTransactions[1],accountId:"b",paymentMethod:"virement",projectId:"r",category:"logistique",evidenceRef:"fictif",counterparty:"Fournisseur fictif"};
    store.projects=[{id:"r",name:"Ramadan"},{id:"s",name:"Tabaski"}];
    store.financeTransactions.push({...tx,id:"achat"},{...tx,id:"stock",projectId:"s"},{...tx,id:"don",category:"don",type:"recette"},{...tx,id:"inconnu",projectId:"x"},{...tx,id:"vide",evidenceRef:""});
    store.financeBudgets=["r","s","s"].map((id,i)=>({id:"b"+i,projectId:id,name:"Lot "+i,year:2025,category:"projet",amount:100,status:"actif"}));
@@ -78,6 +78,29 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   assert.doesNotMatch(await report.innerText(),/inconnu/);
   assert.equal(await view.locator('[aria-label^="Imputation "]').count(),3);
   await view.getByText(/Achats et recettes ·/).click();
+  if(process.argv.includes("--match")){
+   const entry=view.getByLabel("Imputation achat",{exact:true});
+   await entry.selectOption("4011");
+   const panel=view.locator("details").filter({hasText:"Lettrage des dettes"});
+   await panel.locator("summary").click();
+   await panel.getByLabel("Compte de tiers").selectOption("4011");
+   await panel.getByPlaceholder("Référence de la pièce antérieure").fill("ANT-1");
+   const amount=panel.getByPlaceholder("Solde à l’ouverture");
+   await amount.fill("20");
+   await panel.locator("input[type=checkbox]").check();
+   await panel.getByText("Rapprocher avec le report").click();
+   assert.match(await panel.innerText(),/Lettrage refusé/);
+   await amount.fill("50");await panel.getByText("Rapprocher avec le report").click();
+   assert.match(await panel.innerText(),/20 FCFA/);assert(await entry.isDisabled());
+   await view.getByRole("button",{name:/^4011 ·/}).click();
+   assert.match(await view.locator("section").innerText(),/solde signé -20 FCFA/);
+   await panel.getByText("Délettrer").click();assert(await entry.isEnabled());
+   assert.equal(await page.evaluate(()=>{
+    const a={id:"a",accountId:"k",counterparty:"a",amount:5,evidenceRef:"f",status:"validee",type:"recette",date:"2025-03-01"},b={...a,id:"b",counterparty:"b"};
+    try{matchOpening([{code:"412",ref:"A1",amount:10,ids:["a","b"]}],[a,b],new Map([[a,"412"],[b,"412"]]),"2025","2025-12-31",new Map());return false}catch{return true}
+   }),true);
+   console.log("OK · lettrage partiel, dépassement, tiers distincts, solde et délettrage");return;
+  }
   if(process.argv.includes("--vault")){
    await view.getByLabel("Imputation achat",{exact:true}).selectOption("6011");
    const vault=view.locator("details").filter({hasText:"Sauvegarde chiffrée du dossier"});
