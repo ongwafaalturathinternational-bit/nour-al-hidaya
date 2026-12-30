@@ -1,0 +1,65 @@
+// Recette isolée. Seules les pages du dépôt sont servies.
+const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("node:assert/strict");
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM||"/usr/bin/chromium"});
+ try {
+ const page=await browser.newPage();
+ page.setDefaultTimeout(3000);
+ page.on('pageerror',e=>{console.error(e);process.exitCode=1});
+ await page.route('**/*',r=>r.request().isNavigationRequest()?r.fulfill({contentType:'text/html',body:html}):r.abort());
+ let html;
+ async function start(name){
+  html=fs.readFileSync(name+".html","utf8");
+  const js=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).sort((a,b)=>b.length-a.length)[0];
+  new Function(js);
+  html=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'');
+  await page.goto("https://recette.invalid/"+name);
+  await page.evaluate(()=>{
+   window.firebase={firestore:{FieldValue:{serverTimestamp:()=>1}}};
+   window.WATFirebase={auth:{currentUser:{uid:'agent'}},ready:false};
+  });
+  await page.addScriptTag({content:js});
+ }
+ await start("finance");
+ await page.evaluate(async()=>{
+  const tx={type:"recette",amount:50,status:"validee",accountId:"a",paymentMethod:"mobile_money",date:"2025-02-01",fiscalYear:"2025"};
+  const move={id:"v",status:"validee",amount:20,date:tx.date,fiscalYear:"2025",sourceAccountId:"a",destinationAccountId:"b",reference:"=ESSAI"};
+  window.store={
+   financeAccounts:["a","b"].map(id=>({id,name:id,type:id==="a"?"mobile_money":"banque",openingBalance:100,openingDate:"2024-01-01",status:"actif"})),
+   financeTransactions:[{...tx,id:"x",date:"2024-12-31",fiscalYear:"2024"},{...tx,id:"d",amount:30,type:"depense"},
+    {...tx,id:"p",status:"soumise"},{...tx,id:"n",accountId:null,paymentMethod:"nature"},{...tx,id:"u",accountId:null}],
+   financeTransfers:[move,{...move,id:"w",date:"2025-03-01"}],
+   financeReconciliations:[{id:"r",accountId:"a",status:"validee",date:tx.date,fiscalYear:"2025",statementBalance:97,difference:-3,systemBalanceSnapshot:100}]
+  };
+  WATFirebase.db={collection:name=>({get:async()=>({metadata:{fromCache:false,hasPendingWrites:false},docs:(store[name]||[]).map(r=>({id:r.id,data:()=>r}))})})};
+  WATFirebase.auth.currentUser.emailVerified=true;
+  await init(WATFirebase.auth.currentUser,{exists:true,data:()=>({active:true,scopes:["finance.control.read"]})});
+  downloadCsv=rows=>{window.csv=rows.map(row=>row.map(csvCell).join(";")).join("\n")};
+ });
+ await page.click("#cashPanel summary");
+ async function report(id){
+  await page.selectOption("#cashAccount",id);
+  await page.fill("#cashFrom","2025-02-01");
+  await page.fill("#cashUntil","2025-02-28");
+  await page.click("#cashPeriod button");
+  return page.innerText("#cashReport");
+ }
+ const wallet=await report("a");
+ assert.match(wallet,/Report · 150 FCFA.*Sorties 50 FCFA.*Solde final 100 FCFA/);
+ assert.match(wallet,/-3 FCFA/);
+ assert.match(wallet,/1 opération.*sans compte/);
+ await page.getByText("Exporter le relevé CSV").click();
+ const csv=await page.evaluate(()=>window.csv);
+ assert.ok(csv.includes('"-30"')&&csv.includes("'=ESSAI"));
+ await page.locator("#cashReport td button").first().click();
+ assert.equal(await page.evaluate(()=>selectedTransaction.transaction.id),"d");
+ await page.evaluate(()=>clearTransactionDetails());
+ assert.match(await report("b"),/Entrées 20 FCFA.*Solde final 120 FCFA/);
+ await page.evaluate(()=>{store.financeTransfers.push(store.financeTransfers[0]);return load()});
+ assert.match(await report("a"),/Doublon/);
+ assert.equal(await page.locator("#cashReport button").count(),0);
+ await page.evaluate(()=>init(null));
+ assert.equal(await page.innerText("#cashReport"),"");
+ console.log("PASS report, soldes banque et mobile, exclusions, écart, CSV signé, pièce, doublon et déconnexion");
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});
