@@ -168,7 +168,7 @@ function commitmentReport(report,entries,year,until){
   const line=report.lines.find(l=>l.b.id===e.budget);
   if(!line||line.b.status!=="actif"||!Number.isSafeInteger(e.amount)||e.amount<=0||e.amount>1e12||
     typeof e.date!=="string"||!/^\d{4}-\d\d-\d\d$/.test(e.date)||!e.date.startsWith(year+"-")||e.date>until||
-    !Number.isFinite(Date.parse(e.date))||new Date(e.date).toISOString().slice(0,10)!==e.date||
+    !Number.isFinite(Date.parse(e.date))||new Date(e.date).getUTCDate()!==Number(e.date.slice(-2))||
     typeof e.ref!=="string"||!/^[A-Za-z0-9][A-Za-z0-9._/-]{1,63}$/.test(e.ref)||
     !Array.isArray(e.paid))throw Error("Vérifiez la pièce, la date, le budget actif et le montant.");
   const id=e.ref.toUpperCase();
