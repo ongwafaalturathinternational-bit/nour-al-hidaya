@@ -61,3 +61,11 @@ Les onze rangs précédents restent le cadre des dépendances. Le rang 1 et les 
 ### V98 · Phase 3 · conventions, projets et décisions
 
 [PR #376](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/pull/376) · [Réception](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52717333836). Dans le texte d’une convention, citer les références exactes sous la forme [PROJET:identifiant] et [DEC:référence]. Dans la copie chiffrée consultée, demander la vérification des projets puis celle des décisions. Les deux lectures restent soumises à des droits distincts. Dix projets au maximum par consultation. Le lien ne vaut ni signature ni engagement. Recette isolée scripts/recette-ged.py --partners.
+
+### V99 · Phase 2 · lecture du contrôle indépendant
+
+[PR #377](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/pull/377) · [Qualification](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52717828119) · [Publication](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52718150220).
+
+Ouvrir Finance → Contrôle indépendant avec le mandat finance.control.read. Choisir les observations et saisir l’identifiant exact de la cible, ou choisir les rapports et indiquer la référence du projet. Les résultats sont limités aux cent premiers identifiants par ordre décroissant. Une opération n’est proposée que si la référence et le projet éventuellement précisé concordent. Le rapport et ses constats ne sont pas associés sur la seule base d’une période commune. Les liens vers les fiches projet nécessitent aussi la lecture des projets.
+
+La recette locale scripts/recette-controle99.cjs couvre la séparation des mandats, le refus des données en cache, le retrait du droit et une réponse après déconnexion. Lecture seule, sous réserve des règles effectivement actives sur le serveur. #157 couvre sur émulateur les refus de modification avec une description trop courte, non textuelle ou trop longue. Les règles ne sont pas déployées par le paquet Web.
