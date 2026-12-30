@@ -11,3 +11,8 @@ Source unique du classement initial, le fichier du cycle 13 `preuves/divergences
 | Réserve technique ou institutionnelle | C8-TX-01 reste suspendu en attente du témoin et de la rétention vérifiable. Aucun droit supplémentaire sur les travaux privés Nour. Neuf leçons et 44 questions attendent un visa. Les originaux, signatures et archives institutionnelles ne sont pas transférés par le contrôle local. |
 
 Les [réceptions successives](../REPRISE.md) relient les versions Web aux preuves de publication. Pour clore une ligne restante, renseigner le fichier ou le circuit reprenant le besoin, la PR de destination et le résultat de réception. Ne pas réimporter de branche cumulative. Un élément sous réserve ne devient pas déployable par sa seule présence dans le dépôt.
+
+## V92 · Réceptions limitées au périmètre documenté
+
+- #183 et #212 · [Rapprochement des reçus Nour](RECUS.md). Le test navigateur couvre la reprise à données constantes et la relecture paginée avec données fictives.
+- #226 · Comparaison ciblée du correctif 75df339 avec les modules V50. Dans portal-firestore.mjs, la lecture distingue échéance, retrait et trace expurgée d’exécution. Dans meeting-firestore.mjs, l’écriture exige le responsable, les dates, l’original d’adoption, les preuves d’autorisation et la révision du PV. Les vérifications initiales ont été renforcées. Les deux empreintes correspondent à publication/v50.json. [Réception des modules V92](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52670209899). La présence du code de contrôle ne vaut ni exposition d’une route d’écriture ni autorisation d’exécution. Consultation des références par #370.
