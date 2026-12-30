@@ -201,6 +201,34 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   assert.equal(await report.count(),0);
   console.log("OK · enveloppes concurrentes, justificatifs, projets autorisés, achats, don et règlement fournisseur");return;
  }
+ if(process.argv.includes("--bank")){
+  await page.click("#cashPanel summary");
+  await page.selectOption("#cashAccount","b");
+  await page.fill("#cashFrom","2025-02-01");
+  await page.fill("#cashUntil","2025-03-31");
+  await page.click("#cashPeriod button");
+  const box=page.locator("#cashReport details").filter({hasText:"Pointage détaillé"});
+  await box.locator("summary").click();
+  await box.getByLabel("Solde initial externe").fill("100");
+  await box.getByLabel("Solde final externe").fill("140");
+  const lines=box.locator("textarea"),compare=box.getByText("Comparer les mouvements");
+  await lines.fill("2025-02-01;v;20\n2025-03-01;V;20");await compare.click();
+  assert.match(await box.innerText(),/en double/);
+  await lines.fill("2025-02-01;v;20");await compare.click();
+  assert.match(await box.innerText(),/incohérent/);
+  await lines.fill("2025-02-01;v;20\n2025-03-02;=DIFF;20");await compare.click();
+  assert.match(await box.innerText(),/Pointés 1.*WAT seul 1.*Écart final 0 FCFA.*À examiner/);
+  const second=box.locator("select").nth(1);
+  assert.equal(await second.locator('option[value="0"]').evaluate(o=>o.disabled),true);
+  await second.selectOption("1");
+  assert.match(await box.innerText(),/Pointés 2.*WAT seul 0/);
+  await box.getByText("Exporter le pointage CSV").click();
+  const csv=await page.evaluate(()=>window.csv);
+  assert.ok(csv.includes("'=DIFF")&&csv.includes("Manuel")&&csv.includes("Transfert w"));
+  await lines.fill("");
+  assert.equal(await box.locator("select").count(),0);
+  console.log("OK · pointage automatique, date décalée, doublon, soldes, CSV et invalidation");return;
+ }
  if(process.argv.includes("--carry")){
   const results=await page.evaluate(async()=>{
    canProjectsRead=true;
