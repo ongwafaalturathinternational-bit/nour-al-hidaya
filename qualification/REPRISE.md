@@ -246,3 +246,4 @@ V103 · #381 · b63fb33e9c7d4f373e31a30c587a24008793a41f · CI 52763973082, 5276
 V103 reçue à 100 % · 52764323671 · c4a47177-d932-47ed-ba25-831d12f3b75d · retour V102 4aa90db6-35bb-4470-b588-888fdc650232. Sondes 401/404. Reprise métier b63fb33 sur codex/cycle18-achats103.
 
 V104 · #382 · 60d69ca83213c86fb6fb4a5df0c05c4814dc3b93 · CI 52764219499, 52764219482, 52764219392. Paquet 18245942720 · SHA-256 bbd7053a1bb87610b72fa178abddde4a8be5a09a283e5da4b64f04a98fd3d26e.
+V104 · arrêt 52764661576 avant activation. État seul 52764848792 · base V103 et candidat inactif unique 6cccf36f-3f4b-4ab8-beb3-c0ed3eafaef4 confirmés. Reprise par référence sans téléversement.
