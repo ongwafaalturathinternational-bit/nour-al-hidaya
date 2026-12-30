@@ -279,3 +279,4 @@ V113 reçue à 100 % · 52861056574 · 53029b64-8ccc-40ae-8519-631e8f8984a2 · r
 Après V113 · stockage simulé qualifié avec qualification/synchro-finance113.mjs, hors paquet Web. Reprise sur disque qualifiée dans le banc SQLite. Prochaine étape, file de reprise navigateur isolée et arbitrage explicite des versions concurrentes. Aucun déploiement serveur ni changement de règles.
 
 V114 · #392 · 0fc1751107e0bba9ea725b8b57a1411019f8f11e · CI 52865082816, 52865082849, 52865082813. Paquet 18288542015 · SHA-256 7304a99d5d28560da14ab180f9da46fd8cef3643a0b1b429517123b7d3cf63d2.
+V114 reçue à 100 % · 52865438190 · 7205b129-c373-4a16-b864-736543b11a97 · retour V113 53029b64-8ccc-40ae-8519-631e8f8984a2. Sondes 401/404. Reprise métier 0fc1751 sur codex/cycle18-file114.
