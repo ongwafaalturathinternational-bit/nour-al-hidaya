@@ -201,6 +201,40 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   assert.equal(await report.count(),0);
   console.log("OK · enveloppes concurrentes, justificatifs, projets autorisés, achats, don et règlement fournisseur");return;
  }
+ if(process.argv.includes("--bank-file")){
+  await page.click("#cashPanel summary");
+  await page.selectOption("#cashAccount","b");
+  await page.fill("#cashFrom","2025-02-01");
+  async function open(end){
+   await page.fill("#cashUntil",end);await page.click("#cashPeriod button");
+   await page.getByText("Pointage détaillé du relevé externe").click();
+   await page.getByText("Conserver ou reprendre le pointage chiffré").click();
+  }
+  await open("2025-03-31");
+  await page.getByLabel("Solde initial externe").fill("100");
+  await page.getByLabel("Solde final externe").fill("140");
+  await page.getByLabel("Lignes du relevé externe").fill("2025-02-02;TEST-X;20\n2025-03-02;TEST-Y;20");
+  await page.getByText("Comparer les mouvements").click();
+  const selects=page.locator("#cashReport select");
+  await selects.first().selectOption("0");
+  const phrase=require("node:crypto").randomUUID(),input=page.getByLabel("Phrase du pointage");
+  await input.fill(phrase);
+  const download=page.waitForEvent("download");
+  await page.getByText("Enregistrer le pointage chiffré").click();
+  const buffer=fs.readFileSync(await (await download).path());
+  assert(!buffer.includes("TEST-X"));
+  async function read(){
+   await input.fill(phrase);
+   await page.getByLabel("Pointage chiffré",{exact:true}).setInputFiles({name:"test.watb",mimeType:"application/octet-stream",buffer});
+   await page.getByText("Restaurer le pointage").click();
+  }
+  await open("2025-03-30");await read();await page.getByText(/Opération refusée/).waitFor();
+  await open("2025-03-31");page.once("dialog",d=>d.accept());await read();
+  await page.getByText(/Pointage restauré/).waitFor();
+  assert.equal(await selects.first().inputValue(),"0");
+  assert.equal(await selects.last().inputValue(),"");
+  console.log("OK · fichier chiffré, refus hors période, reprise du lien manuel et du reliquat");return;
+ }
  if(process.argv.includes("--bank")){
   await page.click("#cashPanel summary");
   await page.selectOption("#cashAccount","b");
