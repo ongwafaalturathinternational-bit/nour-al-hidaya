@@ -132,7 +132,7 @@ test("les rapports financiers distinguent les apports en nature, les donateurs e
 
 test("le calcul budgétaire exclut les autres années, statuts, projets et catégories", () => {
   const html = readFileSync(new URL("../finance.html", import.meta.url), "utf8");
-  const source = html.match(/function budgetExpenseTotal\(b\)\{[\s\S]*?\}/)?.[0];
+  const source = html.match(/function matchesBudget\(b,t\)\{[\s\S]*?function budgetExpenseTotal\(b\)\{[\s\S]*?\}/)?.[0];
   assert.ok(source, "budgetExpenseTotal doit être défini");
   const calculate = vm.runInNewContext(source + "; budgetExpenseTotal", {
     canRead: true,
