@@ -37,3 +37,19 @@ Conserver les périmètres de lecture, la séparation entre auteur, valideur et 
 Dans Finance → Relevé de trésorerie par compte, choisir le compte et la période. Le report intègre les mouvements antérieurs. Les mouvements validés présentent une valeur signée, le solde progressif et un accès à la pièce. Le dernier rapprochement est comparé à sa propre date. Les montants sans compte sont exclus et les opérations concernées sont dénombrées. Un doublon de référence dans le même registre ou un écart avec le calcul du solde empêche l’export. Les lectures ne constituent pas un arrêté transactionnel.
 
 E09 livré pour les comptes de trésorerie. E03, E04 et E05 restent à produire en partie double. Reprises #70, #71, #119–121, #127. Le scénario #203 reste une preuve de test. Prochaine dépendance documentaire, texte et annexe officiels SYCEBNL. En parallèle, poursuivre les justificatifs de conventions par projet avec les seules références habilitées.
+
+## Cinq phases cumulatives à partir de V96
+
+Les onze rangs précédents restent le cadre des dépendances. Le rang 1 et les contrôles indépendants s’appliquent à chaque phase. Les rangs 2 à 5 ont priorité. Une fonction indépendante peut être livrée sans ouvrir les opérations réservées.
+
+| Phase | Rangs et exigences | Résultat à démontrer |
+|---|---|---|
+| 1 · Fondations | 2–4 · E01, E02, E11, E12 | Plan officiel versionné, choix SMT ou SN visé par exercice, moteur équilibré, ouvertures, imputations et automatisation sans doublon |
+| 2 · Gestion quotidienne | 4–5 et 8–9 · E02–E06, E08–E10 | Opérations validées reliées aux pièces, journal, grand livre, balance, interrogation, avances, lettrage, rapprochements, créances et dettes |
+| 3 · Budgets, projets et patrimoine | 6–7 et 9 · E08, E13, E14 | Engagements, analytique, dons et fonds affectés, conventions, achats, stocks, distributions, immobilisations et préparation e-MECeF |
+| 4 · Clôtures et états | 10–11 · E07 | Régularisations, amortissements, provisions, contrôles, états du régime approuvé et dossier annuel de révision |
+| 5 · Exploitation | 11 · E01 à E14 | Qualification professionnelle et réglementaire, formation par responsabilité et décision institutionnelle explicite de mise en service |
+
+### Références communiquées par la Coordination
+
+[Acte uniforme](https://www.ohada.org/acte-uniforme-relatif-au-systeme-comptable-des-entites-a-but-non-lucratif/) · [PDF référencé](https://drive.google.com/file/d/1C2btINUksN1MPl1HruTeAuwldZlOe2mu/view) · [Guide d’application](https://www.ohada.org/wp-content/uploads/2023/04/SYCEBNL-GUIDE-D-APPLICATION.pdf) · [e-MECeF](https://e-mecef.impots.bj/). Les quatre accès sont bloqués par le proxy HTTP 403. Documents à authentifier avant toute importation. Aucun numéro de compte ni régime déduit de ces liens.
