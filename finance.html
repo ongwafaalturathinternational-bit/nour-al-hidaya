@@ -1378,7 +1378,7 @@ function bankPanel(parent,account,from,until,carry,balance,period,current,unassi
    const bank=lines.map((line,i)=>{
     const fields=line.split(";").map(s=>s.trim()),[date,ref,value]=fields;
     if(fields.length!==3||!/^\d{4}-\d\d-\d\d$/.test(date)||date<from||date<account.openingDate||date>until||
-     !Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date||
+     !Number.isFinite(Date.parse(date))||new Date(date).getUTCDate()!==Number(date.slice(-2))||
      !ref||ref.length>100||ids.has(ref.toUpperCase()))throw Error("Date ou référence invalide ou en double à la ligne "+(i+1)+".");
     ids.add(ref.toUpperCase());
     const amount=integer(value);

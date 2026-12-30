@@ -242,10 +242,12 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   await page.fill("#cashUntil","2025-03-31");
   await page.click("#cashPeriod button");
   const box=page.locator("#cashReport details").filter({hasText:"Pointage détaillé"});
-  await box.locator("summary").click();
+  await box.locator(":scope > summary").click();
   await box.getByLabel("Solde initial externe").fill("100");
   await box.getByLabel("Solde final externe").fill("140");
   const lines=box.locator("textarea"),compare=box.getByText("Comparer les mouvements");
+  await lines.fill("2025-02-29;INV;40");await compare.click();
+  assert.match(await box.innerText(),/Date ou référence invalide/);
   await lines.fill("2025-02-01;v;20\n2025-03-01;V;20");await compare.click();
   assert.match(await box.innerText(),/en double/);
   await lines.fill("2025-02-01;v;20");await compare.click();
