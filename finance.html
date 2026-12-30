@@ -302,7 +302,7 @@ function prepareAudit(confirmed,previous){
  if($("auditPanel").open)renderAudit();
 }
 function annualProjection(year){
- const dateOk=d=>typeof d==="string"&&/^\d{4}-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
+ const dateOk=d=>typeof d==="string"&&/^\d{4}-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d+"T00:00:00Z").getUTCDate()===Number(d.slice(-2));
  const valid=rows=>rows.filter(r=>r.status==="validee");
  const inYear=r=>r.date.slice(0,4)===year;
  const amount=n=>Number.isSafeInteger(n)&&n>0&&n<=1e12;

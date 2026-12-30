@@ -31,7 +31,7 @@ for(const [project,expected] of [["ramadan",["r"]],["tabaski",["t"]],["/",[]],["
 test("Nour : accès visibles uniquement, puis déconnexion",()=>{
   const office=read("lib/wat-nour-office.mjs"),nav=new Element();
   const panels=Object.fromEntries("teaching sessionRegister attendance history directory intake review consentCapture consentVerify".split(" ").map(id=>[id,{id,hidden:id!=="attendance",querySelector:()=>({dataset:{copy:id}})}]));
-  const paint=vm.runInNewContext(office.slice(office.indexOf("function officeLinks"),office.indexOf("function paint()"))+";officeLinks",
+  const paint=vm.runInNewContext(office.slice(office.indexOf("function officeLinks"),office.indexOf("\n  }",office.indexOf("function officeLinks"))+4)+";officeLinks",
     {...panels,translate:k=>k,document:{getElementById:()=>nav,createElement:()=>new Element()}});
   paint();assert.deepEqual(nav.children.map(a=>a.href),["#attendance"]);
   panels.attendance.hidden=true;paint();assert.equal(nav.children.length,0);

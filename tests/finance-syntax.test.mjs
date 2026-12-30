@@ -594,6 +594,7 @@ test("le chargeur Finance résout les liens malgré les identifiants hérités",
   };
   const select = { value: "", replaceChildren() {}, add() {} };
   const context = {
+    ledgerLoad: 0, auditYear: {value:""}, clearAudit() {}, prepareAudit() {},
     clearLookup() {},
     financeSession: 1,
     canRead: true, canBudgetRead: true, canProjectsRead: true, canAccountsRead: true, canPeriodsRead: true,
@@ -644,6 +645,7 @@ test("une lecture Finance tardive ne remplace pas les données de la nouvelle se
   const source = html.split("\n").find(line => line.startsWith("async function load()"));
   let finish;
   const context = {
+    ledgerLoad: 0, auditYear: {value:""}, clearAudit() {}, prepareAudit() {},
     financeSession: 1,
     canRead: false, canBudgetRead: true, canProjectsRead: false,
     canAccountsRead: false, canPeriodsRead: false,
@@ -759,10 +761,12 @@ test("la transition Finance efface le détail et la fiche avant toute lecture de
     printSheet: { hidden: false, content: "ancienne fiche", replaceChildren() { this.content = ""; } },
     transactionDetailContent: { content: "ancien détail", replaceChildren() { this.content = ""; } },
     transactionDialog: { open: true, close() { this.open = false; } },
+    auditPanel: {open:true},
     transactionForm: { cleared: false, reset() { this.cleared = true; } },
     app: {}
   };
   const context = {
+    ledgerLoad: 0, auditYear: {value:""}, clearAudit() {}, prepareAudit() {},
     $: id => elements[id],
     financeSession: 1,
     clearLookup() { elements.lookupCleared = true; },
