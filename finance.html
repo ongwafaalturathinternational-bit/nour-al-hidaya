@@ -10,6 +10,12 @@
 <div id="message" class="message" role="status" aria-live="polite">Vérification de votre accès financier sécurisé…</div>
 <div id="app" hidden>
 <section id="ledgerArea" hidden>
+<details class="panel" hidden id="controlPanel"><summary>Contrôle indépendant · observations et rapports</summary>
+<form class="grid2" id="controlQuery" autocomplete="off">
+<label>Registre<select id="controlKind"><option value="notes">Observations</option><option value="reports">Rapports</option></select></label>
+<label>Référence exacte de la cible pour les observations ou du projet pour les rapports (facultatif)<input id="controlRef" maxlength="160"></label>
+<button class="primary" type="submit">Consulter le registre</button></form>
+<div id="controlResult" aria-live="polite"></div></details>
 <details class="panel" id="bookPanel"><summary>Comptabilité de travail · partie double</summary>
 <p>Lecture seule. Aperçu de trésorerie hors plan officiel. Les contreparties à imputer et les reports cumulés restent provisoires. Aucun régime SMT ou SN appliqué, aucune écriture enregistrée.</p>
 <label>Exercice <select id="bookYear"></select></label><div id="bookView"></div></details>
@@ -530,7 +536,71 @@ function showBook(){
  };
 }
 bookYear.onchange=bookPanel.ontoggle=showBook;
+const controlPanel=$("controlPanel"),controlResult=$("controlResult"),controlQuery=$("controlQuery");
+let controlTicket=0,controlEpoch=-1;
+function clearIndependent(){
+ controlTicket++;
+ controlResult.replaceChildren();
+ controlQuery.reset();
+}
+controlPanel.ontoggle=()=>{if(!controlPanel.open)clearIndependent()};
+controlQuery.oninput=()=>{controlTicket++;controlResult.replaceChildren()};
+controlQuery.onsubmit=async event=>{
+ event.preventDefault();
+ const actor=user,session=financeSession,ticket=++controlTicket,loadId=ledgerLoad;
+ const current=()=>actor&&actor===user&&WATFirebase.auth.currentUser===actor&&controlEpoch===session&&financeSession===session&&
+  ledgerLoad===loadId&&controlTicket===ticket&&canRead&&controlPanel.open&&!controlPanel.hidden;
+ controlResult.replaceChildren();
+ if(!current())return;
+ const report=$("controlKind").value==="reports",key=$("controlRef").value.trim();
+ const text=(parent,tag,value)=>{const n=document.createElement(tag);n.textContent=value;parent.append(n);return n};
+ if(!ledgerConfirmed){controlResult.textContent="Actualisez le journal en ligne avant consultation.";return}
+ controlResult.textContent="Consultation du registre de contrôle…";
+ const fresh=s=>s.metadata?.fromCache===false&&s.metadata.hasPendingWrites===false;
+ try{
+  const access=await WATFirebase.db.collection("staffAccess").doc(actor.uid).get({source:"server"});
+  if(!current())return;
+  const staff=access.data();
+  if(!fresh(access)||staff?.active!==true||!Array.isArray(staff.scopes)||!staff.scopes.includes("finance.control.read"))throw Error();
+  let query=WATFirebase.db.collection(report?"financeControlReports":"financeControlObservations");
+  if(key)query=query.where(report?"projectId":"referenceId","==",key);
+  const snapshot=await query.orderBy(firebase.firestore.FieldPath.documentId(),"desc").limit(101).get({source:"server"});
+  if(!current())return;
+  if(!fresh(snapshot))throw Error();
+  controlResult.replaceChildren();
+  const docs=snapshot.docs.slice(0,100);
+  text(controlResult,"p",snapshot.docs.length>100?"100 premiers résultats par identifiant. Affinez la recherche.":docs.length+" résultat(s) dans le registre autorisé.");
+  for(const doc of docs){
+   const item=doc.data();
+   if(key&&item[report?"projectId":"referenceId"]!==key)throw Error();
+   const box=text(controlResult,"details","");
+   text(box,"summary",[doc.id,item.title,report?item.periodEnd:item.severity].join(" · "));
+   if(report){
+    text(box,"p",[item.periodStart,item.periodEnd,item.findingCount+" constat(s) déclaré(s)"].join(" · "));
+    text(box,"p",item.summary);
+   }else{
+    text(box,"p",[item.status,item.referenceType,item.referenceId].join(" · "));
+    text(box,"p",item.description);
+    if(item.referenceType==="operation"){
+     const operation=transactions.find(t=>t.id===item.referenceId&&(!item.projectId||t.projectId===item.projectId));
+     if(operation){
+      const button=text(box,"button","Consulter l’opération et sa pièce");
+      button.className="secondary small";button.type="button";
+      button.onclick=()=>{if(current()&&button.isConnected)showTransactionDetails(operation)};
+     }else text(box,"p","Opération non confirmée dans le journal chargé.");
+    }
+   }
+   if(canProjectsRead&&item.projectId){
+    const p=projects.find(p=>p.id===item.projectId);
+    if(p&&/^[A-Za-z0-9_-]{1,128}$/.test(p.id)){
+     const link=text(box,"a",p.name);link.href="projets.html#fiche="+encodeURIComponent(p.id);
+    }
+   }
+  }
+ }catch{if(current())controlResult.textContent="Registre indisponible ou mandat non confirmé. Aucun résultat communiqué."}
+};
 function clearAudit(){
+ clearIndependent();
  bookYear.replaceChildren();bookView.replaceChildren();
  resetCashReport();
  ledgerConfirmed=false;
@@ -826,7 +896,7 @@ function prepareTransactionPrint() {
   if (!printableSelection(selection)) return;
   const t=selection.transaction;const sheet=$("printSheet");sheet.replaceChildren();const title=document.createElement("h1");title.textContent="ONG WAFA AL-TURATH — WAT Connect";const subtitle=document.createElement("h2");subtitle.textContent=(t.type==="recette"?"FICHE DE RECETTE":"FICHE DE DÉPENSE")+" · DOCUMENT INTERNE";sheet.append(title,subtitle);const intro=document.createElement("p");intro.textContent="Référence interne : "+(t.reference||t.id)+" · État : "+(statusLabels[t.status]||t.status);sheet.append(intro);const grid=document.createElement("div");grid.className="print-grid";const fields=[["Date de l’opération",dateLabel(t.date)],["Montant",money(t.amount)],["Catégorie",categoryLabel(t)],["Personne / organisme",t.counterparty||"Non renseigné"],["Mode de règlement",({especes:"Espèces",mobile_money:"Mobile Money",virement:"Virement",cheque:"Chèque",nature:"Contribution en nature"}[t.paymentMethod]||t.paymentMethod)],["Projet associé",t.projectName||"Aucun"],["Caisse / compte",t.accountName||"Non renseigné"],["Référence du justificatif",t.evidenceRef||"Non renseignée"],["Enregistrée le",dateLabel(t.createdAt)],["Créée par (UID)",t.createdBy||"—"],["Validée par (UID)",t.validatedBy||"—"],["Validation",t.validatedAt?dateLabel(t.validatedAt):"Non validée"],["Rejet",t.rejectionReason||"—"]];fields.forEach(([label,value])=>{const box=document.createElement("div"),l=document.createElement("span"),v=document.createElement("span");box.className="print-field";l.className="print-label";l.textContent=label;v.className="print-value";v.textContent=String(value??"—");box.append(l,v);grid.append(box)});sheet.append(grid);const desc=document.createElement("p");desc.textContent="Motif et détails : "+(t.description||"—");sheet.append(desc);const note=document.createElement("p");note.className="print-note";note.textContent="Document interne de traçabilité. Ce document n’est ni un reçu fiscal ni une attestation de don officielle. Conserver avec le justificatif original et les validations requises.";sheet.append(note);sheet.hidden=false;
 }
-async function init(account,snap){const session=++financeSession;clearAudit();$("auditPanel").open=false;$("transferForm")?.reset();$("transferRows")?.replaceChildren();clearTransactionDetails();clearLookup();$("transactionForm")?.reset();$("projectFinanceRows")?.replaceChildren();user=null;transactions=[];budgets=[];projects=[];accounts=[];transfers=[];periods=[];reconciliations=[];canRead=canManage=canValidate=canBudgetRead=canBudgetManage=canProjectsRead=canAccountsRead=canAccountsManage=canPeriodsRead=canPeriodsManage=false;$("app").hidden=true;if(!account){say("Connectez-vous depuis le portail WAT Connect.");return}if(!account.emailVerified){say("Votre adresse e-mail doit être vérifiée.","error");return}const staff=snap?.exists?snap.data():null;if(!staff||staff.active!==true){say("Aucun accès équipe actif n’est associé à ce compte.","error");return}const scopes=Array.isArray(staff.scopes)?staff.scopes:[];canRead=scopes.includes("finance.read")||scopes.includes("finance.manage")||scopes.includes("finance.validate")||scopes.includes("finance.control.read");canManage=scopes.includes("finance.manage");canValidate=scopes.includes("finance.validate");canBudgetManage=scopes.includes("finance.budgets.manage");canBudgetRead=canRead||canBudgetManage;canProjectsRead=canRead&&(scopes.includes("projects.read")||scopes.includes("projects.manage"));canAccountsManage=scopes.includes("finance.accounts.manage");canAccountsRead=canRead||canAccountsManage;canPeriodsManage=scopes.includes("finance.periods.manage");canPeriodsRead=canRead||canPeriodsManage;if(!canRead&&!canBudgetRead&&!canAccountsRead&&!canPeriodsRead){say("Votre compte ne possède aucun périmètre financier.","error");return}user=account;$("ledgerArea").hidden=!canRead;$("transactionPanel").hidden=!canManage;$("reviewHead").hidden=!canValidate;$("budgetArea").hidden=!canBudgetRead;$("budgetForm").hidden=!canBudgetManage;$("budgetActionHead").hidden=!canBudgetManage;$("accountsArea").hidden=!canAccountsRead;$("accountForm").hidden=!canAccountsManage;$("accountActionHead").hidden=!(canAccountsManage&&canRead);$("reconciliationArea").hidden=!canRead||!canAccountsRead;$("reconciliationForm").hidden=!canManage;$("reconciliationReviewHead").hidden=!canValidate;$("periodArea").hidden=!canPeriodsRead;$("periodForm").hidden=!(canPeriodsManage&&canRead);$("transferArea").hidden=!canRead;$("transferForm").hidden=!canManage;$("transferReviewHead").hidden=!canValidate;if(canRead){$("operationDate").value=todayLocal();$("transferDate").value=todayLocal();$("reconciliationDate").value=todayLocal()}if(canAccountsManage)$("accountOpeningDate").value=todayLocal();if(canBudgetManage)$("budgetYear").value=new Date().getFullYear();await load();if(session!==financeSession)return;$("app").hidden=false;say("Accès financier sécurisé actif.","success")}
+async function init(account,snap){const session=++financeSession;clearAudit();if($("controlPanel")){$("controlPanel").hidden=true;$("controlPanel").open=false;}$("auditPanel").open=false;$("transferForm")?.reset();$("transferRows")?.replaceChildren();clearTransactionDetails();clearLookup();$("transactionForm")?.reset();$("projectFinanceRows")?.replaceChildren();user=null;transactions=[];budgets=[];projects=[];accounts=[];transfers=[];periods=[];reconciliations=[];canRead=canManage=canValidate=canBudgetRead=canBudgetManage=canProjectsRead=canAccountsRead=canAccountsManage=canPeriodsRead=canPeriodsManage=false;$("app").hidden=true;if(!account){say("Connectez-vous depuis le portail WAT Connect.");return}if(!account.emailVerified){say("Votre adresse e-mail doit être vérifiée.","error");return}const staff=snap?.exists?snap.data():null;if(!staff||staff.active!==true){say("Aucun accès équipe actif n’est associé à ce compte.","error");return}const scopes=Array.isArray(staff.scopes)?staff.scopes:[];canRead=scopes.includes("finance.read")||scopes.includes("finance.manage")||scopes.includes("finance.validate")||scopes.includes("finance.control.read");canManage=scopes.includes("finance.manage");canValidate=scopes.includes("finance.validate");canBudgetManage=scopes.includes("finance.budgets.manage");canBudgetRead=canRead||canBudgetManage;canProjectsRead=canRead&&(scopes.includes("projects.read")||scopes.includes("projects.manage"));canAccountsManage=scopes.includes("finance.accounts.manage");canAccountsRead=canRead||canAccountsManage;canPeriodsManage=scopes.includes("finance.periods.manage");canPeriodsRead=canRead||canPeriodsManage;if(!canRead&&!canBudgetRead&&!canAccountsRead&&!canPeriodsRead){say("Votre compte ne possède aucun périmètre financier.","error");return}user=account;controlEpoch=scopes.includes("finance.control.read")?session:-1;controlPanel.hidden=controlEpoch!==session;$("ledgerArea").hidden=!canRead;$("transactionPanel").hidden=!canManage;$("reviewHead").hidden=!canValidate;$("budgetArea").hidden=!canBudgetRead;$("budgetForm").hidden=!canBudgetManage;$("budgetActionHead").hidden=!canBudgetManage;$("accountsArea").hidden=!canAccountsRead;$("accountForm").hidden=!canAccountsManage;$("accountActionHead").hidden=!(canAccountsManage&&canRead);$("reconciliationArea").hidden=!canRead||!canAccountsRead;$("reconciliationForm").hidden=!canManage;$("reconciliationReviewHead").hidden=!canValidate;$("periodArea").hidden=!canPeriodsRead;$("periodForm").hidden=!(canPeriodsManage&&canRead);$("transferArea").hidden=!canRead;$("transferForm").hidden=!canManage;$("transferReviewHead").hidden=!canValidate;if(canRead){$("operationDate").value=todayLocal();$("transferDate").value=todayLocal();$("reconciliationDate").value=todayLocal()}if(canAccountsManage)$("accountOpeningDate").value=todayLocal();if(canBudgetManage)$("budgetYear").value=new Date().getFullYear();await load();if(session!==financeSession)return;$("app").hidden=false;say("Accès financier sécurisé actif.","success")}
 $("type").addEventListener("change",()=>{fillCategories();fillPaymentMethods();fillAccountSelect()});$("paymentMethod").addEventListener("change",fillAccountSelect);fillCategories();fillPaymentMethods();
 $("transactionForm").addEventListener("submit",async e=>{e.preventDefault();if(!canManage||!user)return;const amount=Number($("amount").value),date=$("operationDate").value,description=$("description").value.trim();if(!Number.isSafeInteger(amount)||amount<=0||amount>1000000000000||!date||description.length<3){say("Vérifiez le montant, la date et le motif de l’opération.","error");return}const projectId=$("projectId").value,project=projects.find(p=>p.id===projectId),accountId=$("accountId").value,account=accounts.find(a=>a.id===accountId),method=$("paymentMethod").value,matchingAccounts=accounts.filter(a=>a.status==="actif"&&a.type===(method==="especes"?"caisse":method==="mobile_money"?"mobile_money":"banque"));if(method!=="nature"&&matchingAccounts.length>0&&!accountId){say("Sélectionnez la caisse ou le compte utilisé pour cette opération.","error");return}const data={type:$("type").value,category:$("category").value,amount,date,counterparty:$("counterparty").value.trim(),paymentMethod:method,fiscalYear:date.slice(0,4),reference:$("reference").value.trim(),description,status:"soumise",createdAt:firebase.firestore.FieldValue.serverTimestamp(),createdBy:user.uid,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),updatedBy:user.uid};if(projectId){data.projectId=projectId;if(project)data.projectName=project.name}if(accountId&&account){data.accountId=accountId;data.accountName=account.name}if($("evidenceRef").value.trim())data.evidenceRef=$("evidenceRef").value.trim();const btn=$("saveTransaction");if(btn.disabled)return;btn.disabled=true;
 const session=financeSession,actor=user;
