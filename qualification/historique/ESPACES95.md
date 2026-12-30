@@ -44,3 +44,9 @@ Recette isolée scripts/recette-transfert95.cjs avec passerelle simulée. Contr�
 - Projets et trésorerie · [V101](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52760069302) distingue les dons courants à distribuer des entrées de trésorerie. Les deux mandats de lecture sont nécessaires. Le rapprochement des quantités avec la réception physique et les retours reste ouvert.
 
 Les autres réserves V95 restent inchangées, notamment les mandats Nour. Détails dans [le registre financier](../FINANCE.md).
+
+## Complément de réception V102–V104
+
+- Trésorerie, contrôle et projets · le [plan et les critères SMT/SN](../FINANCE.md) restent des aides au contrôle. Les correspondances multiples entre dépenses et enveloppes n’augmentent pas le décaissé identifié. Les justificatifs et les arbitrages restent requis.
+- Formateurs · [PR #382](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/pull/382). Dans le bilan individuel du groupe, consulter les cours manqués. Chaque date demeure visible. Les actions de lecture et de préparation apparaissent une seule fois par référence de leçon, sur la dernière absence de la période. Une séance future déjà repérée sur les pages consultées est signalée en heure du Bénin. L’absence d’indication ne prouve pas l’absence de séance. La préparation requiert toujours le mandat de planification. La recette isolée --monthly --grouped n’a envoyé aucune inscription ni présence supplémentaire. Aucun élargissement des visas, des droits ou de l’accès aux travaux personnels.
+[Réception V104](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52764983193) à 100 %. Les réserves physiques de #65 et le visa des neuf leçons restent inchangés.
