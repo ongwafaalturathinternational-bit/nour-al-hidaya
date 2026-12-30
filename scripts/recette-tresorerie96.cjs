@@ -36,7 +36,7 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   await init(WATFirebase.auth.currentUser,{exists:true,data:()=>({active:true,scopes:["finance.control.read"]})});
   downloadCsv=rows=>{window.csv=rows.map(row=>row.map(csvCell).join(";")).join("\n")};
  });
- if(process.argv.includes("--shares")||process.argv.includes("--match")||process.argv.includes("--vault")||process.argv.includes("--split")||process.argv.includes("--posting")||process.argv.includes("--commitments")){
+ if(process.argv.includes("--flows")||process.argv.includes("--shares")||process.argv.includes("--match")||process.argv.includes("--vault")||process.argv.includes("--split")||process.argv.includes("--posting")||process.argv.includes("--commitments")){
   await page.evaluate(async()=>{
    const tx={...store.financeTransactions[1],accountId:"b",paymentMethod:"virement",projectId:"r",category:"logistique",evidenceRef:"fictif",counterparty:"Fournisseur fictif"};
    store.projects=[{id:"r",name:"Ramadan"},{id:"s",name:"Tabaski"}];
@@ -51,6 +51,28 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   await page.selectOption("#bookYear","2025");
   const report=view.locator("details").filter({hasText:"Budgets · rapprochement"});
   await report.locator(":scope > summary").click();
+  if(process.argv.includes("--flows")){
+   const flows=report.locator("details").filter({hasText:"Flux et engagements par projet"});
+   await flows.locator(":scope > summary").click();
+   const totals=flows.locator("table").first();
+   assert.match(await totals.innerText(),/Ramadan · r\s+30 FCFA\s+60 FCFA\s+-30 FCFA/);
+   assert.doesNotMatch(await flows.innerText(),/inconnu/);
+   await flows.getByText(/Ramadan · r · pièces/).click();
+   await flows.getByText("Vérifier la pièce").first().click();
+   assert.equal(await page.evaluate(()=>selectedTransaction.transaction.projectId),"r");
+   const result=await page.evaluate(()=>{
+    const allowed=new Map([["r",{}]]),t=transactions.find(x=>x.id==="achat");
+    const parts=(code)=>[{code,amount:12},{code:"4011",amount:18}];
+    const choices=new Map([[t,[{parts:parts("6041")},{parts:parts("6011"),note:"Changement fictif"}]]]);
+    const book=workingBook("2025","2025-12-31",accounts,transactions,transfers,choices,allowed);
+    const report=compareBudgets("2025","2025-12-31",allowed,budgets,transactions);
+    const {details}=commitmentReport(report,[{ref:"BC-1",budget:"b0",date:"2025-01-01",amount:50,paid:["achat"]}],"2025","2025-12-31");
+    const map=projectFlows(book,allowed,details),r=map.get("r");
+    return [map.size,r.outflow,r.due,r.after,r.rows.find(p=>p.source===t).step];
+   });
+   assert.deepEqual(result,[1,60,20,-50,2]);
+   console.log("OK · flux projet, autorisations, révision ventilée, reliquat et pièce source");return;
+  }
   if(process.argv.includes("--commitments")){
    const add=async(ref,amount)=>{
     await report.getByText("Ajouter un engagement documenté").click();

@@ -187,7 +187,56 @@ function commitmentReport(report,entries,year,until){
  });
  return {details,due,uncertain};
 }
-function renderCommitments(panel,report,state,year,until,live,el,table,button,allowed){
+function projectFlows(book,allowed,details){
+ const byProject=new Map(),posted=new Map();
+ const project=id=>{
+  if(!byProject.has(id))byProject.set(id,{inflow:0,outflow:0,nature:0,due:0,rows:[],orders:[],excluded:[]});
+  return byProject.get(id);
+ };
+ const safe=n=>{if(!Number.isSafeInteger(n))throw Error("Total analytique hors limite.");return n};
+ // La dernière imputation remplace ses révisions antérieures. Aucun transfert interne.
+ for(const p of book.journal)if(!p.reverse&&allowed.has(p.source.projectId)&&["Recette","Dépense","Don en nature"].includes(p.kind))posted.set(p.source,p);
+ for(const [t,p] of posted){
+  const row=project(t.projectId);
+  const field=p.kind==="Don en nature"?"nature":t.type==="recette"?"inflow":"outflow";
+  row[field]=safe(row[field]+t.amount);row.rows.push(p);
+ }
+ for(const t of book.exceptions)if(allowed.has(t.projectId))project(t.projectId).excluded.push(t);
+ for(const {e,line,left} of details)if(allowed.has(line.b.projectId)){
+  const row=project(line.b.projectId);
+  row.due=safe(row.due+left);row.orders.push({e,left});
+ }
+ for(const row of byProject.values()){
+  row.net=safe(row.inflow-row.outflow);row.after=safe(row.net-row.due);
+ }
+ return byProject;
+}
+function projectReview(body,book,allowed,details,el,table,button){
+ let flows;
+ try{flows=projectFlows(book,allowed,details)}catch(e){el(body,"p",e.message);return}
+ if(!flows.size)return;
+ const panel=el(body,"details","");el(panel,"summary","Flux et engagements par projet");
+ el(panel,"p","Projection de l’exercice, sans solde initial ni transferts internes. Les restes à payer proviennent des seuls engagements saisis sur une enveloppe propre au projet. Les apports en nature retenus restent hors trésorerie. Le flux net ne constitue pas un disponible budgétaire ni une autorisation de dépense.");
+ const total=table(panel,["Projet","Entrées","Sorties","Flux net","Non payé","Flux après engagements","Nature","Hors calcul"]);
+ for(const [id,f] of flows){
+  const name=(allowed.get(id).name||id)+" · "+id;
+  total([name,...[f.inflow,f.outflow,f.net,f.due,f.after,f.nature].map(money),f.excluded.length]);
+  const part=el(panel,"details","");el(part,"summary",name+" · pièces et affectations");
+  const row=table(part,["Date","Nature ou catégorie","Référence","Montant","Dernière imputation","Contrôle"]);
+  for(const p of f.rows){
+   const t=p.source;
+   const lines=p.lines.map(l=>l.account.label+" · "+(l.debit?"D ":"C ")+money(l.debit||l.credit)).join(" / ");
+   const cell=row([t.date,p.kind+" · "+(t.category||"—"),t.id+" · "+(t.evidenceRef||"Sans référence"),money(t.amount),lines,""])[5];
+   button(cell,"Vérifier la pièce",()=>{if(canBudgetRead&&canProjectsRead)showTransactionDetails(t)});
+  }
+  for(const t of f.excluded){
+   const cell=row([t.date,"Hors calcul",t.id,money(t.amount),t.paymentMethod==="nature"?"Nature à examiner":"Compte à vérifier",""])[5];
+   button(cell,"Examiner la pièce",()=>{if(canBudgetRead&&canProjectsRead)showTransactionDetails(t)});
+  }
+  for(const {e,left} of f.orders)el(part,"p",e.ref+" · Règlements liés "+(e.paid.join(", ")||"—")+" · Non payé "+money(left));
+ }
+}
+function renderCommitments(panel,report,state,year,until,live,el,table,button,allowed,book){
  const entries=state.commitments??=[];
  const body=el(panel,"div","");
  function paint(){
@@ -206,6 +255,7 @@ function renderCommitments(panel,report,state,year,until,live,el,table,button,al
     button(cell,"Retirer de la simulation",()=>{entries.splice(entries.indexOf(e),1);paint()});
    }
   }
+  projectReview(body,book,allowed,details,el,table,button);
   const editor=el(body,"details","");el(editor,"summary","Ajouter un engagement documenté");
   el(editor,"p","Montant intégral du bon ou contrat. Cochez les règlements entiers déjà décaissés sur cette pièce. Ne saisissez pas de données personnelles. Une demande soumise ne vaut pas engagement.");
   const input=(text,type)=>{
@@ -1250,7 +1300,7 @@ function showBook(choices=new Map(),state={}){
   try{report=compareBudgets(year,until,allowed,budgets,transactions)}catch(e){return note(e.message)}
   const panel=el(bookView,"details","");el(panel,"summary","Budgets · rapprochement des décaissements");
   el(panel,"p","Simulation sur les dépenses validées et les engagements saisis. Un chevauchement suspend le disponible des enveloppes concernées. Les dépenses hors enveloppe restent à affecter. Les choix sont effacés en quittant la comptabilité de travail.");
-  renderCommitments(panel,report,state,year,until,live,el,table,button,allowed);
+  renderCommitments(panel,report,state,year,until,live,el,table,button,allowed,book);
   el(panel,"p",report.issues.length+" dépense(s) sans affectation unique.");
   const detail=table(panel,["Dépense","Enveloppes possibles","Montant","Justificatif","Détail"]);
   for(const [t,found] of report.matches){
