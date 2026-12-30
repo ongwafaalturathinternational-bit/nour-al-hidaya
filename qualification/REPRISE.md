@@ -225,3 +225,6 @@ V96 · #374 · afcb9b5df56ef0a1ca35e85c66142b5a33b7ef4b · CI 52715137016, 52715
 V96 reçue à 100 % · 52715486399 · 75407e0e-b736-459e-9d15-0eadb5236496 · retour V95 9d97c12c-9632-4116-b29d-5b4c75378966. Sondes 401/404. Reprise métier afcb9b5 sur codex/cycle18-tresorerie96. Registre permanent [FINANCE.md](FINANCE.md). Régime non décidé, aucune clôture ou transaction réelle.
 
 V97 · #375 · e492d0b318c188105322f2be2f235b90ba6acac3 · CI 52716647926, 52716648031 et 52716647921. Paquet 18226577645 · SHA-256 511bbd18df99f857acbd0fd3ade81826e57ecc5184ac58c73c93347ebc201f84.
+V97 reçue à 100 % · 52717030422 · 376e9eaf-7262-44a7-a8ce-677fdbec40ac · retour V96 75407e0e-b736-459e-9d15-0eadb5236496. Lecture de travail sans imputation officielle.
+
+V98 · #376 · 7fdb1354657644d531649137b3a626a6b2295f3b · CI 52717044738, 52717044727. Paquet 18225269489 · SHA-256 d12e2589bf5dd027305a7157a8a28adad748896f381af1379b15dd631f34152e.

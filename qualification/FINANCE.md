@@ -53,3 +53,7 @@ Les onze rangs précédents restent le cadre des dépendances. Le rang 1 et les 
 ### Références communiquées par la Coordination
 
 [Acte uniforme](https://www.ohada.org/acte-uniforme-relatif-au-systeme-comptable-des-entites-a-but-non-lucratif/) · [PDF référencé](https://drive.google.com/file/d/1C2btINUksN1MPl1HruTeAuwldZlOe2mu/view) · [Guide d’application](https://www.ohada.org/wp-content/uploads/2023/04/SYCEBNL-GUIDE-D-APPLICATION.pdf) · [e-MECeF](https://e-mecef.impots.bj/). Les quatre accès sont bloqués par le proxy HTTP 403. Documents à authentifier avant toute importation. Aucun numéro de compte ni régime déduit de ces liens.
+
+### V97 · Phases 1 et 2 · projection de travail
+
+[PR #375](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/pull/375) · [Réception](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52717030422). Dans Finance → Comptabilité de travail, choisir l’exercice et sélectionner une ligne de balance pour lire le grand livre. Les transferts validés débitent la destination et créditent la source. Les ouvertures, recettes et dépenses signalent les contreparties à imputer. Le report cumule les mouvements historiques sans simuler une clôture. Les apports en nature et opérations sans compte sont isolés pour examen. Contrôle par pièce, solde et session, sans persistance d’écriture. E03 à E05 et E09 partiels. Plan officiel, régime, ventilation comptable définitive et contrepassations restent ouverts.
