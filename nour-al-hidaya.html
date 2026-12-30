@@ -1188,6 +1188,7 @@ function renderContent(){
  document.documentElement.style.setProperty("--fs",S.set.fs);document.documentElement.lang=S.set.lang;document.documentElement.dir=S.set.lang==="ar"?"rtl":"ltr";
  if(!S.role){app.innerHTML=loginView();tx(app);return}
  if(!accepted()){app.classList.add("nonav");app.innerHTML=rulesGate();tx(app);window.scrollTo(0,0);return}
+ openRevisionLesson();
  const ro=ROLES[S.role];if(!R.tab||!ro.tabs.some(t=>t[0]===R.tab))R.tab=ro.tabs[0][0];
  let inner="",title=S.set.discreet?"Mon cours":"Nour Al-Hidaya",sub=S.role==="apprenant"?learner(CUR()).name:ro.who,back=false;
  if(R.lesson){inner=lessonView();back=true;title=Lx(R.lesson.id).title}
@@ -1562,6 +1563,12 @@ function revisionList(u){
  if(!retry.length)return "";
  return `<section class="card"><h3>${workLabel("Leçons à revoir","Lessons to revisit","دروس للمراجعة")}</h3>
  ${retry.map(n=>`<button type="button" class="btn ghost full" data-a="lesson" data-v="${n}">${esc(Lx(n).title)} · ${results[n].s}/${results[n].t}</button>`).join("")}</section>`;
+}
+function openRevisionLesson(){
+ const match=/^#revision-(1|2|7)$/.exec(location.hash);
+ if(!match||R.lesson||!ownLessonAccess(me())||!AVAIL.includes(Number(match[1])))return;
+ history.replaceState(null,"",location.pathname+location.search+"#parcours");
+ R.tab="parcours";startLesson(Number(match[1]));
 }
 function ownLessonAccess(u){
  const auth=window.WATFirebase?.auth?.currentUser;
