@@ -24,6 +24,11 @@ def respond(route):
         window.enter=()=>show(person,{},staff,null);
         """)
     if path=="api/institutional/workspace":
+        if "--citations" in __import__("sys").argv:
+            if request.method!="GET" or request.post_data or request.url!=origin+"/api/institutional/workspace":raise ValueError()
+            return route.fulfill(json={"areas":["decisions"],"decisions":[
+                dict(reference="ESSAI-1",minutes="signed",minutesRevision=3,decisionRevision=4,adoption="verified",authorization="expired",execution="recorded",dueOn=due_on),
+                dict(reference="NON-CITEE",minutes="signed",minutesRevision=1,adoption="verified",authorization="recorded",execution="pending")]})
         return route.fulfill(json={"areas":["decisions"],"decisions":[{"reference":"ESSAI-1","adoption":"verified","authorization":"expired","execution":"recorded","dueOn":due_on}]})
     if path=="api/institutional/draft":
         assert request.headers["authorization"]=="Bearer session-test"
@@ -48,7 +53,7 @@ with sync_playwright() as pw:
         p.route("**/*",respond)
         p.goto(origin+"/index.html")
         p.evaluate("enter()")
-        p.locator("#decisionRows a").wait_for()
+        p.locator("#decisionRows a").first.wait_for()
         assert "Expirée" in p.locator("#decisionRows").inner_text()
         assert "ESSAI-1" in p.locator("#warnings").inner_text()
         assert due_on in p.locator("#dates").inner_text()
@@ -79,6 +84,37 @@ with sync_playwright() as pw:
         assert "mandat de leurs représentants" in p.input_value('#writing textarea')
         assert not errors and store["revision"]==0,errors
         print("PASS convention, modèle et reprise chiffrée")
+        b.close()
+        raise SystemExit(0)
+    if "--citations" in __import__("sys").argv:
+        p=visit(360)
+        p.locator("#closeDraft").click()
+        p.locator("#writing .wat24-more summary").click()
+        p.click('[data-action="s18:new:pv"]')
+        p.fill('#writing [name=external]',"Bureau fictif")
+        p.fill('#writing [name=name]',"Réunion")
+        p.fill('#writing [name=ref]',"PV-91")
+        p.fill('#writing textarea',"[DEC:ESSAI-1] [DEC:ESSAI-1] [DEC:ESSAI-12]")
+        run(p,"Enregistrer sur cet appareil","enregistré sur cet appareil")
+        before=p.evaluate("Object.entries(localStorage).filter(([k])=>k.includes('wat-draft'))")
+        p.fill('#writing input[type=search]',"PV-91")
+        p.fill("#writing input[type=password]","phrase de test uniquement")
+        p.get_by_text("Rechercher avec la phrase de reprise",exact=True).click()
+        p.get_by_text("Consulter la copie 1",exact=True).click()
+        button=p.get_by_text("Consulter les décisions citées",exact=True)
+        button.click()
+        reader=p.locator("#writing")
+        reader.get_by_text("PV signé du registre, révision 3",exact=False).wait_for()
+        display=reader.inner_text()
+        assert display.count("Autorisation expirée")==1 and "Exécution enregistrée" in display
+        assert "Non confirmé dans votre périmètre" in display and "NON-CITEE" not in display
+        p.evaluate("window.denied=true")
+        button.click()
+        reader.get_by_text("Décisions indisponibles pour cette session.",exact=True).wait_for()
+        assert "Autorisation expirée" not in reader.inner_text()
+        assert before==p.evaluate("Object.entries(localStorage).filter(([k])=>k.includes('wat-draft'))")
+        assert not errors and store["revision"]==0,errors
+        print("PASS références exactes, expiration, exécution distincte, révocation App Check, copie intacte")
         b.close()
         raise SystemExit(0)
     if "--versions" in __import__("sys").argv:
