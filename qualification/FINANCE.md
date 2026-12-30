@@ -85,3 +85,18 @@ Publication https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/a
 [PR #379](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/pull/379) · Guide SYCEBNL, application 9 p. 22. Dans la comptabilité de travail, sélectionner les dons courants après contrôle de la convention et de leur valorisation. Une recette validée en nature doit avoir une référence de pièce, un projet accessible et aucun compte de trésorerie. Le choix projette 654 au débit et 7542 au crédit dans le journal, la balance et le grand livre. La somme par projet mesure les réceptions sélectionnées, sans prouver une distribution. Aucun stock ou solde monétaire modifié. Écritures d’inventaire et de clôture exclues.
 Recette isolée --gifts sur projets fictifs Ramadan et Tabaski. Les contrôles couvrent le mandat, la référence absente, le projet inconnu, la ventilation et le retrait des hypothèses. La lecture de l’annexe officielle demeure nécessaire avant de généraliser les imputations et de paramétrer le régime.
 Publication https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52760069302 · V101 reçue à 100 % · 959a502b-b885-4f95-a956-be60e1bf4aac.
+
+### V102 · Phases 1–2 · Acte uniforme et plan de travail
+
+[PR #380](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/pull/380) · La réserve de transfert est levée. Journal officiel OHADA du 22 février 2023, acte adopté le 22 décembre 2022 et applicable à partir du 1er janvier 2024 (article 28). Les trois fichiers couvrent 105 + 203 + 130 pages. SHA-256 des pièces reçues conservées hors dépôt public.
+
+- p. 1–105 · cc02effee74819b3797faa417ab2c4f636b94775f90d1166f61c2739b0092e2e
+- p. 106–308 · 2bbcbf4be8fbc431c3df745e99912ac76f6510f38c3516380113c91c753a9863
+- p. 309–438 · fc8ca03c710f61f003e442671dd6746dcaa64b6ce1fd687b399465424e3234fc
+
+**Réglementation.** Articles 5 et 6 p. 16–17. Pour les subventions, cotisations et autres revenus, dons et legs, ressources du projet de développement et autres ressources, le seuil est de 30 millions FCFA. Le dépassement d’une catégorie ou du cumul sur deux exercices conduit au SN. L’égalité ne suffit pas au dépassement. Le SMT est prévu pour les petites entités sauf option. Annexe p. 433 pour les états SMT. Réexaminer l’applicabilité des textes et l’option documentée avant tout visa.
+
+**Fonctionnement.** Finance → Comptabilité de travail. La simulation utilise N et N−1, dix montants distincts, sans extrapoler le registre visible d’un utilisateur à toute l’ONG. Les valeurs manquantes ne valent pas zéro. Aucun paramètre institutionnel enregistré. Le plan détaillé p. 77–105 a été transcrit par reconnaissance optique, avec confrontation des codes et relecture ciblée. Les 1 132 clés de recherche comprennent les regroupements et les subdivisions. Le 4555 figure deux fois p. 89 avec des libellés différents. Les deux libellés restent consultables, sans création d’un code de remplacement. Une relecture comptable exhaustive reste requise.
+
+**Moteur.** Consultation des comptes 52, 552, 57 selon la nature du support (p. 220, 224, 228). Comptes 411 ou 701 selon le droit de recouvrement et l’écriture antérieure (p. 333). Dons en nature à distribuer en l’état à la valeur actuelle, 654/7542 si récurrents ou 832/8415 sinon (p. 329). La balance sépare ouverture débit et crédit, mouvements et soldes (p. 75). Tests --plan, --book, --guide et --gifts. Les références fiscales V100 restent distinctes. Aucun livre définitif, paramètre fiscal ou régime de l’ONG n’a été produit.
+Publication https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52763492754 · V102 reçue à 100 % · 4aa90db6-35bb-4470-b588-888fdc650232.
