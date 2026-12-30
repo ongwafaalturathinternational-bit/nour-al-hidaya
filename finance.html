@@ -705,6 +705,17 @@ function splitEditor(parent,t,a,allowed,choices,state,live,el,button){
  });
 }
 // Opening items are a local breakdown of documented prior balances, never a closing operation.
+function settlementShare(t,choice,code){
+ if(!t||!code)return 0;
+ if(choice===code)return t.amount;
+ if(!Array.isArray(choice))return 0;
+ const parts=choice.at(-1)?.parts;
+ if(!Array.isArray(parts))return 0;
+ const selected=parts.filter(p=>p.code===code);
+ if(selected.length!==1||!parts.every(p=>Number.isSafeInteger(p.amount)&&p.amount>0)||
+    parts.reduce((n,p)=>n+p.amount,0)!==t.amount)return 0;
+ return selected[0].amount;
+}
 function matchOpening(items,transactions,choices,year,until,allowed){
  if(!Array.isArray(items)||items.length>250)throw Error("Liste de reports invalide.");
  const used=new Set(),refs=new Set(),rows=[];
@@ -716,25 +727,32 @@ function matchOpening(items,transactions,choices,year,until,allowed){
   refs.add(ref.toUpperCase());
   const list=ids.map(id=>tx.get(id)),first=list[0];
   let remaining=amount;
+  const settlements=[];
   for(const t of list){
+   const paid=settlementShare(t,choices.get(t),code);
    if(!t||used.has(t.id)||!t.counterparty?.trim()||!t.evidenceRef?.trim()||!t.accountId||t.status!=="validee"||
       t.type!==(code==="4011"?"depense":"recette")||t.date>until||!t.date.startsWith(year+"-")||
       t.counterparty!==first.counterparty||t.projectId!==first.projectId||(t.projectId&&!allowed.has(t.projectId))||
-      choices.get(t)!==code||t.amount>remaining)throw Error("Lettrage refusé. Vérifiez le compte, le tiers, le projet, le montant et les règlements déjà retenus.");
-   used.add(t.id);remaining-=t.amount;
+      !paid||paid>remaining)throw Error("Lettrage refusé. Vérifiez le compte, le tiers, le projet, le montant et les règlements déjà retenus.");
+   used.add(t.id);remaining-=paid;settlements.push({t,paid});
   }
-  rows.push({item,first,remaining});
+  rows.push({item,first,remaining,settlements});
  }
  return rows;
 }
 function openingPanel(parent,year,until,allowed,choices,state,live,el,table,button,book){
  const box=el(parent,"details","");el(box,"summary","Lettrage des dettes et créances d’ouverture");
  box.open=!!state.openingOpen;
- el(box,"p","Simulation sur un solde antérieur justifié. Imputez d’abord chaque règlement entier au compte de tiers. Comparez le tiers et le projet sur les pièces originales. Le report a une contrepartie d’ouverture à contrôler. Il ne modifie pas la trésorerie.");
+ el(box,"p","Simulation sur un solde antérieur justifié. Seule la part du compte de tiers dans la dernière ventilation est retenue. Comparez le tiers et le projet sur les pièces originales. Le report a une contrepartie d’ouverture à contrôler. Il ne modifie pas la trésorerie.");
  const items=state.items??=[];
  const list=table(box,["Pièce antérieure","Compte","Tiers","Montant","Règlements","Reste","Action"]);
- for(const {item,first,remaining} of book.matched){
-  const cell=list([item.ref,item.code,first.counterparty,money(item.amount),item.ids.join(", "),remaining?money(remaining):"Soldé",""])[6];
+ for(const {item,first,remaining,settlements} of book.matched){
+  const cells=list([item.ref,item.code,first.counterparty,money(item.amount),"",remaining?money(remaining):"Soldé",""]);
+  const cell=cells[6];
+  for(const {t,paid} of settlements)button(cells[4],t.date+" · "+t.evidenceRef+" · "+money(paid),()=>showTransactionDetails(t));
+  if(remaining)button(cell,"Ajouter un règlement",()=>{
+   target.value=item.code;ref.value=item.ref;amount.value=item.amount;target.onchange();target.focus();
+  });
   button(cell,"Délettrer",()=>{items.splice(items.indexOf(item),1);state.openingOpen=true;showBook(choices,state)});
  }
  const target=el(box,"select","");target.setAttribute("aria-label","Compte de tiers");
@@ -748,19 +766,26 @@ function openingPanel(parent,year,until,allowed,choices,state,live,el,table,butt
   payments.replaceChildren();
   for(const p of book.journal){
    const t=p.source;
-   if(!target.value||p.step||choices.get(t)!==target.value||!t.counterparty?.trim()||!t.evidenceRef?.trim()||
+   const paid=settlementShare(t,choices.get(t),target.value);
+   if(!paid||p.step||!t.counterparty?.trim()||!t.evidenceRef?.trim()||
      (t.projectId&&!allowed.has(t.projectId))||items.some(i=>i.ids.includes(t.id)))continue;
-   const l=el(payments,"label",[t.date,t.counterparty,t.id,t.evidenceRef,money(t.amount)].join(" · "));
+   const l=el(payments,"label",[t.date,t.counterparty,t.id,t.evidenceRef,money(paid)+" / "+money(t.amount)].join(" · "));
    const field=el(l,"input","");field.type="checkbox";field.value=t.id;
   }
-  if(!payments.children.length)payments.textContent="Aucun règlement entier disponible pour ce compte.";
+  if(!payments.children.length)payments.textContent="Aucune part disponible pour ce compte.";
  };
  button(box,"Rapprocher avec le report",()=>{
   if(!live()||!canProjectsRead)return;
   const item={code:target.value,ref:ref.value.trim(),amount:amount.valueAsNumber,ids:[...payments.querySelectorAll(":checked")].map(f=>f.value)};
   try{
-   matchOpening([...items,item],transactions,choices,year,until,allowed);
-   items.push(item);state.openingOpen=true;showBook(choices,state);
+   const prior=items.find(e=>e.ref.toUpperCase()===item.ref.toUpperCase());
+   if(prior){
+    if(!item.ids.length||prior.amount!==item.amount||prior.code!==item.code)throw Error("Report existant. Conservez le solde initial et le compte, puis choisissez un nouveau règlement.");
+    item.ids=[...prior.ids,...item.ids];
+   }
+   const next=prior?items.map(e=>e===prior?item:e):[...items,item];
+   matchOpening(next,transactions,choices,year,until,allowed);
+   state.items=next;state.openingOpen=true;showBook(choices,state);
   }catch(e){output.textContent=e.message}
  });
 }
@@ -1112,8 +1137,21 @@ function showBook(choices=new Map(),state={}){
   button(first,b.label,()=>{
    detail.replaceChildren();el(detail,"h3","Grand livre de travail · "+b.label);
    el(detail,"p","Report "+money(b.prior)+" · solde signé "+money(b.net));
-   const line=table(detail,["Date","Source","Débit","Crédit","Solde signé","Détail"]);
-   for(const l of b.lines)source(line([l.piece.date,l.piece.ref,l.debit,l.credit,l.balance,""])[5],l.piece);
+   const search=el(detail,"input","");search.type="search";search.placeholder="Date, pièce ou justificatif";search.setAttribute("aria-label","Interroger le compte");
+   const results=el(detail,"div","");
+   search.oninput=()=>{
+    if(!live()||!search.isConnected)return;
+    results.replaceChildren();
+    const term=search.value.trim().toLowerCase();
+    const line=table(results,["Date","Source","Débit","Crédit","Solde signé","Détail"]);
+    let count=0;
+    for(const l of b.lines){
+     const p=l.piece;
+     if(![p.date,p.ref,p.source.evidenceRef,p.source.reference].some(value=>String(value??"").toLowerCase().includes(term)))continue;
+     source(line([p.date,p.ref,l.debit,l.credit,l.balance,""])[5],p);count++;
+    }
+    el(results,"p",count+" ligne(s). Soldes calculés sur le compte complet.");
+   };search.oninput();
   });
  }
  const box=el(bookView,"details","");el(box,"summary","Journal de travail · mouvements de l’exercice");

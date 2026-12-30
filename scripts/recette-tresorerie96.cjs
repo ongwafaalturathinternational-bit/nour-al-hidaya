@@ -36,7 +36,7 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   await init(WATFirebase.auth.currentUser,{exists:true,data:()=>({active:true,scopes:["finance.control.read"]})});
   downloadCsv=rows=>{window.csv=rows.map(row=>row.map(csvCell).join(";")).join("\n")};
  });
- if(process.argv.includes("--match")||process.argv.includes("--vault")||process.argv.includes("--split")||process.argv.includes("--posting")||process.argv.includes("--commitments")){
+ if(process.argv.includes("--shares")||process.argv.includes("--match")||process.argv.includes("--vault")||process.argv.includes("--split")||process.argv.includes("--posting")||process.argv.includes("--commitments")){
   await page.evaluate(async()=>{
    const tx={...store.financeTransactions[1],accountId:"b",paymentMethod:"virement",projectId:"r",category:"logistique",evidenceRef:"fictif",counterparty:"Fournisseur fictif"};
    store.projects=[{id:"r",name:"Ramadan"},{id:"s",name:"Tabaski"}];
@@ -74,10 +74,44 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
    assert.match(await totals.innerText(),/60 FCFA\s+0 FCFA\s+40 FCFA/);
    console.log("OK · acompte, reste dû, affectations ambiguës, doublons et retrait");return;
   }
+  if(process.argv.includes("--shares"))await page.evaluate(async()=>{
+   store.financeTransactions.push({...store.financeTransactions.find(t=>t.id==="achat"),id:"second"});await load();
+  });
+  else {
   assert.match(await report.innerText(),/60\.0 %/);assert.match(await report.innerText(),/Lot 1 · b1 \/ Lot 2 · b2/);
   assert.doesNotMatch(await report.innerText(),/inconnu/);
   assert.equal(await view.locator('[aria-label^="Imputation "]').count(),3);
+  }
+  if(process.argv.includes("--shares"))await page.selectOption("#bookYear","2025");
   await view.getByText(/Achats et recettes ·/).click();
+  if(process.argv.includes("--shares")){
+   const split=view.getByLabel("Imputation achat",{exact:true}).locator("..").locator("details");
+   await split.locator("summary").click();
+   const amounts=split.getByLabel("Part en FCFA"),codes=split.getByLabel("Compte de ventilation");
+   await codes.nth(0).selectOption("6041");await codes.nth(1).selectOption("4011");
+   await amounts.nth(0).fill("12");await amounts.nth(1).fill("18");
+   await split.getByText("Appliquer la ventilation").click();
+   await view.getByLabel("Imputation second").selectOption("4011");
+   const panel=view.locator("details").filter({hasText:"Lettrage des dettes"});
+   await panel.locator("summary").click();
+   await panel.getByLabel("Compte de tiers").selectOption("4011");
+   await panel.getByPlaceholder("Référence de la pièce antérieure").fill("ANT-1");
+   await panel.getByPlaceholder("Solde à l’ouverture").fill("48");
+   await panel.getByLabel(/18 FCFA \/ 30 FCFA/).check();
+   await panel.getByText("Rapprocher avec le report").click();
+   assert.match(await panel.locator("table").innerText(),/30 FCFA/);
+   await panel.getByText("Ajouter un règlement").click();
+   await panel.getByLabel(/second/).check();
+   await panel.getByText("Rapprocher avec le report").click();
+   assert.match(await panel.innerText(),/Soldé/);
+   await view.getByRole("button",{name:/^4011 ·/}).click();
+   await view.getByLabel("Interroger le compte").fill("second");
+   assert.match(await view.locator("section").innerText(),/solde signé 0 FCFA/);
+   assert.equal(await view.locator("section tr").count(),2);
+   assert.equal(await page.evaluate(()=>settlementShare({amount:30},[{parts:[{code:"4011",amount:30}]},{parts:[{code:"4011",amount:7},{code:"6041",amount:23}]}],"4011")),7);
+   console.log("OK · dernière ventilation, complément, solde et interrogation");return;
+  }
+
   if(process.argv.includes("--match")){
    const entry=view.getByLabel("Imputation achat",{exact:true});
    await entry.selectOption("4011");
