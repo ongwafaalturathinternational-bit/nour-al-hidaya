@@ -204,3 +204,5 @@ V89 reçue à 100 % · 52629456607 · 9d7645a3-0613-4af6-8480-2736cedf1d4e · re
 
 V90 · #369 · 28ba780e52e880a5052af31996febad0f362a089 · CI 52668114506 et 52668114541. Paquet 18207335219 · SHA-256 44f45e4d0a6ccb8f9697630038ae236653ad19499f90f3056335b50f29cc11ef. Voir qualification/historique/PIECES.md.
 V90 reçue à 100 % · 52668288069 · 043261f4-0e80-4fdf-b92b-361088a54d05 · retour V89 9d7645a3-0613-4af6-8480-2736cedf1d4e. Sondes 401 et 404. Serveur V50, 31 modules et 25 liaisons préservés. Reprise métier 28ba780 · poursuivre #194, relier uniquement les références de décisions déjà visibles au suivi des PV, sans signer ni exécuter.
+
+V91 · #370 · 6971effc715b1701674350f9beaad98a9ba5afee · CI 52668763179 et 52668763186. Paquet 18206776920 · SHA-256 0101564cc7fedf356d488f0ae9f349d681c5419f23a5a32d3da4aa40bd0e9769. Consultation des citations [DEC:référence] dans les copies de PV sous mandat institutionnel.

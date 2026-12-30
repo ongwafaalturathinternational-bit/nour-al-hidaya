@@ -8,3 +8,9 @@ Accès par la rédaction administrative pour les utilisateurs déjà habilités.
 4. Si la comparaison réussit, « Préparer la version suivante » reprend le document dans un emplacement libre. La synchronisation automatique est arrêtée. Modifier le document, associer à nouveau les pièces, puis enregistrer cette nouvelle copie. Conserver la précédente. En cas de désaccord, retrouver les pièces exactes avant de poursuivre.
 
 Le contrôle porte sur la concordance du contenu fourni avec une empreinte enregistrée dans la copie. Il ne vérifie ni l’identité de l’auteur ni son mandat de signature. La numérotation des brouillons reste locale. Aucune décision, obligation contractuelle, publication ou signature officielle n’est créée.
+
+## Consulter une décision citée dans un procès-verbal
+
+Dans le texte du PV, citer la référence exacte du registre entre crochets, par exemple `[DEC:ESSAI-1]`. Enregistrer la copie chiffrée puis la retrouver par recherche. Ouvrir « Consulter la copie », puis « Consulter les décisions citées ». Le rapprochement est fait sur l’appareil. Seules les références citées sont affichées parmi les décisions retournées par le registre pour la session habilitée.
+
+Le numéro du PV signé dans le registre et le numéro de version de la copie chiffrée sont indépendants. La correspondance d’une référence ne prouve pas l’identité entre ces deux documents. Une autorisation retirée ou expirée peut coexister avec une exécution passée. « Non confirmé dans votre périmètre » ne permet pas de conclure à l’absence de la décision. Aucune écriture, signature ni exécution n’est réalisée par cette consultation.
