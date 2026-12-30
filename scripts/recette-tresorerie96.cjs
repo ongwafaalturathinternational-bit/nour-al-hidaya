@@ -36,6 +36,36 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   await init(WATFirebase.auth.currentUser,{exists:true,data:()=>({active:true,scopes:["finance.control.read"]})});
   downloadCsv=rows=>{window.csv=rows.map(row=>row.map(csvCell).join(";")).join("\n")};
  });
+ if(process.argv.includes("--book")){
+  await page.click("#bookPanel summary");
+  await page.selectOption("#bookYear","2025");
+  const view=page.locator("#bookView");
+  assert.match(await view.innerText(),/Débit 70 FCFA · Crédit 70 FCFA/);
+  assert.match(await view.innerText(),/2 opération.*exclue/);
+  await view.getByText("a · a",{exact:true}).click();
+  assert.match(await view.locator("section").innerText(),/Report 150 FCFA · solde signé 80 FCFA/);
+  await view.locator("section").getByText("Pièce",{exact:true}).click();
+  assert.equal(await page.evaluate(()=>selectedTransaction.transaction.id),"d");
+  await page.evaluate(()=>clearTransactionDetails());
+  await view.getByText(/Journal de travail/).click();
+  assert.equal(await view.locator(":scope > details tr").count(),4);
+  await page.selectOption("#bookYear","2024");
+  assert.match(await view.innerText(),/Débit 250 FCFA · Crédit 250 FCFA/);
+  assert.equal(await view.locator("section tr").count(),0);
+  const verdict=await page.evaluate(()=>{
+   const checks=[];
+   for(const pair of [[...transfers,transfers[0]],[{...transfers[0],amount:0}],[{...transfers[0],destinationAccountId:"a"}]]){
+    try{workingBook("2025","2025-12-31",accounts,transactions,pair);checks.push(false)}
+    catch(e){checks.push(/double|invalide/.test(e.message))}
+   }
+   return checks;
+  });
+  assert.deepEqual(verdict,[true,true,true]);
+  await page.evaluate(()=>init(null));
+  assert.equal(await view.textContent(),"");
+  console.log("PASS ouverture, report, balance, journal, grand livre, pièce, exclusions, doublons, session");
+  return;
+ }
  await page.click("#cashPanel summary");
  async function report(id){
   await page.selectOption("#cashAccount",id);

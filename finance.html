@@ -10,6 +10,9 @@
 <div id="message" class="message" role="status" aria-live="polite">Vérification de votre accès financier sécurisé…</div>
 <div id="app" hidden>
 <section id="ledgerArea" hidden>
+<details class="panel" id="bookPanel"><summary>Comptabilité de travail · partie double</summary>
+<p>Lecture seule. Aperçu de trésorerie hors plan officiel. Les contreparties à imputer et les reports cumulés restent provisoires. Aucun régime SMT ou SN appliqué, aucune écriture enregistrée.</p>
+<label>Exercice <select id="bookYear"></select></label><div id="bookView"></div></details>
 <details class="panel" id="cashPanel"><summary>Relevé de trésorerie par compte</summary>
 <p>Écritures validées du registre chargé, transferts compris. Les contributions en nature sont exclues. Ce relevé de gestion ne vaut pas certification.</p>
 <form class="grid2" id="cashPeriod"><label>Compte<select id="cashAccount" required></select></label>
@@ -404,7 +407,131 @@ function showTransactionDetails(t){if(!canRead||!user||!transactions.includes(t)
 // Lecture comparative uniquement. Aucun contrôle de clôture n'est produit par le navigateur.
 let ledgerConfirmed=false, ledgerLoad=0;
 const auditYear=$("auditYear"), auditOutput=$("auditOutput");
+// Pure projection over the authorized register. Unallocated sides are review buckets, never official account codes.
+function workingBook(year,until,accounts,transactions,transfers){
+ const requireBook=(ok,message)=>{if(!ok)throw Error(message)};
+ const add=(a,b)=>{const n=a+b;requireBook(Number.isSafeInteger(n),"Cumul hors limite.");return n};
+ const start=year+"-01-01",sources=new Set(),balances=new Map(),journal=[],exceptions=[];
+ const pending=label=>({label:"À imputer · "+label,review:true});
+ const opening=pending("ouverture"),income=pending("recettes"),expense=pending("dépenses");
+ const byId=new Map(accounts.map(a=>[a.id,a]));
+ requireBook(byId.size===accounts.length,"Identifiant de compte en double.");
+ const account=(id,date)=>{
+  const a=byId.get(id);
+  requireBook(a&&a.openingDate<=date,"Compte absent ou mouvement avant ouverture.");
+  return a;
+ };
+ const label=a=>a.review?a.label:[a.name,a.id].join(" · ");
+ function post(kind,source,date,lines){
+  const ref=kind+" · "+source.id;
+  requireBook(source.id&&!sources.has(ref),"Référence en double dans le registre.");
+  sources.add(ref);
+  let debit=0,credit=0;
+  const used=new Set();
+  for(const [a,dr,cr] of lines){
+   requireBook(a&&!used.has(a)&&[dr,cr].every(n=>Number.isSafeInteger(n)&&n>=0)&&((dr>0)!==(cr>0)),"Ligne comptable invalide.");
+   used.add(a);debit=add(debit,dr);credit=add(credit,cr);
+  }
+  requireBook(debit>0&&debit===credit,"Pièce déséquilibrée.");
+  const piece={kind,source,date,ref,lines:[],review:lines.some(([a])=>a.review)};
+  for(const [a,dr,cr] of lines){
+   if(!balances.has(a))balances.set(a,{label:label(a),prior:0,debit:0,credit:0,lines:[]});
+   const b=balances.get(a);
+   if(date<start)b.prior=add(b.prior,dr-cr);
+   else{
+    b.debit=add(b.debit,dr);b.credit=add(b.credit,cr);
+    const line={piece,account:b,debit:dr,credit:cr};
+    b.lines.push(line);piece.lines.push(line);
+   }
+  }
+  if(date>=start)journal.push(piece);
+ }
+ for(const a of accounts)if(a.openingDate<=until&&a.openingBalance){
+  post("Ouverture",a,a.openingDate,[[a,a.openingBalance,0],[opening,0,a.openingBalance]]);
+ }
+ for(const t of transactions){
+  if(t.status!=="validee"||t.date>until)continue;
+  if(t.paymentMethod==="nature"||!t.accountId){
+   if(t.date>=start)exceptions.push(t);
+   continue;
+  }
+  const a=account(t.accountId,t.date);
+  if(t.type==="recette")post("Recette",t,t.date,[[a,t.amount,0],[income,0,t.amount]]);
+  else post("Dépense",t,t.date,[[expense,t.amount,0],[a,0,t.amount]]);
+ }
+ for(const t of transfers)if(t.status==="validee"&&t.date<=until){
+  post("Transfert",t,t.date,[[account(t.destinationAccountId,t.date),t.amount,0],[account(t.sourceAccountId,t.date),0,t.amount]]);
+ }
+ const order=(a,b)=>a.date.localeCompare(b.date)||a.ref.localeCompare(b.ref);
+ journal.sort(order);
+ let debit=0,credit=0,prior=0,end=0;
+ for(const [a,b] of balances){
+  b.lines.sort((x,y)=>order(x.piece,y.piece));
+  b.net=b.prior;
+  for(const line of b.lines)line.balance=b.net=add(b.net,line.debit-line.credit);
+  prior=add(prior,b.prior);end=add(end,b.net);debit=add(debit,b.debit);credit=add(credit,b.credit);
+ }
+ requireBook(!prior&&!end&&debit===credit,"Balance déséquilibrée.");
+ return {debit,credit,balances,journal,exceptions};
+}
+const bookPanel=$("bookPanel"),bookYear=$("bookYear"),bookView=$("bookView");
+function showBook(){
+ bookView.replaceChildren();
+ const actor=user,epoch=financeSession,loadId=ledgerLoad,year=bookYear.value;
+ const live=()=>actor&&actor===user&&WATFirebase.auth.currentUser===actor&&epoch===financeSession&&loadId===ledgerLoad&&
+  bookPanel.open&&bookYear.value===year&&canRead&&canAccountsRead;
+ if(!live())return;
+ function el(parent,tag,text){const n=document.createElement(tag);n.textContent=text;parent.append(n);return n}
+ const note=t=>el(bookView,"p",t);
+ if(!ledgerConfirmed)return note("Actualisez en ligne pour confirmer le registre.");
+ const until=[todayLocal(),year+"-12-31"].sort()[0];
+ if(until<year+"-01-01"||!annualProjection(year))return note("Exercice indisponible ou registre incomplet.");
+ let book;
+ try{book=workingBook(year,until,accounts,transactions,transfers)}
+ catch(error){return note(error.message)}
+ for(const a of accounts)if((book.balances.get(a)?.net??0)!==accountComputedBalance(a.id,until))return note("Écart avec le solde de trésorerie. Consultation suspendue.");
+ function table(parent,headers){
+  const wrap=el(parent,"div","");wrap.style.overflowX="auto";
+  const tab=el(wrap,"table","");
+  const row=(fields,tag="td")=>{
+   const tr=tab.insertRow();return fields.map(v=>el(tr,tag,v));
+  };
+  row(headers,"th");return row;
+ }
+ function button(cell,title,fn){
+  const b=el(cell,"button",title);b.type="button";b.className="secondary small";
+  b.onclick=()=>{if(live()&&b.isConnected)fn()};
+ }
+ function source(cell,p){
+  if(p.kind==="Transfert")cell.append(transferDetails(p.source));
+  else if(p.kind==="Ouverture")el(cell,"span",p.source.openingReference||"Sans référence d’ouverture");
+  else button(cell,"Pièce",()=>showTransactionDetails(p.source));
+ }
+ note("Au "+dateLabel(until)+" · "+book.journal.length+" pièce(s) · Débit "+money(book.debit)+" · Crédit "+money(book.credit));
+ note(book.journal.filter(p=>p.review).length+" pièce(s) à imputer. "+book.exceptions.length+" opération(s) exclue(s) de la projection monétaire.");
+ for(const t of book.exceptions)button(bookView,(t.paymentMethod==="nature"?"Nature":"Sans compte")+" · "+t.id+" · "+money(t.amount),()=>showTransactionDetails(t));
+ el(bookView,"h3","Balance de travail · FCFA");
+ const summary=table(bookView,["Compte ou contrepartie","Report signé","Débit","Crédit","Solde débiteur","Solde créditeur"]);
+ const detail=el(bookView,"section","");detail.setAttribute("aria-live","polite");
+ for(const b of book.balances.values()){
+  const [first]=summary(["",b.prior,b.debit,b.credit,Math.max(0,b.net),Math.max(0,-b.net)]);
+  button(first,b.label,()=>{
+   detail.replaceChildren();el(detail,"h3","Grand livre de travail · "+b.label);
+   el(detail,"p","Report "+money(b.prior)+" · solde signé "+money(b.net));
+   const line=table(detail,["Date","Source","Débit","Crédit","Solde signé","Détail"]);
+   for(const l of b.lines)source(line([l.piece.date,l.piece.ref,l.debit,l.credit,l.balance,""])[5],l.piece);
+  });
+ }
+ const box=el(bookView,"details","");el(box,"summary","Journal de travail · mouvements de l’exercice");
+ box.ontoggle=()=>{
+  if(!live()||!box.open||box.children.length>1)return;
+  const row=table(box,["Date","Source","Débit","Crédit","FCFA","Détail"]);
+  for(const p of book.journal)source(row([p.date,p.ref,p.lines[0].account.label,p.lines[1].account.label,p.lines[0].debit,""])[5],p);
+ };
+}
+bookYear.onchange=bookPanel.ontoggle=showBook;
 function clearAudit(){
+ bookYear.replaceChildren();bookView.replaceChildren();
  resetCashReport();
  ledgerConfirmed=false;
  auditOutput.replaceChildren();
@@ -419,6 +546,9 @@ function prepareAudit(confirmed,previous){
  for(const group of [transactions,transfers,reconciliations])for(const item of group)years.add(String(item.date).slice(0,4));
  for(const year of [...years].filter(y=>typeof y==="string"&&/^\d{4}$/.test(y)).sort().reverse())auditYear.add(new Option(year,year));
  auditYear.value=years.has(previous)?previous:todayLocal().slice(0,4);
+ for(const a of accounts)years.add(String(a.openingDate).slice(0,4));
+ for(const y of [...years].filter(y=>/^\d{4}$/.test(y)&&y<=todayLocal().slice(0,4)).sort().reverse())bookYear.add(new Option(y,y));
+ if(bookPanel.open)showBook();
  if($("auditPanel").open)renderAudit();
 }
 function annualProjection(year){
