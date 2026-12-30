@@ -253,11 +253,11 @@ function postingOptions(t,a,allowed){
  if(!a||t.status!=="validee"||t.accountId!==a.id||!t.id||!t.evidenceRef?.trim?.()||
    (t.projectId&&!allowed.has(t.projectId))||!(a.type==="caisse"&&t.paymentMethod==="especes"||
     a.type==="banque"&&t.paymentMethod==="virement"||a.type==="mobile_money"&&t.paymentMethod==="mobile_money"))return [];
- if(t.type==="depense")return ["6011","6012","6013","6021","6022","6023","6041","6042","6043","6046","6047","6051","6052","6053","6054","6055","6056","6057","6058","6181","6183","636","4011"];
+ if(t.type==="depense")return ["4091","4093","4211","4212","6011","6012","6013","6021","6022","6023","6041","6042","6043","6046","6047","6051","6052","6053","6054","6055","6056","6057","6058","6181","6183","636","4011"];
  if(t.type!=="recette")return [];
  if(t.category==="don")return ["7041","7042","475"];
  if(t.category==="subvention")return ["711","713","718","4732"];
- if(t.category==="vente")return ["7051","7052","7053","7054","7055","412"];
+ if(t.category==="vente")return ["4192","7051","7052","7053","7054","7055","412"];
  return [];
 }
 
@@ -658,6 +658,52 @@ function giftProject(t,allowed){
     !t.projectId||typeof t.evidenceRef!=="string"||!t.evidenceRef.trim())return;
  return allowed.get(t.projectId);
 }
+function allocationLines(t,a,allowed,parts){
+ if(!Array.isArray(parts)||!parts.length||parts.length>12)throw Error("Choisissez une à douze lignes.");
+ const codes=postingOptions(t,a,allowed),seen=new Set();
+ let total=0;
+ for(const p of parts){
+  if(!codes.includes(p.code)||seen.has(p.code)||!Number.isSafeInteger(p.amount)||p.amount<=0)throw Error("Compte incompatible, en double ou montant invalide.");
+  seen.add(p.code);total+=p.amount;
+ }
+ if(total!==t.amount)throw Error("La somme doit égaler le montant de la pièce.");
+}
+function splitEditor(parent,t,a,allowed,choices,state,live,el,button){
+ const box=el(parent,"details",""),prior=choices.get(t);
+ const versions=Array.isArray(prior)?prior:[];
+ el(box,"summary",versions.length?"Corriger la ventilation · "+versions.length:"Ventiler la pièce");
+ const codes=postingOptions(t,a,allowed);
+ const rows=el(box,"div",""),status=el(box,"p","");
+ status.setAttribute("role","status");
+ function add(part){
+  if(rows.children.length>=12)return;
+  const line=el(rows,"div",""),field=el(line,"select",""),amount=el(line,"input","");
+  field.setAttribute("aria-label","Compte de ventilation");
+  field.add(new Option("Choisir le compte",""));
+  for(const code of codes)field.add(new Option(code+" · "+planAccount(code).name,code));
+  amount.type="number";amount.min="1";amount.max=t.amount;amount.autocomplete="off";amount.setAttribute("aria-label","Part en FCFA");
+  if(part){field.value=part.code;amount.value=part.amount}
+  button(line,"Enlever la ligne",()=>line.remove());
+ }
+ const original=versions.at(-1)?.parts||(prior?[{code:prior,amount:t.amount}]:[null,null]);
+ for(const part of original)add(part);
+ button(box,"Ajouter une ligne",()=>add());
+ const reason=el(box,"input","");reason.placeholder=prior?"Motif de correction obligatoire":"Motif de ventilation";reason.autocomplete="off";reason.maxLength=120;
+ button(box,prior?"Contrepasser et remplacer":"Appliquer la ventilation",()=>{
+  if(!live()||!box.isConnected)return;
+  const parts=[...rows.children].map(line=>({code:line.querySelector("select").value,amount:line.querySelector("input").valueAsNumber}));
+  try{
+   allocationLines(t,a,allowed,parts);
+   const note=reason.value.trim();
+   if(prior&&note.length<4)throw Error("Indiquez le motif de la correction.");
+   const history=versions.length?[...versions]:prior?[{parts:original,note:"Imputation initiale"}]:[];
+   if(history.length>=20)throw Error("Limite de corrections atteinte.");
+   if(history.length&&JSON.stringify(parts)===JSON.stringify(original))throw Error("Aucun changement.");
+   history.push({parts,note,at:new Date().toISOString()});
+   choices.set(t,history);state.postings=true;showBook(choices,state);
+  }catch(e){status.textContent=e.message}
+ });
+}
 function workingBook(year,until,accounts,transactions,transfers,choices=new Map(),allowed=new Map()){
  const [charge,gift,exceptional,received]=["654","7542","832","8415"].map(planAccount);
  const gifts=new Map(),linked=new Map();
@@ -682,8 +728,8 @@ function workingBook(year,until,accounts,transactions,transfers,choices=new Map(
   const code=cashCode(a);
   return [code,code?planAccount(code).name:"",a.name,a.id].filter(Boolean).join(" · ");
  };
- function post(kind,source,date,lines){
-  const ref=kind+" · "+source.id;
+ function post(kind,source,date,lines,step=0,reverse=false,note="",at=""){
+  const base=kind+" · "+source.id,ref=base+(step?" · "+(reverse?"Contrepassation ":"Révision ")+step:"");
   requireBook(source.id&&!sources.has(ref),"Référence en double dans le registre.");
   sources.add(ref);
   let debit=0,credit=0;
@@ -693,8 +739,9 @@ function workingBook(year,until,accounts,transactions,transfers,choices=new Map(
    used.add(a);debit=add(debit,dr);credit=add(credit,cr);
   }
   requireBook(debit>0&&debit===credit,"Pièce déséquilibrée.");
-  const piece={kind,source,date,ref,lines:[],review:lines.some(([a])=>a.review)};
-  for(const [a,dr,cr] of lines){
+  const piece={kind,source,date,ref,base,step,reverse,note,at,lines:[],review:lines.some(([a])=>a.review)};
+  for(const [a,d,c] of lines){
+   const dr=reverse?-d:d,cr=reverse?-c:c;
    if(!balances.has(a))balances.set(a,{label:label(a),prior:0,debit:0,credit:0,lines:[]});
    const b=balances.get(a);
    if(date<start)b.prior=add(b.prior,dr-cr);
@@ -723,11 +770,26 @@ function workingBook(year,until,accounts,transactions,transfers,choices=new Map(
   }
   const a=account(t.accountId,t.date);
   const selected=t.date>=start&&choices.get(t);
-  if(selected&&postingOptions(t,a,allowed).includes(selected)){
-   if(!linked.has(selected))linked.set(selected,planAccount(selected));
-   const other=linked.get(selected);
-   if(t.type==="recette")post("Recette",t,t.date,[[a,t.amount,0],[other,0,t.amount]]);
-   else post("Dépense",t,t.date,[[other,t.amount,0],[a,0,t.amount]]);
+  if(Array.isArray(selected)||selected&&postingOptions(t,a,allowed).includes(selected)){
+   const history=Array.isArray(selected)?selected:[{parts:[{code:selected,amount:t.amount}]}];
+   requireBook(history.length>0&&history.length<=20,"Historique invalide.");
+   const receipt=t.type==="recette",kind=receipt?"Recette":"Dépense";
+   let previous;
+   for(const [index,version] of history.entries()){
+    const {parts,note,at}=version;
+    allocationLines(t,a,allowed,parts);
+    const others=parts.map(({code,amount})=>{
+     if(!linked.has(code))linked.set(code,planAccount(code));
+     return receipt?[linked.get(code),0,amount]:[linked.get(code),amount,0];
+    });
+    const lines=receipt?[[a,t.amount,0],...others]:[...others,[a,0,t.amount]];
+    if(previous){
+     requireBook(typeof note==="string"&&note.trim().length>=4,"Correction sans motif.");
+     post(kind,t,t.date,previous,2*index-1,true,note,at);
+    }
+    post(kind,t,t.date,lines,2*index,false,note,at);
+    previous=lines;
+   }
    continue;
   }
   if(t.type==="recette"){
@@ -740,7 +802,7 @@ function workingBook(year,until,accounts,transactions,transfers,choices=new Map(
  for(const t of transfers)if(t.status==="validee"&&t.date<=until){
   post("Transfert",t,t.date,[[account(t.destinationAccountId,t.date),t.amount,0],[account(t.sourceAccountId,t.date),0,t.amount]]);
  }
- const order=(a,b)=>a.date.localeCompare(b.date)||a.ref.localeCompare(b.ref);
+ const order=(a,b)=>a.date.localeCompare(b.date)||a.base.localeCompare(b.base)||a.step-b.step;
  journal.sort(order);
  let debit=0,credit=0,prior=0,end=0;
  for(const [a,b] of balances){
@@ -844,11 +906,11 @@ function showBook(choices=new Map(),state={}){
   }
  }
  const register=new Map(accounts.map(a=>[a.id,a]));
- const eligibleSources=book.journal.filter(p=>["Dépense","Recette"].includes(p.kind)&&postingOptions(p.source,register.get(p.source.accountId),allowed).length);
+ const eligibleSources=book.journal.filter(p=>!p.step&&["Dépense","Recette"].includes(p.kind)&&postingOptions(p.source,register.get(p.source.accountId),allowed).length);
  if(eligibleSources.length){
   const panel=el(bookView,"details","");el(panel,"summary","Achats et recettes · imputer les pièces");
   panel.open=!!state.postings;
-  el(panel,"p","Simulation par pièce simple uniquement, après contrôle du justificatif. Pour un règlement déjà comptabilisé, vérifiez la dette ou la créance avant de choisir un tiers. Laissez en attente les opérations à ventiler, fiscalisées, immobilisées ou incertaines. Aucun stock modifié.");
+  el(panel,"p","Simulation par pièce simple uniquement, après contrôle du justificatif. Pour un règlement déjà comptabilisé, vérifiez la dette ou la créance avant de choisir un tiers. Ventilez uniquement les montants justifiés. Laissez en attente les opérations fiscalisées, immobilisées ou incertaines. Aucun stock modifié.");
   const row=table(panel,["Pièce","Projet","Justificatif","Montant","Contrepartie"]);
   for(const p of eligibleSources){
    const t=p.source;
@@ -857,14 +919,26 @@ function showBook(choices=new Map(),state={}){
    const field=el(cells[4],"select","");field.setAttribute("aria-label","Imputation "+t.id);
    field.add(new Option("À imputer",""));
    for(const k of postingOptions(t,register.get(t.accountId),allowed))field.add(new Option(k+" · "+planAccount(k).name,k));
-   field.value=choices.get(t)||"";
+   if(Array.isArray(choices.get(t))){
+    field.add(new Option("Ventilation appliquée","split"));field.value="split";field.disabled=true;
+   }else field.value=choices.get(t)||"";
+   splitEditor(cells[4],t,register.get(t.accountId),allowed,choices,state,live,el,button);
    field.onchange=()=>{
     if(!live()||!field.isConnected)return;
     state.postings=true;choices.set(t,field.value);showBook(choices,state);
    };
   }
  }
- invoiceCheck(bookView,live,book.journal,el);
+ invoiceCheck(bookView,live,book.journal.filter(p=>!p.step),el);
+ const openingBox=el(bookView,"details","");el(openingBox,"summary","À-nouveaux · "+year);
+ el(openingBox,"p","Reports calculés sur les opérations antérieures visibles. Les contreparties en attente nécessitent la balance de clôture validée. Aucune clôture générée.");
+ const openingRow=table(openingBox,["Compte","Débit au 1er janvier","Crédit au 1er janvier"]);
+ let od=0,oc=0;
+ for(const b of book.balances.values())if(b.prior){
+  const d=Math.max(0,b.prior),c=Math.max(0,-b.prior);
+  od+=d;oc+=c;openingRow([b.label,money(d),money(c)]);
+ }
+ openingRow(["Total des reports",money(od),money(oc)]);
  el(bookView,"h3","Balance de travail · FCFA");
  const summary=table(bookView,["Compte ou contrepartie","Ouverture D","Ouverture C","Débit","Crédit","Solde débiteur","Solde créditeur"]);
  const detail=el(bookView,"section","");detail.setAttribute("aria-live","polite");
@@ -881,7 +955,8 @@ function showBook(choices=new Map(),state={}){
  box.ontoggle=()=>{
   if(!live()||!box.open||box.children.length>1)return;
   const row=table(box,["Date","Source","Débit","Crédit","FCFA","Détail"]);
-  for(const p of book.journal)source(row([p.date,p.ref,p.lines[0].account.label,p.lines[1].account.label,p.lines[0].debit,""])[5],p);
+  const format=(p,key)=>p.lines.filter(l=>l[key]).map(l=>l.account.label+" ("+money(l[key])+")").join(" / ");
+  for(const p of book.journal)source(row([p.date,[p.ref,p.note,p.at].filter(Boolean).join(" · "),format(p,"debit"),format(p,"credit"),p.lines.reduce((n,l)=>n+l.debit,0),""])[5],p);
  };
 }
 bookYear.onchange=bookPanel.ontoggle=()=>showBook();

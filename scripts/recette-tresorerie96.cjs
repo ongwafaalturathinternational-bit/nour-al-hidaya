@@ -36,7 +36,7 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   await init(WATFirebase.auth.currentUser,{exists:true,data:()=>({active:true,scopes:["finance.control.read"]})});
   downloadCsv=rows=>{window.csv=rows.map(row=>row.map(csvCell).join(";")).join("\n")};
  });
- if(process.argv.includes("--posting")||process.argv.includes("--commitments")){
+ if(process.argv.includes("--split")||process.argv.includes("--posting")||process.argv.includes("--commitments")){
   await page.evaluate(async()=>{
    const tx={...store.financeTransactions[1],accountId:"b",paymentMethod:"virement",projectId:"r",category:"logistique",evidenceRef:"fictif"};
    store.projects=[{id:"r",name:"Ramadan"},{id:"s",name:"Tabaski"}];
@@ -78,6 +78,31 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   assert.doesNotMatch(await report.innerText(),/inconnu/);
   assert.equal(await view.locator('[aria-label^="Imputation "]').count(),3);
   await view.getByText(/Achats et recettes ·/).click();
+  if(process.argv.includes("--split")){
+   const split=view.getByLabel("Imputation achat",{exact:true}).locator("..").locator("details");
+   await split.locator("summary").click();
+   const amounts=split.getByLabel("Part en FCFA"),codes=split.getByLabel("Compte de ventilation");
+   await codes.nth(0).selectOption("6041");await codes.nth(1).selectOption("4091");
+   await amounts.nth(0).fill("12");await amounts.nth(1).fill("17");
+   await split.getByText("Appliquer la ventilation").click();
+   assert.match(await split.innerText(),/somme doit/);
+   await amounts.nth(1).fill("18");await split.getByText("Appliquer la ventilation").click();
+   await split.locator("summary").click();await amounts.nth(0).fill("15");await amounts.nth(1).fill("15");
+   await split.getByText("Contrepasser et remplacer").click();
+   assert.match(await split.innerText(),/Indiquez le motif/);
+   await split.getByPlaceholder("Motif de correction obligatoire").fill("Clé rectifiée");
+   await split.getByText("Contrepasser et remplacer").click();
+   await view.getByText(/Journal de travail/).click();
+   await view.getByText(/Contrepassation 1/).waitFor();
+   assert.match(await view.innerText(),/Débit 220 FCFA · Crédit 220 FCFA/);
+   assert.match(await view.innerText(),/Clé rectifiée/);
+   assert.equal(await view.getByLabel("Imputation achat",{exact:true}).count(),1);
+   await view.getByRole("button",{name:/^4091 ·/}).click();
+   assert.match(await view.locator("section").innerText(),/solde signé 15 FCFA/);
+   await view.getByText(/À-nouveaux/).click();
+   assert.match(await view.innerText(),/Total des reports\s+250 FCFA\s+250 FCFA/);
+   console.log("OK · reports, ventilation, refus déséquilibre, correction motivée, journal et grand livre");return;
+  }
   for(const [id,key] of [["achat","6011"],["stock","6041"],["don","7041"]]){
    await view.getByLabel("Imputation "+id).selectOption(key);
    assert.equal(await view.getByRole("button",{name:new RegExp("^"+key+" ·")}).count(),1);
