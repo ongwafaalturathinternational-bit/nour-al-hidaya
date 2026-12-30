@@ -1563,9 +1563,57 @@ function revisionList(u){
  return `<section class="card"><h3>${workLabel("Leçons à revoir","Lessons to revisit","دروس للمراجعة")}</h3>
  ${retry.map(n=>`<button type="button" class="btn ghost full" data-a="lesson" data-v="${n}">${esc(Lx(n).title)} · ${results[n].s}/${results[n].t}</button>`).join("")}</section>`;
 }
+function ownLessonAccess(u){
+ const auth=window.WATFirebase?.auth?.currentUser;
+ return !DEMO_MODE&&u?.by==="firebase"&&S.role==="apprenant"&&u.id===S.cur&&auth?.emailVerified&&auth.uid===u.id;
+}
+function privateFollowUp(u){
+ if(!ownLessonAccess(u))return "";
+ const l=workLabel;
+ const byLesson=new Map(AVAIL.map(n=>[n,[]]));
+ for(const item of S.subs){
+  if(item.u!==u.id||typeof item.text!=="string")continue;
+  byLesson.get(workLesson(item.hw))?.push(item);
+ }
+ let waiting;
+ try{
+  waiting=new Set(readProgressQueue(u.id,true).map(x=>Number(x.lessonId)));
+  for(const {data} of readLearningQueue(u.id,true)){
+   const n=data.kind==="submission"?workLesson(data.itemId):Number(data.itemId);
+   if(AVAIL.includes(n))waiting.add(n);
+  }
+ }catch{waiting=null}
+ const lessons=AVAIL.map(n=>{
+  const k=u.id+":"+n,L=Lx(n),entries=byLesson.get(n);
+  const checked=new Set(Array.isArray(S.practice[k])?S.practice[k]:[]);
+  const tasks=L.practice.filter((_,i)=>!checked.has(i));
+  const note=typeof S.reflect[k]==="string"&&S.reflect[k].trim().length>0;
+  const result=S.done[u.id]?.[n];
+  if(!entries.length&&!note&&tasks.length===L.practice.length&&!result&&!waiting?.has(n))return "";
+  const step=(part,title)=>`<button type="button" class="btn ghost full" data-a="resumeStudy" data-v="${n}-${part}">${title}</button>`;
+  return `<details class="card"><summary>${esc(L.title)} · ${l("Pratiques","Practices","التطبيقات")} ${L.practice.length-tasks.length}/${L.practice.length}</summary>
+   ${waiting?.has(n)?`<p class="note">${l("En attente de synchronisation","Awaiting sync","في انتظار المزامنة")}</p>`:""}
+   ${tasks.length?`<ul>${tasks.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:""}
+   ${step(4,l("Mettre à jour mes pratiques","Update my practices","تحديث تطبيقاتي"))}
+   ${step(3,note?l("Reprendre ma réflexion","Resume my reflection","متابعة تأملي"):l("Commencer ma réflexion","Start my reflection","بدء تأملي"))}
+   ${step(6,result?l("Refaire le quiz","Retry quiz","إعادة الاختبار"):l("Faire le quiz","Take quiz","بدء الاختبار"))}
+   <p>${l("Versions privées","Private versions","النسخ الخاصة")} · ${entries.length}</p>
+   ${entries.map(x=>`<button type="button" class="btn ghost full" data-personal-work="${esc(x.hw)}">${l("Réviser","Revise","مراجعة")} · ${esc(x.date)} · ${esc(x.hw.slice(-6))}</button>`).join("")}
+   <button type="button" class="btn full" data-personal-work data-work-lesson="${n}">${l("Écrire un nouveau travail privé","Write a new private response","كتابة عمل خاص جديد")}</button></details>`;
+ }).join("");
+ return lessons?`<section><h3>${l("Mon suivi personnel","My study follow-up","متابعتي الشخصية")}</h3>
+ <p class="muted small">${l("Ces travaux ne sont pas remis au formateur.","These responses are not submitted to a teacher.","لا تُرسل هذه الأعمال إلى المعلّم.")}</p>
+ ${waiting===null?l("État de synchronisation indisponible.","Sync status unavailable.","حالة المزامنة غير متاحة."):""}${lessons}</section>`:"";
+}
+function resumeStudy(value){
+ if(!ownLessonAccess(me())||!/^\d+-(3|4|6)$/.test(value))return false;
+ const [n,step]=value.split("-").map(Number);
+ if(!AVAIL.includes(n))return false;
+ startLesson(n);R.lesson.step=step;
+}
 function vProgres(){
  const u=me(),as=assid(u.id),r=readiness(u.id),v=S.val[u.id];
- return `<h2>Mes progrès</h2>${progress124()}${revisionList(u)}<div class="kpis"><div class="kpi"><span class="lbl">Leçons</span><b>${lessonsDone(u.id)}/${AVAIL.length}</b></div><div class="kpi"><span class="lbl">Présence</span><b>${as===null?"—":as+" %"}</b></div></div>
+ return `<h2>Mes progrès</h2>${progress124()}${revisionList(u)}${privateFollowUp(u)}<div class="kpis"><div class="kpi"><span class="lbl">Leçons</span><b>${lessonsDone(u.id)}/${AVAIL.length}</b></div><div class="kpi"><span class="lbl">Présence</span><b>${as===null?"—":as+" %"}</b></div></div>
  <div class="card"><h3>Pour obtenir l’attestation du niveau 1</h3><div class="list" style="margin-top:10px;gap:8px">${r.items.map(i=>`<div class="chk-row"><span class="tag ${i[1]?"ok":""}">${i[1]?"✓":"…"}</span><span class="sp">${i[0]}<br><span class="muted small">${i[2]}</span></span></div>`).join("")}<div class="chk-row"><span class="tag ${v?"ok":""}">${v?"✓":"…"}</span><span class="sp">Validation par le formateur</span></div></div>
  ${v?`<button class="btn gold full" style="margin-top:12px" data-a="attest" data-v="${u.id}">Voir mon attestation</button>`:""}</div>
  <div class="card"><h3>Mon avis sur ce module</h3><p class="small muted" style="margin:2px 0 8px">Un geste suffit : cela aide l’ONG à améliorer les cours.</p><div class="row" style="gap:6px">${[1,2,3,4,5].map(n=>`<button class="btn ghost sm sp" data-a="sat" data-v="${n}" aria-label="${n} sur 5">${"★".repeat(n)}</button>`).join("")}</div></div>`}
@@ -1581,7 +1629,7 @@ function lessonView(){
  if(step===1)b=`<div class="prose">${L.text.map(([h,p])=>`${h?`<h3>${esc(h)}</h3>`:""}${p.split("\n").map(x=>`<p style="margin-bottom:${p.includes("\n")?4:10}px">${esc(x)}</p>`).join("")}`).join("")}</div>`;
  if(step===2)b=`<div class="verse"><div class="ar">${L.verse.ar}</div><div class="fr">${esc(L.verse.fr)}</div><div class="ref">${esc(L.verse.ref)}</div><button class="audio" data-a="audio">▶ Écouter</button></div><div class="note" style="margin-top:2px">Le texte arabe est repris des livrets de l’ONG. L’audio de récitation sera fourni par l’ONG (voix et droits à valider) ; la lecture suivie mot à mot est prévue dans la version finale.</div>`;
  if(step===3){const v=S.reflect[CUR()+":"+id]||"";b=`<div class="card" style="background:var(--gold-soft)"><div class="lbl">Pause réflexion</div>${L.reflect.map(q=>`<p class="prose" style="margin:8px 0 0">${esc(q)}</p>`).join("")}</div><label class="lbl" for="refl">Mes notes (visibles de moi seul)</label><textarea id="refl" data-a="refl" maxlength="5000" placeholder="Facultatif">${esc(v)}</textarea>`}
- if(step===4){const c=S.practice[CUR()+":"+id]||[];b=`<div class="lbl">Cette semaine, je fais…</div>${L.practice.map((p,i)=>`<label class="chk prac ${c.includes(i)?"on":""}"><input type="checkbox" data-a="prac" data-v="${i}" ${c.includes(i)?"checked":""}><span>${esc(p)}</span></label>`).join("")}<div class="small muted">Votre parrain ou votre marraine verra ce que vous avez coché.</div>`}
+ if(step===4){const c=S.practice[CUR()+":"+id]||[];b=`<div class="lbl">Cette semaine, je fais…</div>${L.practice.map((p,i)=>`<label class="chk prac ${c.includes(i)?"on":""}"><input type="checkbox" data-a="prac" data-v="${i}" ${c.includes(i)?"checked":""}><span>${esc(p)}</span></label>`).join("")}<div class="small muted">${DEMO_MODE?"Votre parrain ou votre marraine verra ce que vous avez coché.":workLabel("Ces choix restent dans votre espace personnel.","These choices stay in your own space.","تبقى هذه الاختيارات في مساحتك الشخصية.")}</div>`}
  if(step===5)b=`<div class="card" style="background:var(--ok-soft)"><div class="lbl" style="color:var(--ok)">À retenir</div>${L.retain.map(r=>`<div class="chk-row" style="margin-top:8px"><span style="color:var(--ok);font-weight:700">✓</span><span>${esc(r)}</span></div>`).join("")}</div>`;
  if(step===6)b=quizView();
  const q=R.lesson.q,last=step===6;
@@ -2466,6 +2514,7 @@ finishLearner,
    if(window.WATFirebase&&WATFirebase.ready)await WATFirebase.auth.signOut()}catch(e){console.error(e);toast("Déconnexion impossible. Réessayez.");return}S.role=null;S.access=null;save();location.assign("./index.html#connexion")},
  tab(v){R.tab=v;R.newhw=false},
  back(){R.lesson=R.hw=R.attest=R.learner=null;R.cl=null;R.rl=false;R.cf=null;R.report=false;R.hwu=null},
+ resumeStudy,
  lesson(v){startLesson(+v)},
  hw(v){R.hw=v},
  prev(){R.lesson.step--},
