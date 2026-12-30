@@ -201,6 +201,70 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   assert.equal(await report.count(),0);
   console.log("OK · enveloppes concurrentes, justificatifs, projets autorisés, achats, don et règlement fournisseur");return;
  }
+ if(process.argv.includes("--bank-file")){
+  await page.click("#cashPanel summary");
+  await page.selectOption("#cashAccount","b");
+  await page.fill("#cashFrom","2025-02-01");
+  async function open(end){
+   await page.fill("#cashUntil",end);await page.click("#cashPeriod button");
+   await page.getByText("Pointage détaillé du relevé externe").click();
+   await page.getByText("Conserver ou reprendre le pointage chiffré").click();
+  }
+  await open("2025-03-31");
+  await page.getByLabel("Solde initial externe").fill("100");
+  await page.getByLabel("Solde final externe").fill("140");
+  await page.getByLabel("Lignes du relevé externe").fill("2025-02-02;TEST-X;20\n2025-03-02;TEST-Y;20");
+  await page.getByText("Comparer les mouvements").click();
+  const selects=page.locator("#cashReport select");
+  await selects.first().selectOption("0");
+  const phrase=require("node:crypto").randomUUID(),input=page.getByLabel("Phrase du pointage");
+  await input.fill(phrase);
+  const download=page.waitForEvent("download");
+  await page.getByText("Enregistrer le pointage chiffré").click();
+  const buffer=fs.readFileSync(await (await download).path());
+  assert(!buffer.includes("TEST-X"));
+  async function read(){
+   await input.fill(phrase);
+   await page.getByLabel("Pointage chiffré",{exact:true}).setInputFiles({name:"test.watb",mimeType:"application/octet-stream",buffer});
+   await page.getByText("Restaurer le pointage").click();
+  }
+  await open("2025-03-30");await read();await page.getByText(/Opération refusée/).waitFor();
+  await open("2025-03-31");page.once("dialog",d=>d.accept());await read();
+  await page.getByText(/Pointage restauré/).waitFor();
+  assert.equal(await selects.first().inputValue(),"0");
+  assert.equal(await selects.last().inputValue(),"");
+  console.log("OK · fichier chiffré, refus hors période, reprise du lien manuel et du reliquat");return;
+ }
+ if(process.argv.includes("--bank")){
+  await page.click("#cashPanel summary");
+  await page.selectOption("#cashAccount","b");
+  await page.fill("#cashFrom","2025-02-01");
+  await page.fill("#cashUntil","2025-03-31");
+  await page.click("#cashPeriod button");
+  const box=page.locator("#cashReport details").filter({hasText:"Pointage détaillé"});
+  await box.locator(":scope > summary").click();
+  await box.getByLabel("Solde initial externe").fill("100");
+  await box.getByLabel("Solde final externe").fill("140");
+  const lines=box.locator("textarea"),compare=box.getByText("Comparer les mouvements");
+  await lines.fill("2025-02-29;INV;40");await compare.click();
+  assert.match(await box.innerText(),/Date ou référence invalide/);
+  await lines.fill("2025-02-01;v;20\n2025-03-01;V;20");await compare.click();
+  assert.match(await box.innerText(),/en double/);
+  await lines.fill("2025-02-01;v;20");await compare.click();
+  assert.match(await box.innerText(),/incohérent/);
+  await lines.fill("2025-02-01;v;20\n2025-03-02;=DIFF;20");await compare.click();
+  assert.match(await box.innerText(),/Pointés 1.*WAT seul 1.*Écart final 0 FCFA.*À examiner/);
+  const second=box.locator("select").nth(1);
+  assert.equal(await second.locator('option[value="0"]').evaluate(o=>o.disabled),true);
+  await second.selectOption("1");
+  assert.match(await box.innerText(),/Pointés 2.*WAT seul 0/);
+  await box.getByText("Exporter le pointage CSV").click();
+  const csv=await page.evaluate(()=>window.csv);
+  assert.ok(csv.includes("'=DIFF")&&csv.includes("Manuel")&&csv.includes("Transfert w"));
+  await lines.fill("");
+  assert.equal(await box.locator("select").count(),0);
+  console.log("OK · pointage automatique, date décalée, doublon, soldes, CSV et invalidation");return;
+ }
  if(process.argv.includes("--carry")){
   const results=await page.evaluate(async()=>{
    canProjectsRead=true;
