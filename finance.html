@@ -1214,6 +1214,59 @@ function bookVault(parent,actor,year,until,allowed,choices,state,live,el,button)
  button(panel,"Restaurer le dossier",()=>run(true));
  button(panel,"Reprendre les soldes du dossier "+(Number(year)-1),()=>run(true,true));
 }
+function reviewYear(book,cash){
+ const checked=n=>{if(!Number.isSafeInteger(n))throw Error("Cumul annuel hors limite.");return n};
+ const groups={6:0,7:0,8:0},pending=[],lines=[],latest=new Map();
+ let opening=0,closing=0,receipts=0,payments=0,initial=0;
+ for(const [account,b] of book.balances){
+  if(cash.get(account.id)===account){
+   opening=checked(opening+b.prior);closing=checked(closing+b.net);
+  }else if(account.review){
+   if(b.prior||b.debit||b.credit)pending.push(b);
+  }else if(/^[678]/.test(account.id)){
+   const movement=checked(b.credit-b.debit);
+   groups[account.id[0]]=checked(groups[account.id[0]]+movement);
+   lines.push([b.label,b.debit,b.credit,movement]);
+  }
+ }
+ for(const p of book.journal)if(!p.reverse)latest.set(p.base,p);
+ const issues=[];
+ for(const p of latest.values()){
+  const t=p.source;
+  if(p.kind==="Ouverture")initial=checked(initial+t.openingBalance);
+  if(p.kind==="Recette")receipts=checked(receipts+t.amount);
+  if(p.kind==="Dépense")payments=checked(payments+t.amount);
+  const ref=p.kind==="Transfert"?t.reference:p.kind==="Ouverture"?t.openingReference:t.evidenceRef;
+  const reasons=[];
+  if(p.review)reasons.push("Imputation provisoire");
+  if(!ref?.trim())reasons.push("Référence absente");
+  if(p.step)reasons.push("Correction à examiner");
+  if(reasons.length)issues.push([p,reasons.join(" · ")]);
+ }
+ const change=checked(receipts-payments);
+ if(checked(checked(opening+initial)+change)!==closing)throw Error("Variation de trésorerie non rapprochée.");
+ const partial=checked(checked(groups[6]+groups[7])+groups[8]);
+ return {groups,lines,pending,issues,partial,opening,closing,change,receipts,payments,initial};
+}
+function reviewPanel(root,book,cash,year,until,el,table,source){
+ const box=el(root,"details","");el(box,"summary","Révision annuelle · "+year+" au "+until);
+ let r;
+ try{r=reviewYear(book,cash)}catch(e){el(box,"p",e.message);return}
+ el(box,"p","Contrôle de travail sur les seules données accessibles. Les virements internes et les apports en nature ne modifient pas les flux monétaires. Les comptes ouverts en cours de période sont isolés.");
+ const flow=table(box,["Reports","Ouvertures","Encaissements","Décaissements","Variation hors ouvertures","Solde rapproché au registre"]);
+ flow([r.opening,r.initial,r.receipts,r.payments,r.change,r.closing].map(money));
+ el(box,"h4","Contributions des comptes de gestion imputés");
+ const lines=table(box,["Compte","Débit","Crédit","Crédit moins débit"]);
+ for(const [label,...values] of r.lines)lines([label,...values.map(money)]);
+ el(box,"p","Solde partiel des mouvements des classes 6, 7 et 8 · "+money(r.partial)+". Hors rubriques à imputer et opérations exclues. Aucun résultat définitif ni affectation.");
+ el(box,"h4","Points à examiner");
+ const reserves=table(box,["Rubrique provisoire","Report signé","Débit","Crédit"]);
+ for(const b of r.pending)reserves([b.label,money(b.prior),money(b.debit),money(b.credit)]);
+ el(box,"p",r.issues.length+" pièce(s) à examiner · "+book.exceptions.length+" opération(s) exclue(s). Une référence seule ne démontre pas la validité du justificatif.");
+ const issues=table(box,["Date","Source","Motif","Original ou référence"]);
+ for(const [p,reason] of r.issues)source(issues([p.date,p.base,reason,""])[3],p);
+ for(const t of book.exceptions)source(issues([t.date,t.id,t.paymentMethod==="nature"?"Nature non imputée":"Compte absent",""])[3],{source:t});
+}
 function showBook(choices=new Map(),state={}){
  bookView.replaceChildren();
  const actor=user,epoch=financeSession,loadId=ledgerLoad,year=bookYear.value;
@@ -1334,6 +1387,7 @@ function showBook(choices=new Map(),state={}){
    };
   }
  }
+ reviewPanel(bookView,book,register,year,until,el,table,source);
  if(canProjectsRead)openingPanel(bookView,year,until,allowed,choices,state,live,el,table,button,book);
  invoiceCheck(bookView,live,book.journal.filter(p=>!p.step),el);
  const openingBox=el(bookView,"details","");el(openingBox,"summary","À-nouveaux · "+year);
