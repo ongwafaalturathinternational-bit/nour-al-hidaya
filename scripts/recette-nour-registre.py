@@ -46,6 +46,8 @@ def exercise(pw, profile, width, height, links=False, monthly=False):
     other=dict(missed,sessionId="2"*64,status="excused")
     lookup=["normal"]
     available=SCOPES+(["learning.enrollments.review","learning.enrollments.decide"] if links else [])
+    receipts="--receipt" in __import__("sys").argv
+    if receipts: available=available+["learning.beneficiaries.create"]
     mock=MOCK.replace(json.dumps(SCOPES),json.dumps(available))
     denied = [True]
     def intercept(route):
@@ -56,6 +58,16 @@ def exercise(pw, profile, width, height, links=False, monthly=False):
         if f"{url.scheme}://{url.netloc}" != ORIGIN:
             return route.abort()
         p = url.path
+        if receipts and p=="/api/learning/registrations/assisted-intake" and request.method=="POST":
+            writes.append(request.post_data_json)
+            if len(writes)==1:return route.abort("internetdisconnected")
+            return route.fulfill(json=dict(enrollmentId=LEARNER,status="pending"))
+        if receipts and p=="/api/learning/groups/"+GROUP+"/enrollments" and request.method=="GET":
+            cursors.append(url.query)
+            if denied[0]:return route.fulfill(status=403,json={})
+            if not url.query:return route.fulfill(json=dict(enrollments=[],after="next"))
+            assert url.query=="after=next"
+            return route.fulfill(json=dict(enrollments=RESPONSE["attendanceLearners"],after=None))
         if monthly and p=="/api/learning/enrollments/"+LEARNER+"/attendance":
             if followup:
                 return route.fulfill(json={"records":[missed,other,dict(missed,sessionId="3"*64,status="present",sessionDate="2027-01-02")],"after":"a"*64})
@@ -115,6 +127,37 @@ def exercise(pw, profile, width, height, links=False, monthly=False):
         p.locator("#office-session-register").wait_for(state="visible")
         return p
     try:
+        if receipts:
+            page=new_page()
+            page.set_default_timeout(4000)
+            intake=page.locator("[data-action=intake]")
+            for name,value in dict(displayName="RECETTE NOUR",operationId=LEARNER,groupId=GROUP,consentRef="b"*64).items():
+                intake.locator("[name="+name+"]").fill(value)
+            intake.locator("[data-copy=submit]").click()
+            intake.locator("[data-copy=retryIntake]").wait_for()
+            assert len(writes)==1 and not intake.locator("[name=groupId]").is_editable()
+            intake.locator("[data-copy=retryIntake]").click()
+            page.wait_for_selector("#office-status:text('Reçu enregistré')")
+            assert len(writes)==2 and writes[0]==writes[1]
+            assert not page.input_value("[data-action=attendance] [name=enrollmentId]")
+            assert page.input_value("#office-receipt [name=enrollmentId]")==LEARNER
+            assert page.input_value("#office-receipt [name=groupId]")==GROUP
+            def compare(expected):
+                page.click("#office-receipt button")
+                page.wait_for_selector("#office-receipt p:text('"+expected+"')")
+            denied[0]=False
+            compare("Admis")
+            assert cursors==["","after=next"]
+            page.fill("#office-receipt [name=enrollmentId]","other")
+            compare("Aucune correspondance")
+            denied[0]=True
+            compare("Accès refusé")
+            page.evaluate("window.__switchAgent(1)")
+            assert not page.input_value("#office-receipt [name=groupId]")
+            assert not page.inner_text("#office-receipt p")
+            assert len(writes)==2 and not errors and not unexpected,(errors,unexpected)
+            print("PASS reprise identique, reçu distinct de la présence, pagination, absence, refus, changement de session")
+            return
         if monthly:
             denied[0]=False
             page=new_page()
@@ -531,7 +574,7 @@ def nh29(pw,width,height):
 
 if __name__=="__main__":
     with sync_playwright() as pw:
-        if "--monthly" in __import__("sys").argv:
+        if "--receipt" in __import__("sys").argv or "--monthly" in __import__("sys").argv:
             with tempfile.TemporaryDirectory() as profile:
                 exercise(pw,profile,360,800,links=True,monthly=True)
             raise SystemExit(0)
