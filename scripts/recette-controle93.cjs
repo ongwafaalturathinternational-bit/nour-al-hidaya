@@ -37,6 +37,14 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
  const result=await recalculateFinanceControl({...query,kind:"period",id:"2025"});
  const balance=await recalculateFinanceControl({...query,kind:"account",id:"a",asOfDate:row.date});
  db.financePeriods.push({year:"2025",id:"2025",snapshot:{...result.totals,receiptsCash:120,expenses:50,netCash:70}});
+ const drill=process.argv.includes("--journal");
+ if(drill){
+  db.financeAccounts[0].openingBalance=12;
+  db.financeAccounts[0].openingDate="2024-01-01";
+  db.financeTransactions.push({...cash,id:"PRIOR",date:"2024-12-31",fiscalYear:"2024",amount:5},
+   {...cash,id:"AFTER",date:"2025-04-02"},{...cash,id:"OTHER",accountId:"b"});
+  db.financeTransfers.push({...row,id:"IN",sourceAccountId:"b",destinationAccountId:"a",amount:8,reference:"BANQUE"});
+ }
  const actual=await page.evaluate(async db=>{
   window.store=db;
   window.cached=false;
@@ -48,6 +56,35 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   const {totals,pending}=annualProjection("2025");
   return {totals,pending,text:auditOutput.textContent,balance:accountComputedBalance("a","2025-04-01")};
  },db);
+ if(drill){
+  const journal=page.locator("#auditOutput > details").first();
+  await journal.locator("summary").click();
+  await journal.locator("ol").waitFor();
+  const lines=await journal.locator("li").allTextContents();
+  assert.equal(lines.length,6);
+  assert.match(lines[1],/PRIOR/);
+  assert.match(lines[2],/BANQUE/);
+  assert.match(lines.at(-1),/solde 75 FCFA/);
+  assert.doesNotMatch(lines.join(" "),/OTHER|AFTER|T3|T4/);
+  await journal.locator("button").first().click();
+  assert.equal(await page.evaluate(()=>selectedTransaction.transaction.id),"PRIOR");
+  await page.evaluate(()=>clearTransactionDetails());
+  const annual=page.locator("#auditOutput table details");
+  assert.equal(await annual.count(),9);
+  for(const [i,count] of [3,1,1,4,5,2,1,2,1].entries()){
+   await annual.nth(i).locator("summary").click();
+   await annual.nth(i).locator("ol").waitFor();
+   assert.equal(await annual.nth(i).locator("li").count(),count);
+  }
+  assert.doesNotMatch(await annual.first().innerText(),/PRIOR/);
+  const old=await journal.locator("button").first().elementHandle();
+  await page.selectOption("#auditYear","2024");
+  await old.evaluate(b=>b.click());
+  assert.equal(await page.evaluate(()=>selectedTransaction),null);
+  assert.doesNotMatch(await page.innerText("#auditOutput"),/BANQUE/);
+  console.log("PASS journal daté, 9 ventilations, solde antérieur, deux sens de transfert, pièce et changement d’exercice");
+  return;
+ }
  assert.deepEqual(actual.totals,{...result.totals,netCash:70});
  assert.equal(actual.pending.reduce((n,v)=>n+v,0),result.pendingCount);
  assert.equal(actual.balance,balance.balance);
