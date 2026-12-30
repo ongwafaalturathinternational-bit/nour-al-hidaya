@@ -36,6 +36,30 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   await init(WATFirebase.auth.currentUser,{exists:true,data:()=>({active:true,scopes:["finance.control.read"]})});
   downloadCsv=rows=>{window.csv=rows.map(row=>row.map(csvCell).join(";")).join("\n")};
  });
+ if(process.argv.includes("--gifts")){
+  await page.evaluate(async()=>{
+   const t={...store.financeTransactions.find(t=>t.id==="n"),category:"don",projectId:"r",evidenceRef:"test"};
+   store.projects=[{id:"r",name:"Ramadan"},{id:"t",name:"Tabaski"}];
+   store.financeTransactions.push({...t,id:"r"},{...t,id:"t",projectId:"t"},{...t,id:"z",projectId:"inconnu"},{...t,id:"e",evidenceRef:" "});
+   await load();
+  });
+  await page.click("#bookPanel summary");await page.selectOption("#bookYear","2025");
+  const view=page.locator("#bookView"),boxes=view.locator('input[type=checkbox]');
+  assert.equal(await boxes.count(),0);
+  await page.evaluate(async()=>{canProjectsRead=true;await load()});
+  await page.selectOption("#bookYear","2025");
+  assert.equal(await boxes.count(),2);
+  await boxes.first().click();
+  assert.match(await view.innerText(),/Réceptions retenues · Ramadan · 50/);
+  assert.doesNotMatch(await view.innerText(),/Réceptions retenues · Tabaski/);
+  await boxes.last().click();
+  assert.match(await view.innerText(),/Réceptions retenues · Tabaski · 50/);
+  for(const code of ["654","7542"])assert.match(await view.locator("tr").filter({hasText:code}).first().innerText(),/100/);
+  await boxes.first().click();await boxes.last().click();
+  assert.doesNotMatch(await view.innerText(),/Réceptions retenues/);assert.equal(await view.locator("tr").filter({hasText:"7542"}).count(),0);
+  console.log("OK · mandat, justificatif, séparation des projets, double entrée hors trésorerie et retrait");
+  return;
+ }
  if(process.argv.includes("--guide")){
   await page.evaluate(async()=>{
    const base={...store.financeTransactions[0],date:"2025-01-02",fiscalYear:"2025",paymentMethod:"virement",accountId:"b",category:"cotisation",evidenceRef:"TEST"};
