@@ -50,3 +50,9 @@ Les autres réserves V95 restent inchangées, notamment les mandats Nour. Détai
 - Trésorerie, contrôle et projets · le [plan et les critères SMT/SN](../FINANCE.md) restent des aides au contrôle. Les correspondances multiples entre dépenses et enveloppes n’augmentent pas le décaissé identifié. Les justificatifs et les arbitrages restent requis.
 - Formateurs · [PR #382](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/pull/382). Dans le bilan individuel du groupe, consulter les cours manqués. Chaque date demeure visible. Les actions de lecture et de préparation apparaissent une seule fois par référence de leçon, sur la dernière absence de la période. Une séance future déjà repérée sur les pages consultées est signalée en heure du Bénin. L’absence d’indication ne prouve pas l’absence de séance. La préparation requiert toujours le mandat de planification. La recette isolée --monthly --grouped n’a envoyé aucune inscription ni présence supplémentaire. Aucun élargissement des visas, des droits ou de l’accès aux travaux personnels.
 [Réception V104](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52764983193) à 100 %. Les réserves physiques de #65 et le visa des neuf leçons restent inchangés.
+
+## Suite V105 à V108
+
+- Trésorerie et contrôle financier · engagements, règlements partiels, ventilation et contrepassation des ventilations, sauvegarde locale chiffrée et lettrage des soldes d’ouverture sur pièces. Les parcours et les références de réception sont dans [FINANCE.md](../FINANCE.md).
+- Responsables de projets et campagnes · rapprochement par projet visible, exercice et catégorie. Le traitement d’une enveloppe concurrente reste soumis à arbitrage. Aucun achat, stock ou bénéficiaire modifié.
+- La conservation en fichier local ne remplace pas le registre atomique réservé à l’émulateur. Les réserves #207 et #252 demeurent ouvertes.

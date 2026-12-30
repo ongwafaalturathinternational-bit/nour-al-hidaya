@@ -259,3 +259,5 @@ V107 · #385 · 3b94794a76015d820e077ced07202b015dbe0f75 · CI 52811761179, 5281
 V107 reçue à 100 % · 52812227409 · 9fbfe776-6891-46b2-ab78-f1687759c2a8 · retour V106 78413a43-ccec-445c-b6f1-676ae4a22e46. Sondes 401/404. Reprise métier 3b94794 sur codex/cycle18-dossier107.
 
 V108 · #386 · 7ff66419d8896e131e078e1de04929f2a6bc7df0 · CI 52812172718, 52812172134, 52812172107. Paquet 18266921423 · SHA-256 b44128cc4c2ea8887b2aa8b10db00da9a017f5ddc87951c75a06a629110cf06f.
+V108 reçue à 100 % · 52812630757 · c15d010c-f57f-44f4-84fd-94e598e1f75f · retour V107 9fbfe776-6891-46b2-ab78-f1687759c2a8. Sondes 401/404. Reprise métier 7ff6641 sur codex/cycle18-lettrage108.
+Pilote Android non signé · 52812218319 · artefact 18265504069. Prochaine étape · continuité des imputations entre deux exercices et rapprochement de pièces ventilées, sans clôture ni activation distante.
