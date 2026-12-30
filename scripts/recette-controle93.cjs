@@ -69,7 +69,7 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   await journal.locator("button").first().click();
   assert.equal(await page.evaluate(()=>selectedTransaction.transaction.id),"PRIOR");
   await page.evaluate(()=>clearTransactionDetails());
-  const annual=page.locator("#auditOutput table details");
+  const annual=page.locator("#auditOutput table td:first-child > details");
   assert.equal(await annual.count(),9);
   for(const [i,count] of [3,1,1,4,5,2,1,2,1].entries()){
    await annual.nth(i).locator("summary").click();

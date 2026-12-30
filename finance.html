@@ -10,6 +10,11 @@
 <div id="message" class="message" role="status" aria-live="polite">Vérification de votre accès financier sécurisé…</div>
 <div id="app" hidden>
 <section id="ledgerArea" hidden>
+<details class="panel" id="cashPanel"><summary>Relevé de trésorerie par compte</summary>
+<p>Écritures validées du registre chargé, transferts compris. Les contributions en nature sont exclues. Ce relevé de gestion ne vaut pas certification.</p>
+<form class="grid2" id="cashPeriod"><label>Compte<select id="cashAccount" required></select></label>
+<label>Du<input type="date" id="cashFrom" required></label><label>Au<input type="date" id="cashUntil" required></label>
+<button type="submit" class="primary">Calculer le relevé</button></form><div id="cashReport" aria-live="polite"></div></details>
 <details class="panel" id="auditPanel"><summary>Contrôle du journal et des rapprochements</summary>
 <p>Lecture des registres chargés, indépendamment des filtres. Les lectures peuvent être décalées. Ce rapport ne certifie aucun solde et ne permet aucune clôture.</p>
 <label>Exercice <select id="auditYear"></select></label><div id="auditOutput" aria-live="polite"></div></details>
@@ -400,6 +405,7 @@ function showTransactionDetails(t){if(!canRead||!user||!transactions.includes(t)
 let ledgerConfirmed=false, ledgerLoad=0;
 const auditYear=$("auditYear"), auditOutput=$("auditOutput");
 function clearAudit(){
+ resetCashReport();
  ledgerConfirmed=false;
  auditOutput.replaceChildren();
  auditYear.replaceChildren();
@@ -408,6 +414,7 @@ function prepareAudit(confirmed,previous){
  clearAudit();
  if(!canRead||!user)return;
  ledgerConfirmed=confirmed;
+ prepareCashReport();
  const years=new Set([todayLocal().slice(0,4),...periods.map(p=>p.year)]);
  for(const group of [transactions,transfers,reconciliations])for(const item of group)years.add(String(item.date).slice(0,4));
  for(const year of [...years].filter(y=>typeof y==="string"&&/^\d{4}$/.test(y)).sort().reverse())auditYear.add(new Option(year,year));
@@ -439,6 +446,106 @@ function annualProjection(year){
  const pending=groups.map(rows=>rows.filter(r=>inYear(r)&&r.status==="soumise").length);
  return {totals,pending,entries,byId};
 }
+function journalLines(byId){
+ const accountLabel=id=>[byId.get(id)?.name,id].filter(Boolean).join(" · ");
+ const entryLine=t=>({entry:t,date:t.date,id:t.id,label:t.type==="depense"?"Dépense":t.paymentMethod==="nature"?"Apport en nature":"Recette",
+  account:accountLabel(t.accountId),amount:t.amount,proof:t.evidenceRef||"Justificatif non référencé"});
+ const transferLine=t=>({transfer:t,date:t.date,id:t.id,label:"Transfert",account:accountLabel(t.sourceAccountId)+" → "+accountLabel(t.destinationAccountId),
+  amount:t.amount,proof:t.reference||"Référence absente"});
+ const openingLine=a=>({date:a.openingDate,id:a.id,label:"Ouverture",account:a.name,amount:a.openingBalance,proof:a.reference});
+ function statementRows(account,until){
+  const posted=t=>t.status==="validee"&&t.date<=until;
+  const rows=account.openingDate<=until?[{...openingLine(account),signed:account.openingBalance}]:[];
+  for(const t of transactions)if(posted(t)&&t.accountId===account.id&&t.paymentMethod!=="nature"){
+   const signed=t.type==="depense"?-t.amount:t.amount;
+   rows.push({...entryLine(t),signed,amount:signed});
+  }
+  for(const t of transfers)if(posted(t)&&(t.sourceAccountId===account.id||t.destinationAccountId===account.id)){
+   const signed=t.sourceAccountId===account.id?-t.amount:t.amount;
+   rows.push({...transferLine(t),signed,amount:signed});
+  }
+  return rows;
+ }
+ return {statementRows,entryLine,openingLine,transferLine,accountLabel};
+}
+const cashForm=$("cashPeriod"),cashReport=$("cashReport");
+function resetCashReport(){
+ cashReport.replaceChildren();
+ cashForm.reset();
+ $("cashAccount").replaceChildren(new Option("Choisir un compte",""));
+}
+function prepareCashReport(){
+ if(!canRead||!canAccountsRead||!user)return;
+ for(const a of accounts)$("cashAccount").add(new Option([a.name,a.type,a.id].join(" · "),a.id));
+ $("cashUntil").value=todayLocal();
+ $("cashFrom").value=todayLocal().slice(0,4)+"-01-01";
+}
+cashForm.oninput=()=>cashReport.replaceChildren();
+cashForm.onsubmit=event=>{
+ event.preventDefault();
+ cashReport.replaceChildren();
+ const actor=user,epoch=financeSession,loadId=ledgerLoad;
+ const current=()=>actor&&actor===user&&WATFirebase.auth.currentUser===actor&&epoch===financeSession&&
+  loadId===ledgerLoad&&canRead&&canAccountsRead&&ledgerConfirmed;
+ const note=text=>{const p=document.createElement("p");p.textContent=text;cashReport.append(p)};
+ if(!current())return note("Lecture serveur confirmée requise. Actualisez en ligne.");
+ const id=$("cashAccount").value,from=$("cashFrom").value,until=$("cashUntil").value;
+ if(!from||!until||from>until||until>todayLocal())return note("Choisissez une période valide jusqu’à aujourd’hui inclus.");
+ const report=annualProjection(until.slice(0,4)),account=report?.byId.get(id);
+ if(!account||account.openingDate>until)return note("Compte non ouvert à cette date ou registre incomplet.");
+ const all=journalLines(report.byId).statementRows(account,until);
+ const rows=all.filter(r=>r.entry||r.transfer).sort((a,b)=>a.date.localeCompare(b.date)||a.id.localeCompare(b.id));
+ const seen=new Set(),period=[];
+ let balance=account.openingBalance,carry=balance,credits=0,debits=0;
+ for(const r of rows){
+  const key=(r.transfer?"V":"T")+r.id;
+  if(seen.has(key)||r.date<account.openingDate)return note("Doublon de référence ou mouvement antérieur à l’ouverture. Vérification requise.");
+  seen.add(key);
+  balance+=r.signed;
+  if(!Number.isSafeInteger(balance))return note("Solde hors limite de calcul.");
+  if(r.date<from){carry=balance;continue}
+  if(r.signed>0)credits+=r.signed;else debits-=r.signed;
+  period.push({...r,balance});
+ }
+ if(![credits,debits].every(Number.isSafeInteger)||balance!==accountComputedBalance(id,until))
+  return note("Écart de calcul avec le registre. Export suspendu.");
+ const control=reconciliations.filter(r=>r.accountId===id&&r.status==="validee"&&r.date<=until)
+  .sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id))[0];
+ const controlBalance=control&&accountComputedBalance(id,control.date);
+ const comparable=control&&control.date>=account.openingDate&&[controlBalance,control.statementBalance,control.statementBalance-controlBalance].every(Number.isSafeInteger);
+ const unassigned=transactions.filter(t=>t.status==="validee"&&!t.accountId&&t.paymentMethod!=="nature"&&t.date>=from&&t.date<=until).length;
+ note(account.name+" · "+id+" · "+from+" au "+until+" · "+period.length+" mouvement(s) validé(s)");
+ note((account.openingDate>=from?"Ouverture du "+account.openingDate:"Report")+" · "+money(carry)+" · Entrées "+money(credits)+" · Sorties "+money(debits)+" · Solde final "+money(balance));
+ note(comparable?"Dernier rapprochement validé au "+control.date+" · "+control.id+" · relevé moins solde recalculé à cette date "+money(control.statementBalance-controlBalance):
+  "Aucun rapprochement validé comparable à cette date.");
+ if(unassigned)note(unassigned+" opération(s) monétaire(s) sans compte dans le journal de la période, exclues du relevé.");
+ const wrap=document.createElement("div"),table=document.createElement("table");
+ wrap.style.overflowX="auto";wrap.append(table);cashReport.append(wrap);
+ const header=["Date","Mouvement","Référence","Montant signé FCFA","Solde FCFA","Pièce ou référence"];
+ const csv=[["Relevé de gestion",account.name,id,from,until],header,[account.openingDate>=from?account.openingDate:from,account.openingDate>=from?"Ouverture":"Report",id,"",carry,account.openingDate>=from?account.openingReference||"":""]];
+ function row(values,tag="td"){
+  const tr=table.insertRow();
+  for(const v of values){const cell=document.createElement(tag);cell.textContent=v;tr.append(cell)}
+  return tr.lastChild;
+ }
+ row(header,"th");
+ for(const r of period){
+  const fields=[r.date,r.label+(r.transfer?" · "+r.account:""),r.id,r.signed,r.balance,r.proof];
+  csv.push(fields);
+  const cell=row(fields);
+  if(r.transfer)cell.append(transferDetails(r.transfer));
+  else{
+   const open=document.createElement("button");open.type="button";open.className="secondary small";open.textContent="Consulter";
+   open.onclick=()=>{if(current()&&open.isConnected)showTransactionDetails(r.entry)};
+   cell.append(" ",open);
+  }
+ }
+ csv.push([until,"Solde final",id,"",balance,""],["Opérations monétaires sans compte exclues",unassigned]);
+ if(comparable)csv.push([control.date,"Écart au rapprochement",control.id,control.statementBalance-controlBalance,controlBalance,control.reference||""]);
+ const download=document.createElement("button");download.type="button";download.textContent="Exporter le relevé CSV";
+ download.onclick=()=>{if(current()&&download.isConnected)downloadCsv(csv,"releve-"+from+"-"+until+".csv")};
+ cashReport.append(download);
+};
 function renderAudit(){
  auditOutput.replaceChildren();
  if(!canRead||!user||!canAccountsRead||!canPeriodsRead||!canBudgetRead)return;
@@ -484,12 +591,7 @@ function renderAudit(){
    else box.append(list);
   };
  }
- const accountLabel=id=>[byId.get(id)?.name,id].filter(Boolean).join(" · ");
- const entryLine=t=>({entry:t,date:t.date,id:t.id,label:t.type==="depense"?"Dépense":t.paymentMethod==="nature"?"Apport en nature":"Recette",
-  account:accountLabel(t.accountId),amount:t.amount,proof:t.evidenceRef||"Justificatif non référencé"});
- const transferLine=t=>({transfer:t,date:t.date,id:t.id,label:"Transfert",account:accountLabel(t.sourceAccountId)+" → "+accountLabel(t.destinationAccountId),
-  amount:t.amount,proof:t.reference||"Référence absente"});
- const openingLine=a=>({date:a.openingDate,id:a.id,label:"Ouverture",account:a.name,amount:a.openingBalance,proof:a.reference});
+ const {statementRows,entryLine,openingLine,transferLine,accountLabel}=journalLines(byId);
  const validatedInYear=t=>t.status==="validee"&&t.date.startsWith(year+"-");
  function annualRows(key){
   switch(key){
@@ -502,19 +604,6 @@ function renderAudit(){
     expenses:t.type==="depense",netCash:t.paymentMethod!=="nature",validatedTransactionCount:true
    })[key]).map(t=>({...entryLine(t),amount:key==="netCash"&&t.type==="depense"?-t.amount:t.amount}));
   }
- }
- function statementRows(account,until){
-  const posted=t=>t.status==="validee"&&t.date<=until;
-  const rows=account.openingDate<=until?[{...openingLine(account),signed:account.openingBalance}]:[];
-  for(const t of transactions)if(posted(t)&&t.accountId===account.id&&t.paymentMethod!=="nature"){
-   const signed=t.type==="depense"?-t.amount:t.amount;
-   rows.push({...entryLine(t),signed,amount:signed});
-  }
-  for(const t of transfers)if(posted(t)&&(t.sourceAccountId===account.id||t.destinationAccountId===account.id)){
-   const signed=t.sourceAccountId===account.id?-t.amount:t.amount;
-   rows.push({...transferLine(t),signed,amount:signed});
-  }
-  return rows;
  }
  const labels=["Recettes monétaires","Apports en nature","Dépenses","Net monétaire","Opérations validées","Transferts validés","Rapprochements validés","Comptes ouverts avant fin d’exercice","Budgets"];
  const table=document.createElement("table");
