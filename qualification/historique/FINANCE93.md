@@ -20,3 +20,7 @@ La lecture repose sur plusieurs requêtes. Des changements simultanés sont poss
 [PR #372](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/pull/372) · [Qualification Firebase](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52671479610)
 
 [Réception Web V93](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52671793826) · 6947f2e8-d944-4d16-a1fc-faa06e0945ec. Les scripts Finance et le bloc de traitement des files Nour ont été comparés au paquet qualifié. Les 657 tests du lot et le parcours sur émulateurs ont réussi.
+
+## Suite de #252 et de l’issue #153
+
+La [V102](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52763492754) projette la balance sur six colonnes et relie les imputations retenues à la [transcription à relire](Plan-SYCEBNL-V102-relecture.csv). Le fichier est extrait du paquet qualifié. Le code 4555 y figure deux fois comme à la page 89. Les comptes autorisés pour les propositions sont un sous-ensemble explicite. Les lignes en attente ne sont pas des comptes officiels. Le contrôle atomique de clôture et le rapport de reconstruction #207 restent exclus de la publication.
