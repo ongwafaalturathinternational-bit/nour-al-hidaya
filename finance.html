@@ -149,7 +149,42 @@ function renderTransactions(){const list=filteredTransactions();$("transactionRo
  approve.textContent="Contrôler la pièce";approve.onclick=()=>showTransactionDetails(t);
 }else approve.addEventListener("click",()=>review(t,"validee"));reject.addEventListener("click",()=>review(t,"rejetee"));row.append(approve,reject);action.append(row)}else if(t.status==="soumise")action.textContent="Validation par un autre responsable requise";else action.textContent=t.validatedBy?"Validée par "+t.validatedBy:t.rejectionReason||"Traitée";tr.append(action)}$("transactionRows").append(tr)}}
 function renderExpenseChart(){const root=$("expenseChart");root.replaceChildren();const selected=$("yearFilter").value,expenses=transactions.filter(t=>t.type==="depense"&&t.status==="validee"&&(!selected||(t.date||"").startsWith(selected))),sum={};expenses.forEach(t=>sum[t.category]=(sum[t.category]||0)+t.amount);const rows=Object.entries(sum).sort((a,b)=>b[1]-a[1]),total=rows.reduce((n,x)=>n+x[1],0);if(!rows.length){const p=document.createElement("p");p.className="muted";p.textContent="Aucune dépense validée pour le moment.";root.append(p);return}rows.forEach(([key,value])=>{const row=document.createElement("div"),label=document.createElement("span"),bar=document.createElement("div"),fill=document.createElement("i"),amount=document.createElement("strong");row.className="bar-row";label.textContent=categoryLabels[key]||key;bar.className="bar";fill.style.width=(total?Math.round(value/total*100):0)+"%";bar.append(fill);amount.textContent=money(value);row.append(label,bar,amount);root.append(row)})}
-function budgetExpenseTotal(b){if(!canRead)return null;const operating=["fonctionnement","logistique","communication","transport","equipement"];return transactions.filter(t=>t.type==="depense"&&t.status==="validee"&&(b.projectId?t.projectId===b.projectId:(b.category==="projet"?!!t.projectId:!t.projectId))&&t.date?.startsWith(String(b.year))&&(b.category==="projet"||(b.category==="fonctionnement"?operating.includes(t.category):t.category===b.category))).reduce((n,t)=>n+t.amount,0)}
+function matchesBudget(b,t){
+ const operating=["fonctionnement","logistique","communication","transport","equipement"];
+ return t.type==="depense"&&t.status==="validee"&&t.date?.startsWith(String(b.year)+"-")&&
+  (b.projectId?t.projectId===b.projectId:b.category==="projet"?!!t.projectId:!t.projectId)&&
+  (b.category==="projet"||(b.category==="fonctionnement"?operating.includes(t.category):t.category===b.category));
+}
+function budgetExpenseTotal(b){
+ if(!canRead)return null;
+ return transactions.filter(t=>matchesBudget(b,t)).reduce((sum,t)=>sum+t.amount,0);
+}
+function compareBudgets(year,until,allowed,rows,entries){
+ const lines=rows.filter(b=>String(b.year)===year&&(!b.projectId||allowed.has(b.projectId))).map(b=>({b,spent:0}));
+ const matches=new Map(),issues=[];
+ for(const t of entries){
+  if(t.type!=="depense"||t.status!=="validee"||!t.date.startsWith(year+"-")||t.date>until||(t.projectId&&!allowed.has(t.projectId)))continue;
+  const found=lines.filter(l=>matchesBudget(l.b,t));
+  matches.set(t,found);
+  if(found.length!==1){issues.push(t);continue}
+  const line=found[0];line.spent+=t.amount;
+  if(!Number.isSafeInteger(line.spent))throw Error("Dépassement de capacité du cumul budgétaire.");
+ }
+ return {lines,matches,issues};
+}
+// Choix explicite de la contrepartie pour les opérations simples documentées.
+function postingOptions(t,a,allowed){
+ if(!a||t.status!=="validee"||t.accountId!==a.id||!t.id||!t.evidenceRef?.trim?.()||
+   (t.projectId&&!allowed.has(t.projectId))||!(a.type==="caisse"&&t.paymentMethod==="especes"||
+    a.type==="banque"&&t.paymentMethod==="virement"||a.type==="mobile_money"&&t.paymentMethod==="mobile_money"))return [];
+ if(t.type==="depense")return ["6011","6012","6013","6021","6022","6023","6041","6042","6043","6046","6047","6051","6052","6053","6054","6055","6056","6057","6058","6181","6183","636","4011"];
+ if(t.type!=="recette")return [];
+ if(t.category==="don")return ["7041","7042","475"];
+ if(t.category==="subvention")return ["711","713","718","4732"];
+ if(t.category==="vente")return ["7051","7052","7053","7054","7055","412"];
+ return [];
+}
+
 function renderBudgets(){const root=$("budgetRows");root.replaceChildren();$("budgetEmpty").hidden=budgets.length>0;for(const b of budgets.sort((a,b)=>b.year-a.year||a.name.localeCompare(b.name,"fr"))){const spent=budgetExpenseTotal(b),available=spent===null?null:b.amount-spent,tr=document.createElement("tr");const values=[b.name+" · "+b.year,(b.category||"autre")+(b.projectName?" · "+b.projectName:""),money(b.amount),spent===null?"Non autorisé":money(spent),available===null?"—":money(available),b.status==="clos"?"Clôturé":"Actif"];values.forEach((v,i)=>{const td=document.createElement("td");td.textContent=v;if(i===5){const tag=document.createElement("span");tag.className="tag "+(b.status==="clos"?"rejected":"valid");tag.textContent=v;td.replaceChildren(tag)}tr.append(td)});if(canBudgetManage){const td=document.createElement("td");if(b.status!=="clos"){const btn=document.createElement("button");btn.type="button";btn.className="secondary small";btn.textContent="Clôturer";btn.addEventListener("click",()=>closeBudget(b));td.append(btn)}tr.append(td)}root.append(tr)}}
 function fillPeriodSelect(){const s=$("periodYear"),old=s.value,currentYear=todayLocal().slice(0,4),years=new Set([...transactions.map(t=>t.fiscalYear||((t.date||"").slice(0,4))),...transfers.map(t=>t.fiscalYear||((t.date||"").slice(0,4))),...reconciliations.map(r=>r.fiscalYear||((r.date||"").slice(0,4))),...accounts.map(a=>a.openingFiscalYear||((a.openingDate||"").slice(0,4))),...budgets.map(b=>String(b.year))]);const open=[...years].filter(y=>/^\d{4}$/.test(y)&&y<currentYear&&!periods.some(p=>p.year===y)).sort().reverse();s.replaceChildren();if(!open.length)s.add(new Option("Aucun exercice antérieur à clôturer",""));else open.forEach(y=>s.add(new Option(y,y)));if(open.includes(old))s.value=old}
 function renderPeriods(){const root=$("periodRows");root.replaceChildren();$("periodEmpty").hidden=periods.length>0;periods.forEach(p=>{const tr=document.createElement("tr"),s=p.snapshot||{},summary="Recettes espèces "+money(s.receiptsCash||0)+" · Nature "+money(s.receiptsInKind||0)+" · Dépenses "+money(s.expenses||0)+" · Net "+money(s.netCash||0);[p.year,"Clôturé",dateLabel(p.closedAt),p.note||"—",summary].forEach(v=>{const td=document.createElement("td");td.textContent=String(v);tr.append(td)});root.append(tr)})}
@@ -549,7 +584,7 @@ function giftProject(t,allowed){
 }
 function workingBook(year,until,accounts,transactions,transfers,choices=new Map(),allowed=new Map()){
  const [charge,gift,exceptional,received]=["654","7542","832","8415"].map(planAccount);
- const gifts=new Map();
+ const gifts=new Map(),linked=new Map();
 
  const [dues,members]=["701","411"].map(planAccount);
 
@@ -611,6 +646,14 @@ function workingBook(year,until,accounts,transactions,transfers,choices=new Map(
    continue;
   }
   const a=account(t.accountId,t.date);
+  const selected=t.date>=start&&choices.get(t);
+  if(selected&&postingOptions(t,a,allowed).includes(selected)){
+   if(!linked.has(selected))linked.set(selected,planAccount(selected));
+   const other=linked.get(selected);
+   if(t.type==="recette")post("Recette",t,t.date,[[a,t.amount,0],[other,0,t.amount]]);
+   else post("Dépense",t,t.date,[[other,t.amount,0],[a,0,t.amount]]);
+   continue;
+  }
   if(t.type==="recette"){
    const code=t.date>=start&&duesAccount(t,a)&&choices.get(t);
    const credit=code==="701"?dues:code==="411"?members:income;
@@ -710,6 +753,43 @@ function showBook(choices=new Map(),state={}){
    };
   }
   for(const [id,total] of book.gifts)note("Réceptions retenues · "+(allowed.get(id).name||id)+" · "+money(total));
+ }
+ if(canBudgetRead&&canProjectsRead){
+  let report;
+  try{report=compareBudgets(year,until,allowed,budgets,transactions)}catch(e){return note(e.message)}
+  const panel=el(bookView,"details","");el(panel,"summary","Budgets · rapprochement des décaissements");
+  el(panel,"p","Une dépense est retenue si une seule enveloppe correspond au projet, à la catégorie et à l’exercice. Les soldes ci-dessous excluent les dépenses à arbitrer. Les engagements non payés restent à déterminer.");
+  const totals=table(panel,["Budget","Projet","Prévu","Décaissé identifié","Écart provisoire","Exécution"]);
+  for(const {b,spent} of report.lines){
+   totals([b.name,allowed.get(b.projectId)?.name||(b.category==="projet"?"Tous projets":"Hors projet"),money(b.amount),money(spent),money(b.amount-spent),b.amount>0?(100*spent/b.amount).toFixed(1)+" %":"—"]);
+  }
+  el(panel,"p",report.issues.length+" dépense(s) sans affectation unique.");
+  const detail=table(panel,["Dépense","Enveloppes possibles","Montant","Justificatif","Détail"]);
+  for(const [t,found] of report.matches){
+   const cells=detail([t.date+" · "+t.id,found.map(l=>l.b.name+" · "+l.b.id).join(" / ")||"Aucune",money(t.amount),t.evidenceRef||"À compléter",""]);
+   source(cells[4],{source:t});
+  }
+ }
+ const register=new Map(accounts.map(a=>[a.id,a]));
+ const eligibleSources=book.journal.filter(p=>["Dépense","Recette"].includes(p.kind)&&postingOptions(p.source,register.get(p.source.accountId),allowed).length);
+ if(eligibleSources.length){
+  const panel=el(bookView,"details","");el(panel,"summary","Achats et recettes · imputer les pièces");
+  panel.open=!!state.postings;
+  el(panel,"p","Simulation par pièce simple uniquement, après contrôle du justificatif. Pour un règlement déjà comptabilisé, vérifiez la dette ou la créance avant de choisir un tiers. Laissez en attente les opérations à ventiler, fiscalisées, immobilisées ou incertaines. Aucun stock modifié.");
+  const row=table(panel,["Pièce","Projet","Justificatif","Montant","Contrepartie"]);
+  for(const p of eligibleSources){
+   const t=p.source;
+   const cells=row([p.ref,allowed.get(t.projectId)?.name||"—",t.evidenceRef,money(t.amount),""]);
+   source(cells[0],p);
+   const field=el(cells[4],"select","");field.setAttribute("aria-label","Imputation "+t.id);
+   field.add(new Option("À imputer",""));
+   for(const k of postingOptions(t,register.get(t.accountId),allowed))field.add(new Option(k+" · "+planAccount(k).name,k));
+   field.value=choices.get(t)||"";
+   field.onchange=()=>{
+    if(!live()||!field.isConnected)return;
+    state.postings=true;choices.set(t,field.value);showBook(choices,state);
+   };
+  }
  }
  invoiceCheck(bookView,live,book.journal,el);
  el(bookView,"h3","Balance de travail · FCFA");

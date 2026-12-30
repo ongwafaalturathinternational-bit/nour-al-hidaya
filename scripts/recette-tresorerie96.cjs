@@ -36,6 +36,38 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   await init(WATFirebase.auth.currentUser,{exists:true,data:()=>({active:true,scopes:["finance.control.read"]})});
   downloadCsv=rows=>{window.csv=rows.map(row=>row.map(csvCell).join(";")).join("\n")};
  });
+ if(process.argv.includes("--posting")){
+  await page.evaluate(async()=>{
+   const tx={...store.financeTransactions[1],accountId:"b",paymentMethod:"virement",projectId:"r",category:"logistique",evidenceRef:"fictif"};
+   store.projects=[{id:"r",name:"Ramadan"},{id:"s",name:"Tabaski"}];
+   store.financeTransactions.push({...tx,id:"achat"},{...tx,id:"stock",projectId:"s"},{...tx,id:"don",category:"don",type:"recette"},{...tx,id:"inconnu",projectId:"x"},{...tx,id:"vide",evidenceRef:""});
+   store.financeBudgets=["r","s","s"].map((id,i)=>({id:"b"+i,projectId:id,name:"Lot "+i,year:2025,category:"projet",amount:100,status:"actif"}));
+   await load();
+  });
+  await page.click("#bookPanel summary");await page.selectOption("#bookYear","2025");
+  const view=page.locator("#bookView");
+  assert.equal(await view.locator('[aria-label^="Imputation "]').count(),0);
+  await page.evaluate(async()=>{canProjectsRead=true;await load()});
+  await page.selectOption("#bookYear","2025");
+  const report=view.locator("details").filter({hasText:"Budgets · rapprochement"});
+  await report.locator("summary").click();
+  assert.match(await report.innerText(),/60\.0 %/);assert.match(await report.innerText(),/Lot 1 · b1 \/ Lot 2 · b2/);
+  assert.doesNotMatch(await report.innerText(),/inconnu/);
+  assert.equal(await view.locator('[aria-label^="Imputation "]').count(),3);
+  await view.getByText(/Achats et recettes ·/).click();
+  for(const [id,key] of [["achat","6011"],["stock","6041"],["don","7041"]]){
+   await view.getByLabel("Imputation "+id).selectOption(key);
+   assert.equal(await view.getByRole("button",{name:new RegExp("^"+key+" ·")}).count(),1);
+  }
+  assert.match(await view.innerText(),/Débit 220 FCFA · Crédit 220 FCFA/);
+  await view.getByLabel("Imputation achat").selectOption("4011");
+  assert.equal(await view.getByRole("button",{name:/^6011 ·/}).count(),0);
+  assert.equal(await view.getByRole("button",{name:/^4011 ·/}).count(),1);
+  await page.evaluate(async()=>{canProjectsRead=false;await load()});
+  assert.equal(await view.locator('[aria-label^="Imputation "]').count(),0);
+  assert.equal(await report.count(),0);
+  console.log("OK · enveloppes concurrentes, justificatifs, projets autorisés, achats, don et règlement fournisseur");return;
+ }
  if(process.argv.includes("--plan")){
   const checks=await page.evaluate(()=>{
    const data=Object.entries(sycebnlPlan),zeros=Array(10).fill("0");
