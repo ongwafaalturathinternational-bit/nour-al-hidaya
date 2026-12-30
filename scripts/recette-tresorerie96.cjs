@@ -223,6 +223,33 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   assert.equal(await report.count(),0);
   console.log("OK · enveloppes concurrentes, justificatifs, projets autorisés, achats, don et règlement fournisseur");return;
  }
+ if(process.argv.includes("--annual-review")){
+  await page.evaluate(async()=>{
+   const t=store.financeTransactions[1];t.evidenceRef="FICTIF-1";
+   store.financeAccounts.push({...store.financeAccounts[0],id:"c",openingDate:"2025-05-01",openingBalance:70});
+   store.financeTransactions.push({...t,type:"recette",amount:40,id:"cotisation",category:"cotisation"});
+   await load();
+  });
+  await page.click("#bookPanel summary");await page.selectOption("#bookYear","2025");
+  await page.getByLabel("Cotisation cotisation").selectOption("701");
+  const panel=page.locator("#bookView details").filter({hasText:"Révision annuelle"});
+  await panel.locator(":scope > summary").click();
+  assert.match(await panel.innerText(),/250 FCFA\s+70 FCFA\s+40 FCFA\s+30 FCFA\s+10 FCFA\s+330 FCFA/);
+  const results=await page.evaluate(()=>{
+   const t=transactions.find(x=>x.id==="d"),dues=transactions.find(x=>x.id==="cotisation");
+   const parts=code=>[{code,amount:10},{code:"4011",amount:20}];
+   const choices=new Map([[dues,"701"],[t,[{parts:parts("6041")},{parts:parts("6011"),note:"Révision fictive"}]]]);
+   const book=workingBook("2025","2025-12-31",accounts,transactions,transfers,choices,new Map());
+   const cash=new Map(accounts.map(a=>[a.id,a]));
+   const r=reviewYear(book,cash);
+   book.balances.get(accounts[0]).net++;
+   let refused=false;
+   try{reviewYear(book,cash)}catch{refused=true}
+   return [r.partial,r.payments,r.issues.filter(([p])=>p.source===t).length,refused];
+  });
+  assert.deepEqual(results,[30,30,1,true]);
+  console.log("OK · reports, ouverture, transfert neutralisé, dernière correction et écart bloquant");return;
+ }
  if(process.argv.includes("--versions")){
   const result=await page.evaluate(async()=>{
    const phrase=crypto.randomUUID(),aad=new TextEncoder().encode("scope-test");
