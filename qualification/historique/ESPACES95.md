@@ -35,3 +35,12 @@ Recette isolée scripts/recette-transfert95.cjs avec passerelle simulée. Contr�
 **#65** · La mention historique de recette téléphonique entièrement à faire est dépassée pour les cas suivants. Les étapes 27 et 28 du [journal](../REPRISE.md) établissent la conservation de la réflexion après fermeture hors réseau et son arrivée sur PC avec l’APK V74. L’étape 16 établit le score synchronisé du quiz Web V72. Cela ne prouve pas une reprise du quiz hors réseau après fermeture. Conserver séparément les réserves physiques sur la modification pendant l’envoi, la reprise sur deux onglets et la séparation de deux comptes. Ne pas rejouer les étapes acquises.
 
 [Réception V95](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52710427356) · 9d97c12c-9632-4116-b29d-5b4c75378966. Les 657 tests et le parcours navigateur ont réussi.
+
+## Complément de réception V97 à V101
+
+- Trésorerie et comptabilité · [V97](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52717030422) livre la balance de travail et le grand livre. [V100](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52759413890) ajoute les cotisations et les contrôles locaux de brouillons fictifs. Les hypothèses sont réversibles. Les réserves sur le régime et les pièces distantes restent ouvertes.
+- Partenariats · [V98](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52717333836) relie les références explicites des conventions chiffrées aux projets et aux décisions consultables. Aucun pouvoir de signature ajouté.
+- Contrôle financier · [V99](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52718150220) livre la consultation des observations et rapports. Les règles #157 restent qualifiées sur émulateur.
+- Projets et trésorerie · [V101](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52760069302) distingue les dons courants à distribuer des entrées de trésorerie. Les deux mandats de lecture sont nécessaires. Le rapprochement des quantités avec la réception physique et les retours reste ouvert.
+
+Les autres réserves V95 restent inchangées, notamment les mandats Nour. Détails dans [le registre financier](../FINANCE.md).

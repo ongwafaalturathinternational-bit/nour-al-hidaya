@@ -20,3 +20,7 @@ Pour examiner un dossier en préparation, sélectionner aussi les exports antér
 ## Contrôle par activité depuis la V88
 
 Dans la fiche projet, choisir « Comparer présences et distributions » avec les droits projets, activités et présences. Choisir une activité réalisée et son seul CSV. Les deux registres doivent utiliser les mêmes références anonymes. Les doublons de présence concordants sont comptés une seule fois. Les pointages contradictoires sont comptés séparément. Un écart appelle une vérification du registre, sans modification automatique. Cette comparaison ne demande aucun accès aux finances ou aux affectations du Club.
+
+### Cas distinct des dons en nature · V101
+
+Pour un don courant destiné à la distribution, consulter Finance → Comptabilité de travail sur le même exercice. Comparer le projet et la référence du justificatif avec la convention et le bon de réception. Vérifier la valorisation avant de cocher la ligne. Si le don est déjà compris dans un autre dossier, suspendre l’imputation et soumettre l’écart au contrôle indépendant. Ne pas créer une dépense pour rattacher un don à un achat. La valeur projetée ne vaut ni reçu de stock ni preuve de remise. Les quantités distribuées et retournées restent à rapprocher avec les bordereaux du lot.
