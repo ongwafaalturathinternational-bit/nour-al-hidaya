@@ -338,6 +338,70 @@ function renderAudit(){
  line("En attente sur cet exercice · "+pending[0]+" opération(s), "+pending[1]+" transfert(s), "+pending[2]+" rapprochement(s).");
  const archives=periods.filter(p=>p.year===year);
  const archive=archives.length===1?archives[0].snapshot:null;
+ // Load only the selected breakdown. A statement includes prior years up to its date.
+ function breakdown(parent,title,build){
+  const box=document.createElement("details"),summary=document.createElement("summary");
+  summary.textContent=title;box.append(summary);parent.append(box);
+  const current=()=>box.isConnected&&ledgerConfirmed&&canRead&&user===owner&&session===financeSession&&auditYear.value===year;
+  box.ontoggle=()=>{
+   box.replaceChildren(summary);
+   if(!box.open||!current())return;
+   const rows=build().sort((a,b)=>a.date.localeCompare(b.date)||a.id.localeCompare(b.id));
+   const list=document.createElement("ol");
+   let balance=0;
+   for(const item of rows){
+    const li=document.createElement("li");
+    let text=[item.date,item.label,item.id,item.account,item.proof].filter(Boolean).join(" · ");
+    if(item.amount!==undefined)text+=" · "+money(item.amount);
+    if(item.signed!==undefined){
+     balance+=item.signed;
+     text+=" · solde "+money(balance);
+    }
+    li.textContent=text;
+    if(item.entry){
+     const open=document.createElement("button");open.type="button";open.className="secondary";
+     open.textContent="Consulter l’opération et sa pièce";
+     open.onclick=()=>{if(current()&&open.isConnected)showTransactionDetails(item.entry)};
+     li.append(" ",open);
+    }
+    list.append(li);
+   }
+   if(!rows.length)box.append("Aucune écriture correspondante dans le journal chargé.");
+   else box.append(list);
+  };
+ }
+ const accountLabel=id=>[byId.get(id)?.name,id].filter(Boolean).join(" · ");
+ const entryLine=t=>({entry:t,date:t.date,id:t.id,label:t.type==="depense"?"Dépense":t.paymentMethod==="nature"?"Apport en nature":"Recette",
+  account:accountLabel(t.accountId),amount:t.amount,proof:t.evidenceRef||"Justificatif non référencé"});
+ const transferLine=t=>({date:t.date,id:t.id,label:"Transfert",account:accountLabel(t.sourceAccountId)+" → "+accountLabel(t.destinationAccountId),
+  amount:t.amount,proof:t.reference||"Référence absente"});
+ const openingLine=a=>({date:a.openingDate,id:a.id,label:"Ouverture",account:a.name,amount:a.openingBalance,proof:a.reference});
+ const validatedInYear=t=>t.status==="validee"&&t.date.startsWith(year+"-");
+ function annualRows(key){
+  switch(key){
+   case "accountCount":return accounts.filter(a=>a.openingDate<=year+"-12-31").map(openingLine);
+   case "budgetCount":return budgets.filter(b=>b.year===Number(year)).map(b=>({date:year,id:b.id,label:b.name||"Budget",amount:b.amount}));
+   case "transferCount":return transfers.filter(validatedInYear).map(transferLine);
+   case "reconciliationCount":return reconciliations.filter(validatedInYear).map(r=>({date:r.date,id:r.id,label:"Rapprochement · écart enregistré",account:accountLabel(r.accountId),proof:r.reference,amount:r.difference}));
+   default:return entries.filter(t=>({
+    receiptsCash:t.type==="recette"&&t.paymentMethod!=="nature",receiptsInKind:t.paymentMethod==="nature",
+    expenses:t.type==="depense",netCash:t.paymentMethod!=="nature",validatedTransactionCount:true
+   })[key]).map(t=>({...entryLine(t),amount:key==="netCash"&&t.type==="depense"?-t.amount:t.amount}));
+  }
+ }
+ function statementRows(account,until){
+  const posted=t=>t.status==="validee"&&t.date<=until;
+  const rows=account.openingDate<=until?[{...openingLine(account),signed:account.openingBalance}]:[];
+  for(const t of transactions)if(posted(t)&&t.accountId===account.id&&t.paymentMethod!=="nature"){
+   const signed=t.type==="depense"?-t.amount:t.amount;
+   rows.push({...entryLine(t),signed,amount:signed});
+  }
+  for(const t of transfers)if(posted(t)&&(t.sourceAccountId===account.id||t.destinationAccountId===account.id)){
+   const signed=t.sourceAccountId===account.id?-t.amount:t.amount;
+   rows.push({...transferLine(t),signed,amount:signed});
+  }
+  return rows;
+ }
  const labels=["Recettes monétaires","Apports en nature","Dépenses","Net monétaire","Opérations validées","Transferts validés","Rapprochements validés","Comptes ouverts avant fin d’exercice","Budgets"];
  const table=document.createElement("table");
  function row(cells,tag="td"){
@@ -351,17 +415,20 @@ function renderAudit(){
   const known=Number.isSafeInteger(recorded)&&Number.isSafeInteger(value-recorded);
   if(!known)missing++;else if(value!==recorded)gaps++;
   row([labels[i],fmt(value),known?fmt(recorded):"—",known?fmt(value-recorded):"—"]);
+  breakdown(table.rows[table.rows.length-1].cells[0],"Voir les éléments du journal",()=>annualRows(key));
  });
  line(!archives.length?"Aucune clôture archivée pour cet exercice.":archives.length>1?"Plusieurs archives pour le même exercice. Comparaison suspendue.":gaps+" écart(s) et "+missing+" valeur(s) non comparables sur neuf indicateurs.");
  const wrap=document.createElement("div");wrap.style.overflowX="auto";wrap.append(table);auditOutput.append(wrap);
+ line("Les lignes détaillent le calcul actuel. Elles ne prouvent pas à elles seules l’origine d’un écart. À date égale, le tri se fait par référence.");
  for(const r of reconciliations.filter(r=>r.date.startsWith(year+"-")&&r.status==="validee")){
   const account=byId.get(r.accountId),balance=accountComputedBalance(r.accountId,r.date);
   const delta=r.statementBalance-balance,shift=balance-r.systemBalanceSnapshot;
   const ok=account&&[balance,r.statementBalance,r.systemBalanceSnapshot,r.difference,delta,shift].every(Number.isSafeInteger);
   const prefix=dateLabel(r.date)+" · "+(account?.name||"Compte absent")+" · ";
   if(!ok){line(prefix+"Rapprochement non comparable.");continue}
-  line(prefix+"Solde recalculé "+money(balance)+" · variation depuis le rapprochement "+money(shift)+" · relevé moins solde recalculé "+money(delta)+
+  line(prefix+"Réf. "+(r.reference||r.id)+" · solde enregistré "+money(r.systemBalanceSnapshot)+" · relevé "+money(r.statementBalance)+" · Solde recalculé "+money(balance)+" · variation depuis le rapprochement "+money(shift)+" · relevé moins solde recalculé "+money(delta)+
     (r.difference!==r.statementBalance-r.systemBalanceSnapshot?" · écart historique incohérent":""));
+  breakdown(auditOutput,"Mouvements du compte "+accountLabel(r.accountId)+" au "+r.date+" · "+r.id,()=>statementRows(account,r.date));
  }
  const fingerprints=new Map();
  for(const t of transactions)if(t.status==="validee"){
