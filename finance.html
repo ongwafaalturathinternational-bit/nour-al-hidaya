@@ -1002,6 +1002,67 @@ function restoreBook(payload,year,until,allowed,depth=0){
  const book=workingBook(year,until,accounts,transactions,transfers,choices,allowed,items,priorBook);
  return [choices,{commitments,items,restored:true,previous,priorBook},book];
 }
+// Adaptateur de recette. La comparaison de version et l’écriture sont atomiques.
+function localRevisionStore(key,valid,change){
+ return new Promise((resolve,reject)=>{
+  const req=indexedDB.open("wat-finance-work",1);
+  req.onupgradeneeded=()=>req.result.createObjectStore("records");
+  req.onerror=()=>reject(Error());
+  req.onsuccess=()=>{
+   const db=req.result;
+   let result,error;
+   const tx=db.transaction("records",change?"readwrite":"readonly");
+   db.close();
+   tx.oncomplete=()=>resolve(result);
+   tx.onabort=()=>reject(error||Error());
+   const store=tx.objectStore("records"),read=store.get(key);
+   read.onsuccess=()=>{
+    try{
+     if(!valid())throw Error();
+     const versions=read.result||[];
+     result=change?change(versions):versions;
+     if(change&&result!==versions)store.put(result,key);
+    }catch(e){error=e;tx.abort()}
+   };
+  };
+ });
+}
+async function revisionVault(aad,phrase,state,valid,operation,data,store=localRevisionStore){
+ const key=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",aad))).join(".");
+ const versions=await store(key,valid);
+ const latest=versions[0],base=latest?.id||"";
+ const conflict=()=>{throw Error("stale")};
+ const decode=async v=>bookFile(v.bytes,phrase,aad,true);
+ if(operation!=="save"){
+  const row=versions[operation==="previous"?1:operation==="older"?2:0];
+  if(!row)throw Error("empty");
+  return {data:await decode(row),base,number:row.number};
+ }
+ if((state.localBase||"")!==base)conflict();
+ const text=JSON.stringify(data);
+ const same=latest&&JSON.stringify(await decode(latest))===text;
+ const bytes=same?null:new Uint8Array(await (await bookFile(new TextEncoder().encode(text),phrase,aad,false)).arrayBuffer());
+ const id=crypto.randomUUID();
+ const rows=await store(key,valid,current=>{
+  if((current[0]?.id||"")!==base)conflict();
+  if(same)return current;
+  return [{id,number:(latest?.number||0)+1,bytes},...current.slice(0,2)];
+ });
+ state.localBase=rows[0].id;
+ return (same?"Version inchangée · ":"Version locale enregistrée · ")+rows[0].number;
+}
+function revisionMessage(e){
+ return e.message==="stale"?"Version plus récente ou non ouverte. Exportez vos changements en fichier puis reprenez la dernière version locale.":
+  e.message==="empty"?"Aucune version locale correspondante. Vérifiez les registres et la période.":"Opération locale refusée. Vérifiez la phrase et la disponibilité du stockage.";
+}
+function revisionButtons(panel,el,button,run){
+ if(!globalThis.indexedDB||!crypto.randomUUID)return;
+ el(panel,"p","Sur appareil de confiance uniquement. Trois versions chiffrées au maximum par état des registres dans ce navigateur. Même phrase requise. Exportez aussi un fichier avant de changer de poste ou de nettoyer le navigateur.");
+ button(panel,"Sauver sur cet appareil",()=>run("save"));
+ button(panel,"Reprendre la dernière version locale",()=>run("latest"));
+ button(panel,"Ouvrir la version locale précédente",()=>run("previous"));
+ button(panel,"Ouvrir la troisième version la plus récente",()=>run("older"));
+}
 function bookVault(parent,actor,year,until,allowed,choices,state,live,el,button){
  const panel=el(parent,"details","");el(panel,"summary","Sauvegarde chiffrée du dossier de travail");
  if(!crypto.subtle||!actor.uid){el(panel,"p","Contexte sécurisé requis.");return}
@@ -1012,7 +1073,7 @@ function bookVault(parent,actor,year,until,allowed,choices,state,live,el,button)
  const output=el(panel,"p","");output.setAttribute("role","status");
  let busy=false,ticket=0;
  panel.ontoggle=()=>{if(!panel.open){ticket++;secret.value="";file.value=""}};
- async function run(restore,carry=false){
+ async function run(restore,carry=false,local=null){
   if(busy||!live()||!panel.open||!panel.isConnected)return;
   const current=++ticket,valid=()=>current===ticket&&live()&&panel.open&&panel.isConnected;
   const phrase=secret.value,f=file.files[0];secret.value="";file.value="";
@@ -1023,8 +1084,9 @@ function bookVault(parent,actor,year,until,allowed,choices,state,live,el,button)
    const aad=await bookContext(actor,source,carry?source+"-12-31":until);
    if(!valid())return;
    if(restore){
-    if(!f||f.size>1048576)throw Error();
-    const data=await bookFile(new Uint8Array(await f.arrayBuffer()),phrase,aad,true);
+    if(!local&&(!f||f.size>1048576))throw Error();
+    const version=local?await revisionVault(aad,phrase,state,valid,local):null;
+    const data=version?version.data:await bookFile(new Uint8Array(await f.arrayBuffer()),phrase,aad,true);
     if(!valid())return;
     if(carry){
      const previous={year:source,choices:data.choices,items:data.items,previous:data.previous,commitments:[]};
@@ -1035,19 +1097,22 @@ function bookVault(parent,actor,year,until,allowed,choices,state,live,el,button)
      return;
     }
     const [next,draft]=restoreBook(data,year,until,allowed);
-    if(!confirm("Remplacer les choix en mémoire par ceux du fichier ?")||!valid()){output.textContent="Reprise annulée.";return}
+    if(!confirm("Remplacer les choix en mémoire par la sauvegarde sélectionnée ?")||!valid()){output.textContent="Reprise annulée.";return}
+    if(version)draft.localBase=version.base;
     showBook(next,draft);
    }else{
     const data={previous:state.previous,choices:[...choices].filter(([,v])=>v).map(([t,v])=>[t.id,v]),items:state.items||[],commitments:state.commitments||[]};
+    if(local){output.textContent=await revisionVault(aad,phrase,state,valid,local,data);return}
     const blob=await bookFile(new TextEncoder().encode(JSON.stringify(data)),phrase,aad,false);
     if(!valid())return;
     const a=document.createElement("a"),url=URL.createObjectURL(blob);
     a.href=url;a.download="WAT-travail-"+year+".watb";a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
     output.textContent="Téléchargement demandé. Vérifiez la présence du fichier avant de fermer.";
    }
-  }catch{if(valid())output.textContent="Opération refusée. Vérifiez le fichier, la phrase, le compte, l’exercice et les registres sources."}
+  }catch(e){if(valid())output.textContent=local?revisionMessage(e):"Opération refusée. Vérifiez le fichier, la phrase, le compte, l’exercice et les registres sources."}
   finally{busy=false}
  }
+ revisionButtons(panel,el,button,op=>run(op!=="save",false,op));
  button(panel,"Enregistrer le dossier chiffré",()=>run(false));
  button(panel,"Restaurer le dossier",()=>run(true));
  button(panel,"Reprendre les soldes du dossier "+(Number(year)-1),()=>run(true,true));
@@ -1462,7 +1527,8 @@ function bankPanel(parent,account,from,until,carry,balance,period,current,unassi
   const digest=await bookContext(actor,until.slice(0,4),until);
   return new TextEncoder().encode(JSON.stringify(["wat-bank-1",account.id,from,until,carry,balance,[...new Uint8Array(digest)]]));
  }
- async function run(read){
+ const localState={};
+ async function run(read,local=null){
   const ticket=++revision,valid=()=>live()&&vault.open&&ticket===revision;
   const phrase=secret.value,f=file.files[0];secret.value="";file.value="";
   if(phrase.trim().length<16){message.textContent="Phrase trop courte.";return}
@@ -1472,23 +1538,27 @@ function bankPanel(parent,account,from,until,carry,balance,period,current,unassi
    const aad=await context();
    if(!valid())return;
    if(read){
-    if(!f||f.size>1048576)throw Error();
-    const data=await bookFile(new Uint8Array(await f.arrayBuffer()),phrase,aad,true);
+    if(!local&&(!f||f.size>1048576))throw Error();
+    const version=local?await revisionVault(aad,phrase,localState,valid,local):null;
+    const data=version?version.data:await bookFile(new Uint8Array(await f.arrayBuffer()),phrase,aad,true);
     if(!valid())return;
     if(typeof data.lines!=="string"||data.lines.length>raw.maxLength||!Array.isArray(data.links))throw Error();
     if(!confirm("Remplacer le pointage en mémoire par le dossier de cette période ?")){message.textContent="Reprise annulée.";return}
     compare(data.first,data.last,data.lines,data.links);
+    localState.localBase=version?.base;
     start.value=data.first;end.value=data.last;raw.value=data.lines;
     message.textContent="Pointage restauré et recalculé localement.";
    }else{
+    if(local){message.textContent=await revisionVault(aad,phrase,localState,valid,local,snapshot());return}
     const blob=await bookFile(new TextEncoder().encode(JSON.stringify(snapshot())),phrase,aad,false);
     if(!valid())return;
     const a=document.createElement("a"),url=URL.createObjectURL(blob);
     a.href=url;a.download="WAT-pointage-"+from+"-"+until+".watb";a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
     message.textContent="Téléchargement demandé. Conservez le fichier en lieu sûr.";
    }
-  }catch{if(valid())message.textContent="Opération refusée. Vérifiez la phrase, le fichier, le titulaire, les dates et les registres."}
+  }catch(e){if(valid())message.textContent=local?revisionMessage(e):"Opération refusée. Vérifiez la phrase, le fichier, le titulaire, les dates et les registres."}
  }
+ revisionButtons(vault,el,button,op=>run(op!=="save",op));
  button(vault,"Enregistrer le pointage chiffré",()=>run(false));
  button(vault,"Restaurer le pointage",()=>run(true));
 

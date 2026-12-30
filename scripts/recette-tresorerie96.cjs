@@ -201,7 +201,40 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   assert.equal(await report.count(),0);
   console.log("OK · enveloppes concurrentes, justificatifs, projets autorisés, achats, don et règlement fournisseur");return;
  }
- if(process.argv.includes("--bank-file")){
+ if(process.argv.includes("--versions")){
+  const result=await page.evaluate(async()=>{
+   const phrase=crypto.randomUUID(),aad=new TextEncoder().encode("scope-test");
+   const one={},two={},valid=()=>true,save=(s,n)=>revisionVault(aad,phrase,s,valid,"save",{test:n});
+   await save(one,1);const first=await revisionVault(aad,phrase,two,valid,"latest");
+   two.localBase=first.base;
+   const both=await Promise.allSettled([save(one,2),save(two,3)]);
+   const latest=await revisionVault(aad,phrase,{},valid,"latest");
+   const owner=both[0].status==="fulfilled"?one:two;
+   const same=await save(owner,latest.data.test);
+   const prior=await revisionVault(aad,phrase,{},valid,"previous");
+   const denied=async fn=>{try{await fn();return false}catch{return true}};
+   return [both.filter(r=>r.reason?.message==="stale").length,latest.number,prior.data.test,same.includes("inchangée"),
+    await denied(()=>revisionVault(aad,phrase+"x",{},valid,"latest")),
+    await denied(()=>revisionVault(aad,phrase,{},()=>false,"latest")),
+    await denied(()=>revisionVault(new Uint8Array([9]),phrase,{},valid,"latest"))];
+  });
+  assert.deepEqual(result,[1,2,1,true,true,true,true]);
+  await page.click("#bookPanel summary");await page.selectOption("#bookYear","2025");
+  const box=page.locator("#bookView details").filter({hasText:"Sauvegarde chiffrée du dossier"});
+  const phrase=require("node:crypto").randomUUID();
+  await box.locator("summary").click();
+  await box.getByLabel("Phrase de sauvegarde").fill(phrase);
+  await box.getByText("Sauver sur cet appareil").click();
+  await box.getByText(/Version locale enregistrée/).waitFor();
+  await page.selectOption("#bookYear","2024");await page.selectOption("#bookYear","2025");
+  await box.locator("summary").click();
+  await box.getByLabel("Phrase de sauvegarde").fill(phrase);
+  page.once("dialog",d=>d.accept());
+  await box.getByText("Reprendre la dernière version locale").click();
+  await page.getByText(/Dossier restauré en mémoire/).waitFor();
+  console.log("OK · reprise locale, concurrence, dédoublonnage, précédent, phrase, session et périmètre");return;
+ }
+ if(process.argv.includes("--bank-file")||process.argv.includes("--bank-local")){
   await page.click("#cashPanel summary");
   await page.selectOption("#cashAccount","b");
   await page.fill("#cashFrom","2025-02-01");
@@ -219,6 +252,16 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   await selects.first().selectOption("0");
   const phrase=require("node:crypto").randomUUID(),input=page.getByLabel("Phrase du pointage");
   await input.fill(phrase);
+  if(process.argv.includes("--bank-local")){
+   await page.getByText("Sauver sur cet appareil").click();
+   await page.getByText(/Version locale enregistrée/).waitFor();
+   await open("2025-03-31");await input.fill(phrase);
+   page.once("dialog",d=>d.accept());
+   await page.getByText("Reprendre la dernière version locale").click();
+   await page.getByText(/Pointage restauré/).waitFor();
+   assert.equal(await selects.first().inputValue(),"0");assert.equal(await selects.last().inputValue(),"");
+   console.log("OK · pointage local chiffré après réouverture");return;
+  }
   const download=page.waitForEvent("download");
   await page.getByText("Enregistrer le pointage chiffré").click();
   const buffer=fs.readFileSync(await (await download).path());
