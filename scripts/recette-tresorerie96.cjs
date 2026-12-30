@@ -234,7 +234,7 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   await page.getByText(/Dossier restauré en mémoire/).waitFor();
   console.log("OK · reprise locale, concurrence, dédoublonnage, précédent, phrase, session et périmètre");return;
  }
- if(process.argv.includes("--bank-file")||process.argv.includes("--bank-local")){
+ if(process.argv.includes("--bank-queue")||process.argv.includes("--bank-file")||process.argv.includes("--bank-local")){
   await page.click("#cashPanel summary");
   await page.selectOption("#cashAccount","b");
   await page.fill("#cashFrom","2025-02-01");
@@ -252,6 +252,19 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   await selects.first().selectOption("0");
   const phrase=require("node:crypto").randomUUID(),input=page.getByLabel("Phrase du pointage");
   await input.fill(phrase);
+  if(process.argv.includes("--bank-queue")){
+   await page.getByText("Sauver et mettre en attente").click();
+   await page.getByText(/dans la file chiffrée de cet appareil/).waitFor();
+   await open("2025-03-31");await input.fill(phrase);
+   page.once("dialog",d=>d.accept());
+   await page.getByText("Reprendre la version en attente").click();
+   await page.getByText(/Pointage restauré/).waitFor();
+   assert.equal(await selects.first().inputValue(),"0");
+   await input.fill(phrase);page.once("dialog",d=>d.accept());
+   await page.getByText("Retirer de la file locale").click();
+   await page.getByText(/Version retirée/).waitFor();
+   console.log("OK · pointage en attente, réouverture et retrait explicite");return;
+  }
   if(process.argv.includes("--bank-local")){
    await page.getByText("Sauver sur cet appareil").click();
    await page.getByText(/Version locale enregistrée/).waitFor();
