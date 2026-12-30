@@ -137,3 +137,9 @@ Publication https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/a
 ### V109 · #386 · d2ab649
 Recette sous habilitation. Lettrage de la seule part ventilée au compte de tiers, accès aux pièces et règlements complémentaires. Essai --shares sur données fictives, 18 sur 30 puis solde de 30 sur un report de 48. Aucune écriture définitive.
 Publication https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52815757543 · V109 reçue à 100 % · 137acfc9-2dad-4838-852d-e238a95ef8da.
+
+### V110 · #387 · 5c10adb
+Dossier de travail → Sauvegarde chiffrée → Reprendre les soldes du dossier précédent. La source .watb est liée au titulaire, à l’origine, au périmètre et aux registres. Conserver le fichier antérieur et exporter le nouvel exercice après reprise. Les engagements ne sont pas dupliqués. Les comptes de gestion alimentent une rubrique de résultat en attente d’affectation. Test --carry sur deux exercices fictifs, solde fournisseur 80 moins 50 puis 30, rejet du mauvais exercice et du report majoré. Simulation locale, sans clôture ni synchronisation distante. Restent notamment le rapprochement bancaire détaillé et le stockage institutionnel sous habilitation.
+APK WAT Recette V109 · compilation https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52815862425 · code d2ab649 · application isolée essai109, API 24+, signature temporaire v2/v3 vérifiée, clé non conservée. SHA-256 signé d2bcd31a7de5fdacc3bf719677323710ed61d8466399fa38b2028347b01b06e5. Pas de recette physique supplémentaire.
+Essai Chromium isolé · export .watb de la cotisation fictive 2024 puis reprise en 2025, résultat antérieur visible. Scénario repriseUI110.cjs dans le lot chiffré.
+Publication https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52816488739 · V110 reçue à 100 % · 57b5435b-f0d0-4e33-ba15-0cd5c87320c8.
