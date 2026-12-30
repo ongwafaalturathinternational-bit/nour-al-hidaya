@@ -36,6 +36,28 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   await init(WATFirebase.auth.currentUser,{exists:true,data:()=>({active:true,scopes:["finance.control.read"]})});
   downloadCsv=rows=>{window.csv=rows.map(row=>row.map(csvCell).join(";")).join("\n")};
  });
+ if(process.argv.includes("--plan")){
+  const checks=await page.evaluate(()=>{
+   const data=Object.entries(sycebnlPlan),zeros=Array(10).fill("0");
+   let refused=false;try{planAccount("4555")}catch{refused=true}
+   return [data.length,data.every(([k,[name,p]])=>/^[1-9]\d{1,4}$/.test(k)&&!!name&&p>=77&&p<=105&&(k.length===2||Object.hasOwn(sycebnlPlan,k.slice(0,-1)))),refused,
+    articleSix(zeros,"sn"),articleSix(zeros.with(1,"30000001"),""),articleSix(zeros.with(1,"30000000"),"smt"),articleSix(zeros.with(0,"20000000").with(7,"10000001"),""),articleSix(zeros.with(4,""),"sn")];
+  });
+  assert.deepEqual(checks.slice(0,3),[1132,true,true]);
+  [/SN sur option/,/seuil annuel/,/SMT sous/,/cumul sur deux/,/Indéterminé/].forEach((r,i)=>assert.match(checks[i+3],r));
+  await page.click("#bookPanel summary");await page.selectOption("#bookYear","2025");
+  const view=page.locator("#bookView");
+  await view.getByText(/Plan SYCEBNL/).click();
+  await view.locator("input[type=search]").fill("4555");
+  await view.getByText(/imputation bloquée/).waitFor();
+  await view.getByText(/Régime de travail/).click();
+  const fields=view.locator("input[inputmode=numeric]");
+  for(let i=0;i<10;i++)await fields.nth(i).fill(i===0?"30000000":"0");
+  await view.getByText(/SMT possible/).waitFor();
+  await fields.nth(9).fill("1");await view.getByText(/SN · cumul/).waitFor();
+  await page.selectOption("#bookYear","2024");assert.equal(await fields.first().inputValue(),"");
+  console.log("OK · catalogue, seuil, cumul, option et séparation des exercices");return;
+ }
  if(process.argv.includes("--gifts")){
   await page.evaluate(async()=>{
    const t={...store.financeTransactions.find(t=>t.id==="n"),category:"don",projectId:"r",evidenceRef:"test"};
@@ -44,19 +66,19 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
    await load();
   });
   await page.click("#bookPanel summary");await page.selectOption("#bookYear","2025");
-  const view=page.locator("#bookView"),boxes=view.locator('input[type=checkbox]');
+  const view=page.locator("#bookView"),boxes=view.locator('select[aria-label^="Don à distribuer"]');
   assert.equal(await boxes.count(),0);
   await page.evaluate(async()=>{canProjectsRead=true;await load()});
   await page.selectOption("#bookYear","2025");
   assert.equal(await boxes.count(),2);
-  await boxes.first().click();
+  await boxes.first().selectOption("distribution");
   assert.match(await view.innerText(),/Réceptions retenues · Ramadan · 50/);
   assert.doesNotMatch(await view.innerText(),/Réceptions retenues · Tabaski/);
-  await boxes.last().click();
+  await boxes.last().selectOption("occasionnel");
   assert.match(await view.innerText(),/Réceptions retenues · Tabaski · 50/);
-  for(const code of ["654","7542"])assert.match(await view.locator("tr").filter({hasText:code}).first().innerText(),/100/);
-  await boxes.first().click();await boxes.last().click();
-  assert.doesNotMatch(await view.innerText(),/Réceptions retenues/);assert.equal(await view.locator("tr").filter({hasText:"7542"}).count(),0);
+  for(const code of ["654","7542","832","8415"])assert.match(await view.getByRole("button",{name:new RegExp("^"+code+" ·")}).locator("..").locator("..").innerText(),/50/);
+  await boxes.first().selectOption("");await boxes.last().selectOption("");
+  assert.doesNotMatch(await view.innerText(),/Réceptions retenues/);assert.equal(await view.getByRole("button",{name:/^(7542|8415) ·/}).count(),0);
   console.log("OK · mandat, justificatif, séparation des projets, double entrée hors trésorerie et retrait");
   return;
  }
@@ -94,13 +116,13 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   const view=page.locator("#bookView");
   assert.match(await view.innerText(),/Débit 70 FCFA · Crédit 70 FCFA/);
   assert.match(await view.innerText(),/2 opération.*exclue/);
-  await view.getByText("a · a",{exact:true}).click();
+  await view.getByRole("button",{name:/^552 .*a · a$/}).click();
   assert.match(await view.locator("section").innerText(),/Report 150 FCFA · solde signé 80 FCFA/);
   await view.locator("section").getByText("Pièce",{exact:true}).click();
   assert.equal(await page.evaluate(()=>selectedTransaction.transaction.id),"d");
   await page.evaluate(()=>clearTransactionDetails());
   await view.getByText(/Journal de travail/).click();
-  assert.equal(await view.locator(":scope > details tr").count(),4);
+  const lines=view.locator("details").filter({hasText:"Journal de travail"}).locator("tr");await lines.first().waitFor();assert.equal(await lines.count(),4);
   await page.selectOption("#bookYear","2024");
   assert.match(await view.innerText(),/Débit 250 FCFA · Crédit 250 FCFA/);
   assert.equal(await view.locator("section tr").count(),0);
