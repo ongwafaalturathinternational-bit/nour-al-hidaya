@@ -36,7 +36,7 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   await init(WATFirebase.auth.currentUser,{exists:true,data:()=>({active:true,scopes:["finance.control.read"]})});
   downloadCsv=rows=>{window.csv=rows.map(row=>row.map(csvCell).join(";")).join("\n")};
  });
- if(process.argv.includes("--split")||process.argv.includes("--posting")||process.argv.includes("--commitments")){
+ if(process.argv.includes("--vault")||process.argv.includes("--split")||process.argv.includes("--posting")||process.argv.includes("--commitments")){
   await page.evaluate(async()=>{
    const tx={...store.financeTransactions[1],accountId:"b",paymentMethod:"virement",projectId:"r",category:"logistique",evidenceRef:"fictif"};
    store.projects=[{id:"r",name:"Ramadan"},{id:"s",name:"Tabaski"}];
@@ -78,6 +78,34 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   assert.doesNotMatch(await report.innerText(),/inconnu/);
   assert.equal(await view.locator('[aria-label^="Imputation "]').count(),3);
   await view.getByText(/Achats et recettes ·/).click();
+  if(process.argv.includes("--vault")){
+   await view.getByLabel("Imputation achat",{exact:true}).selectOption("6011");
+   const vault=view.locator("details").filter({hasText:"Sauvegarde chiffrée du dossier"});
+   await vault.locator("summary").click();
+   const pass=require("node:crypto").randomUUID(),input=vault.getByLabel("Phrase de sauvegarde");
+   await input.fill(pass);
+   const wait=page.waitForEvent("download");
+   await vault.getByText("Enregistrer le dossier chiffré").click();
+   const bytes=fs.readFileSync(await (await wait).path());
+   assert(!bytes.includes("achat")&&!bytes.includes(pass));assert.equal(await input.inputValue(),"");
+   await view.getByLabel("Imputation achat",{exact:true}).selectOption("6041");
+   await vault.locator("summary").click();
+   async function read(buffer){
+    await input.fill(pass);
+    await vault.locator("input[type=file]").setInputFiles({name:"essai.watb",mimeType:"application/octet-stream",buffer});
+    await vault.getByText("Restaurer le dossier").click();
+   }
+   const changed=Buffer.from(bytes);changed[changed.length-1]^=1;
+   await read(changed);await vault.getByText(/Opération refusée/).waitFor();
+   assert.equal(await view.getByLabel("Imputation achat",{exact:true}).inputValue(),"6041");
+   page.once("dialog",d=>d.accept());
+   await read(bytes);await view.getByText(/Dossier restauré/).waitFor();
+   assert.equal(await view.getByLabel("Imputation achat",{exact:true}).inputValue(),"6011");
+   await vault.locator("summary").click();
+   await page.evaluate(()=>{user.uid="autre-agent"});
+   await read(bytes);await vault.getByText(/Opération refusée/).waitFor();
+   console.log("OK · fichier chiffré, retour à l’imputation, altération et compte distinct refusés");return;
+  }
   if(process.argv.includes("--split")){
    const split=view.getByLabel("Imputation achat",{exact:true}).locator("..").locator("details");
    await split.locator("summary").click();

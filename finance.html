@@ -815,6 +815,95 @@ function workingBook(year,until,accounts,transactions,transfers,choices=new Map(
  return {debit,credit,balances,journal,exceptions,gifts};
 }
 const bookPanel=$("bookPanel"),bookYear=$("bookYear"),bookView=$("bookView");
+// Snapshot of working choices only. No Firebase tokens, credentials or source documents.
+async function bookContext(actor,year,until){
+ const ordered=rows=>rows.slice().sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
+ const versioned=rows=>ordered(rows.filter(t=>t.status==="validee"&&t.date<=until));
+ const canonical=(_,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v;
+ const data=["wat-book-1",location.origin,actor.uid,year,canProjectsRead,canBudgetRead,
+  ordered(accounts),versioned(transactions),versioned(transfers),
+  canBudgetRead?ordered(budgets.filter(b=>String(b.year)===year)):[],canProjectsRead?ordered(projects).map(p=>p.id):[]];
+ return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(data,canonical)));
+}
+async function bookFile(data,phrase,aad,restore){
+ if(phrase.trim().length<16||data.byteLength>1048576)throw Error();
+ const header=new TextEncoder().encode("WATB1");
+ if(restore&&(data.length<49||header.some((b,i)=>b!==data[i])))throw Error();
+ const salt=restore?data.slice(5,21):crypto.getRandomValues(new Uint8Array(16));
+ const iv=restore?data.slice(21,33):crypto.getRandomValues(new Uint8Array(12));
+ const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(phrase),"PBKDF2",false,["deriveKey"]);
+ const key=await crypto.subtle.deriveKey({name:"PBKDF2",hash:"SHA-256",iterations:600000,salt},base,{name:"AES-GCM",length:256},false,[restore?"decrypt":"encrypt"]);
+ const alg={name:"AES-GCM",iv,additionalData:aad};
+ if(restore)return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt(alg,key,data.slice(33))));
+ if(data.length>1048576-49)throw Error();
+ return new Blob([header,salt,iv,await crypto.subtle.encrypt(alg,key,data)],{type:"application/octet-stream"});
+}
+function restoreBook(payload,year,until,allowed){
+ const choices=new Map(),tx=new Map(transactions.map(t=>[t.id,t])),cash=new Map(accounts.map(a=>[a.id,a]));
+ if(!Array.isArray(payload.choices)||payload.choices.length>tx.size)throw Error();
+ for(const [id,value] of payload.choices){
+  const t=tx.get(id),a=cash.get(t?.accountId);
+  if(!t||choices.has(t)||t.status!=="validee"||!t.date.startsWith(year+"-")||t.date>until)throw Error();
+  if(Array.isArray(value)){
+   if(!value.length||value.length>20)throw Error();
+   for(const step of value){
+    if(typeof step.note!=="string"||step.note.length>120||(step.at!==undefined&&(typeof step.at!=="string"||step.at.length>30)))throw Error();
+    allocationLines(t,a,allowed,step.parts);
+   }
+  }else if(!postingOptions(t,a,allowed).includes(value)&&
+   !(duesAccount(t,a)&&["411","701"].includes(value))&&
+   !(giftProject(t,allowed)&&["distribution","occasionnel"].includes(value)))throw Error();
+  choices.set(t,value);
+ }
+ const commitments=payload.commitments;
+ if(!Array.isArray(commitments))throw Error();
+ if(commitments.length){
+  if(!canProjectsRead||!canBudgetRead)throw Error();
+  commitmentReport(compareBudgets(year,until,allowed,budgets,transactions),commitments,year,until);
+ }
+ workingBook(year,until,accounts,transactions,transfers,choices,allowed);
+ return [choices,{commitments,restored:true}];
+}
+function bookVault(parent,actor,year,until,allowed,choices,state,live,el,button){
+ const panel=el(parent,"details","");el(panel,"summary","Sauvegarde chiffrée du dossier de travail");
+ if(!crypto.subtle||!actor.uid){el(panel,"p","Contexte sécurisé requis.");return}
+ el(panel,"p","Imputations, ventilations, motifs de correction et engagements uniquement. Conservez le fichier et sa phrase séparément. Utilisez une phrase unique de 16 caractères minimum, distincte du mot de passe de connexion. Aucune récupération possible. La restauration remplace les choix en mémoire après confirmation.");
+ const label=el(panel,"label","Phrase de sauvegarde"),secret=el(label,"input","");
+ secret.type="password";secret.autocomplete="new-password";secret.maxLength=256;
+ const file=el(panel,"input","");file.type="file";file.accept=".watb";file.setAttribute("aria-label","Dossier chiffré");
+ const output=el(panel,"p","");output.setAttribute("role","status");
+ let busy=false,ticket=0;
+ panel.ontoggle=()=>{if(!panel.open){ticket++;secret.value="";file.value=""}};
+ async function run(restore){
+  if(busy||!live()||!panel.open||!panel.isConnected)return;
+  const current=++ticket,valid=()=>current===ticket&&live()&&panel.open&&panel.isConnected;
+  const phrase=secret.value,f=file.files[0];secret.value="";file.value="";
+  if(phrase.trim().length<16){output.textContent="Phrase trop courte.";return}
+  busy=true;output.textContent="Traitement local en cours…";
+  try{
+   const aad=await bookContext(actor,year,until);
+   if(!valid())return;
+   if(restore){
+    if(!f||f.size>1048576)throw Error();
+    const data=await bookFile(new Uint8Array(await f.arrayBuffer()),phrase,aad,true);
+    if(!valid())return;
+    const [next,draft]=restoreBook(data,year,until,allowed);
+    if(!confirm("Remplacer les choix en mémoire par ceux du fichier ?")||!valid()){output.textContent="Reprise annulée.";return}
+    showBook(next,draft);
+   }else{
+    const data={choices:[...choices].filter(([,v])=>v).map(([t,v])=>[t.id,v]),commitments:state.commitments||[]};
+    const blob=await bookFile(new TextEncoder().encode(JSON.stringify(data)),phrase,aad,false);
+    if(!valid())return;
+    const a=document.createElement("a"),url=URL.createObjectURL(blob);
+    a.href=url;a.download="WAT-travail-"+year+".watb";a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+    output.textContent="Téléchargement demandé. Vérifiez la présence du fichier avant de fermer.";
+   }
+  }catch{if(valid())output.textContent="Opération refusée. Vérifiez le fichier, la phrase, le compte, l’exercice et les registres sources."}
+  finally{busy=false}
+ }
+ button(panel,"Enregistrer le dossier chiffré",()=>run(false));
+ button(panel,"Restaurer le dossier",()=>run(true));
+}
 function showBook(choices=new Map(),state={}){
  bookView.replaceChildren();
  const actor=user,epoch=financeSession,loadId=ledgerLoad,year=bookYear.value;
@@ -851,6 +940,8 @@ function showBook(choices=new Map(),state={}){
  note("Au "+dateLabel(until)+" · "+book.journal.length+" pièce(s) · Débit "+money(book.debit)+" · Crédit "+money(book.credit));
  note(book.journal.filter(p=>p.review).length+" pièce(s) à imputer. "+book.exceptions.length+" opération(s) exclue(s) de la projection monétaire.");
  for(const t of book.exceptions)button(bookView,(t.paymentMethod==="nature"?"Nature":"Sans compte")+" · "+t.id+" · "+money(t.amount),()=>showTransactionDetails(t));
+ if(state.restored){note("Dossier restauré en mémoire. Aucune écriture officielle.");state.restored=false}
+ bookVault(bookView,actor,year,until,allowed,choices,state,live,el,button);
  renderPlan(bookView,year,state,el,table,live);
  const eligible=book.journal.filter(p=>p.kind==="Recette"&&duesAccount(p.source,accounts.find(a=>a.id===p.source.accountId)));
  if(eligible.length){
