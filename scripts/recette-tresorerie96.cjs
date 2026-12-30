@@ -36,7 +36,7 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   await init(WATFirebase.auth.currentUser,{exists:true,data:()=>({active:true,scopes:["finance.control.read"]})});
   downloadCsv=rows=>{window.csv=rows.map(row=>row.map(csvCell).join(";")).join("\n")};
  });
- if(process.argv.includes("--posting")){
+ if(process.argv.includes("--posting")||process.argv.includes("--commitments")){
   await page.evaluate(async()=>{
    const tx={...store.financeTransactions[1],accountId:"b",paymentMethod:"virement",projectId:"r",category:"logistique",evidenceRef:"fictif"};
    store.projects=[{id:"r",name:"Ramadan"},{id:"s",name:"Tabaski"}];
@@ -50,7 +50,30 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   await page.evaluate(async()=>{canProjectsRead=true;await load()});
   await page.selectOption("#bookYear","2025");
   const report=view.locator("details").filter({hasText:"Budgets · rapprochement"});
-  await report.locator("summary").click();
+  await report.locator(":scope > summary").click();
+  if(process.argv.includes("--commitments")){
+   const add=async(ref,amount)=>{
+    await report.getByText("Ajouter un engagement documenté").click();
+    await report.locator("select").selectOption("b0");
+    await report.getByLabel("Référence du bon").fill(ref);
+    await report.getByLabel("Date d’engagement").fill("2025-01-31");
+    await report.getByLabel("Montant engagé").fill(String(amount));
+    await report.locator("input[type=checkbox]").check();
+    await report.getByText("Calculer le reste à payer").click();
+   };
+   await add("BC-01",50);
+   const totals=report.locator("table").first();
+   assert.match(await totals.innerText(),/60 FCFA\s+20 FCFA\s+20 FCFA\s+80.0 %/);
+   assert.equal(await totals.getByText("À arbitrer").count(),2);
+   await add("bc-01",60);
+   assert.match(await report.innerText(),/déjà retenue/);
+   await report.getByLabel("Référence du bon").fill("BC-02");
+   await report.getByText("Calculer le reste à payer").click();
+   assert.match(await report.innerText(),/en double/);
+   await report.getByText("Retirer de la simulation").click();
+   assert.match(await totals.innerText(),/60 FCFA\s+0 FCFA\s+40 FCFA/);
+   console.log("OK · acompte, reste dû, affectations ambiguës, doublons et retrait");return;
+  }
   assert.match(await report.innerText(),/60\.0 %/);assert.match(await report.innerText(),/Lot 1 · b1 \/ Lot 2 · b2/);
   assert.doesNotMatch(await report.innerText(),/inconnu/);
   assert.equal(await view.locator('[aria-label^="Imputation "]').count(),3);
