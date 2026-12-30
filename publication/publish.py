@@ -95,17 +95,23 @@ def pending(r):
     require(info["annotations"]["workers/message"]==label(r))
     return info
 def upload(r):
+    stage("Recherche de version préexistante")
     before=existing(r)
     if before:
         # Refuser toute réactivation aveugle après une interruption ou un retour.
         raise ValueError("candidate already exists")
     env={k:os.environ[k] for k in ("HOME","PATH","CLOUDFLARE_ACCOUNT_ID","CLOUDFLARE_API_TOKEN","WRANGLER_SEND_METRICS","WRANGLER_WRITE_LOGS")}
     env.update(CI="true",WRANGLER_LOG="none",NO_COLOR="1")
+    stage("Envoi officiel de la version inactive")
     proc=subprocess.run([root/"node_modules/.bin/wrangler","versions","upload","--config",
         work/f"v{r['version']}.json","--keep-vars","--message",label(r)],cwd=work,env=env,
         stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=180)
     require(proc.returncode==0)
-    found=existing(r)
+    stage("Confirmation de la version inactive sans nouvel envoi")
+    for delay in (0,5,15,30):
+        if delay:time.sleep(delay)
+        found=existing(r)
+        if found:break
     require(len(found)==1)
     return version(found[0])
 def activate(vid,previous,message):
@@ -123,6 +129,22 @@ def run():
     stage("Validation de la cible et du serveur")
     require(os.environ.get("GITHUB_REF")=="refs/heads/codex/publication-staging")
     require(re.fullmatch("[0-9a-f]{32}",os.environ.get("CLOUDFLARE_ACCOUNT_ID","")) and os.environ.get("CLOUDFLARE_API_TOKEN"))
+    if (root/"ordre").read_text().startswith("État seul · "):
+        stage("État seul · contrôle de reprise en lecture")
+        active=deployed()
+        require(active==baseline)
+        candidate,=releases
+        latest=api("/versions")["items"][0]["id"]
+        found=existing(candidate)
+        if latest==active and not found:
+            stage("Base active confirmée, aucun candidat en attente")
+            return
+        require(latest!=active and found==[latest])
+        info=pending(dict(candidate,inactive=latest))
+        require(rank(info)==0 and bindings(info)==bindings(version(active)) and modules(0))
+        require(deployed()==active)
+        stage("Version inactive confirmée · "+latest)
+        return
     publish_batch()
 def publish_batch():
     prev=deployed()
