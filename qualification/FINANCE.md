@@ -133,3 +133,7 @@ Le rapprochement couvre les comptes 4011, 411, 412, 4732 et 475. Les reports com
 
 Le contrôle de reprise combinée a retrouvé sur données fictives les deux soldes résiduels de 30 FCFA, puis refusé le même fichier après modification de l’enveloppe. Le lettrage et les engagements ont des finalités distinctes. Ne pas additionner leurs restes pour estimer une dette.
 Publication https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52812630757 · V108 reçue à 100 % · c15d010c-f57f-44f4-84fd-94e598e1f75f.
+
+### V109 · #386 · d2ab649
+Recette sous habilitation. Lettrage de la seule part ventilée au compte de tiers, accès aux pièces et règlements complémentaires. Essai --shares sur données fictives, 18 sur 30 puis solde de 30 sur un report de 48. Aucune écriture définitive.
+Publication https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52815757543 · V109 reçue à 100 % · 137acfc9-2dad-4838-852d-e238a95ef8da.

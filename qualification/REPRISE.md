@@ -263,3 +263,4 @@ V108 reçue à 100 % · 52812630757 · c15d010c-f57f-44f4-84fd-94e598e1f75f · r
 Pilote Android non signé · 52812218319 · artefact 18265504069. Prochaine étape · continuité des imputations entre deux exercices et rapprochement de pièces ventilées, sans clôture ni activation distante.
 
 V109 · #386 · d2ab6490d72d3d265b4b0747b1d13d2875d6de6f · CI 52815407589, 52815407603, 52815407669. Paquet 18268361134 · SHA-256 0187c939112bb482329d3815019b37caa31c848efee7f25acdc2402f9277121c.
+V109 reçue à 100 % · 52815757543 · 137acfc9-2dad-4838-852d-e238a95ef8da · retour V108 c15d010c-f57f-44f4-84fd-94e598e1f75f. Sondes 401/404. Reprise métier d2ab649 sur codex/cycle18-lettrage108.
