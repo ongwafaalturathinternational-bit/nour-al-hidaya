@@ -189,3 +189,7 @@ Publication https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/a
 ### V121 · #399 · 47a0416
 Finance → dossier chiffré → Originaux des écritures validées. Avec finance.manage et les lectures nécessaires, rattacher les octets fictifs aux opérations et transferts validés par SHA-256. Maximum cumulé de 640 Kio et limite WATB1 inchangée de 1 Mio. L’original est couvert par la révision et le reçu de la file. Extraction binaire explicite sur appareil de confiance. Aucun transfert distant, ni recopie automatique à l’exercice suivant.
 Publication https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52871704188 · V121 reçue à 100 % · 017682af-eb58-4573-8da0-dbc347577ef5.
+
+### V122 · #400 · 1f0f639
+Révision de travail. Saisies d’inventaire, amortissement linéaire au prorata mensuel, stock au coût unitaire retenu, provision, dette, créance, dépréciation ou régularisation manuelle. Motif obligatoire, codes distincts hors trésorerie, contrepassation motivée et intégration aux journaux, grand livre, balance et révisions. Aucune clôture ni validation automatique des imputations.
+Publication https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52906278886 · V122 reçue à 100 % · 602ae6bf-d994-4607-aca7-2c3e9d4d1948.

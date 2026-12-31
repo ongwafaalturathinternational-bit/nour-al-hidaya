@@ -28,3 +28,7 @@ Dans Trésorerie, ouvrir la comptabilité de travail puis la révision annuelle 
 | KZC proposé | 53 000 | 0 |
 
 Valider les périmètres de VA, VB et VC, la convention de signe de JG et les rapprochements avec les notes. Le solde des classes de gestion accessible en révision reste partiel. Aucun état réglementaire définitif. Pour e-MECeF, distinguer le guide DGI d’avril 2022 de l’interface OpenAPI e-MCF. Faire confirmer assujettissement, règles et version d’interface en vigueur avant toute homologation.
+
+## Inventaire de travail V122
+
+Sur données fictives, 120 000 FCFA amortissables sur 36 mois avec 6 mois retenus donnent 20 000 FCFA. Un comptage de 12 unités à 1 000 FCFA pour une valeur comptable de 7 000 donne une hausse de 5 000. Contrôler durée, date de mise en service, cumul antérieur, plafond amortissable, pièces de comptage, méthode de valorisation, dépréciations, échéances et soldes tiers. L’outil ne détermine pas ces hypothèses. Soumettre le sens et les subdivisions de chaque écriture à validation.

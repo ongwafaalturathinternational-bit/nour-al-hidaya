@@ -52,3 +52,7 @@ Rattachement des originaux fictifs à la révision locale sous droit de gestion.
 
 - R05-T • P0 • en attente institutionnelle. La Présidence désigne le témoin indépendant. Gouvernance lui transmet les références des actes. Condition de levée de cette sous-réserve, désignation et PV documentés sur support réservé.
 - R05-C • P0 • en cours. Codex doit encore établir sur l’environnement isolé autorisé la couverture effective des canaux, y compris l’hébergeur. Tout canal non vérifiable maintient la suspension.
+
+### R06 • registre isolé de remise volontaire
+
+[Composant local](remises-nour.mjs) • [parcours fictif Node 24](remises-nour.test.mjs). Attribution nominative sur leçon visée fictive, remise d’une copie choisie après accord, correction masquée, publication et restitution après reconnexion. Aucune importation de travaux privés. Note sur 20 utilisée pour le test uniquement. Le retrait du mandat bloque le formateur et préserve la restitution déjà publiée à l’auteur inscrit. La tentative d’un autre apprenant, d’un parrain ou d’un formateur hors groupe est refusée. Aucune route déployée. Le raccordement devra utiliser un canal de remise distinct, une vérification serveur réelle et les durées de conservation autorisées.
