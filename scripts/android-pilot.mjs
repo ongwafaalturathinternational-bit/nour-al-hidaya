@@ -12,11 +12,15 @@ export function compatible(previous,next){
     next.cert===previous.cert && Number.isSafeInteger(previous.versionCode) &&
     Number.isSafeInteger(next.versionCode) && next.versionCode>previous.versionCode;
 }
+export function pilotVersion(n){
+ if(!/^[1-9]\d{0,7}$/.test(n))throw Error("Numéro de construction invalide");
+ return String(1000000+Number(n));
+}
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const [, ,action,n]=process.argv;
  if(action==="version"){
    const path="android/app/build.gradle";
-   fs.writeFileSync(path,setVersion(fs.readFileSync(path,"utf8"),n));
+   fs.writeFileSync(path,setVersion(fs.readFileSync(path,"utf8"),pilotVersion(n)));
  }else if(action==="pilot"){
    if(fs.existsSync("android")||!fs.readFileSync("web-dist/firebase-init.js","utf8").startsWith('window.WAT_FIREBASE_ENV = "staging";'))
      throw Error("Utiliser une copie de construction vierge avec paquet staging");

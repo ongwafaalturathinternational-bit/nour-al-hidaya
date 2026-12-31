@@ -204,6 +204,59 @@ if(hints[e?.code]&&typeof diagnostic==="string"&&/^[A-Za-z0-9][A-Za-z0-9_/-]{0,6
 button.disabled=false;
 }
 });
+function recipeReadChecks(user,result,current){
+ const check=document.createElement("button"),out=document.createElement("div");
+ check.type="button";check.className="btn secondary";
+ check.textContent=tr("Vérifier mes lectures de recette","Check my test access","التحقق من صلاحيات القراءة التجريبية");
+ out.setAttribute("role","status");result.append(document.createElement("br"),check,out);
+ check.onclick=async()=>{
+  const live=()=>current()&&check.isConnected;
+  if(!live()||check.disabled)return;
+  check.disabled=true;out.replaceChildren();
+  const fresh=s=>s.metadata?.fromCache===false&&s.metadata.hasPendingWrites===false;
+  const staff=async()=>{
+   const s=await WATFirebase.db.collection("staffAccess").doc(user.uid).get({source:"server"});
+   if(!live()||!fresh(s)||s.data()?.active!==true||!Array.isArray(s.data().scopes))throw Error();
+   return s.data().scopes;
+  };
+  try{
+   const profile=await WATFirebase.db.collection("users").doc(user.uid).get({source:"server"});
+   if(!live())return;
+   if(!fresh(profile)||profile.data()?.testOnly!==true){
+    out.textContent=tr("Profil fictif requis.","Test profile required.","يلزم حساب تجريبي.");return;
+   }
+   const rights=await staff();
+   const finance=["finance.read","finance.manage","finance.validate","finance.control.read"];
+   const tests=[
+    ["financeTransactions",finance,"finance.html",tr("Journal","Journal","اليومية")],
+    ["financeAccounts",[...finance,"finance.accounts.manage"],"finance.html",tr("Comptes","Accounts","الحسابات")],
+    ["financeBudgets",[...finance,"finance.budgets.manage"],"finance.html",tr("Budgets","Budgets","الميزانيات")],
+    ["financeControlReports",["finance.control.read"],"finance.html",tr("Contrôle","Control","الرقابة")],
+    ...[["projects","projets",tr("Projets","Projects","المشاريع")],["activities","activites",tr("Activités","Activities","الأنشطة")],
+     ["volunteers","club-khuddam","Club Khuddam"],["members","administration",tr("Membres","Members","الأعضاء")],
+     ["programs","programmes",tr("Programmes","Programs","البرامج")]].map(([id,path,name])=>[id,[id+".read",id+".manage"],path+".html",name])
+   ];
+   const rows=document.createDocumentFragment();
+   for(const [collection,required,href,label] of tests){
+    if(!live())return;
+    const p=document.createElement("p");p.textContent=label+" · ";rows.append(p);
+    if(!required.some(x=>rights.includes(x))){p.append(tr("Droit absent","No permission","لا توجد صلاحية"));continue}
+    try{
+     const probe=await WATFirebase.db.collection(collection).doc("WAT-RECETTE-LECTURE-119").get({source:"server"});
+     if(!fresh(probe))throw Error();
+     const a=document.createElement("a");a.href=href;a.textContent=tr("Lecture autorisée · ouvrir","Read allowed · open","القراءة متاحة · فتح");
+     p.append(a);
+    }catch(e){
+     p.append(e.code==="permission-denied"?tr("Mandat déclaré, lecture refusée","Declared, read denied","الحق مسجل والقراءة مرفوضة"):tr("Lecture non confirmée","Read unconfirmed","القراءة غير مؤكدة"));
+    }
+   }
+   const final=await staff();
+   if(!rights.every(r=>final.includes(r)))throw Error();
+   if(live())out.replaceChildren(rows);
+  }catch{if(live())out.textContent=tr("Mandat non confirmé.","Mandate unconfirmed.","التفويض غير مؤكد.")}
+  finally{if(live())check.disabled=false}
+ };
+}
 let authGeneration=0;
 $("checkWebButton").onclick=async()=>{
   const generation=authGeneration,user=WATFirebase.auth.currentUser;
@@ -221,8 +274,9 @@ $("checkWebButton").onclick=async()=>{
     :response?.status==="denied"?tr("Attestation refusée.","Attestation denied.","رُفض التحقق.")
     :tr("Vérification indisponible.","Verification unavailable.","التحقق غير متاح.");
   if(response?.status!=="verified"||response.platform!=="web")return;
-  if(!/^nour-recette-20261218-0[12]@example\.invalid$/i.test(user.email||""))return;
   const current=()=>generation===authGeneration&&canCheckWeb(user)&&!$("checkWeb").hidden;
+  recipeReadChecks(user,result,current);
+  if(!/^nour-recette-20261218-0[12]@example\.invalid$/i.test(user.email||""))return;
   const check=document.createElement("button");check.type="button";check.className="btn secondary";
   check.textContent=tr("Tester le groupe fictif en lecture","Test read access to training group","اختبار قراءة المجموعة التجريبية");
   const info=document.createElement("p");info.setAttribute("role","status");
