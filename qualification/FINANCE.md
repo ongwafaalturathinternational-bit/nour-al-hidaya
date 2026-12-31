@@ -216,3 +216,5 @@ Associations, modèle de travail p. 348. Les recettes et dépenses sont classée
 
 e-MCF • rapprochement local des prix × quantités entières et paiements des brouillons de vente, avec revue manuelle des taxes spécifiques, AIB et quantités fractionnaires. Aucune demande à la DGI. Les règles fiscales et l’homologation restent réservées.
 Publication https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52910069026 · V129 reçue à 100 % · 7c947fca-3b38-48c8-b288-8673a6368425.
+
+[V130](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52944611459) · R03-SN-F · ventilation multiple par pièce et export détaillé en staging, sens et montant contrôlés. Validation du classement par le professionnel requise.

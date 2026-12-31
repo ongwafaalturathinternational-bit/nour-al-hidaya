@@ -100,3 +100,5 @@ Publication https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/a
 
 - R03-SN-F • classement, calcul et export de travail qualifiés sur pièces fictives, [PR 407](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/pull/407). [Suivi de publication V129](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52910069026). Restent à traiter par Codex les flux à rubriques multiples par pièce et le lien entre trésorerie nette, bilan, résultat et notes SN. Validation du régime et des modèles par le professionnel.
 - R03-FAC • écart brut lignes/paiements traité en lecture locale. Règles fiscales actuelles à confirmer avec la Trésorerie avant calcul fiscal, qualification DGI et toute émission.
+
+[V130](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52944611459) · R03-SN-F · ventilation multiple par pièce et export détaillé en staging, sens et montant contrôlés. Validation du classement par le professionnel requise.
