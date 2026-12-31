@@ -1072,7 +1072,11 @@ function localRevisionStore(key,valid,change,queue=false){
      if(!valid())throw Error();
      const versions=read.result||[];
      result=change?change(versions):versions;
-     if(queue){
+     if(queue?.pull){
+      const box=pending.result||{};
+      if(box.pending||box.receipt?.id!==queue.base)throw Error("stale");
+      store.put({receipt:queue.receipt},"outbox:"+key);
+     }else if(queue){
       const {id,bytes,number}=result[0],box=pending.result||{};
       if(box.pending&&box.pending.id!==id)throw Error("pending");
       if(box.receipt?.id===id)throw Error("received");
@@ -1088,18 +1092,58 @@ function localRevisionStore(key,valid,change,queue=false){
 // Transport injecté uniquement dans le banc isolé. Aucun endpoint distant actif.
 async function flushFinanceQueue(aad,valid,commit){
  const key=await revisionKey(aad),slot="outbox:"+key;
- const {pending}=await localRevisionStore(slot,valid);
+ const {pending,receipt:prior}=await localRevisionStore(slot,valid);
  if(!pending)return false;
  if(!valid()||pending.key!==key)throw Error("scope");
+ const digest=await revisionHash(pending.bytes);
+ if(!valid())throw Error("scope");
  const receipt=await commit(pending);
  if(!valid()||receipt?.key!==key||receipt.id!==pending.id||receipt.base!==pending.base||
-   !Number.isSafeInteger(receipt.number)||receipt.number<1)throw Error("receipt");
+   receipt.hash!==digest||!Number.isSafeInteger(receipt.number)||receipt.number!==(prior?.number||0)+1)throw Error("receipt");
  await localRevisionStore(slot,valid,box=>{
   if(box.receipt?.id===pending.id)return box;
   if(box.pending?.id!==pending.id)throw Error("stale");
-  return {receipt:{id:pending.id,number:receipt.number}};
+  return {receipt:{id:pending.id,number:receipt.number,hash:digest}};
  });
  return true;
+}
+async function revisionHash(bytes){
+ return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),x=>x.toString(16).padStart(2,"0")).join("");
+}
+// L’adaptateur doit authentifier l’acteur et le contexte à chaque lecture.
+// Une version non publiée reste protégée tant que le titulaire n’a pas arbitré.
+async function pullFinanceRevision(aad,phrase,valid,read,decide){
+ const key=await revisionKey(aad),slot="outbox:"+key;
+ const versions=await localRevisionStore(key,valid),local=versions[0];
+ const box=await localRevisionStore(slot,valid);
+ if(!valid())throw Error("scope");
+ const row=await read(key);
+ if(!valid()||row?.key!==key||!Number.isSafeInteger(row.number)||row.number<1||
+    !/^[a-f0-9-]{36}$/.test(row.id)||!(row.bytes instanceof Uint8Array)||
+    row.bytes.length>1048576||await revisionHash(row.bytes)!==row.hash)throw Error("receipt");
+ if(box.receipt){
+  if(row.number<box.receipt.number||row.number===box.receipt.number&&row.id!==box.receipt.id)throw Error("stale");
+  if(row.id===box.receipt.id){
+   if(box.receipt.number!==row.number||box.receipt.hash&&box.receipt.hash!==row.hash)throw Error("receipt");
+   return "unchanged";
+  }
+ }
+ const incoming=await bookFile(row.bytes,phrase,aad,true);
+ const dirty=local&&local.id!==box.receipt?.id;
+ if(box.pending)throw Error("pending");
+ if(dirty){
+  const current=await bookFile(local.bytes,phrase,aad,true);
+  if(!valid()||!decide||await decide(current,incoming)!=="incoming")throw Error("stale");
+ }
+ await localRevisionStore(key,valid,rows=>{
+  if(rows[0]?.id!==local?.id)throw Error("stale");
+  return [{id:row.id,number:(local?.number||0)+1,bytes:row.bytes},...rows.slice(0,2)];
+ },{pull:true,base:box.receipt?.id,receipt:{id:row.id,number:row.number,hash:row.hash}});
+ return "received";
+}
+function compareDraft(a,b){
+ const sections=[["choices","Imputations"],["items","Lettrages"],["commitments","Engagements"],["previous","Reports"],["first","Solde initial"],["last","Solde final"],["lines","Relevé"],["links","Pointages"]];
+ return sections.filter(([k])=>JSON.stringify(a[k])!==JSON.stringify(b[k])).map(([,name])=>name);
 }
 async function revisionKey(aad){
  return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",aad))).join(".");
@@ -1122,12 +1166,18 @@ async function revisionVault(aad,phrase,state,valid,operation,data,store=localRe
   });
   return "Version retirée de la file locale.";
  }
- if(operation!=="save"&&operation!=="queue"){
+ if(!["save","queue","resolve"].includes(operation)){
   const row=versions[operation==="previous"?1:operation==="older"?2:0];
   if(!row)throw Error("empty");
   return {data:await decode(row),base,number:row.number};
  }
- if((state.localBase||"")!==base)conflict();
+ if(operation==="resolve"){
+  if(!latest)throw Error("empty");
+  const prior=await decode(latest);
+  const changed=compareDraft(prior,data);
+  if(!changed.length){state.localBase=base;return "Même contenu que la version locale "+latest.number+"."}
+  if(!valid()||!confirm("Écarts avec la version locale "+latest.number+" · "+changed.join(", ")+". Enregistrer tout le travail affiché comme nouvelle version ? La dernière version reste récupérable. La plus ancienne peut sortir de l’historique. Aucune fusion automatique."))return "Comparaison annulée. Versions conservées.";
+ }else if((state.localBase||"")!==base)conflict();
  const text=JSON.stringify(data);
  const same=latest&&JSON.stringify(await decode(latest))===text;
  const bytes=same?null:new Uint8Array(await (await bookFile(new TextEncoder().encode(text),phrase,aad,false)).arrayBuffer());
@@ -1155,6 +1205,7 @@ function revisionButtons(panel,el,button,run){
  button(panel,"Sauver et mettre en attente",()=>run("queue"));
  button(panel,"Reprendre la version en attente",()=>run("resume"));
  button(panel,"Retirer de la file locale",()=>run("withdraw"));
+ button(panel,"Comparer et arbitrer les versions",()=>run("resolve"));
  button(panel,"Sauver sur cet appareil",()=>run("save"));
  button(panel,"Reprendre la dernière version locale",()=>run("latest"));
  button(panel,"Ouvrir la version locale précédente",()=>run("previous"));
@@ -1209,7 +1260,7 @@ function bookVault(parent,actor,year,until,allowed,choices,state,live,el,button)
   }catch(e){if(valid())output.textContent=local?revisionMessage(e):"Opération refusée. Vérifiez le fichier, la phrase, le compte, l’exercice et les registres sources."}
   finally{busy=false}
  }
- revisionButtons(panel,el,button,op=>run(!["save","queue","withdraw"].includes(op),false,op));
+ revisionButtons(panel,el,button,op=>run(!["save","queue","withdraw","resolve"].includes(op),false,op));
  button(panel,"Enregistrer le dossier chiffré",()=>run(false));
  button(panel,"Restaurer le dossier",()=>run(true));
  button(panel,"Reprendre les soldes du dossier "+(Number(year)-1),()=>run(true,true));
@@ -1709,7 +1760,7 @@ function bankPanel(parent,account,from,until,carry,balance,period,current,unassi
    }
   }catch(e){if(valid())message.textContent=local?revisionMessage(e):"Opération refusée. Vérifiez la phrase, le fichier, le titulaire, les dates et les registres."}
  }
- revisionButtons(vault,el,button,op=>run(!["save","queue","withdraw"].includes(op),op));
+ revisionButtons(vault,el,button,op=>run(!["save","queue","withdraw","resolve"].includes(op),op));
  button(vault,"Enregistrer le pointage chiffré",()=>run(false));
  button(vault,"Restaurer le pointage",()=>run(true));
 
