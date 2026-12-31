@@ -223,6 +223,32 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   assert.equal(await report.count(),0);
   console.log("OK · enveloppes concurrentes, justificatifs, projets autorisés, achats, don et règlement fournisseur");return;
  }
+ if(process.argv.includes("--flows-sn")){
+  await page.click("#bookPanel summary");await page.selectOption("#bookYear","2025");
+  const box=page.locator("#bookView details").filter({hasText:"Système normal · flux"});
+  await box.locator("summary").first().click();
+  assert(await box.locator("select").first().isDisabled());
+  await page.evaluate(()=>{canManage=true;window.testFlows={};showBook(new Map(),testFlows)});
+  await box.locator("summary").first().click();
+  const line=box.locator('select[aria-label^="Flux Dépense"]').first();
+  assert.equal(await line.locator('option[value="FA"]').count(),0);
+  await line.selectOption("FF");
+  assert.match(await box.innerText(),/FF · Fournisseurs[^\n]*-30/);
+  assert.deepEqual(await page.evaluate(()=>{
+   const data={...testFlows,commitments:[],items:[],choices:[]};
+   const read=d=>restoreBook(d,"2025","2025-12-31",new Map(projects.map(p=>[p.id,p])))[1].flowCodes;
+   const rejects=flowCodes=>{try{read({...data,flowCodes});return false}catch{return true}};
+   const [pair]=read(data);
+   const invoice={type:"FV",items:[{price:15,quantity:2}],payment:[{amount:29}]};
+   const p={base:"x",kind:"Recette"};
+   const a={id:"caisse"},book={balances:new Map([[a,{prior:25,net:55}]]),exceptions:[],journal:[{...p,ref:"x",source:{amount:30}}]};
+   const f=snFlows(book,new Map([[a.id,a]]),[["x","FP"]],"2025");
+   if(!f.ok||f.values.ZG!==55||f.values.financement!==30||f.values.ZF!==30)throw Error("Solde SN");
+   return [pair[1],rejects([pair,pair]),rejects([[pair[0],"FA"]]),rejects([["absent","FF"]]),
+     checkDraft(invoice).some(x=>x.includes("Écart brut")),latestCash([p,{...p,reverse:true},{...p,step:1}]).map(x=>x.step)];
+  }),["FF",true,true,true,true,[1]]);
+  console.log("Flux SN · classement, reprise, correction, refus et écart e-MCF OK");return;
+ }
  if(process.argv.includes("--dues-smt")){
   await page.click("#bookPanel summary");await page.selectOption("#bookYear","2025");
   await page.evaluate(()=>{
