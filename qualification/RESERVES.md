@@ -67,3 +67,8 @@ Rattachement des originaux fictifs à la révision locale sous droit de gestion.
 
 - [V122](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52906278886) reçue. Gestion du journal d’inventaire en partie double avec contrepassation motivée, calcul des amortissements et écarts de valorisation. Les écritures de provision, dépréciation, dette ou créance demandent un montant justifié par le gestionnaire.
 - [V123](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52906539658) reçue. Le bilan de travail intègre HB depuis KZC et compare les soldes visibles aux déclarations GD et GE. Aucun arrêté officiel.
+
+### R04 • continuité du pilote
+
+[Contrôle hors ligne](continuite-pilote.mjs) raccordé à la règle de compatibilité Android du dépôt. Extraction des métadonnées testée avec des preuves fictives et refus des signatures absentes ou ambiguës. L’outil attend deux APK pilotes signés et l’empreinte publique de référence. R04-G • P0 • en attente institutionnelle pour la garde et la signature. R04-N • P1 • en cours pour l’intégration native et la preuve de mise à jour conservant les données.
+- [V124](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52906832799) reçue. Notes 2 et 4 partielles. Suite technique, compléter le registre des immobilisations, les échéances des tiers et les dotations sur périmètre autorisé. Ne pas extrapoler les lignes ajustées à tout le stock.

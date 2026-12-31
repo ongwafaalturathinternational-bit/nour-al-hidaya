@@ -197,3 +197,7 @@ Publication https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/a
 ### V123 · #401 · 1fa64b1
 Bilan SMT comparatif p. 434. Liaison du résultat KZC à HB, totaux par colonne, écart actif-passif et comparaison caisse et banque aux soldes du livre. Moyens de paiement non classés isolés. Les montants restent temporaires et l’équilibre arithmétique ne constitue pas un visa.
 Publication https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52906539658 · V123 reçue à 100 % · 3963b6e4-9697-40b2-a469-dda5eee18218.
+
+### V124 · #402 · 162867b
+Feuilles de travail SMT, annexe p. 436–437. Note 2 partielle sur ajustements actifs avec contrôle du montant GB. Note 4 par banque et caisse, mouvements corrigés et ventilation par contrepartie. Contrôle du solde de report, export CSV explicite sous droit de gestion. Les avoirs mobiles ne sont pas assimilés à une banque.
+Publication https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52906832799 · V124 reçue à 100 % · fd29aef1-9889-4433-baf2-335e5bb2b67d.

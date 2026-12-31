@@ -25,3 +25,13 @@ Pour Play Integrity, vérifier le nom de paquet de destination et l’empreinte 
 ## Décision R06 distincte du visa des leçons
 
 Nour et la Présidence doivent désigner le registre des devoirs, le responsable du traitement et la durée de conservation. Définir le périmètre de chaque mandat d’attribution, lecture de la seule copie remise, correction et publication. Préciser le maintien de l’accès de l’auteur après retrait du formateur, les modalités de rectification, l’échelle d’évaluation et les indicateurs partageables. En attendant cette décision, aucune lecture des espaces personnels par les formateurs et aucune remise distante.
+
+### Vérification préalable d’une mise à jour pilote
+
+Après signature hors ligne uniquement, sur poste de confiance équipé de Node 24, aapt, apksigner et zipalign issus des outils Android, employer [le vérificateur](continuite-pilote.mjs) avec une copie contrôlée du dépôt Web (référence 162867b). L’outil compare les deux fichiers, sans accès au téléphone ni à la clé.
+
+```
+node continuite-pilote.mjs /chemin/source ancien-pilote-signe.apk nouveau-pilote-signe.apk EMPREINTE_PUBLIQUE_SHA256
+```
+
+Utiliser l’empreinte publique de référence conservée séparément. Si la version précédente signée n’est pas disponible, la continuité reste à établir. Ne pas substituer l’APK de recette V109 au pilote. Les contrôles ne prouvent ni la migration des données ni la reconnaissance Play Integrity.
