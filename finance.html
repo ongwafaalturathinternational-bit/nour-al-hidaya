@@ -838,7 +838,8 @@ function openingPanel(parent,year,until,allowed,choices,state,live,el,table,butt
    const prior=items.find(e=>e.ref.toUpperCase()===item.ref.toUpperCase());
    if(prior){
     if(!item.ids.length||prior.amount!==item.amount||prior.code!==item.code)throw Error("Report existant. Conservez le solde initial et le compte, puis choisissez un nouveau règlement.");
-    item.ids=[...prior.ids,...item.ids];
+    if(prior.due)item.due=prior.due;
+   item.ids=[...prior.ids,...item.ids];
    }
    const next=prior?items.map(e=>e===prior?item:e):[...items,item];
    workingBook(year,until,accounts,transactions,transfers,choices,allowed,next,state.priorBook,state.adjustments);
@@ -863,6 +864,124 @@ function inventoryAmount(type,numbers){
  }
  if(amount<1||amount>1e12)throw Error("Montant nul ou excessif.");
  return amount;
+}
+function maturityRows(book,adjustments,until){
+ const rows=[];
+ function push(source,type,ref,opening,remaining,party){
+  const date=source.due;
+  if(date!==undefined&&(typeof date!=="string"||!/^\d{4}-\d\d-\d\d$/.test(date)||!Number.isFinite(Date.parse(date))||
+   new Date(date).getUTCDate()!==Number(date.slice(-2))||!date.startsWith("20")||source.date&&date<source.date||
+   typeof party!=="string"||!party.trim()||party.length>180))throw Error("Échéance ou référence de tiers invalide.");
+  const status=!remaining?"Soldé":!date?"À renseigner":date<=until?"Échu":"Non échu";
+  rows.push({source,type,ref,opening,remaining,party,status,date});
+ }
+ for(const {item,first,remaining} of book.residuals.values())
+  push(item,item.code==="4011"?"Dette":"Créance",item.ref,item.amount,remaining,first.counterparty);
+ for(const a of adjustments||[])if(!a.cancel&&["Créance","Dette"].includes(a.type))
+  push(a,a.type,a.id,0,inventoryAmount(a.type,a.numbers),a.party);
+ return rows.sort((a,b)=>(a.date||"9999").localeCompare(b.date||"9999"));
+}
+function annualSchedules(root,book,state,choices,year,until,el,table,button){
+ const panel=el(root,"details","");panel.open=!!state.dueOpen;
+ el(panel,"summary","Échéancier des tiers et dotations · notes 3 et 5");
+ el(panel,"p","Au "+until+". Les reports suivent le lettrage. Les créations d’inventaire montrent leur montant brut, à rapprocher des règlements avant visa. Seules les lignes non échues alimentent les sous-totaux de la note 3.");
+ const rows=maturityRows(book,state.adjustments,until);
+ const write=table(panel,["Nature","Pièce","Tiers","Échéance","Ouverture","Solde","Variation","%","Situation","Action"]);
+ function input(cell,label,type="text"){
+  const i=el(cell,"input","");i.type=type;i.autocomplete="off";i.setAttribute("aria-label",label);return i;
+ }
+ function refresh(){state.dueOpen=true;showBook(choices,state)}
+ for(const r of rows){
+  const diff=r.remaining-r.opening;
+  const cells=write([r.type,r.ref,r.party||"—",r.date||"—",r.opening,r.remaining,diff,r.opening?(100*diff/r.opening).toFixed(2):"—",r.status,""]);
+  if(!canManage||!r.remaining)continue;
+  if(!state.items?.includes(r.source)&&!state.adjustments?.includes(r.source)){cells[9].textContent="Lettrer le reliquat pour modifier";continue}
+  const f=input(cells[9],"Échéance "+r.ref,"date");f.value=r.date||"";
+  const code=r.source.date?input(cells[9],"Code tiers "+r.ref):null;
+  if(code)code.value=r.party||"";
+  const msg=el(cells[9],"span","");
+  button(cells[9],"Conserver "+r.ref,()=>{
+   if(!canManage)return;
+   if(!f.value||!f.value.startsWith("20")||r.source.date&&f.value<r.source.date||code&&!/^[A-Za-z0-9_-]{1,48}$/.test(code.value)){
+    msg.textContent="Vérifiez la date et le code fictif.";return;
+   }
+   r.source.due=f.value;if(code)r.source.party=code.value;refresh();
+  });
+ }
+ const printed=[];
+ function compare(k,label,value){
+  const amount=value===null?"Aucune ligne":Number.isSafeInteger(value)?money(value):"Hors limite";
+  const line=el(panel,"p",label+" · "+amount);
+  const f=root.querySelector('#smtBalance input[aria-label="'+k+' '+year+'"]');
+  const render=()=>{
+   const n=f?.value.trim();
+   line.textContent=label+" · "+amount+" · écart au bilan "+k+" · "+(Number.isSafeInteger(value)&&/^\d{1,15}$/.test(n)?money(value-Number(n)):"à établir");
+  };
+  f?.addEventListener("input",render);render();printed.push(line);
+ }
+ for(const [type,k] of [["Créance","GC"],["Dette","HD"]]){
+  const selected=rows.filter(x=>x.type===type&&x.status==="Non échu");
+  compare(k,type+"s non échues",selected.length?selected.reduce((n,r)=>n+r.remaining,0):null);
+ }
+ el(panel,"h4","Dotations des membres · note 5");
+ el(panel,"p","Codes fictifs uniquement. Les identités et nationalités nécessaires à la version officielle restent hors de cette feuille.");
+ const categories=["Dotation non consomptible","Droit d’entrée","Dotation consomptible"];
+ const list=table(panel,["Référence","Catégorie","Montant","Droit d’entrée",""]);
+ const endowments=state.endowments||[];
+ for(const d of endowments){
+  const last=list([d.ref,categories[d.kind],d.amount,d.fee?"Avec":"Sans",""])[4];
+  if(canManage)button(last,"Retirer "+d.ref,()=>{if(canManage&&confirm("Retirer la ligne de travail ?")){state.endowments=endowments.filter(x=>x!==d);refresh()}});
+ }
+ compare("HA","Total des dotations saisies",endowments.length?endowments.reduce((n,d)=>n+d.amount,0):null);
+ if(canManage){
+  const ref=input(panel,"Référence de dotation"),kind=el(panel,"select",""),amount=input(panel,"Montant de dotation");
+  kind.setAttribute("aria-label","Catégorie de dotation");
+  categories.forEach((v,i)=>kind.add(new Option(v,i)));
+  const fee=input(el(panel,"label","Avec droit d’entrée"),"Avec droit d’entrée","checkbox");
+  const msg=el(panel,"p","");
+  button(panel,"Inscrire la dotation du membre",()=>{
+   if(!canManage)return;
+   try{
+    const next=[...endowments,{ref:ref.value.trim(),kind:Number(kind.value),amount:/^\d+$/.test(amount.value)?Number(amount.value):NaN,fee:kind.value==="1"||fee.checked}];
+    checkEndowments(next);state.endowments=next;refresh();
+   }catch(e){msg.textContent=e.message}
+  });
+ }
+ button(panel,"Imprimer la synthèse annuelle de travail",()=>{
+  if(!confirm("Imprimer sur un périphérique de confiance ? Les montants sont confidentiels."))return;
+  const frame=el(root,"iframe","");frame.style.position="absolute";frame.style.width="1px";frame.style.height="1px";
+  const doc=frame.contentDocument;
+  const put=(tag,text)=>el(doc.body,tag,text);
+  put("style","body{font:12px sans-serif} table{border-collapse:collapse;width:100%}td,th{padding:3px;border:1px solid #aaa}tr{break-inside:avoid}h2{break-after:avoid}");
+  put("h1","WAT Connect · simulation au "+until+" · sans visa");
+  put("p","Périmètre visible uniquement. — indique une valeur à établir. Les sous-totaux et hypothèses doivent être rapprochés des pièces.");
+  for(const id of ["smtBalance","smtReview"]){
+   const node=root.querySelector("#"+id);
+   if(!node)continue;
+   put("h2",node.querySelector("summary").textContent);
+   const out=put("table","");
+   for(const tr of node.querySelector("table").rows){
+    const row=out.insertRow();
+    for(const cell of tr.cells){
+     const f=cell.querySelector("input");
+     row.insertCell().textContent=f?(/^-?\d{1,15}$/.test(f.value.trim())?f.value.trim():"—"):cell.textContent;
+    }
+   }
+   put("p",node.querySelector("[aria-live]").textContent);
+  }
+  put("h2","Éléments de rapprochement");for(const line of printed)put("p",line.textContent);
+  put("p","Échéances à renseigner · "+rows.filter(r=>r.status==="À renseigner").length);
+  try{frame.contentWindow.focus();frame.contentWindow.print()}finally{setTimeout(()=>frame.remove(),1000)}
+ });
+}
+function checkEndowments(rows=[]){
+ if(!Array.isArray(rows)||rows.length>500)throw Error("Registre de dotations invalide.");
+ const seen=new Set();
+ for(const r of rows){
+  if(typeof r.ref!=="string"||!/^[A-Za-z0-9_-]{1,48}$/.test(r.ref)||seen.has(r.ref.toUpperCase())||![0,1,2].includes(r.kind)||
+   typeof r.fee!=="boolean"||r.kind===1&&!r.fee||!Number.isSafeInteger(r.amount)||r.amount<=0||r.amount>1e12)throw Error("Vérifiez la référence unique, la catégorie et le montant.");
+  seen.add(r.ref.toUpperCase());
+ }
 }
 function assetSchedule(a,year,until){
  const ok=x=>{if(!x)throw Error("Fiche invalide. Vérifiez référence, dates, montants et durée.")};
@@ -1239,7 +1358,8 @@ function restoreBook(payload,year,until,allowed,depth=0){
  if(items.length&&!canProjectsRead)throw Error();
  validateAssets(payload.assets,payload.adjustments,year,until);
  const book=workingBook(year,until,accounts,transactions,transfers,choices,allowed,items,priorBook,payload.adjustments);
- return [choices,{assets:payload.assets,adjustments:payload.adjustments,commitments,items,restored:true,previous,priorBook},book];
+ checkEndowments(payload.endowments);maturityRows(book,payload.adjustments,until);
+ return [choices,{endowments:payload.endowments,assets:payload.assets,adjustments:payload.adjustments,commitments,items,restored:true,previous,priorBook},book];
 }
 // Adaptateur de recette. La comparaison de version et l’écriture sont atomiques.
 function localRevisionStore(key,valid,change,queue=false){
@@ -1331,7 +1451,7 @@ async function pullFinanceRevision(aad,phrase,valid,read,decide){
  return "received";
 }
 function compareDraft(a,b){
- const sections=[["assets","Immobilisations"],["adjustments","Inventaire"],["originals","Originaux"],["choices","Imputations"],["items","Lettrages"],["commitments","Engagements"],["previous","Reports"],["first","Solde initial"],["last","Solde final"],["lines","Relevé"],["links","Pointages"]];
+ const sections=[["endowments","Dotations"],["assets","Immobilisations"],["adjustments","Inventaire"],["originals","Originaux"],["choices","Imputations"],["items","Lettrages"],["commitments","Engagements"],["previous","Reports"],["first","Solde initial"],["last","Solde final"],["lines","Relevé"],["links","Pointages"]];
  return sections.filter(([k])=>JSON.stringify(a[k])!==JSON.stringify(b[k])).map(([,name])=>name);
 }
 async function revisionKey(aad){
@@ -1505,7 +1625,7 @@ function bookVault(parent,actor,year,until,allowed,choices,state,live,el,button)
     if(!valid())return;
     if(carry){
      const previous={year:source,assets:data.assets,adjustments:data.adjustments,choices:data.choices,items:data.items,previous:data.previous,commitments:[]};
-     const current={assets:[...(state.assets||[]),...(data.assets||[]).filter(a=>!a.exit&&!(state.assets||[]).some(x=>x.id.toUpperCase()===a.id.toUpperCase()))],adjustments:state.adjustments,choices:[...choices].filter(([,v])=>v).map(([t,v])=>[t.id,v]),items:state.items||[],commitments:state.commitments||[],previous};
+     const current={endowments:state.endowments,assets:[...(state.assets||[]),...(data.assets||[]).filter(a=>!a.exit&&!(state.assets||[]).some(x=>x.id.toUpperCase()===a.id.toUpperCase()))],adjustments:state.adjustments,choices:[...choices].filter(([,v])=>v).map(([t,v])=>[t.id,v]),items:state.items||[],commitments:state.commitments||[],previous};
      const [next,draft]=restoreBook(current,year,until,allowed);
      if(valid()&&confirm("Recalculer les reports depuis "+source+" ? Les imputations de "+year+" sont conservées. Aucun engagement ni mouvement ne sera recopié.")&&valid())showBook(next,{...draft,originals:state.originals});
      else output.textContent="Reprise annulée.";
@@ -1519,7 +1639,7 @@ function bookVault(parent,actor,year,until,allowed,choices,state,live,el,button)
    }else{
     await checkOriginals(state.originals,year,until);
     if(!valid())return;
-    const data={assets:state.assets,adjustments:state.adjustments,originals:state.originals,previous:state.previous,choices:[...choices].filter(([,v])=>v).map(([t,v])=>[t.id,v]),items:state.items||[],commitments:state.commitments||[]};
+    const data={endowments:state.endowments,assets:state.assets,adjustments:state.adjustments,originals:state.originals,previous:state.previous,choices:[...choices].filter(([,v])=>v).map(([t,v])=>[t.id,v]),items:state.items||[],commitments:state.commitments||[]};
     if(local){output.textContent=await revisionVault(aad,phrase,state,valid,local,data);return}
     const blob=await bookFile(new TextEncoder().encode(JSON.stringify(data)),phrase,aad,false);
     if(!valid())return;
@@ -1875,6 +1995,7 @@ function showBook(choices=new Map(),state={}){
  inventoryPanel(bookView,state,choices,year,until,allowed,el,button,table);
  reviewPanel(bookView,book,register,year,until,el,table,source);
  assetPanel(bookView,state,choices,year,until,allowed,el,table,button);
+ annualSchedules(bookView,book,state,choices,year,until,el,table,button);
  smtNotes(bookView,book,register,year,state,el,table,button);
  if(canProjectsRead)openingPanel(bookView,year,until,allowed,choices,state,live,el,table,button,book);
  invoiceCheck(bookView,live,book.journal.filter(p=>!p.step),el);

@@ -223,6 +223,42 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   assert.equal(await report.count(),0);
   console.log("OK · enveloppes concurrentes, justificatifs, projets autorisés, achats, don et règlement fournisseur");return;
  }
+ if(process.argv.includes("--dues-smt")){
+  await page.click("#bookPanel summary");await page.selectOption("#bookYear","2025");
+  await page.evaluate(()=>{
+   canManage=true;
+   showBook(new Map(),{adjustments:[{id:"SOLDE1",type:"Créance",dr:"411",cr:"701",note:"Facture fictive",date:"2025-10-01",numbers:[500,0,0,0]}]});
+  });
+  const p=page.locator("#bookView details").filter({hasText:"Échéancier des tiers"});
+  await p.locator(":scope > summary").click();
+  await p.getByLabel("Échéance SOLDE1").fill("2026-02-28");
+  await p.getByLabel("Code tiers SOLDE1").fill("FICTIF");
+  await p.getByText("Conserver SOLDE1").click();
+  await p.getByText(/Créances non échues · 500/).waitFor();
+  await p.getByLabel("Référence de dotation").fill("DOT01");
+  await p.getByLabel("Montant de dotation").fill("400");
+  await p.getByText("Inscrire la dotation du membre").click();
+  await page.locator("#smtBalance").evaluate(e=>e.parentElement.open=e.open=true);
+  await page.getByLabel("HA 2025",{exact:true}).fill("350");
+  await p.getByText(/écart au bilan HA · 50/).waitFor();
+  await page.evaluate(()=>{
+   const append=Element.prototype.append;
+   Element.prototype.append=function(...args){
+    append.apply(this,args);
+    if(args[0]?.tagName==="IFRAME")args[0].contentWindow.print=()=>window.printed=args[0].contentDocument.body.textContent;
+   };
+  });
+  page.once("dialog",d=>d.accept());
+  await p.getByText("Imprimer la synthèse annuelle de travail").click();
+  const report=await page.evaluate(()=>window.printed);
+  assert.match(report,/écart au bilan HA · 50/);assert.doesNotMatch(report,/FICTIF|DOT01/);
+  assert.equal(await page.evaluate(()=>{
+   const d={kind:0,fee:false,amount:1,ref:"DOT01"};
+   try{checkEndowments([d,d]);return false}catch{}
+   return maturityRows({residuals:new Map([["R",{item:{code:"4011",ref:"R",amount:40,due:"2025-03-31"},first:{counterparty:"T"},remaining:10}]])},[],"2025-12-31")[0].status==="Échu";
+  }),true);
+  console.log("OK échéance, lettrage, dotation, écart et synthèse sans tiers");return;
+ }
  if(process.argv.includes("--assets")){
   await page.click("#bookPanel summary");await page.selectOption("#bookYear","2025");
   await page.evaluate(()=>{canManage=true;showBook()});
