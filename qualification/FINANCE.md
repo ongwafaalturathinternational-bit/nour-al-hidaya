@@ -201,3 +201,7 @@ Publication https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/a
 ### V124 · #402 · 162867b
 Feuilles de travail SMT, annexe p. 436–437. Note 2 partielle sur ajustements actifs avec contrôle du montant GB. Note 4 par banque et caisse, mouvements corrigés et ventilation par contrepartie. Contrôle du solde de report, export CSV explicite sous droit de gestion. Les avoirs mobiles ne sont pas assimilés à une banque.
 Publication https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52906832799 · V124 reçue à 100 % · fd29aef1-9889-4433-baf2-335e5bb2b67d.
+
+### V125 · #403 · 6d094a2
+Fiches et plan linéaire par bien, calcul mensuel plafonné sur la durée d’utilité avec mois de service et de sortie inclus, rapprochement GA et inscription proposée au journal par le gestionnaire. Le dossier chiffré porte les fiches. Une sortie modifiant une dotation déjà liée exige sa contrepassation motivée. Le prix documenté ne crée pas d’encaissement. Traiter séparément les dépréciations et faire valider la méthode.
+Publication https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52908395572 · V125 reçue à 100 % · ede6b925-d396-43d4-8825-929da2267b0b.
