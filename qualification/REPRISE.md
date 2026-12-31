@@ -335,3 +335,5 @@ V129 · #407 · 31dd48f31d00c74d19b038ab97f49d6dc0c8680c · CI 52909773221, 5290
 
 Capacité Cloud • Favoriser les constructions Actions. Depuis cycle18, lancer python3 controle68/qualification/espace-archives.py en lecture puis avec --appliquer uniquement sur les duplications vérifiées. Ne pas supprimer de dépôt, de clé ni de sauvegarde. Pour rematérialiser une copie chiffrée, git sparse-checkout disable dans son dépôt après contrôle de capacité. Chaque archive vérifiée garde ses objets Git et son manifeste.
 V129 reçue à 100 % · 52910069026 · 7c947fca-3b38-48c8-b288-8673a6368425 · retour V128 d0d1e681-a13d-4536-bbd4-d12543404c5b. Sondes 401/404. Reprise métier 31dd48f sur codex/cycle18-revision129.
+
+V130 · #408 · 2d3c8575acdfb5892bacad4c3042eebbee638f9f · CI [52911166914, 52911166902, 52911166910]. Paquet 18308265900 · SHA-256 08c4d0b0fbf5f8f207b4b6cddb3d4342f262d8a1c3379cd3d3b588198df4f46e.
