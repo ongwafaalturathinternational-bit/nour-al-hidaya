@@ -1713,6 +1713,21 @@ function latestCash(journal){
  for(const p of journal)if(!p.reverse&&["Recette","Dépense"].includes(p.kind))active.set(p.base,p);
  return [...active.values()];
 }
+function flowParts(p,value){
+ const parts=typeof value==="string"?[[value,p.source.amount]]:value;
+ const seen=new Set(),direction=p.kind==="Recette"?1:-1;
+ let total=0;
+ if(!Array.isArray(parts)||!parts.length||parts.length>snCategories.length)throw Error("Ventilation SN invalide.");
+ for(const item of parts){
+  if(!Array.isArray(item)||item.length!==2)throw Error("Ligne SN invalide.");
+  const [code,n]=item;
+  if(seen.has(code)||!snCategories.some(([k,,sign])=>code===k&&sign===direction))throw Error("Sens ou doublon de rubrique SN.");
+  if(!Number.isSafeInteger(n)||n<=0||!Number.isSafeInteger(total+=n))throw Error("Montant entier positif requis.");
+  seen.add(code);
+ }
+ if(total!==p.source.amount)throw Error("Total différent de la pièce.");
+ return parts;
+}
 function snFlows(book,cash,codes=[],year){
  const r=reviewYear(book,cash),rows=latestCash(book.journal),refs=new Map(rows.map(p=>[p.ref,p]));
  const selected=new Map();
@@ -1720,8 +1735,8 @@ function snFlows(book,cash,codes=[],year){
  for(const pair of codes){
   if(!Array.isArray(pair)||pair.length!==2)throw Error("Ligne SN invalide.");
   const [ref,k]=pair,p=refs.get(ref);
-  if(!p||selected.has(ref)||!snCategories.some(([id,,sign])=>id===k&&sign===(p.kind==="Recette"?1:-1)))throw Error("Référence, révision ou sens du flux SN à revoir.");
-  selected.set(ref,k);
+  if(!p||selected.has(ref))throw Error("Référence, révision ou sens du flux SN à revoir.");
+  flowParts(p,k);selected.set(ref,k);
  }
  const values={};
  let start=r.opening,late=0,missing=0;
@@ -1732,7 +1747,7 @@ function snFlows(book,cash,codes=[],year){
  for(const p of rows){
   const sign=p.kind==="Recette"?1:-1,k=selected.get(p.ref);
   if(!k){missing++;continue}
-  values[k]=(values[k]||0)+sign*p.source.amount;
+  for(const [key,n] of flowParts(p,k))values[key]=(values[key]||0)+sign*n;
  }
  let subtotal=0,net=0;
  for(const [id,,sign] of snCategories){
@@ -1766,6 +1781,14 @@ function snPanel(root,book,cash,year,state,live,el,table,button){
  }
  render();
  button(box,"Exporter les flux classés (CSV)",()=>downloadCsv([["SN préparatoire · FCFA",out.textContent],head,...data.map(x=>x.fields)],"WAT-flux-SN-"+year+".csv"));
+ button(box,"Exporter le détail des ventilations",()=>{
+  const rows=[["SN préparatoire",year],["Date","Pièce","Rubrique","FCFA signés"]];
+  for(const p of current.rows){
+   const code=current.selected.get(p.ref);
+   for(const [k,n] of code?flowParts(p,code):[["À classer",p.source.amount]])rows.push([p.date,p.ref,k,p.kind==="Recette"?n:-n]);
+  }
+  downloadCsv(rows,"WAT-detail-flux-"+year+".csv");
+ });
  const line=table(box,["Date","Pièce","Montant signé","Rubrique"]);
  for(const p of current.rows){
   const dir=p.kind==="Recette"?1:-1;
@@ -1773,13 +1796,44 @@ function snPanel(root,book,cash,year,state,live,el,table,button){
   const select=el(cell,"select","");select.setAttribute("aria-label","Flux "+p.ref);
   select.add(new Option("À classer",""));
   for(const [k,label,sign] of snCategories)if(sign===dir)select.add(new Option(k+" · "+label,k));
-  select.value=current.selected.get(p.ref)||"";select.disabled=!canManage;
-  select.onchange=()=>{
+  const split=new Option("Ventilation multiple","split");split.disabled=true;select.add(split);
+  const editor=el(cell,"details","");el(editor,"summary","Ventiler "+p.ref);
+  const inputs=new Map(),info=el(editor,"p","");
+  info.setAttribute("role","status");
+  function remaining(){
+   const sum=[...inputs.values()].reduce((n,input)=>n+Number(input.value),0);
+   info.textContent="Solde à ventiler · "+money(p.source.amount-sum);
+  }
+  for(const [k,label,sign] of snCategories)if(sign===dir){
+   const field=el(el(editor,"label",k+" · "+label),"input","");
+   field.type="text";field.inputMode="numeric";field.maxLength=16;field.disabled=!canManage;
+   field.setAttribute("aria-label",p.ref+" "+k);field.oninput=remaining;inputs.set(k,field);
+  }
+  function reflect(){
+   const value=current.selected.get(p.ref);
+   select.value=Array.isArray(value)?"split":value||"";
+   const parts=new Map(value?flowParts(p,value):[]);
+   for(const [k,input] of inputs)input.value=parts.get(k)||"";
+   remaining();
+  }
+  function commit(value){
    if(!live()||!canManage||!select.isConnected)return;
    const next=new Map(current.selected);
-   if(select.value)next.set(p.ref,select.value);else next.delete(p.ref);
-   current=snFlows(book,cash,[...next],year);state.flowCodes=[...next];render();
-  };
+   if(value)next.set(p.ref,value);else next.delete(p.ref);
+   try{
+    current=snFlows(book,cash,[...next],year);state.flowCodes=[...next];render();reflect();
+    info.textContent="Classement appliqué au dossier de travail.";
+   }catch(e){info.textContent=e.message}
+  }
+  reflect();select.disabled=!canManage;
+  select.onchange=()=>commit(select.value);
+  if(canManage){
+   button(editor,"Appliquer la répartition",()=>{
+    const parts=[...inputs].filter(([,f])=>f.value!=="").map(([k,f])=>[k,/^\d+$/.test(f.value)?Number(f.value):NaN]);
+    commit(parts);
+   });
+   button(editor,"Annuler les saisies",reflect);
+  }
  }
 }
 function smtResult(fields){
