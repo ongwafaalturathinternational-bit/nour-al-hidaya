@@ -1299,11 +1299,56 @@ function reviewYear(book,cash){
  const partial=checked(checked(groups[6]+groups[7])+groups[8]);
  return {groups,lines,pending,issues,partial,opening,closing,change,receipts,payments,initial};
 }
+function smtResult(fields){
+ const value=k=>{
+  const t=fields[k];
+  if(!(k.startsWith("V")?/^-?\d+$/:/^\d+$/).test(t)||!Number.isSafeInteger(Number(t)))throw Error("Montant manquant ou invalide · "+k);
+  return Number(t);
+ };
+ const sum=(...numbers)=>numbers.reduce((a,b)=>{
+  if(!Number.isSafeInteger(a+b))throw Error("Dépassement de capacité");
+  return a+b;
+ },0);
+ const KX=sum(value("KA"),value("KB")),JX=sum(...["JA","JB","JC","JD","JE","JF"].map(value));
+ const KZ=sum(KX,-JX);
+ return {KX,JX,KZ,KZC:sum(KZ,value("VA"),value("VB"),-value("VC"),-value("JG"))};
+}
+function smtPanel(box,r,year,el,table){
+ const panel=el(box,"details","");panel.id="smtReview";
+ el(panel,"summary","SMT · compte de résultat comparatif de travail");
+ el(panel,"p","Annexe p. 435 · Hypothèse sans choix de régime. Saisie temporaire en FCFA entiers, effacée au recalcul du livre. Indiquer explicitement les zéros. Variations signées de fin moins début. Les flux du registre peuvent inclure des mouvements hors activités.");
+ const labels={KA:"Revenus encaissés",KB:"Autres recettes sur activités",JA:"Achats",JB:"Loyers",JC:"Salaires",JD:"Impôts et taxes",JE:"Intérêts",JF:"Autres dépenses sur activités",VA:"Variation des stocks sur achats",VB:"Variation des créances",VC:"Variation des dettes d’exploitation",JG:"Dotations aux amortissements"};
+ const row=table(panel,["Rubrique",year,String(Number(year)-1)]);
+ const columns=[{},{}];
+ for(const [k,label] of Object.entries(labels)){
+  const cells=row([k+" · "+label,"",""]);
+  columns.forEach((c,i)=>{
+   const field=c[k]=el(cells[i+1],"input","");
+   field.setAttribute("aria-label",k+" "+(Number(year)-i));field.autocomplete="off";
+   field.addEventListener("input",update);
+  });
+ }
+ const totals=Object.entries({KX:"Revenus A",JX:"Dépenses B",KZ:"Solde A − B",KZC:"Résultat proposé KZ + VA + VB − VC − JG"}).map(([k,l])=>[k,row([k+" · "+l,"",""])]);
+ const status=el(panel,"p","");status.setAttribute("aria-live","polite");
+ function update(){
+  status.textContent="";
+  columns.forEach((c,i)=>{
+   for(const [,cells] of totals)cells[i+1].textContent="—";
+   try{
+    const result=smtResult(Object.fromEntries(Object.entries(c).map(([k,f])=>[k,f.value.trim()])));
+    for(const [k,cells] of totals)cells[i+1].textContent=money(result[k]);
+    if(!i)status.textContent="Registre moins rubriques "+year+" · encaissements "+money(r.receipts-result.KX)+" · décaissements "+money(r.payments-result.JX)+". Justifier les écarts. Le traitement des dotations reste à valider.";
+   }catch(e){status.textContent+=" "+(Number(year)-i)+" · "+e.message+". ";}
+  });
+ }
+ update();
+}
 function reviewPanel(root,book,cash,year,until,el,table,source){
  const box=el(root,"details","");el(box,"summary","Révision annuelle · "+year+" au "+until);
  let r;
  try{r=reviewYear(book,cash)}catch(e){el(box,"p",e.message);return}
  el(box,"p","Contrôle de travail sur les seules données accessibles. Les virements internes et les apports en nature ne modifient pas les flux monétaires. Les comptes ouverts en cours de période sont isolés.");
+ smtPanel(box,r,year,el,table);
  const flow=table(box,["Reports","Ouvertures","Encaissements","Décaissements","Variation hors ouvertures","Solde rapproché au registre"]);
  flow([r.opening,r.initial,r.receipts,r.payments,r.change,r.closing].map(money));
  el(box,"h4","Contributions des comptes de gestion imputés");
