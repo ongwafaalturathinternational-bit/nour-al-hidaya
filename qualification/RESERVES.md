@@ -72,3 +72,7 @@ Rattachement des originaux fictifs à la révision locale sous droit de gestion.
 
 [Contrôle hors ligne](continuite-pilote.mjs) raccordé à la règle de compatibilité Android du dépôt. Extraction des métadonnées testée avec des preuves fictives et refus des signatures absentes ou ambiguës. L’outil attend deux APK pilotes signés et l’empreinte publique de référence. R04-G • P0 • en attente institutionnelle pour la garde et la signature. R04-N • P1 • en cours pour l’intégration native et la preuve de mise à jour conservant les données.
 - [V124](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52906832799) reçue. Notes 2 et 4 partielles. Suite technique, compléter le registre des immobilisations, les échéances des tiers et les dotations sur périmètre autorisé. Ne pas extrapoler les lignes ajustées à tout le stock.
+
+### V127 · Nour
+Préparation locale de consignes sur leçons déjà autorisées. Remise nominative et correction désactivées en l’absence de service autorisé.
+Publication https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52908929865 · V127 reçue à 100 % · b48ac8e9-7aca-4a16-81c1-d5ba275dde97.

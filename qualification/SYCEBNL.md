@@ -54,3 +54,7 @@ Référence du dossier __________  Exercice et date d’inventaire __________  P
 | Rapprochement des états | Actif et passif, signe du résultat, bilan d’ouverture et comparatif, réconciliation des flux si SN | À renseigner |
 
 Décision motivée, réserves maintenues, version corrigée, date et référence du visa __________. Cette feuille ne vaut ni certification ni autorisation de clôture.
+
+## Éléments remis au professionnel après V126
+
+Note 1, fiche et plan de chaque bien avec cumul, coût résiduel, mois de sortie inclus et rapprochement de la valeur nette à GA. Contrôler les dépréciations distinctes et le traitement de la cession. Note 3, montant initial, solde, échéance et variation par tiers. Vérifier les créances nouvelles et dettes brutes par rapport aux règlements et aux reports. Note 5, rapprocher les références fictives par catégorie et les droits d’entrée avec HA, sans présumer leur qualification. Les données d’identité réglementaires restent réservées. La synthèse imprimée est un extrait de travail, sans détail nominatif ni visa.
