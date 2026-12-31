@@ -223,6 +223,49 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   assert.equal(await report.count(),0);
   console.log("OK · enveloppes concurrentes, justificatifs, projets autorisés, achats, don et règlement fournisseur");return;
  }
+ if(process.argv.includes("--originals")){
+  const piece=Buffer.from("JUSTIFICATIF-FICTIF-121"),phrase=require("node:crypto").randomUUID();
+  const hash=require("node:crypto").createHash("sha256").update(piece).digest("hex");
+  await page.evaluate(async hash=>{
+   store.financeTransactions[1].evidenceRef="SHA256:"+hash;
+   store.financeTransfers[0].description="Virement [WAT1:~:"+hash+"]";
+   await load();
+  },hash);
+  await page.click("#bookPanel summary");await page.selectOption("#bookYear","2025");
+  const box=page.locator("#bookView details").filter({hasText:"Sauvegarde chiffrée du dossier"});
+  assert.equal(await box.getByLabel("Original de la pièce").count(),0);
+  await page.evaluate(()=>{canManage=true;showBook()});
+  await box.locator("summary").click();
+  async function attach(buffer){
+   await box.getByLabel("Original de la pièce").setInputFiles({name:"test.bin",mimeType:"application/octet-stream",buffer});
+   await box.getByText("Rattacher l’original").click();
+  }
+  await attach(Buffer.from("autre"));
+  await box.getByText(/Rattachement refusé/).waitFor();
+  await attach(piece);
+  await box.getByText(/Original vérifié/).waitFor();
+  await box.getByLabel("Écriture à justifier").selectOption("Transfert v");
+  await attach(piece);
+  await box.getByText(/Rattachement refusé/).waitFor();
+  await box.getByLabel("Phrase de sauvegarde").fill(phrase);
+  await box.getByText("Sauver et mettre en attente").click();
+  await box.getByText(/dans la file chiffrée/).waitFor();
+  await page.evaluate(()=>showBook());
+  await box.locator("summary").click();
+  await box.getByLabel("Phrase de sauvegarde").fill(phrase);
+  page.once("dialog",d=>d.accept());
+  await box.getByText("Reprendre la dernière version locale").click();
+  await page.getByText(/Dossier restauré en mémoire/).waitFor();
+  await box.locator("summary").click();
+  page.once("dialog",d=>d.accept());
+  const [download]=await Promise.all([page.waitForEvent("download"),box.getByText("Extraire la copie").click()]);
+  assert.deepEqual(fs.readFileSync(await download.path()),piece);
+  assert.equal(await page.evaluate(async()=>{
+   canManage=false;
+   try{await checkOriginals([{key:"Opération d",content:btoa("JUSTIFICATIF-FICTIF-121")}],"2025","2025-12-31");return false}catch{return true}
+  }),true);
+  console.log("OK original, transfert en doublon, révision chiffrée, extraction et retrait du droit");return;
+ }
  if(process.argv.includes("--smt")){
   await page.click("#bookPanel summary");await page.selectOption("#bookYear","2025");
   await page.locator("#smtReview").evaluate(e=>e.parentElement.open=e.open=true);
