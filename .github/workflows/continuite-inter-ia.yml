@@ -1,0 +1,28 @@
+name: Continuité inter-IA documentaire
+on:
+  push:
+    branches: [codex/publication-staging]
+    paths: ['qualification/REPRISE.md', 'continuite/actualiser.py', '.github/workflows/continuite-inter-ia.yml']
+permissions:
+  contents: write
+concurrency:
+  group: wat-continuite-documentaire
+  cancel-in-progress: false
+jobs:
+  snapshot:
+    if: github.repository == 'ongwafaalturathinternational-bit/nour-al-hidaya'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: codex/publication-staging
+      - run: python3 -B continuite/actualiser.py
+      - name: Enregistrer uniquement le constat documentaire
+        run: |
+          git add -- continuite/reception.json
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'docs: actualiser le constat de réception inter-IA'
+          git push origin HEAD:codex/publication-staging
