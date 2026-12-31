@@ -1048,10 +1048,15 @@ function workingBook(year,until,accounts,transactions,transfers,choices=new Map(
  }
  requireBook(Array.isArray(adjustments)&&adjustments.length<=500,"Inventaire invalide.");
  const refs=new Set();
+ const calendarDay=value=>{
+  if(typeof value!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;
+  const [y,m,d]=value.split("-").map(Number);
+  return m>=1&&m<=12&&d>=1&&d<=new Date(Date.UTC(y,m,0)).getUTCDate();
+ };
  for(const a of adjustments){
   requireBook(typeof a.id==="string"&&/^[a-zA-Z0-9_./-]{1,60}$/.test(a.id)&&!refs.has(a.id.toUpperCase()),"Référence absente, incorrecte ou déjà utilisée.");
   refs.add(a.id.toUpperCase());
-  requireBook(typeof a.note==="string"&&a.note.trim().length>=4&&a.note.length<=180&&a.date>=start&&a.date<=until&&/^\d{4}-\d{2}-\d{2}$/.test(a.date)&&new Date(a.date).toISOString().slice(0,10)===a.date,"Justification ou date invalide.");
+  requireBook(typeof a.note==="string"&&a.note.trim().length>=4&&a.note.length<=180&&a.date>=start&&a.date<=until&&calendarDay(a.date),"Justification ou date invalide.");
   const amount=inventoryAmount(a.type,a.numbers);
   const ledger=code=>{
    requireBook(typeof code==="string"&&/^[1234678]\d{2,}$/.test(code)&&!Object.keys(sycebnlPlan).some(k=>k!==code&&k.startsWith(code)),"Saisissez une subdivision précise hors trésorerie.");
@@ -1063,7 +1068,7 @@ function workingBook(year,until,accounts,transactions,transfers,choices=new Map(
   const lines=[[ledger(a.dr),amount,0],[ledger(a.cr),0,amount]],entry={id:a.id,evidenceRef:a.id};
   post("Inventaire",entry,a.date,lines,0,false,a.type+" · "+a.note);
   if(a.cancel!==undefined){
-   requireBook(typeof a.cancel==="string"&&a.cancel.trim().length>=4&&a.cancel.length<=180&&a.cancelDate>=a.date&&a.cancelDate<=until&&new Date(a.cancelDate).toISOString().slice(0,10)===a.cancelDate,"Contrepassation invalide.");
+   requireBook(typeof a.cancel==="string"&&a.cancel.trim().length>=4&&a.cancel.length<=180&&a.cancelDate>=a.date&&a.cancelDate<=until&&calendarDay(a.cancelDate),"Contrepassation invalide.");
    post("Inventaire",entry,a.cancelDate,lines,1,true,a.cancel);
   }
  }
