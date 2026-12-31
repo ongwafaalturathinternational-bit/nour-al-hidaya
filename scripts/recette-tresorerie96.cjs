@@ -223,6 +223,30 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   assert.equal(await report.count(),0);
   console.log("OK · enveloppes concurrentes, justificatifs, projets autorisés, achats, don et règlement fournisseur");return;
  }
+ if(process.argv.includes("--split-sn")){
+  await page.click("#bookPanel summary");await page.selectOption("#bookYear","2025");
+  await page.evaluate(()=>{canManage=true;window.splitState={};showBook(new Map(),splitState)});
+  const panel=page.locator("#bookView details").filter({hasText:"Système normal · flux"});
+  await panel.locator("summary").first().click();
+  const edit=panel.locator("details").filter({hasText:"Ventiler Dépense"}).first();
+  await edit.locator("summary").click();
+  await edit.locator('[aria-label$=" FF"]').fill("12");await edit.locator('[aria-label$=" FG"]').fill("17");
+  const apply=edit.getByText("Appliquer la répartition");await apply.click();
+  assert.match(await edit.innerText(),/Total différent/);
+  await edit.locator('[aria-label$=" FG"]').fill("18");await apply.click();
+  assert.match(await panel.innerText(),/FF · Fournisseurs[^\n]*-12/);
+  assert.deepEqual(await page.evaluate(()=>{
+   const data={...splitState,commitments:[],items:[],choices:[]};
+   const read=()=>restoreBook(data,"2025","2025-12-31",new Map(projects.map(p=>[p.id,p])))[1].flowCodes;
+   const entries=read()[0][1],bad=[];
+   for(const v of [[["FF",15],["FF",15]],[["FG",31],["FF",-1]],[["FA",30]],[]]){
+    data.flowCodes=[[data.flowCodes[0][0],v]];
+    try{read();bad.push(v)}catch{}
+   }
+   return [entries,bad];
+  }),[[["FF",12],["FG",18]],[]]);
+  console.log("SN ventilation et reprise OK");return;
+ }
  if(process.argv.includes("--flows-sn")){
   await page.click("#bookPanel summary");await page.selectOption("#bookYear","2025");
   const box=page.locator("#bookView details").filter({hasText:"Système normal · flux"});
