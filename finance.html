@@ -598,6 +598,13 @@ function checkDraft(d,amount){
  if(!d?.type||!text(d.ifu)||!text(d.client?.ifu)||!text(d.client?.name)||!text(d.client?.address))warnings.add("Guide DGI p. 5 et 7 · type et identification des parties à vérifier");
  if(["FA","EA"].includes(d?.type)&&!text(d.reference))warnings.add("Avoir · référence de la vente initiale à vérifier");
  if(!Array.isArray(d?.items)||!d.items.length||d.items.some(i=>!text(i?.name)||!(i.quantity>0)||!Number.isSafeInteger(i.price)||i.price<0||!i.taxGroup))warnings.add("Contrôle interne · désignation, quantité, prix ou groupe fiscal à vérifier");
+ if(["FV","EV"].includes(d?.type)&&Array.isArray(d.items)&&d.items.length){
+  const bare=!d.aib&&d.items.every(i=>i&&Number.isSafeInteger(i.quantity)&&i.quantity>0&&Number.isSafeInteger(i.price)&&i.price>=0&&!i.taxSpecific);
+  const total=bare?d.items.reduce((n,i)=>n+i.price*i.quantity,0):NaN;
+  const paid=Array.isArray(d.payment)&&d.payment.length&&d.payment.every(p=>Number.isSafeInteger(p?.amount)&&p.amount>=0)?d.payment.reduce((n,p)=>n+p.amount,0):NaN;
+  if(!Number.isSafeInteger(total)||!Number.isSafeInteger(paid))warnings.add("Calcul manuel requis · quantités, taxes, acomptes, limites ou paiements à vérifier");
+  else if(total!==paid)warnings.add("Écart brut entre prix × quantités et paiements · vérifier taxes et modalités");
+ }
  if(amount!==undefined){
   const valid=Array.isArray(d?.payment)&&d.payment.length&&d.payment.every(p=>p?.name&&Number.isSafeInteger(p.amount)&&p.amount>=0);
   if(!["FV","EV"].includes(d?.type)||!valid||d.payment.reduce((n,p)=>n+p.amount,0)!==amount)warnings.add("Rapprochement · vente ou total des paiements différent de la recette");
@@ -608,7 +615,7 @@ function invoiceCheck(parent,live,journal,el){
  const box=el(parent,"details","");
  el(box,"summary","Facturation · contrôler un brouillon e-MCF fictif");
  el(box,"p","JSON fictif uniquement, 128 Kio maximum. Lecture locale sans émission ni conservation. Guide DGI avril 2022 p. 5 à 8 et OpenAPI v1.0. Fiscalité, numérotation et certification non vérifiées.");
- const sales=journal.filter(p=>p.kind==="Recette"&&p.source.category==="vente");
+ const sales=latestCash(journal).filter(p=>p.kind==="Recette"&&p.source.category==="vente");
  const sale=el(box,"select","");sale.setAttribute("aria-label","Vente à rapprocher");
  sale.add(new Option("Sans rapprochement",""));
  sales.forEach((p,i)=>sale.add(new Option(p.date+" · "+p.ref+" · "+money(p.source.amount),String(i))));
@@ -1359,7 +1366,8 @@ function restoreBook(payload,year,until,allowed,depth=0){
  validateAssets(payload.assets,payload.adjustments,year,until);
  const book=workingBook(year,until,accounts,transactions,transfers,choices,allowed,items,priorBook,payload.adjustments);
  checkEndowments(payload.endowments);maturityRows(book,payload.adjustments,until);
- return [choices,{endowments:payload.endowments,assets:payload.assets,adjustments:payload.adjustments,commitments,items,restored:true,previous,priorBook},book];
+ if(payload.flowCodes!==undefined)snFlows(book,new Map(accounts.map(a=>[a.id,a])),payload.flowCodes,year);
+ return [choices,{flowCodes:payload.flowCodes,endowments:payload.endowments,assets:payload.assets,adjustments:payload.adjustments,commitments,items,restored:true,previous,priorBook},book];
 }
 // Adaptateur de recette. La comparaison de version et l’écriture sont atomiques.
 function localRevisionStore(key,valid,change,queue=false){
@@ -1451,7 +1459,7 @@ async function pullFinanceRevision(aad,phrase,valid,read,decide){
  return "received";
 }
 function compareDraft(a,b){
- const sections=[["endowments","Dotations"],["assets","Immobilisations"],["adjustments","Inventaire"],["originals","Originaux"],["choices","Imputations"],["items","Lettrages"],["commitments","Engagements"],["previous","Reports"],["first","Solde initial"],["last","Solde final"],["lines","Relevé"],["links","Pointages"]];
+ const sections=[["flowCodes","Flux SN"],["endowments","Dotations"],["assets","Immobilisations"],["adjustments","Inventaire"],["originals","Originaux"],["choices","Imputations"],["items","Lettrages"],["commitments","Engagements"],["previous","Reports"],["first","Solde initial"],["last","Solde final"],["lines","Relevé"],["links","Pointages"]];
  return sections.filter(([k])=>JSON.stringify(a[k])!==JSON.stringify(b[k])).map(([,name])=>name);
 }
 async function revisionKey(aad){
@@ -1624,8 +1632,8 @@ function bookVault(parent,actor,year,until,allowed,choices,state,live,el,button)
     await checkOriginals(data.originals,source,carry?source+"-12-31":until);
     if(!valid())return;
     if(carry){
-     const previous={year:source,assets:data.assets,adjustments:data.adjustments,choices:data.choices,items:data.items,previous:data.previous,commitments:[]};
-     const current={endowments:state.endowments,assets:[...(state.assets||[]),...(data.assets||[]).filter(a=>!a.exit&&!(state.assets||[]).some(x=>x.id.toUpperCase()===a.id.toUpperCase()))],adjustments:state.adjustments,choices:[...choices].filter(([,v])=>v).map(([t,v])=>[t.id,v]),items:state.items||[],commitments:state.commitments||[],previous};
+     const previous={year:source,flowCodes:data.flowCodes,assets:data.assets,adjustments:data.adjustments,choices:data.choices,items:data.items,previous:data.previous,commitments:[]};
+     const current={flowCodes:state.flowCodes,endowments:state.endowments,assets:[...(state.assets||[]),...(data.assets||[]).filter(a=>!a.exit&&!(state.assets||[]).some(x=>x.id.toUpperCase()===a.id.toUpperCase()))],adjustments:state.adjustments,choices:[...choices].filter(([,v])=>v).map(([t,v])=>[t.id,v]),items:state.items||[],commitments:state.commitments||[],previous};
      const [next,draft]=restoreBook(current,year,until,allowed);
      if(valid()&&confirm("Recalculer les reports depuis "+source+" ? Les imputations de "+year+" sont conservées. Aucun engagement ni mouvement ne sera recopié.")&&valid())showBook(next,{...draft,originals:state.originals});
      else output.textContent="Reprise annulée.";
@@ -1639,7 +1647,7 @@ function bookVault(parent,actor,year,until,allowed,choices,state,live,el,button)
    }else{
     await checkOriginals(state.originals,year,until);
     if(!valid())return;
-    const data={endowments:state.endowments,assets:state.assets,adjustments:state.adjustments,originals:state.originals,previous:state.previous,choices:[...choices].filter(([,v])=>v).map(([t,v])=>[t.id,v]),items:state.items||[],commitments:state.commitments||[]};
+    const data={flowCodes:state.flowCodes,endowments:state.endowments,assets:state.assets,adjustments:state.adjustments,originals:state.originals,previous:state.previous,choices:[...choices].filter(([,v])=>v).map(([t,v])=>[t.id,v]),items:state.items||[],commitments:state.commitments||[]};
     if(local){output.textContent=await revisionVault(aad,phrase,state,valid,local,data);return}
     const blob=await bookFile(new TextEncoder().encode(JSON.stringify(data)),phrase,aad,false);
     if(!valid())return;
@@ -1689,6 +1697,90 @@ function reviewYear(book,cash){
  if(checked(checked(opening+initial)+change)!==closing)throw Error("Variation de trésorerie non rapprochée.");
  const partial=checked(checked(groups[6]+groups[7])+groups[8]);
  return {groups,lines,pending,issues,partial,opening,closing,change,receipts,payments,initial};
+}
+const snCategories=[
+ ["FA","Cotisations",1],["FB","Subventions d’exploitation et d’équilibre",1],["FC","Générosité",1],
+ ["FD","Manifestations",1],["FE","Autres revenus",1],["FF","Fournisseurs hors investissements",-1],
+ ["FG","Personnel",-1],["FH","Autres décaissements",-1],["ZB","Activités opérationnelles"],
+ ["FI","Acquisitions corporelles et incorporelles",-1],["FJ","Acquisitions financières",-1],
+ ["FK","Cessions corporelles et incorporelles",1],["FL","Cessions financières",1],["ZC","Investissement"],
+ ["FM","Dotations et autres fonds propres reçus",1],["FN","Subventions d’investissement reçues",1],
+ ["FO","Dotations et autres fonds propres versés",-1],["ZD","Financement sur fonds propres"],
+ ["FP","Emprunts et autres dettes financières reçus",1],["FQ","Remboursements financiers",-1],["ZE","Financement sur dettes"]
+];
+function latestCash(journal){
+ const active=new Map();
+ for(const p of journal)if(!p.reverse&&["Recette","Dépense"].includes(p.kind))active.set(p.base,p);
+ return [...active.values()];
+}
+function snFlows(book,cash,codes=[],year){
+ const r=reviewYear(book,cash),rows=latestCash(book.journal),refs=new Map(rows.map(p=>[p.ref,p]));
+ const selected=new Map();
+ if(!Array.isArray(codes)||codes.length>rows.length)throw Error("Classement SN invalide.");
+ for(const pair of codes){
+  if(!Array.isArray(pair)||pair.length!==2)throw Error("Ligne SN invalide.");
+  const [ref,k]=pair,p=refs.get(ref);
+  if(!p||selected.has(ref)||!snCategories.some(([id,,sign])=>id===k&&sign===(p.kind==="Recette"?1:-1)))throw Error("Référence, révision ou sens du flux SN à revoir.");
+  selected.set(ref,k);
+ }
+ const values={};
+ let start=r.opening,late=0,missing=0;
+ for(const p of book.journal)if(p.kind==="Ouverture"&&!p.reverse){
+  if(p.date===year+"-01-01")start+=p.source.openingBalance;
+  else late+=p.source.openingBalance;
+ }
+ for(const p of rows){
+  const sign=p.kind==="Recette"?1:-1,k=selected.get(p.ref);
+  if(!k){missing++;continue}
+  values[k]=(values[k]||0)+sign*p.source.amount;
+ }
+ let subtotal=0,net=0;
+ for(const [id,,sign] of snCategories){
+  if(sign){values[id]??=0;subtotal+=values[id]}
+  else{values[id]=subtotal;net+=subtotal;subtotal=0}
+ }
+ values.financement=values.ZD+values.ZE;
+ if(![...Object.values(values),start,late,net,start+net].every(Number.isSafeInteger))throw Error("Flux hors limite.");
+ const ok=!missing&&!late&&!book.exceptions.length&&start+net===r.closing;
+ return {rows,selected,values:{...values,ZA:start,ZF:missing?null:net,ZG:ok?r.closing:null},late,missing,ok,closing:r.closing,excluded:book.exceptions.length};
+}
+function snPanel(root,book,cash,year,state,live,el,table,button){
+ const box=el(root,"details","");el(box,"summary","Système normal · flux de trésorerie comparatifs");
+ el(box,"p","Travail préparatoire en FCFA · associations, SYCEBNL p. 348. Classement manuel de la dernière révision de chaque pièce. Virements internes exclus. Totaux classés provisoires jusqu’au rapprochement et au visa professionnel.");
+ let current,prior;
+ try{
+  current=snFlows(book,cash,state.flowCodes,year);
+  if(state.priorBook)prior=snFlows(state.priorBook,cash,state.previous.flowCodes,String(Number(year)-1));
+ }catch(e){el(box,"p",e.message);return}
+ const head=["Rubrique",year,String(Number(year)-1)],summary=table(box,head);
+ const out=el(box,"p",""),data=[];
+ function render(){
+  out.textContent=[current,prior].map((f,i)=>!f?"N−1 non repris.":(Number(year)-i)+" · "+f.missing+" à classer · "+f.excluded+" exceptions · ouvertures après le 1er janvier hors flux "+money(f.late)+" · solde des journaux "+money(f.closing)+" · "+(f.ok?"rapproché":"à examiner")).join(" / ");
+  const all=[["ZA","Trésorerie d’ouverture"],...snCategories,["financement","Financement (ZD + ZE)"],["ZF","Variation nette"],["ZG","Trésorerie de clôture rapprochée"]];
+  for(const [i,[k,label]] of all.entries()){
+   const fields=[k+" · "+label,...[current,prior].map(f=>f?.values[k]??"—")];
+   if(!data[i])data[i]={cells:summary(fields)};
+   data[i].fields=fields;
+   fields.forEach((v,j)=>data[i].cells[j].textContent=typeof v==="number"?money(v):v);
+  }
+ }
+ render();
+ button(box,"Exporter les flux classés (CSV)",()=>downloadCsv([["SN préparatoire · FCFA",out.textContent],head,...data.map(x=>x.fields)],"WAT-flux-SN-"+year+".csv"));
+ const line=table(box,["Date","Pièce","Montant signé","Rubrique"]);
+ for(const p of current.rows){
+  const dir=p.kind==="Recette"?1:-1;
+  const cell=line([p.date,p.ref,money(dir*p.source.amount),""])[3];
+  const select=el(cell,"select","");select.setAttribute("aria-label","Flux "+p.ref);
+  select.add(new Option("À classer",""));
+  for(const [k,label,sign] of snCategories)if(sign===dir)select.add(new Option(k+" · "+label,k));
+  select.value=current.selected.get(p.ref)||"";select.disabled=!canManage;
+  select.onchange=()=>{
+   if(!live()||!canManage||!select.isConnected)return;
+   const next=new Map(current.selected);
+   if(select.value)next.set(p.ref,select.value);else next.delete(p.ref);
+   current=snFlows(book,cash,[...next],year);state.flowCodes=[...next];render();
+  };
+ }
 }
 function smtResult(fields){
  const value=k=>{
@@ -1992,13 +2084,20 @@ function showBook(choices=new Map(),state={}){
    };
   }
  }
+ if(state.flowCodes){
+  const active=new Set(latestCash(book.journal).map(p=>p.ref));
+  const kept=state.flowCodes.filter(([ref])=>active.has(ref));
+  if(kept.length!==state.flowCodes.length)note("Pièce révisée · reclasser le flux SN correspondant.");
+  state.flowCodes=kept;
+ }
  inventoryPanel(bookView,state,choices,year,until,allowed,el,button,table);
  reviewPanel(bookView,book,register,year,until,el,table,source);
  assetPanel(bookView,state,choices,year,until,allowed,el,table,button);
  annualSchedules(bookView,book,state,choices,year,until,el,table,button);
  smtNotes(bookView,book,register,year,state,el,table,button);
  if(canProjectsRead)openingPanel(bookView,year,until,allowed,choices,state,live,el,table,button,book);
- invoiceCheck(bookView,live,book.journal.filter(p=>!p.step),el);
+ snPanel(bookView,book,register,year,state,live,el,table,button);
+ invoiceCheck(bookView,live,book.journal,el);
  const openingBox=el(bookView,"details","");el(openingBox,"summary","À-nouveaux · "+year);
  el(openingBox,"p","Reports calculés sur les opérations antérieures visibles. Les contreparties en attente nécessitent la balance de clôture validée. Aucune clôture générée.");
  const openingRow=table(openingBox,["Compte","Débit au 1er janvier","Crédit au 1er janvier"]);
