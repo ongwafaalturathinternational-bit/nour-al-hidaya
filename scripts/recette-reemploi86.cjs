@@ -39,6 +39,17 @@ const sha=b=>require("node:crypto").createHash("sha256").update(b).digest("hex")
  };
  const a=await saved(prior),b=await saved(other);
  await page.evaluate(()=>show("Tabaski"));await panel.locator("summary").click();
+ if(process.argv.includes("--originals")){
+  const d=stub("p",hash,{invoiceHash:invoice,expense:"f",amountXof:5000,receiptHash:sha("bon"),distributionHash:sha(csv),returns:[sha("retour")],gaps:[0,0,0,0,0,0]});
+  await panel.locator("[type=file]").last().setInputFiles(await saved(d));
+  for(const [i,v] of [stock,"facture","bon",csv,"retour"].entries())await file(i,v);
+  const audit=panel.getByText("Vérifier les originaux du dossier");
+  await audit.click();await panel.getByText(/5 originaux concordants/).waitFor();
+  await file(4,"modifié");await audit.click();await panel.getByText(/Contrôle incomplet/).waitFor();
+  await file(4,"retour");await page.evaluate(()=>rows.financeTransactions[0].status="soumise");
+  await audit.click();await panel.getByText(/Contrôle incomplet/).waitFor();
+  console.log("Original, substitution et retrait de validation OK");return;
+ }
  if(process.argv.includes("--lots")){
   const d=stub("p",sha("lot1"),{invoiceHash:invoice,expense:"f",amountXof:5000,received:12,counts:{issued:10,returned:2,people:1},gaps:[0,0,0,0,0,0],internal:{finance:{other:0}}});
   const f=await saved(d),duplicate=await saved({...d,stockHash:sha("lot2")});
