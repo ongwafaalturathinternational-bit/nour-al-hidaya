@@ -182,3 +182,6 @@ Arbitrage explicite local des versions annuelles et pointages. Écarts par rubri
 Publication https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52868702848 · V118 reçue à 100 % · dbb095c0-a186-42e8-b018-71673c1dc526.
 V119 • #397 • 39e29c1. Le portail vérifie les lectures serveur sur documents fictifs selon les droits du profil de recette après App Check. Aucun octroi ni écriture. Attestation des responsables à qualifier en session. Le pilote Android non signé utilise un code de version supérieur aux anciens pilotes.
 Publication https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52869355856 · V119 reçue à 100 % · e14a7006-c39c-4636-8990-008291a3c0e7.
+
+V120 • #398 • 8130238. Révision annuelle, comparatif SMT temporaire selon l’annexe p. 435 avec écarts aux flux visibles. Aucun régime choisi. Voir [dossier professionnel](SYCEBNL.md) et [registre des réserves](RESERVES.md).
+Publication https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52869762554 · V120 reçue à 100 % · aaefc721-4049-4101-b99a-ca3e303dde06.
