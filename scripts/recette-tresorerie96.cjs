@@ -289,6 +289,27 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   }),true);
   console.log("OK original, transfert en doublon, révision chiffrée, extraction et retrait du droit");return;
  }
+ if(process.argv.includes("--balance-smt")){
+  await page.click("#bookPanel summary");await page.selectOption("#bookYear","2025");
+  const panel=page.locator("#smtBalance");
+  await panel.evaluate(e=>{e.parentElement.open=e.open=document.querySelector("#smtReview").open=true});
+  await page.evaluate(()=>{
+   for(const f of document.querySelectorAll("#smtReview input,#smtBalance input"))f.value="0";
+  });
+  await page.getByLabel("GE 2025",{exact:true}).fill("-10");
+  await page.getByLabel("GD 2025",{exact:true}).fill("100");
+  await page.getByLabel("JA 2025",{exact:true}).fill("10");
+  await page.getByLabel("HA 2025",{exact:true}).fill("100");
+  const result=panel.locator("table").first().locator("tr").last();
+  assert.match((await result.innerText()).replace(/\s/g,""),/0FCFA0FCFA$/);
+  assert.match(await panel.innerText(),/2025 · équilibre arithmétique/);
+  await page.getByLabel("JA 2025",{exact:true}).fill("11");
+  assert.match(await panel.innerText(),/2025 · déséquilibre/);
+  await page.getByLabel("JA 2025",{exact:true}).fill("");
+  assert.equal(await result.locator("td").nth(1).innerText(),"—");
+  assert.match(await panel.innerText(),/2024 · équilibre arithmétique/);
+  console.log("OK bilan comparatif, perte, banque négative, écart et invalidation");return;
+ }
  if(process.argv.includes("--smt")){
   await page.click("#bookPanel summary");await page.selectOption("#bookYear","2025");
   await page.locator("#smtReview").evaluate(e=>e.parentElement.open=e.open=true);

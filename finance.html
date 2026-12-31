@@ -1487,7 +1487,61 @@ function smtResult(fields){
  const KZ=sum(KX,-JX);
  return {KX,JX,KZ,KZC:sum(KZ,value("VA"),value("VB"),-value("VC"),-value("JG"))};
 }
-function smtPanel(box,r,year,el,table){
+function smtBalance(box,book,cash,year,el,table){
+ const panel=el(box,"details","");panel.id="smtBalance";
+ el(panel,"summary","SMT · bilan comparatif et rapprochements");
+ el(panel,"p","Annexe p. 434 · saisies temporaires de travail. HB reprend le résultat calculé dans le comparatif SMT. Les champs vides restent inconnus. La banque peut être négative. Les montants des notes restent à justifier.");
+ const row=table(panel,["Rubrique",year,String(Number(year)-1)]);
+ const cols=[{},{}],assets=["GA","GB","GC","GD","GE"],liabilities=["HA","HB","HC","HD"];
+ const labels={GA:"Immobilisations significatives · note 1",GB:"Stocks · note 2",GC:"Adhérents, clients-usagers et autres débiteurs · note 3",GD:"Caisse · note 4",GE:"Banque · note 4",GZ:"Total actif",HA:"Dotations",HB:"Résultat net de l’exercice",HC:"Autres fonds propres",HD:"Fournisseurs et autres créditeurs · note 3",HZ:"Total passif",gap:"Écart actif moins passif"};
+ for(const [k,label] of Object.entries(labels)){
+  const cells=row([(k==="gap"?"":k+" · ")+label,"",""]);
+  cols.forEach((c,i)=>{
+   if(["HB","GZ","HZ","gap"].includes(k)){c[k]=cells[i+1];return}
+   const input=c[k]=el(cells[i+1],"input","");
+   input.setAttribute("aria-label",k+" "+(Number(year)-i));input.autocomplete="off";
+   input.addEventListener("input",update);
+  });
+ }
+ const trace=el(panel,"p","");trace.setAttribute("aria-live","polite");
+ const sum=values=>{
+  if(values.some(x=>!Number.isSafeInteger(x)))return null;
+  const n=Number(values.reduce((a,b)=>a+BigInt(b),0n));
+  return Number.isSafeInteger(n)?n:null;
+ };
+ const show=n=>n===null?"—":money(n);
+ const accounts=[...book.balances].filter(([a])=>cash.get(a.id)===a);
+ const net=type=>sum(accounts.filter(([a])=>a.type===type).map(([,b])=>b.net));
+ const other=accounts.filter(([a])=>!["banque","caisse"].includes(a.type));
+ const flows=el(panel,"details","");el(flows,"summary","Justifier les soldes · exercice "+year);
+ const detail=table(flows,["Compte","Report","Débit","Crédit","Solde signé"]);
+ for(const [a,b] of book.balances)if(cash.get(a.id)===a||a.review||/^[1-4]/.test(a.id))detail([b.label,...[b.prior,b.debit,b.credit,b.net].map(money)]);
+ el(flows,"p","Les autres moyens de paiement dont le mobile money restent à classer. Aucun regroupement bancaire automatique.");
+ let results=[null,null];
+ function update(){
+  const messages=[];
+  cols.forEach((c,i)=>{
+   const value=k=>{
+    if(k==="HB")return results[i];
+    const t=c[k].value.trim();
+    return (k==="GE"?/^-?\d{1,15}$/:/^\d{1,15}$/).test(t)?Number(t):null;
+   };
+   const gz=sum(assets.map(value)),hz=sum(liabilities.map(value)),gap=gz===null||hz===null?null:sum([gz,-hz]);
+   c.HB.textContent=show(results[i]);c.GZ.textContent=show(gz);c.HZ.textContent=show(hz);c.gap.textContent=show(gap);
+   messages.push((Number(year)-i)+" · "+(gap===null?"incomplet ou hors limite":gap===0?"équilibre arithmétique uniquement":"déséquilibre à justifier"));
+   if(!i){
+    for(const [k,type] of [["GD","caisse"],["GE","banque"]]){
+     const n=value(k);
+     messages.push(type+" du registre moins "+k+" · "+show(n===null?null:sum([net(type),-n])));
+    }
+    messages.push("hors caisse et banque · "+show(sum(other.map(([,b])=>b.net))));
+   }
+  });
+  trace.textContent=messages.join(" | ");
+ }
+ return totals=>{results=totals;update()};
+}
+function smtPanel(box,r,year,el,table,book,cash){
  const panel=el(box,"details","");panel.id="smtReview";
  el(panel,"summary","SMT · compte de résultat comparatif de travail");
  el(panel,"p","Annexe p. 435 · Hypothèse sans choix de régime. Saisie temporaire en FCFA entiers, effacée au recalcul du livre. Indiquer explicitement les zéros. Variations signées de fin moins début. Les flux du registre peuvent inclure des mouvements hors activités.");
@@ -1504,16 +1558,20 @@ function smtPanel(box,r,year,el,table){
  }
  const totals=Object.entries({KX:"Revenus A",JX:"Dépenses B",KZ:"Solde A − B",KZC:"Résultat proposé KZ + VA + VB − VC − JG"}).map(([k,l])=>[k,row([k+" · "+l,"",""])]);
  const status=el(panel,"p","");status.setAttribute("aria-live","polite");
+ const balance=smtBalance(box,book,cash,year,el,table);
  function update(){
+  const totalsByYear=[null,null];
   status.textContent="";
   columns.forEach((c,i)=>{
    for(const [,cells] of totals)cells[i+1].textContent="—";
    try{
     const result=smtResult(Object.fromEntries(Object.entries(c).map(([k,f])=>[k,f.value.trim()])));
+    totalsByYear[i]=result.KZC;
     for(const [k,cells] of totals)cells[i+1].textContent=money(result[k]);
     if(!i)status.textContent="Registre moins rubriques "+year+" · encaissements "+money(r.receipts-result.KX)+" · décaissements "+money(r.payments-result.JX)+". Justifier les écarts. Le traitement des dotations reste à valider.";
    }catch(e){status.textContent+=" "+(Number(year)-i)+" · "+e.message+". ";}
   });
+  balance(totalsByYear);
  }
  update();
 }
@@ -1522,7 +1580,7 @@ function reviewPanel(root,book,cash,year,until,el,table,source){
  let r;
  try{r=reviewYear(book,cash)}catch(e){el(box,"p",e.message);return}
  el(box,"p","Contrôle de travail sur les seules données accessibles. Les virements internes et les apports en nature ne modifient pas les flux monétaires. Les comptes ouverts en cours de période sont isolés.");
- smtPanel(box,r,year,el,table);
+ smtPanel(box,r,year,el,table,book,cash);
  const flow=table(box,["Reports","Ouvertures","Encaissements","Décaissements","Variation hors ouvertures","Solde rapproché au registre"]);
  flow([r.opening,r.initial,r.receipts,r.payments,r.change,r.closing].map(money));
  el(box,"h4","Contributions des comptes de gestion imputés");
