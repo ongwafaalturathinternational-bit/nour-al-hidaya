@@ -45,3 +45,10 @@ L’exigence côté serveur porte sur identité, attestation, mandat actif, pér
 ### R01 et R02 • [V121 reçue](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52871704188)
 
 Rattachement des originaux fictifs à la révision locale sous droit de gestion. [Adaptateur SQLite](registre121.mjs) et [épreuve isolée](registre121.test.mjs) sous Node 24 avec finance.html en argument. Seul le préparateur retrouve le contenu chiffré. Les deux autres profils contrôlent la référence et l’empreinte, sans accès au document. L’épreuve couvre la reprise après fermeture, le retrait, la période, la séparation des rôles et l’annulation atomique. Attestation simulée. Il reste à autoriser et raccorder un service d’identité réel et le partage de pièces par mandat avant toute exploitation distante.
+
+### R05 • constat local après V121
+
+[Outil du témoin](campagnes/constat.mjs) et [mode opératoire](campagnes/DOSSIER.md). Les liaisons de pièces, l’isolement documenté, les durées par canal et le plafond de 168 h sont contrôlés sur les relevés fournis. Épreuve synthétique positive et sept refus, dont dépassement d’une milliseconde et sauvegarde restaurable. Aucun accès distant. Une preuve externe de configuration et la confrontation par le témoin restent indispensables.
+
+- R05-T • P0 • en attente institutionnelle. La Présidence désigne le témoin indépendant. Gouvernance lui transmet les références des actes. Condition de levée de cette sous-réserve, désignation et PV documentés sur support réservé.
+- R05-C • P0 • en cours. Codex doit encore établir sur l’environnement isolé autorisé la couverture effective des canaux, y compris l’hébergeur. Tout canal non vérifiable maintient la suspension.
