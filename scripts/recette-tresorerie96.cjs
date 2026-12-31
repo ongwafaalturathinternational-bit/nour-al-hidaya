@@ -223,6 +223,29 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   assert.equal(await report.count(),0);
   console.log("OK · enveloppes concurrentes, justificatifs, projets autorisés, achats, don et règlement fournisseur");return;
  }
+ if(process.argv.includes("--inventory")){
+  await page.click("#bookPanel summary");await page.selectOption("#bookYear","2025");
+  await page.evaluate(()=>{canManage=true;showBook()});
+  const view=page.locator("#bookView"),panel=view.locator("details").filter({hasText:"Inventaire et régularisations"});
+  await panel.locator("summary").click();
+  await panel.locator("select").selectOption("Amortissement");
+  for(const [label,v] of [["Référence d’inventaire","IM-01"],["Justification du solde","Logiciel fictif"],["Coût d’entrée","120000"],["Valeur résiduelle","0"],["Durée totale en mois","36"],["Mois à amortir sur la période","6"],["Code débité","6812"],["Code crédité","2813"]])await panel.getByLabel(label).fill(v);
+  await panel.getByText("Inscrire au journal de travail").click();
+  await panel.getByText("Contrepasser IM-01").waitFor();
+  await view.getByRole("button",{name:/^6812 ·/}).click();
+  assert.match(await view.innerText(),/Inventaire · IM-01\s+20000/);
+  page.once("dialog",d=>d.accept("Annulation fictive"));
+  await panel.getByText("Contrepasser IM-01").click();
+  await panel.getByText(/Contrepassation · Annulation/).waitFor();
+  const result=await page.evaluate(()=>{
+   const a={id:"STOCK",type:"Stock",dr:"311",cr:"6031",date:"2025-12-31",numbers:[12,1000,7000,0],note:"Lot fictif"};
+   const project=adjustments=>restoreBook({adjustments,choices:[],items:[],commitments:[]},"2025","2025-12-31",new Map())[2];
+   const b=project([a]),remaining=project([{...a,cancel:"Erreur",cancelDate:a.date}]);
+   const bad=[[a,a],[{...a,dr:"6031",cr:"311"}],[{...a,cr:"4555"}],[{...a,numbers:[1e12,1e12,0,0]}],[{...a,cr:"5211"}]];
+   return [b.debit-project([]).debit,b.debit===b.credit,remaining.debit===project([]).debit,bad.every(x=>{try{project(x);return false}catch{return true}})];
+  });
+  assert.deepEqual(result,[5000,true,true,true]);console.log("OK amortissement, grand livre, stock, balance, annulation et refus");return;
+ }
  if(process.argv.includes("--originals")){
   const piece=Buffer.from("JUSTIFICATIF-FICTIF-121"),phrase=require("node:crypto").randomUUID();
   const hash=require("node:crypto").createHash("sha256").update(piece).digest("hex");
