@@ -32,3 +32,7 @@ Valider les périmètres de VA, VB et VC, la convention de signe de JG et les ra
 ## Inventaire de travail V122
 
 Sur données fictives, 120 000 FCFA amortissables sur 36 mois avec 6 mois retenus donnent 20 000 FCFA. Un comptage de 12 unités à 1 000 FCFA pour une valeur comptable de 7 000 donne une hausse de 5 000. Contrôler durée, date de mise en service, cumul antérieur, plafond amortissable, pièces de comptage, méthode de valorisation, dépréciations, échéances et soldes tiers. L’outil ne détermine pas ces hypothèses. Soumettre le sens et les subdivisions de chaque écriture à validation.
+
+## Bilan de travail V123
+
+Annexe p. 434, GA à GE et HA à HD. Reporter le résultat KZC en HB avec son signe. Justifier les montants significatifs d’immobilisations, la valeur des stocks et les soldes des tiers. Comparer GD et GE au livre. Justifier les soldes mobiles hors rapprochement. Un total arithmétique à zéro ne prouve ni l’exhaustivité ni le classement correct.

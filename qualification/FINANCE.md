@@ -193,3 +193,7 @@ Publication https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/a
 ### V122 · #400 · 1f0f639
 Révision de travail. Saisies d’inventaire, amortissement linéaire au prorata mensuel, stock au coût unitaire retenu, provision, dette, créance, dépréciation ou régularisation manuelle. Motif obligatoire, codes distincts hors trésorerie, contrepassation motivée et intégration aux journaux, grand livre, balance et révisions. Aucune clôture ni validation automatique des imputations.
 Publication https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52906278886 · V122 reçue à 100 % · 602ae6bf-d994-4607-aca7-2c3e9d4d1948.
+
+### V123 · #401 · 1fa64b1
+Bilan SMT comparatif p. 434. Liaison du résultat KZC à HB, totaux par colonne, écart actif-passif et comparaison caisse et banque aux soldes du livre. Moyens de paiement non classés isolés. Les montants restent temporaires et l’équilibre arithmétique ne constitue pas un visa.
+Publication https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52906539658 · V123 reçue à 100 % · 3963b6e4-9697-40b2-a469-dda5eee18218.
