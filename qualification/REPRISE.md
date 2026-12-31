@@ -312,3 +312,9 @@ V123 reçue à 100 % · 52906539658 · 3963b6e4-9697-40b2-a469-dda5eee18218 · r
 
 V124 · #402 · 162867b24404e4356eb600916833e8fa39771eca · CI 52906495021, 52906495097, 52906495042. Paquet 18305721623 · SHA-256 316085e78f5595da1c19b6b1eea8a1dc4e64fc6510f4d92ad12b7dca134ee2e1.
 V124 reçue à 100 % · 52906832799 · fd29aef1-9889-4433-baf2-335e5bb2b67d · retour V123 3963b6e4-9697-40b2-a469-dda5eee18218. Sondes 401/404. Reprise métier 162867b sur codex/cycle18-notes124.
+
+## Capacité après V124
+
+Les copies de travail de 59 dépôts d’archives sont réduites au manifeste. Le script [espace-archives.py](espace-archives.py) exige le même commit sur GitHub, un dépôt propre et le même SHA-256 sur disque et dans Git. Les objets Git locaux restent intacts. Pour réafficher une copie dans son dépôt, utiliser `git sparse-checkout disable`. Aucun secret nécessaire à cette opération.
+
+Depuis le dossier parent de controle68, lancer `python3 controle68/qualification/espace-archives.py` pour estimer, puis ajouter `--appliquer` après sauvegarde. Ne pas toucher aux dépôts divergents. Construire sur Actions. Avant chaque lot, mesurer le disque et conserver une marge pour le paquet, la sauvegarde et les fichiers temporaires. Si la marge devient insuffisante, ouvrir un nouvel espace depuis le dernier point de REPRISE et le commit métier associé. Conserver l’ancien espace tant que tous les fichiers uniques ne sont pas repris. Ne transférer aucune clé privée vers un espace partagé.
