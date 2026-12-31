@@ -24,3 +24,9 @@ Dans la fiche projet, choisir « Comparer présences et distributions » avec le
 ### Cas distinct des dons en nature · V101
 
 Pour un don courant destiné à la distribution, consulter Finance → Comptabilité de travail sur le même exercice. Comparer le projet et la référence du justificatif avec la convention et le bon de réception. Vérifier la valorisation avant de cocher la ligne. Si le don est déjà compris dans un autre dossier, suspendre l’imputation et soumettre l’écart au contrôle indépendant. Ne pas créer une dépense pour rattacher un don à un achat. La valeur projetée ne vaut ni reçu de stock ni preuve de remise. Les quantités distribuées et retournées restent à rapprocher avec les bordereaux du lot.
+
+### Prévol local de C8-TX-01
+
+Exécuter node prevol.mjs dossier.json sur copie privée. Scénario C8-TX-01, fictif vrai, production faux, coutFCFA et montantReel nuls. Les champs operateur, valideur, temoin contiennent trois codes fictifs R-000 distincts. L’objet preuves contient les SHA-256 hexadécimaux minuscules des pièces isolement, gratuité, mandat, paquet et pvPurgeFictive. L’objet retentionHeures précise application, hebergeur, ci et sauvegardes, en heures entières depuis la création du journal, zéro si aucune collecte.
+
+Le témoin confronte les empreintes aux originaux, confirme indépendance et gratuité et examine les paramètres effectifs de l’hôte isolé et de toutes les copies. Sur trace factice horodatée, constater la disparition et l’impossibilité de restauration au plus tard à 168 h. Refuser toute destination inconnue ou non maîtrisée. Le contrôle de forme ne prouve aucune suppression et ne lance aucun essai. Conserver le constat anonymisé selon la décision de Gouvernance.

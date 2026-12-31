@@ -298,3 +298,5 @@ V119 reçue à 100 % · 52869355856 · e14a7006-c39c-4636-8990-008291a3c0e7 · r
 
 V120 · #398 · 81302387d08ff84aae2ed0cf4d6c3b29580bdb26 · CI 52869457685, 52869457732, 52869457776. Paquet 18289497800 · SHA-256 c9b9ec8517715132edec3b1362a3ca37cbbe5095ffedaa41463c151c12f03435.
 V120 reçue à 100 % · 52869762554 · aaefc721-4049-4101-b99a-ca3e303dde06 · retour V119 e14a7006-c39c-4636-8990-008291a3c0e7. Sondes 401/404. Reprise métier 8130238 sur codex/cycle18-smt120.
+
+[Registre opérationnel R01–R07](RESERVES.md) · [Dossier unique Présidence](PRESIDENCE.md) · suite R01, associer les originaux aux révisions fictives. Pilote V119 non signé et prévol C8 local.

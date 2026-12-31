@@ -1,0 +1,43 @@
+# Registre opérationnel unique • WAT Connect
+
+Les preuves renvoient aux lots partiels. Inscrire la version finale et son constat seulement après satisfaction de toute la condition. P0 bloque l’activation concernée, P1 engage le prochain traitement indépendant. Les états admis sont à traiter, en cours, techniquement résolue, en attente institutionnelle et définitivement levée. [Interventions réservées](PRESIDENCE.md) · [Réceptions et retours arrière](REPRISE.md) · [Référentiel financier permanent](FINANCE.md).
+
+| Réserve et état | Blocage et action restante | Responsable | Condition de levée | Livraison partielle et preuve |
+|---|---|---|---|---|
+| R01 • P0 • en cours | File locale chiffrée pour dossier et pointage. Transport et transaction SQLite isolés. Raccorder le stockage institutionnel à l’adaptateur après validation de la politique d’accès. Lier les originaux, ventilations et lettrages à la révision, puis éprouver le conflit et la reprise après arrêt serveur. | Codex | Deux appareils indépendants retrouvent la même version fictive durable, le reçu vérifié et la trace unique après coupure et révocation. | [V114](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52865438190) et [V118](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52868702848). Deux contextes Chromium, aucun stockage institutionnel activé. |
+| R02 • P0 • en cours | Le diagnostic de lecture ne prouve pas la capacité d’écrire. Croiser les sessions fictives de préparation, validation et contrôle avec les refus hors mandat, expiration et changement de périmètre. | Codex et dépositaire des sessions | Attestation effective, opérations permises accessibles et opérations interdites refusées côté serveur pour chaque profil. | [V119](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52869355856). Session remplacée couverte par test, attestation des responsables à établir. |
+| R03 • P1 • en cours | Compléter inventaire, régularisations, bilan, notes et flux SN. Arbitrer les imputations et le régime dans le [dossier professionnel](SYCEBNL.md). | Codex, Trésorerie, professionnel indépendant | États complets et rapprochés, choix motivé du régime et avis signé. | [V116](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52866018490) et [V117](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52866427596). [V120](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52869762554) pour le comparatif SMT de travail. |
+| R04 • P1 • en cours | Pilote sans signature. Préparer le fournisseur natif puis vérifier l’identité distribuée, la garde et la mise à jour sous même certificat. | Codex et gardien désigné | APK institutionnel signé, installation et mise à jour sans perte, attestation vérifiée. | [Pilote V119](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52868754292), code 1000771, non distribué. SHA-256 495ec4caa314e5777b664c42bcded41408bdb073ba27fc992a6c62292cbc730d. |
+| R05 • P0 • en cours | Rapprocher réception, achat validé, distributions et retours au même projet et à la même pièce sans double emploi. Confronter le [prévol](campagnes/DOSSIER.md) aux preuves réelles d’isolement et de purge. | Codex, Gouvernance, témoin, Présidence | Chaîne fictive complète et traçable, constat indépendant de purge à sept jours maximum. Actes et autorisations distincts pour l’exploitation réelle. | [Dossier C8-TX-01](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/blob/0fc1751107e0bba9ea725b8b57a1411019f8f11e/docs/coordination/C8-TX-01/README.md). Prévol local uniquement, service distant suspendu. |
+| R06 • P1 • en cours | Relier devoir attribué, remise explicite, correction habilitée et publication au seul destinataire. Vérifier périmètre, retrait et synchronisation. | Codex et Nour Al-Hidaya | Parcours complets sans accès aux brouillons ni travaux hors mandat. | [V113](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52861056574) et [V115](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52865807892) pour le suivi et le rattrapage. |
+| R06-V • P0 • en attente institutionnelle | Garder les neuf leçons et 44 questions hors diffusion. Recueillir le visa sur la version exacte des textes et réponses. | Hamza Sharīf Deen | Visa documenté puis contrôle du lot approuvé. | Aucune publication de ces contenus. |
+| R07 • P1 • en cours | Fermer les écarts par espace ci-dessous, avec référence de l’original et du reçu. | Codex et responsables de domaine | Chaque mandat permet le parcours complet autorisé avec persistance et refus hors périmètre. | [État source](historique/ESPACES95.md) et réceptions ci-dessus. Aucun recoupement seul ne clôt une contribution historique. |
+
+## R02 • contrôles par responsabilité
+
+L’exigence côté serveur porte sur identité, attestation, mandat actif, période, périmètre et séparation des fonctions pour chaque action. Les droits ci-dessous sont des points de contrôle à confronter au mandat existant. Ne jamais les ajouter automatiquement.
+
+- Trésorerie, distinguer finance.read, finance.manage et finance.validate. Le préparateur ne valide pas sa propre opération. Contrôle indépendant, vérifier finance.control.read et finance.control.observe sans droit de modification du mouvement.
+- Projets et Club, distinguer projects.read et volunteers.read des actions manage. Appliquer les droits de lecture propres à activities, programs et members sans ouvrir les autres registres.
+- Secrétariat, distinguer governance.correspondence.read et governance.correspondence.draft de la signature.
+- Nour, limiter learning.sessions.manage et learning.attendance.manage au groupe. Distinguer learning.enrollments.read, review, decide et duplicate.review. Séparer création du bénéficiaire, capture et vérification du consentement. Aucune de ces capacités ne vaut droit aux travaux privés. Parrain ou Marraine, contrôler le lien nominatif et la période pour chaque synthèse.
+
+## R07 • reste à raccorder par espace
+
+| Espace | Prochain constat exigé |
+|---|---|
+| Présidence | Rapprocher indicateur, registre distant et décision habilitée. |
+| Secrétariat général | Associer le PV à l’original adopté et signé, puis contrôler sa révision. |
+| Trésorerie | Relier reçu et original dans R01 sans clôture effective. |
+| Contrôle financier | Raccorder les écarts par révision de #207 après preuve de persistance, au-delà de l’émulateur. |
+| Responsable de projet | Soumettre les anciens transferts sans référence à un rapprochement explicite sans affectation automatique. |
+| Agent terrain | Prouver la remontée unique du bordereau après coupure sur registre isolé. |
+| Action sociale | Limiter bénéficiaire et retour à la campagne mandatée. |
+| Formateur | Corriger uniquement une remise attribuée et tracer la publication. |
+| Apprenant | Restituer la correction publiée à son auteur après reconnexion. |
+| Administration pédagogique | Prouver l’indépendance de la décision sur le reçu d’admission. |
+| Volontaire | Relier la présence à la validation de mission et restituer le résultat individuel. |
+| Documentation | Lier l’historique chiffré à l’original archivé et gérer les conflits de révision. |
+| Achats et stocks | Rapprocher le retour validé et la réintégration unique du lot. |
+| Partenariats et communication | Les liens sont [livrés en V98](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52717333836). Vérifier la version signée avant publication autorisée sur la vitrine. |
+| Formation islamique | Lier le visa R06-V à la version diffusée. |

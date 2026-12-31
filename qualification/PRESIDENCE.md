@@ -1,0 +1,23 @@
+# Dossier unique des interventions réservées
+
+Aucune transmission de secret, de compte nominatif ou de pièce réelle dans le dépôt ou la discussion. Aucun nouvel essai physique demandé à ce stade.
+
+| Réserve | Décision ou présence indispensable | Opérations que Codex peut mener séparément |
+|---|---|---|
+| R01 et R02 | Le dépositaire confirme les mandats de recette distincts et ouvre chaque session sur appareil de confiance. La Présidence statue avant activation institutionnelle sur le périmètre, la conservation et le contrôle indépendant. | Qualifier sur jeux fictifs la reprise, la révocation, les conflits, les reçus et l’accès aux pièces. |
+| R03 | La Trésorerie mandate un professionnel pour le [dossier SYCEBNL](SYCEBNL.md). La Présidence conserve la décision de mise en service après avis. | Préparer les états comparatifs et documenter les écarts. Aucun choix de régime ni clôture. |
+| R04 | Désigner le gardien du support et son suppléant. Autoriser séparément l’identité institutionnelle, la distribution et l’inscription Firebase. | Maintenir l’APK pilote non signé et les contrôles de mise à jour. |
+| R05 | Désigner un témoin indépendant de l’opérateur et du valideur. Gouvernance fournit les références des actes et mandats. Conserver les autorisations réelles suspendues. | Contrôler le dossier fictif et la preuve de purge avant toute répétition distante. |
+| R06 et R07 | Hamza Sharīf Deen statue sur les neuf leçons et 44 questions. Les responsables confirment les délégations manquantes et les originaux adoptés. | Raccorder les circuits sous mandat et sans diffuser les contenus en attente. |
+
+## Session sécurisée lorsque les profils fictifs sont disponibles
+
+Depuis le [portail staging](https://wat-connect-staging.ongwafaalturathinternational.workers.dev/), le dépositaire ouvre une session distincte par responsabilité. Choisir « Vérifier App Check » puis « Vérifier mes lectures de recette ». Conserver seulement rôle fictif, version, résultat par registre et code de refus. Terminer la session. Ce diagnostic ne valide ni les écritures ni les mandats pédagogiques. Ne jamais attribuer un droit pour faire passer un test.
+
+## Garde et continuité Android
+
+Sur un poste dédié, hors ligne et hors environnement partagé, monter un support chiffré privé. Contrôler d’abord si une clé existe. Conserver deux copies chiffrées séparées et le secret séparément. Ne jamais remplacer la clé d’une application distribuée. Pour une première initialisation autorisée uniquement, le [script](signature-hors-ligne.sh) distingue initialiser-pilote et initialiser-institution. Chaque mode reçoit en second argument le chemin absolu du support. Saisir les secrets au terminal local uniquement.
+
+Le mode certificat-pilote fournit l’empreinte publique à consigner indépendamment. Pour une mise à jour, utiliser la référence du certificat déjà installé. Dans un répertoire privé contenant l’APK, le mode pilote119 vérifie le paquet, demande cette empreinte et contrôle la signature avant remise. Comparer également le code installé à 1000771. Ne jamais désinstaller pour forcer une mise à jour. Ne pas signer le pilote avec la clé institutionnelle.
+
+Pour Play Integrity, vérifier le nom de paquet de destination et l’empreinte SHA-256 du certificat de distribution effectif, la liaison Play au projet, le canal et la politique de reconnaissance du binaire. Préparer le fournisseur natif App Check avant les appels protégés. Une attestation Web dans la WebView ne démontre pas l’attestation Android. Ne publier aucune clé et ne modifier aucun réglage distant. La preuve finale exige une mise à jour conservant les données fictives sous la même identité.
