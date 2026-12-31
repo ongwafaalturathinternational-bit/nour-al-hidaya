@@ -1471,7 +1471,10 @@ function vDevoirsL(){
    if(!root)return;
    const live=()=>S.role==="apprenant"&&S.cur===u.id&&R.tab==="devoirs"&&isCurrentFirebaseSession(u.id,generation)&&root.isConnected;
    if(live())import("./lib/wat-nour-write-receipt.mjs").then(({homeworkPanel})=>{
-    if(live()&&!root.childElementCount)homeworkPanel(root,{role:"apprenant",lang:S.set.lang},live);
+    if(live()&&!root.childElementCount)homeworkPanel(root,{role:"apprenant",lang:S.set.lang},live,null,id=>{
+     if(!live()||!ownLessonAccess(me())||!AVAIL.includes(id)||![1,2,7].includes(id))return;
+     R.tab="parcours";startLesson(id);
+    });
    }).catch(()=>root.remove());
   });
   return `<h2>${esc(title)}</h2><p class="note">${esc(notice)}</p><div id="nh-remises"></div>
