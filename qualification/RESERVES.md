@@ -76,3 +76,17 @@ Rattachement des originaux fictifs à la révision locale sous droit de gestion.
 ### V127 · Nour
 Préparation locale de consignes sur leçons déjà autorisées. Remise nominative et correction désactivées en l’absence de service autorisé.
 Publication https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52908929865 · V127 reçue à 100 % · b48ac8e9-7aca-4a16-81c1-d5ba275dde97.
+
+### R01 et R02 • liaison du registre et observations
+
+- R01-O • techniquement résolue sur banc local. L’[adaptateur](liaison-finance.mjs) lie l’observation indépendante à l’événement de contrôle de la révision dans la même transaction. Code et empreinte de la preuve uniquement, sans texte privé. [Épreuve](liaison-finance.test.mjs) de persistance, refus de substitution et distinction lecture/observation. Les valideurs et contrôleurs n’obtiennent pas les originaux chiffrés.
+- R02-I • en cours. Le fournisseur staging réutilise les vérificateurs serveur Firebase et App Check et rejette les comptes désactivés ou sessions périmées. Aucune route montée. Le lecteur de mandats de confiance reste à relier aux registres autorisés, avec confirmation de la portée, de la période et du caractère fictif côté serveur. Aucun essai d’identité réelle.
+- R01-P • en attente institutionnelle. La Présidence et la Trésorerie doivent approuver le périmètre documentaire des visas et les durées applicables aux originaux, reçus, observations, pistes d’audit et copies. Ne pas appliquer automatiquement les sept jours de C8 aux livres comptables.
+
+### R03 • clôture technique partielle
+
+[V125](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52908395572) pour la note 1 et les plans. [V126](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52908651516) pour les échéanciers, les notes 3 et 5 et la synthèse imprimable. Reste à rapprocher les cessions et règlements de tiers des pièces et à établir la couverture du système normal. La relecture professionnelle et le régime restent en attente institutionnelle.
+
+### R05 et R07 · V128 · #406 · 1ad7497
+Projets → Ramadan ou Tabaski → Rapprocher le dossier de campagne → Autres dossiers enregistrés → Établir le bilan des lots sélectionnés. Rapprochement avec les derniers jalons, les achats validés et les écarts de compte. Un achat déjà retenu pour un autre lot bloque le cumul, comme un dossier hors projet. Les références de bénéficiaires ne sont pas cumulées entre lots. Restent les originaux et les visas des dossiers individuels. Aucun changement de stock ni écriture.
+Publication https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52909162634 · V128 reçue à 100 % · d0d1e681-a13d-4536-bbd4-d12543404c5b.

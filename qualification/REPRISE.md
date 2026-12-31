@@ -329,3 +329,4 @@ V127 · #405 · 3eace0b34c310ea87e34f5bcc61c813623ff2ae9 · CI 52908701485, 5290
 V127 reçue à 100 % · 52908929865 · b48ac8e9-7aca-4a16-81c1-d5ba275dde97 · retour V126 d8b99eb3-aebd-4de7-bb46-6cff01a73e26. Sondes 401/404. Reprise métier 3eace0b sur codex/cycle18-remises127.
 
 V128 · #406 · 1ad7497454b48d6c2445576c8112f2e482524c2f · CI 52908963540, 52908963431. Paquet 18307370446 · SHA-256 e77b246af67138ddc64f3ae26a17156ada1b235500ca88f6836972f8a1beda4b.
+V128 reçue à 100 % · 52909162634 · d0d1e681-a13d-4536-bbd4-d12543404c5b · retour V127 b48ac8e9-7aca-4a16-81c1-d5ba275dde97. Sondes 401/404. Reprise métier 1ad7497 sur codex/cycle18-campagnes128.

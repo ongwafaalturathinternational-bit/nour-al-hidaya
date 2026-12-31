@@ -8,14 +8,15 @@ export function openRegister(path,verify){
  CREATE TABLE IF NOT EXISTS mandates(actor TEXT,scope TEXT,role TEXT,start INTEGER,stop INTEGER,active INTEGER,PRIMARY KEY(actor,scope));
  CREATE TABLE IF NOT EXISTS revisions(id TEXT PRIMARY KEY,scope TEXT,seq INTEGER,body BLOB,UNIQUE(scope,seq));
  CREATE TABLE IF NOT EXISTS receipts(id TEXT PRIMARY KEY REFERENCES revisions,base TEXT,hash TEXT);
+ CREATE TABLE IF NOT EXISTS observations(id TEXT PRIMARY KEY REFERENCES revisions,code TEXT,proof TEXT);
  CREATE TABLE IF NOT EXISTS events(id TEXT REFERENCES revisions,actor TEXT,action TEXT,stamp INTEGER,PRIMARY KEY(id,action),UNIQUE(id,actor));`);
  const get=(sql,...args)=>db.prepare(sql).get(...args);
  const write=(sql,...args)=>db.prepare(sql).run(...args);
  const require=(ok,msg="denied")=>{if(!ok)throw Error(msg)};
  const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
  const head=key=>get("SELECT id,scope AS key,seq AS number,base,hash FROM revisions JOIN receipts USING(id) WHERE scope=? ORDER BY seq DESC LIMIT 1",key);
- async function execute(session,key,role,work){
-  const proof=await verify(session);
+ async function execute(session,key,role,work,writing=true){
+  const proof=await verify(session,key,role,writing);
   db.exec("BEGIN IMMEDIATE");
   try{
    const now=Date.now();
@@ -53,10 +54,13 @@ export function openRegister(path,verify){
     require(digest(row.bytes)===row.hash,"integrity");
    }
    row.events=db.prepare("SELECT action,stamp FROM events WHERE id=? ORDER BY rowid").all(row.id);
+   row.observation=get("SELECT code,proof FROM observations WHERE id=?",row.id);
    return row;
-  });
+  },false);
  }
- function review(session,{key,id,hash},action){
+ function review(session,{key,id,hash},action,observation){
+  const code=observation?.code,proof=observation?.proof;
+  if(observation!==undefined)require(action==="control"&&["piece","solde","imputation","perimetre"].includes(code)&&typeof proof==="string"&&/^[0-9a-f]{64}$/.test(proof),"observation");
   require(action==="validate"||action==="control");
   return execute(session,key,action,(actor,now)=>{
    const last=head(key);
@@ -64,10 +68,15 @@ export function openRegister(path,verify){
    require(digest(get("SELECT body FROM revisions WHERE id=?",id).body)===hash,"integrity");
    require(get("SELECT 1 FROM events WHERE id=? AND action=?",id,action==="validate"?"prepare":"validate"),"order");
    const prior=get("SELECT actor FROM events WHERE id=? AND action=?",id,action);
-   if(prior)require(prior.actor===actor);
+   if(prior){
+    require(prior.actor===actor);
+    const stored=get("SELECT code,proof FROM observations WHERE id=?",id);
+    require(stored?.code===code&&stored?.proof===proof,"collision");
+   }
    else{
     require(!get("SELECT 1 FROM events WHERE id=? AND actor=?",id,actor),"separation");
     write("INSERT INTO events VALUES(?,?,?,?)",id,actor,action,now);
+    if(observation!==undefined)write("INSERT INTO observations VALUES(?,?,?)",id,code,proof);
    }
    return last;
   });
