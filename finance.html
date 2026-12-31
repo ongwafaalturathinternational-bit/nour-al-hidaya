@@ -1366,8 +1366,9 @@ function restoreBook(payload,year,until,allowed,depth=0){
  validateAssets(payload.assets,payload.adjustments,year,until);
  const book=workingBook(year,until,accounts,transactions,transfers,choices,allowed,items,priorBook,payload.adjustments);
  checkEndowments(payload.endowments);maturityRows(book,payload.adjustments,until);
+ if(payload.snMap!==undefined)snStatements(book,new Map(accounts.map(a=>[a.id,a])),payload.snMap);
  if(payload.flowCodes!==undefined)snFlows(book,new Map(accounts.map(a=>[a.id,a])),payload.flowCodes,year);
- return [choices,{flowCodes:payload.flowCodes,endowments:payload.endowments,assets:payload.assets,adjustments:payload.adjustments,commitments,items,restored:true,previous,priorBook},book];
+ return [choices,{snMap:payload.snMap,flowCodes:payload.flowCodes,endowments:payload.endowments,assets:payload.assets,adjustments:payload.adjustments,commitments,items,restored:true,previous,priorBook},book];
 }
 // Adaptateur de recette. La comparaison de version et l’écriture sont atomiques.
 function localRevisionStore(key,valid,change,queue=false){
@@ -1459,7 +1460,7 @@ async function pullFinanceRevision(aad,phrase,valid,read,decide){
  return "received";
 }
 function compareDraft(a,b){
- const sections=[["flowCodes","Flux SN"],["endowments","Dotations"],["assets","Immobilisations"],["adjustments","Inventaire"],["originals","Originaux"],["choices","Imputations"],["items","Lettrages"],["commitments","Engagements"],["previous","Reports"],["first","Solde initial"],["last","Solde final"],["lines","Relevé"],["links","Pointages"]];
+ const sections=[["snMap","États SN"],["flowCodes","Flux SN"],["endowments","Dotations"],["assets","Immobilisations"],["adjustments","Inventaire"],["originals","Originaux"],["choices","Imputations"],["items","Lettrages"],["commitments","Engagements"],["previous","Reports"],["first","Solde initial"],["last","Solde final"],["lines","Relevé"],["links","Pointages"]];
  return sections.filter(([k])=>JSON.stringify(a[k])!==JSON.stringify(b[k])).map(([,name])=>name);
 }
 async function revisionKey(aad){
@@ -1632,8 +1633,8 @@ function bookVault(parent,actor,year,until,allowed,choices,state,live,el,button)
     await checkOriginals(data.originals,source,carry?source+"-12-31":until);
     if(!valid())return;
     if(carry){
-     const previous={year:source,flowCodes:data.flowCodes,assets:data.assets,adjustments:data.adjustments,choices:data.choices,items:data.items,previous:data.previous,commitments:[]};
-     const current={flowCodes:state.flowCodes,endowments:state.endowments,assets:[...(state.assets||[]),...(data.assets||[]).filter(a=>!a.exit&&!(state.assets||[]).some(x=>x.id.toUpperCase()===a.id.toUpperCase()))],adjustments:state.adjustments,choices:[...choices].filter(([,v])=>v).map(([t,v])=>[t.id,v]),items:state.items||[],commitments:state.commitments||[],previous};
+     const previous={year:source,snMap:data.snMap,flowCodes:data.flowCodes,assets:data.assets,adjustments:data.adjustments,choices:data.choices,items:data.items,previous:data.previous,commitments:[]};
+     const current={snMap:state.snMap,flowCodes:state.flowCodes,endowments:state.endowments,assets:[...(state.assets||[]),...(data.assets||[]).filter(a=>!a.exit&&!(state.assets||[]).some(x=>x.id.toUpperCase()===a.id.toUpperCase()))],adjustments:state.adjustments,choices:[...choices].filter(([,v])=>v).map(([t,v])=>[t.id,v]),items:state.items||[],commitments:state.commitments||[],previous};
      const [next,draft]=restoreBook(current,year,until,allowed);
      if(valid()&&confirm("Recalculer les reports depuis "+source+" ? Les imputations de "+year+" sont conservées. Aucun engagement ni mouvement ne sera recopié.")&&valid())showBook(next,{...draft,originals:state.originals});
      else output.textContent="Reprise annulée.";
@@ -1647,7 +1648,7 @@ function bookVault(parent,actor,year,until,allowed,choices,state,live,el,button)
    }else{
     await checkOriginals(state.originals,year,until);
     if(!valid())return;
-    const data={flowCodes:state.flowCodes,endowments:state.endowments,assets:state.assets,adjustments:state.adjustments,originals:state.originals,previous:state.previous,choices:[...choices].filter(([,v])=>v).map(([t,v])=>[t.id,v]),items:state.items||[],commitments:state.commitments||[]};
+    const data={snMap:state.snMap,flowCodes:state.flowCodes,endowments:state.endowments,assets:state.assets,adjustments:state.adjustments,originals:state.originals,previous:state.previous,choices:[...choices].filter(([,v])=>v).map(([t,v])=>[t.id,v]),items:state.items||[],commitments:state.commitments||[]};
     if(local){output.textContent=await revisionVault(aad,phrase,state,valid,local,data);return}
     const blob=await bookFile(new TextEncoder().encode(JSON.stringify(data)),phrase,aad,false);
     if(!valid())return;
@@ -1727,6 +1728,120 @@ function flowParts(p,value){
  }
  if(total!==p.source.amount)throw Error("Total différent de la pièce.");
  return parts;
+}
+// SYCEBNL, associations, p. 346–347. Rubriques de travail, sans présumer le régime.
+const snLabels={
+ AB:"Incorporelles issues de dons",AC:"Corporelles et financières issues de dons",AA:"Biens destinés à la vente issus de dons et legs",
+ AE:"Brevets, licences, logiciels",AF:"Autres incorporelles",AG:"Avances incorporelles",AD:"Immobilisations incorporelles",
+ AI:"Terrains",AJ:"Bâtiments",AK:"Aménagements et installations",AL:"Matériel, mobilier et actifs biologiques",AM:"Transport",AN:"Avances corporelles",AH:"Immobilisations corporelles",
+ AX:"Titres de participation",AY:"Autres immobilisations financières",AO:"Immobilisations financières",AZ:"Actif immobilisé",
+ BA:"Actif circulant HAO",BB:"Stocks et en-cours",BC:"Fournisseurs débiteurs",BD:"Adhérents et clients-usagers",BE:"Autres créances",BT:"Actif circulant",
+ BU:"Titres de placement",BV:"Valeurs à encaisser",BW:"Banques, caisses et assimilés",BX:"Trésorerie actif",BY:"Conversion actif",BZ:"Total actif",
+ CA:"Dotation non consomptible sans reprise",CB:"Dotation non consomptible avec reprise",CC:"Droit d’entrée",CD:"Dotation consomptible",CE:"Réévaluation",CF:"Réserves",CG:"Report à nouveau",CH:"Résultat net",CI:"Subventions d’investissement",CJ:"Provisions réglementées",CK:"Fonds propres et assimilés",
+ CW:"Fonds affectés et dons et legs d’immobilisations",CX:"Fonds reportés",CY:"Fonds affectés et reportés",CZ:"Ressources propres et assimilées",
+ DA:"Emprunts et dettes financières",DB:"Location-acquisition",DC:"Provisions pour risques et charges",DD:"Dettes financières et assimilées",DE:"Ressources stables",
+ DF:"Dettes circulantes HAO",DG:"Adhérents et clients-usagers créditeurs",DH:"Fournisseurs",DI:"Autres dettes",DV:"Passif circulant",DW:"Crédits de trésorerie",DX:"Trésorerie passif",DY:"Conversion passif",DZ:"Total passif",
+ RA:"Cotisations",RB:"Dotations consomptibles transférées",RC:"Générosité",RD:"Ventes de marchandises",RE:"Services et produits finis",RF:"Subventions d’exploitation",RG:"Autres produits et transferts",RH:"Reprises",XA:"Revenus ordinaires",
+ TA:"Achats liés à l’activité",TB:"Variation des stocks liés à l’activité",TC:"Marchandises et matières premières",TD:"Autres achats",TE:"Autres variations de stocks",TF:"Transports",TG:"Services extérieurs",TH:"Impôts et taxes",TI:"Autres charges",TJ:"Personnel",TK:"Frais financiers",TL:"Dotations",XB:"Charges ordinaires",XC:"Résultat ordinaire",TM:"Produits HAO",TN:"Charges HAO",XD:"Résultat HAO",XE:"Résultat net"
+};
+const snTotals={XA:"RA RB RC RD RE RF RG RH",XB:"TA TB TC TD TE TF TG TH TI TJ TK TL",XC:"XA -XB",XD:"TM -TN",XE:"XC XD",
+ AA:"AB AC",AD:"AE AF AG",AH:"AI AJ AK AL AM AN",AO:"AX AY",AZ:"AA AD AH AO",BT:"BA BB BC BD BE",BX:"BU BV BW",BZ:"AZ BT BX BY",
+ CH:"XE",CK:"CA CB CC CD CE CF CG CH CI CJ",CY:"CW CX",CZ:"CK CY",DD:"DA DB DC",DE:"CZ DD",DV:"DF DG DH DI",DX:"DW",DZ:"DE DV DX DY"};
+function snAccounts(book,cash){
+ const rows=[];
+ for(const [a,b] of book.balances){
+  const bank=cash.get(a.id)===a,performance=!bank&&!a.review&&/^[678]/.test(a.id);
+  const amount=performance?b.debit-b.credit:b.net;
+  if(!amount)continue;
+  const key=bank?"cash/"+a.id:a.review?"pending/"+b.label:"plan/"+a.id;
+  const fixed=bank?(amount>0?"BW":"DW"):null;
+  const pattern=performance?(/^6/.test(a.id)?/^T[A-L]$/:/^7/.test(a.id)?/^R/:/^T[MN]$/):/^[ABCD]/;
+  const options=bank||a.review?[]:Object.keys(snLabels).filter(k=>!snTotals[k]&&pattern.test(k));
+  rows.push({key,label:b.label,amount,options,fixed});
+ }
+ return rows;
+}
+function snStatements(book,cash,entries=[],flow){
+ const rows=snAccounts(book,cash),mapping=new Map(),index=new Map(rows.map(row=>[row.key,row]));
+ if(!Array.isArray(entries)||entries.length>rows.length)throw Error("Correspondances SN invalides.");
+ for(const item of entries){
+  if(!Array.isArray(item)||item.length!==2||mapping.has(item[0])||!index.get(item[0])?.options.includes(item[1]))throw Error("Rubrique SN à revoir.");
+  mapping.set(...item);
+ }
+ const net={},gross={},deductions={},issues=[];
+ const add=(a,b)=>{if(!Number.isSafeInteger(a+b))throw Error("Cumul SN hors limite.");return a+b};
+ for(const row of rows){
+  const k=row.fixed||mapping.get(row.key);
+  if(!k){issues.push(row.label);continue}
+  const n=/^[CDR]|^TM$/.test(k)?-row.amount:row.amount;
+  net[k]=add(net[k]||0,n);
+  if(/^[AB]/.test(k)){
+   gross[k]=add(gross[k]||0,Math.max(n,0));
+   deductions[k]=add(deductions[k]||0,Math.max(-n,0));
+  }
+ }
+ for(const [key,expression] of Object.entries(snTotals)){
+  for(const values of /^[AB]/.test(key)?[net,gross,deductions]:[net]){
+   values[key]=expression.split(" ").reduce((sum,part)=>add(sum,part[0]==="-"?-(values[part.slice(1)]||0):values[part]||0),0);
+  }
+ }
+ const r=reviewYear(book,cash);
+ const checks={"Actif − passif":add(net.BZ,-net.DZ),"Résultat − balance 6/7/8":add(net.XE,-r.partial),"Trésorerie nette − journaux":add(add(net.BX,-net.DX),-r.closing),"Trésorerie nette − ZG":flow?.ok?add(add(net.BX,-net.DX),-flow.values.ZG):null,"Débits − crédits":add(book.debit,-book.credit)};
+ return {rows,net,gross,deductions,checks,issues,mapping,excluded:book.exceptions.length};
+}
+function snStatementsPanel(root,book,cash,year,state,live,el,table,button){
+ const box=el(root,"details","");box.id="snStatements";el(box,"summary","Système normal · bilan et résultat comparatifs");
+ el(box,"p","Associations · SYCEBNL p. 346–348. Projet en FCFA. Affectez les comptes de la balance puis sauvegardez le dossier. Les comptes à imputer restent en suspens. Les soldes créditeurs classés à l’actif figurent en déduction, à justifier. Vérifier les reprises RH incluses dans XA et les fonds affectés CW et CX.");
+ const summary=el(box,"div",""),controls=el(box,"div",""),output=el(box,"div","");
+ const rows=snAccounts(book,cash),active=new Set(rows.map(r=>r.key));
+ if(state.snMap)state.snMap=state.snMap.filter(([k])=>active.has(k));
+ const selected=new Map(state.snMap||[]),csv=[];
+ const line=table(controls,["Compte","Débit net (+) ou crédit net (−)","Affectation"]);
+ for(const row of rows){
+  const cell=line([row.label,money(row.amount),row.fixed||""])[2];
+  if(row.fixed)continue;
+  if(!row.options.length){cell.textContent="Imputation requise";continue}
+  const input=el(cell,"select","");input.setAttribute("aria-label","État SN "+row.label);
+  input.add(new Option("À affecter",""));
+  for(const k of row.options)input.add(new Option(k+" · "+snLabels[k],k));
+  input.disabled=!canManage;input.value=selected.get(row.key)||"";
+  input.onchange=()=>{
+   if(!live()||!canManage||!input.isConnected)return;
+   if(input.value)selected.set(row.key,input.value);else selected.delete(row.key);
+   state.snMap=[...selected];render();
+  };
+ }
+ function render(){
+  csv.length=0;summary.replaceChildren();output.replaceChildren();
+  try{
+   const now=snStatements(book,cash,state.snMap,snFlows(book,cash,state.flowCodes,year));
+   const prev=state.priorBook&&snStatements(state.priorBook,cash,state.previous.snMap,snFlows(state.priorBook,cash,state.previous.flowCodes,String(+year-1)));
+   const status=[now,prev].map((x,i)=>x?(+year-i)+" · "+x.issues.length+" soldes non affectés · "+x.excluded+" exclusions":"N−1 non repris").join(" / ");
+   el(summary,"p",status);csv.push(["SN · projet non certifié",year,status]);
+   const display=v=>typeof v==="number"?money(v):v;
+   function grid(title,head,lines){
+    el(output,"h4",title);const append=table(output,head);csv.push([title],head);
+    for(const fields of lines){append(fields.map(display));csv.push(fields)}
+   }
+   grid("Écarts à examiner",["Contrôle",year,+year-1],Object.keys(now.checks).map(k=>[k,now.checks[k]??"Indisponible",prev?.checks[k]??"—"]));
+   for(const [label,pattern,assets] of [["Actif",/^[AB]/,true],["Passif",/^[CD]/],["Compte de résultat",/^[RTX]/]]){
+    grid(label,["Rubrique",...(assets?["Brut","Déductions"]:[]),"Net "+year,"Net "+(+year-1)],Object.keys(snLabels).filter(k=>pattern.test(k)).map(k=>[k+" · "+snLabels[k],...(assets?[now.gross[k]||0,now.deductions[k]||0]:[]),now.net[k]||0,prev?(prev.net[k]||0):"—"]));
+   }
+   for(const [i,x] of [now,prev].entries())if(x)csv.push(["Balance",+year-i],...x.rows.map(r=>[r.label,r.amount,r.fixed||x.mapping.get(r.key)||"Non affecté"]));
+  }catch(e){csv.length=0;el(summary,"p",e.message)}
+ }
+ render();box.addEventListener("wat-flows",render);
+ button(summary.parentNode,"Exporter les états et correspondances CSV",()=>{if(csv.length)downloadCsv(csv,"WAT-SN-"+year+".csv")});
+ button(box,"Imprimer les états de travail",()=>{
+  if(!csv.length)return;
+  const frame=el(box,"iframe","");frame.hidden=true;
+  const doc=frame.contentDocument;
+  el(doc.head,"style","table{width:100%;border-collapse:collapse}td,th{border:1px solid #999;padding:3px}tr{break-inside:avoid}body{font:11px sans-serif}");
+  el(doc.body,"h2","Projet SN · "+year+" · FCFA · non certifié");
+  doc.body.append(summary.cloneNode(true),output.cloneNode(true));
+  frame.contentWindow.onafterprint=()=>frame.remove();
+  frame.contentWindow.print();
+ });
 }
 function snFlows(book,cash,codes=[],year){
  const r=reviewYear(book,cash),rows=latestCash(book.journal),refs=new Map(rows.map(p=>[p.ref,p]));
@@ -1821,7 +1936,7 @@ function snPanel(root,book,cash,year,state,live,el,table,button){
    const next=new Map(current.selected);
    if(value)next.set(p.ref,value);else next.delete(p.ref);
    try{
-    current=snFlows(book,cash,[...next],year);state.flowCodes=[...next];render();reflect();
+    current=snFlows(book,cash,[...next],year);state.flowCodes=[...next];render();reflect();root.querySelector("#snStatements")?.dispatchEvent(new Event("wat-flows"));
     info.textContent="Classement appliqué au dossier de travail.";
    }catch(e){info.textContent=e.message}
   }
@@ -2150,6 +2265,7 @@ function showBook(choices=new Map(),state={}){
  annualSchedules(bookView,book,state,choices,year,until,el,table,button);
  smtNotes(bookView,book,register,year,state,el,table,button);
  if(canProjectsRead)openingPanel(bookView,year,until,allowed,choices,state,live,el,table,button,book);
+ snStatementsPanel(bookView,book,register,year,state,live,el,table,button);
  snPanel(bookView,book,register,year,state,live,el,table,button);
  invoiceCheck(bookView,live,book.journal,el);
  const openingBox=el(bookView,"details","");el(openingBox,"summary","À-nouveaux · "+year);
