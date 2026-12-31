@@ -58,3 +58,7 @@ Décision motivée, réserves maintenues, version corrigée, date et référence
 ## Éléments remis au professionnel après V126
 
 Note 1, fiche et plan de chaque bien avec cumul, coût résiduel, mois de sortie inclus et rapprochement de la valeur nette à GA. Contrôler les dépréciations distinctes et le traitement de la cession. Note 3, montant initial, solde, échéance et variation par tiers. Vérifier les créances nouvelles et dettes brutes par rapport aux règlements et aux reports. Note 5, rapprocher les références fictives par catégorie et les droits d’entrée avec HA, sans présumer leur qualification. Les données d’identité réglementaires restent réservées. La synthèse imprimée est un extrait de travail, sans détail nominatif ni visa.
+
+### Système normal · tableau des flux V129
+
+Comparer ZA à la clôture antérieure et distinguer les ouvertures tardives. Examiner l’exhaustivité des banques et caisses, les ventilations à destinations multiples et les pièces exclues. Confirmer la rubrique FA à FQ de chaque mouvement externe, notamment subventions d’exploitation ou d’investissement et cessions. Vérifier ZB + ZC + ZD + ZE = ZF puis ZA + ZF = ZG. L’égalité de trésorerie ne valide ni les imputations ni l’applicabilité du régime. Bilan, résultat et notes SN à rapprocher séparément.

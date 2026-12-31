@@ -1,0 +1,35 @@
+{
+  "perimetre": "SQLite local fictif uniquement",
+  "debut": "2026-12-31T05:37:56.630036+00:00",
+  "fin": "2026-12-31T05:37:56.658347+00:00",
+  "sqlite": "3.53.1",
+  "trace_sha256": "5693e60d3bd14dcd3294e181610cbfd39a222a569a4f137b095c62a1f24b0988",
+  "outil_sha256": "85cec81e6c16a7ea5eed1951a11af70bf66937bdbd5bd559b80e94ebb586f3fa",
+  "avant": {
+    "base": 1,
+    "wal": 1,
+    "restauration": 1
+  },
+  "apres": {
+    "base": 0,
+    "restauration": 0
+  },
+  "occurrences_fichiers_apres": {
+    "journal.db-shm": 0,
+    "copie.db-wal": 0,
+    "journal.db": 0,
+    "copie.db": 0,
+    "journal.db-wal": 0,
+    "copie.db-shm": 0
+  },
+  "wal_tronque_en_session": true,
+  "hors_perimetre": [
+    "supports physiques",
+    "instantanés",
+    "hébergeur",
+    "CI",
+    "copies externes"
+  ],
+  "temoin_independant": false,
+  "autorisation_distante": false
+}

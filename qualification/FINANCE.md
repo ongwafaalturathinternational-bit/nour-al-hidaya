@@ -209,3 +209,10 @@ Publication https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/a
 ### V126 · #404 · 1f157c0
 Échéancier des reports lettrés et des créances et dettes d’inventaire. Dotations par référence fictive. Écarts aux postes GC, HD et HA. Synthèse annuelle imprimable sans les identifiants des tiers. Les soldes des créations d’inventaire restent bruts jusqu’au rapprochement des règlements. Les montants du bilan et du résultat sont temporaires.
 Publication https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52908651516 · V126 reçue à 100 % · d8b99eb3-aebd-4de7-bb46-6cff01a73e26.
+
+### V129 • R03 · suivi des flux SN
+
+Associations, modèle de travail p. 348. Les recettes et dépenses sont classées manuellement par révision active de pièce. Les mouvements internes sont exclus. La sauvegarde locale et le report reprennent les classements. Un reclassement est requis après correction. La comparaison N−1 reste vide sans dossier repris. Export CSV de travail. Les ouvertures tardives, exceptions et montants non classés nécessitent une revue avant rapprochement. La recette `--flows-sn` couvre également le sens des flux et les références invalides.
+
+e-MCF • rapprochement local des prix × quantités entières et paiements des brouillons de vente, avec revue manuelle des taxes spécifiques, AIB et quantités fractionnaires. Aucune demande à la DGI. Les règles fiscales et l’homologation restent réservées.
+Publication https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52910069026 · V129 reçue à 100 % · 7c947fca-3b38-48c8-b288-8673a6368425.

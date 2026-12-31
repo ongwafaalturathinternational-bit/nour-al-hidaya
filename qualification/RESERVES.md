@@ -90,3 +90,13 @@ Publication https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/a
 ### R05 et R07 · V128 · #406 · 1ad7497
 Projets → Ramadan ou Tabaski → Rapprocher le dossier de campagne → Autres dossiers enregistrés → Établir le bilan des lots sélectionnés. Rapprochement avec les derniers jalons, les achats validés et les écarts de compte. Un achat déjà retenu pour un autre lot bloque le cumul, comme un dossier hors projet. Les références de bénéficiaires ne sont pas cumulées entre lots. Restent les originaux et les visas des dossiers individuels. Aucun changement de stock ni écriture.
 Publication https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52909162634 · V128 reçue à 100 % · d0d1e681-a13d-4536-bbd4-d12543404c5b.
+
+### R05 • portée du constat de purge
+
+- R05-L · techniquement résolue sur base SQLite jetable et copie locale uniquement. [Relevé](campagnes/mesure-locale.json) avec contrôle de restauration avant et après.
+- R05-H · en cours, priorité haute. Codex doit encore établir l’isolement de l’hôte prévu et documenter chaque canal externe, sa non-collecte ou sa purge effective à 168 h maximum. Témoin à désigner par la Présidence et PV indépendant en attente institutionnelle. Aucune exécution distante.
+
+### R03 • flux et facturation
+
+- R03-SN-F • classement, calcul et export de travail qualifiés sur pièces fictives, [PR 407](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/pull/407). [Suivi de publication V129](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52910069026). Restent à traiter par Codex les flux à rubriques multiples par pièce et le lien entre trésorerie nette, bilan, résultat et notes SN. Validation du régime et des modèles par le professionnel.
+- R03-FAC • écart brut lignes/paiements traité en lecture locale. Règles fiscales actuelles à confirmer avec la Trésorerie avant calcul fiscal, qualification DGI et toute émission.
