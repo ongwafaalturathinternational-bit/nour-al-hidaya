@@ -1,0 +1,32 @@
+{
+  "date": "2026-12-31",
+  "scope": [
+    "WAT Connect",
+    "Nour Al-Hidaya",
+    "Ramadan et Tabaski intégrés"
+  ],
+  "suspended": [
+    "WAFIKRA",
+    "Vitrine institutionnelle"
+  ],
+  "coordination": "Claude temporairement après décision présidentielle",
+  "last_recorded_receipt": {
+    "version": 133,
+    "pr": 411,
+    "run": 52946253189
+  },
+  "pending": {
+    "version": 134,
+    "pr": 412,
+    "sha": "5967fea05524a4dad96e6f73090a8112c2fb475c",
+    "ci_success": [
+      52946432591,
+      52946432498,
+      52946432543
+    ],
+    "publication": "non confirmée"
+  },
+  "next": "Vérifier publication et paquet V134, terminer si nécessaire",
+  "cost_ceiling_fcfa": 0,
+  "source": "qualification/REPRISE.md"
+}
