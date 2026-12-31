@@ -289,6 +289,28 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   }),true);
   console.log("OK original, transfert en doublon, révision chiffrée, extraction et retrait du droit");return;
  }
+ if(process.argv.includes("--smt-notes")){
+  await page.click("#bookPanel summary");await page.selectOption("#bookYear","2025");
+  await page.evaluate(()=>{
+   canManage=true;showBook(new Map(),{adjustments:[{id:"ST",type:"Stock",note:"Stock fictif",date:"2025-12-31",numbers:[5,200,300,0],dr:"311",cr:"6031"}]});
+  });
+  const panel=page.locator("#smtNotes");
+  await panel.locator(":scope > summary").click();
+  await panel.locator("details summary").click();
+  assert.equal(await panel.getByText("Virement interne").count(),2);
+  assert.match((await panel.innerText()).replace(/\s/g,""),/Soldeàreporter140/);
+  await page.locator("#smtBalance").evaluate(e=>e.parentElement.open=e.open=true);
+  const gb=page.getByLabel("GB 2025",{exact:true});
+  await gb.fill("850");
+  await panel.getByText("Comparer au stock GB du bilan").click();
+  assert.match(await panel.innerText(),/150 FCFA/);
+  await gb.fill("");
+  assert.doesNotMatch(await panel.innerText(),/Inventaire moins/);
+  page.once("dialog",d=>d.accept());
+  await panel.getByText("Exporter ce journal de travail").click();
+  assert.match(await page.evaluate(()=>window.csv),/Solde à reporter/);
+  console.log("OK stock, écart GB, transferts, solde et export");return;
+ }
  if(process.argv.includes("--balance-smt")){
   await page.click("#bookPanel summary");await page.selectOption("#bookYear","2025");
   const panel=page.locator("#smtBalance");

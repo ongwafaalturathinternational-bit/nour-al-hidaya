@@ -1575,6 +1575,65 @@ function smtPanel(box,r,year,el,table,book,cash){
  }
  update();
 }
+function cashWorksheet(balance){
+ let running=balance.prior;
+ const rows=[["","Report à nouveau","","","",running,"",""]];
+ const latest=new Map();
+ for(const line of balance.lines)if(!line.piece.reverse)latest.set(line.piece.base,line.piece);
+ for(const line of balance.lines){
+  const p=line.piece;
+  if(latest.get(p.base)!==p)continue;
+  const t=p.source;
+  const transfer=p.kind==="Transfert",opening=p.kind==="Ouverture";
+  running+=line.debit-line.credit;
+  if(!Number.isSafeInteger(running))throw Error("Cumul de trésorerie hors limite.");
+  const analysis=p.lines.filter(l=>l.account!==balance).map(l=>l.account.label+" · "+(l.credit||l.debit)).join(" / ");
+  rows.push([p.date,p.ref,opening?line.debit:"",opening?"":line.debit||"",line.credit||"",running,
+   transfer?"Virement interne":opening?"Ouverture":t.category||"À classer",analysis]);
+ }
+ if(running!==balance.net)throw Error("Écart avec le grand livre.");
+ rows.push(["","Solde à reporter","","","",running,"",""]);
+ return rows;
+}
+function smtNotes(root,book,cash,year,state,el,table,button){
+ const box=el(root,"details","");box.id="smtNotes";
+ el(box,"summary","SMT · état des stocks et journaux de trésorerie");
+ box.ontoggle=()=>{
+  if(!box.open||box.children.length>1)return;
+  el(box,"h4","Note 2 · lignes d’inventaire actives");
+  el(box,"p","Les corrections de stock ne constituent pas un inventaire exhaustif. Le montant avant ajustement ne remplace pas la valeur au premier jour de l’exercice.");
+  const stock=table(box,["Référence","Justification","Quantité","Coût unitaire","Valeur finale","Avant ajustement","Variation"]);
+  let total=0,count=0;
+  for(const a of state.adjustments||[])if(a.type==="Stock"&&!a.cancel){
+   const [q,cost,before]=a.numbers,after=q*cost;
+   stock([a.id,a.note,q,cost,after,before,after-before]);total+=after;count++;
+  }
+  if(count&&Number.isSafeInteger(total)){
+   el(box,"p","Total partiel inventorié · "+money(total));
+   const output=el(box,"p","");
+   button(box,"Comparer au stock GB du bilan",()=>{
+    const input=root.querySelector('#smtBalance input[aria-label="GB '+year+'"]').value.trim();
+    output.textContent=/^\d{1,15}$/.test(input)?"Inventaire moins GB · "+money(total-Number(input)):"Renseignez GB dans le bilan de travail.";
+   });
+   root.querySelector('#smtBalance input[aria-label="GB '+year+'"]').addEventListener("input",()=>output.textContent="");
+  }else el(box,"p",count?"Total hors limite.":"Aucun ajustement de stock actif.");
+  el(box,"h4","Note 4 · journal par banque et caisse");
+  el(box,"p","Les virements internes apparaissent de chaque côté et ne constituent pas un produit ni une charge. Les ventilations reprennent les imputations du livre. Les libellés métier restent à rapprocher des rubriques réglementaires.");
+  const headers=["Date","Pièce","Ouverture","Entrées","Sorties","Solde","Nature","Contreparties"];
+  for(const [a,b] of book.balances){
+   if(cash.get(a.id)!==a||!["banque","caisse"].includes(a.type))continue;
+   const journal=el(box,"details","");el(journal,"summary",b.label);
+   try{
+    const rows=cashWorksheet(b),row=table(journal,headers);
+    for(const values of rows)row(values);
+    if(canManage)button(journal,"Exporter ce journal de travail",()=>{
+     if(canManage&&canAccountsRead&&confirm("Exporter les références et montants en clair sur cet appareil de confiance ?"))
+      downloadCsv([["Simulation SMT",year,b.label],headers,...rows],"WAT-journal-"+year+".csv");
+    });
+   }catch(e){el(journal,"p",e.message)}
+  }
+ };
+}
 function reviewPanel(root,book,cash,year,until,el,table,source){
  const box=el(root,"details","");el(box,"summary","Révision annuelle · "+year+" au "+until);
  let r;
@@ -1718,6 +1777,7 @@ function showBook(choices=new Map(),state={}){
  }
  inventoryPanel(bookView,state,choices,year,until,allowed,el,button,table);
  reviewPanel(bookView,book,register,year,until,el,table,source);
+ smtNotes(bookView,book,register,year,state,el,table,button);
  if(canProjectsRead)openingPanel(bookView,year,until,allowed,choices,state,live,el,table,button,book);
  invoiceCheck(bookView,live,book.journal.filter(p=>!p.step),el);
  const openingBox=el(bookView,"details","");el(openingBox,"summary","À-nouveaux · "+year);
