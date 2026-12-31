@@ -841,16 +841,82 @@ function openingPanel(parent,year,until,allowed,choices,state,live,el,table,butt
     item.ids=[...prior.ids,...item.ids];
    }
    const next=prior?items.map(e=>e===prior?item:e):[...items,item];
-   workingBook(year,until,accounts,transactions,transfers,choices,allowed,next,state.priorBook);
+   workingBook(year,until,accounts,transactions,transfers,choices,allowed,next,state.priorBook,state.adjustments);
    state.items=next;state.openingOpen=true;showBook(choices,state);
   }catch(e){output.textContent=e.message}
  });
 }
-function workingBook(year,until,accounts,transactions,transfers,choices=new Map(),allowed=new Map(),items=[],priorBook=null){
+function inventoryAmount(type,numbers){
+ const [a,b,c,d]=numbers;
+ if(numbers.length!==4||!numbers.every(n=>Number.isSafeInteger(n)&&n>=0&&n<=1e12))throw Error("Valeurs entières positives ou nulles requises.");
+ let amount;
+ if(type==="Amortissement"){
+  if(b>=a||!c||!d||d>c)throw Error("Vérifiez la valeur résiduelle et les durées.");
+  // Arrondi au franc le plus proche, sans produit intermédiaire flottant.
+  amount=Number((2n*BigInt(a-b)*BigInt(d)+BigInt(c))/(2n*BigInt(c)));
+ }else if(type==="Stock"){
+  if(!Number.isSafeInteger(a*b)||d)throw Error("Valorisation invalide.");
+  amount=Math.abs(a*b-c);
+ }else{
+  if(!["Régularisation","Provision","Créance","Dette","Dépréciation"].includes(type)||b||c||d)throw Error("Nature invalide.");
+  amount=a;
+ }
+ if(amount<1||amount>1e12)throw Error("Montant nul ou excessif.");
+ return amount;
+}
+function inventoryPanel(root,state,choices,year,until,allowed,el,button,table){
+ const panel=el(root,"details","");panel.open=!!state.inventoryOpen;
+ el(panel,"summary","Inventaire et régularisations de travail");
+ el(panel,"p","Au "+until+" · sans clôture. Imputations proposées par le gestionnaire et à faire viser. Sauvegardez le dossier chiffré pour conserver ces lignes.");
+ const row=table(panel,["Pièce","Nature","Calcul","Débit","Crédit","FCFA","Justification"]);
+ for(const a of state.adjustments||[]){
+  const cells=row([a.id,a.type,a.numbers.join(" / "),a.dr,a.cr,money(inventoryAmount(a.type,a.numbers)),a.note]);
+  if(a.cancel)el(cells[6],"p","Contrepassation · "+a.cancel);
+  else if(canManage)button(cells[6],"Contrepasser "+a.id,()=>{
+   const reason=prompt("Motif de la contrepassation (4 à 180 caractères)")?.trim();
+   if(!reason||reason.length<4||reason.length>180||!canManage)return;
+   a.cancel=reason;a.cancelDate=until;state.inventoryOpen=true;showBook(choices,state);
+  });
+ }
+ if(!canManage)return;
+ const label=el(panel,"label","Nature de l’inventaire"),type=el(label,"select","");
+ for(const name of ["Régularisation","Amortissement","Stock","Provision","Créance","Dette","Dépréciation"])el(type,"option",name);
+ function field(parent,title){
+  const l=el(parent,"label",title),f=el(l,"input","");f.autocomplete="off";return f;
+ }
+ const ref=field(panel,"Référence d’inventaire"),note=field(panel,"Justification du solde");
+ const calc=el(panel,"div",""),preview=el(panel,"p","");
+ const dr=field(panel,"Code débité"),cr=field(panel,"Code crédité");
+ let fields;
+ function values(){return Array.from({length:4},(_,i)=>!fields[i]?0:/^\d+$/.test(fields[i].value)?Number(fields[i].value):NaN)}
+ function refresh(){
+  try{
+   const nums=values(),total=inventoryAmount(type.value,nums);
+   preview.textContent=(type.value==="Stock"?"Valeur "+money(nums[0]*nums[1])+" · "+(nums[0]*nums[1]>nums[2]?"hausse":"baisse")+" de ":"Montant ")+money(total)+" · "+planAccount(dr.value).name+" → "+planAccount(cr.value).name;
+  }catch(e){preview.textContent=e.message}
+ }
+ type.onchange=()=>{
+  calc.replaceChildren();
+  fields=(type.value==="Stock"?["Quantité physique","Coût unitaire retenu","Stock comptable avant inventaire"]:type.value==="Amortissement"?["Coût d’entrée","Valeur résiduelle","Durée totale en mois","Mois à amortir sur la période"]:["Montant de régularisation"]).map(name=>field(calc,name));
+  preview.textContent="";dr.value=cr.value="";
+ };
+ type.onchange();calc.oninput=dr.oninput=cr.oninput=refresh;
+ button(panel,"Inscrire au journal de travail",()=>{
+  if(!canManage)return;
+  try{
+   const a={id:ref.value.trim(),type:type.value,note:note.value.trim(),numbers:values(),dr:dr.value,cr:cr.value,date:until};
+   const adjustments=[...(state.adjustments||[]),a];
+   workingBook(year,until,accounts,transactions,transfers,choices,allowed,state.items,state.priorBook,adjustments);
+   state.adjustments=adjustments;state.inventoryOpen=true;showBook(choices,state);
+  }catch(e){preview.textContent=e.message}
+ });
+}
+function workingBook(year,until,accounts,transactions,transfers,choices=new Map(),allowed=new Map(),items=[],priorBook=null,adjustments=[]){
  const [charge,gift,exceptional,received]=["654","7542","832","8415"].map(planAccount);
  const gifts=new Map(),linked=new Map();
 
  const [dues,members]=["701","411"].map(planAccount);
+ for(const existing of [charge,gift,exceptional,received,dues,members])linked.set(existing.id,existing);
 
  const requireBook=(ok,message)=>{if(!ok)throw Error(message)};
  const add=(a,b)=>{const n=a+b;requireBook(Number.isSafeInteger(n),"Cumul hors limite.");return n};
@@ -980,6 +1046,27 @@ function workingBook(year,until,accounts,transactions,transfers,choices=new Map(
  for(const t of transfers)if(t.status==="validee"&&t.date<=until&&(!priorBook||t.date>=start)){
   post("Transfert",t,t.date,[[account(t.destinationAccountId,t.date),t.amount,0],[account(t.sourceAccountId,t.date),0,t.amount]]);
  }
+ requireBook(Array.isArray(adjustments)&&adjustments.length<=500,"Inventaire invalide.");
+ const refs=new Set();
+ for(const a of adjustments){
+  requireBook(typeof a.id==="string"&&/^[a-zA-Z0-9_./-]{1,60}$/.test(a.id)&&!refs.has(a.id.toUpperCase()),"Référence absente, incorrecte ou déjà utilisée.");
+  refs.add(a.id.toUpperCase());
+  requireBook(typeof a.note==="string"&&a.note.trim().length>=4&&a.note.length<=180&&a.date>=start&&a.date<=until&&/^\d{4}-\d{2}-\d{2}$/.test(a.date)&&new Date(a.date).toISOString().slice(0,10)===a.date,"Justification ou date invalide.");
+  const amount=inventoryAmount(a.type,a.numbers);
+  const ledger=code=>{
+   requireBook(typeof code==="string"&&/^[1234678]\d{2,}$/.test(code)&&!Object.keys(sycebnlPlan).some(k=>k!==code&&k.startsWith(code)),"Saisissez une subdivision précise hors trésorerie.");
+   if(!linked.has(code))linked.set(code,code==="411"?members:code==="701"?dues:planAccount(code));
+   return linked.get(code);
+  };
+  if(a.type==="Stock")requireBook((a.numbers[0]*a.numbers[1]>a.numbers[2]?a.dr:a.cr).startsWith("3")&&!(a.dr.startsWith("3")&&a.cr.startsWith("3")),"Vérifiez le sens de la variation du stock.");
+  if(a.type==="Amortissement")requireBook(a.cr.startsWith("28")&&a.dr.startsWith("6"),"Vérifiez les comptes de dotation et d’amortissement.");
+  const lines=[[ledger(a.dr),amount,0],[ledger(a.cr),0,amount]],entry={id:a.id,evidenceRef:a.id};
+  post("Inventaire",entry,a.date,lines,0,false,a.type+" · "+a.note);
+  if(a.cancel!==undefined){
+   requireBook(typeof a.cancel==="string"&&a.cancel.trim().length>=4&&a.cancel.length<=180&&a.cancelDate>=a.date&&a.cancelDate<=until&&new Date(a.cancelDate).toISOString().slice(0,10)===a.cancelDate,"Contrepassation invalide.");
+   post("Inventaire",entry,a.cancelDate,lines,1,true,a.cancel);
+  }
+ }
  const order=(a,b)=>a.date.localeCompare(b.date)||a.base.localeCompare(b.base)||a.step-b.step;
  journal.sort(order);
  let debit=0,credit=0,prior=0,end=0;
@@ -1049,8 +1136,8 @@ function restoreBook(payload,year,until,allowed,depth=0){
  }
  const items=payload.items??[];
  if(items.length&&!canProjectsRead)throw Error();
- const book=workingBook(year,until,accounts,transactions,transfers,choices,allowed,items,priorBook);
- return [choices,{commitments,items,restored:true,previous,priorBook},book];
+ const book=workingBook(year,until,accounts,transactions,transfers,choices,allowed,items,priorBook,payload.adjustments);
+ return [choices,{adjustments:payload.adjustments,commitments,items,restored:true,previous,priorBook},book];
 }
 // Adaptateur de recette. La comparaison de version et l’écriture sont atomiques.
 function localRevisionStore(key,valid,change,queue=false){
@@ -1142,7 +1229,7 @@ async function pullFinanceRevision(aad,phrase,valid,read,decide){
  return "received";
 }
 function compareDraft(a,b){
- const sections=[["originals","Originaux"],["choices","Imputations"],["items","Lettrages"],["commitments","Engagements"],["previous","Reports"],["first","Solde initial"],["last","Solde final"],["lines","Relevé"],["links","Pointages"]];
+ const sections=[["adjustments","Inventaire"],["originals","Originaux"],["choices","Imputations"],["items","Lettrages"],["commitments","Engagements"],["previous","Reports"],["first","Solde initial"],["last","Solde final"],["lines","Relevé"],["links","Pointages"]];
  return sections.filter(([k])=>JSON.stringify(a[k])!==JSON.stringify(b[k])).map(([,name])=>name);
 }
 async function revisionKey(aad){
@@ -1315,8 +1402,8 @@ function bookVault(parent,actor,year,until,allowed,choices,state,live,el,button)
     await checkOriginals(data.originals,source,carry?source+"-12-31":until);
     if(!valid())return;
     if(carry){
-     const previous={year:source,choices:data.choices,items:data.items,previous:data.previous,commitments:[]};
-     const current={choices:[...choices].filter(([,v])=>v).map(([t,v])=>[t.id,v]),items:state.items||[],commitments:state.commitments||[],previous};
+     const previous={year:source,adjustments:data.adjustments,choices:data.choices,items:data.items,previous:data.previous,commitments:[]};
+     const current={adjustments:state.adjustments,choices:[...choices].filter(([,v])=>v).map(([t,v])=>[t.id,v]),items:state.items||[],commitments:state.commitments||[],previous};
      const [next,draft]=restoreBook(current,year,until,allowed);
      if(valid()&&confirm("Recalculer les reports depuis "+source+" ? Les imputations de "+year+" sont conservées. Aucun engagement ni mouvement ne sera recopié.")&&valid())showBook(next,{...draft,originals:state.originals});
      else output.textContent="Reprise annulée.";
@@ -1330,7 +1417,7 @@ function bookVault(parent,actor,year,until,allowed,choices,state,live,el,button)
    }else{
     await checkOriginals(state.originals,year,until);
     if(!valid())return;
-    const data={originals:state.originals,previous:state.previous,choices:[...choices].filter(([,v])=>v).map(([t,v])=>[t.id,v]),items:state.items||[],commitments:state.commitments||[]};
+    const data={adjustments:state.adjustments,originals:state.originals,previous:state.previous,choices:[...choices].filter(([,v])=>v).map(([t,v])=>[t.id,v]),items:state.items||[],commitments:state.commitments||[]};
     if(local){output.textContent=await revisionVault(aad,phrase,state,valid,local,data);return}
     const blob=await bookFile(new TextEncoder().encode(JSON.stringify(data)),phrase,aad,false);
     if(!valid())return;
@@ -1370,6 +1457,7 @@ function reviewYear(book,cash){
   if(p.kind==="Dépense")payments=checked(payments+t.amount);
   const ref=p.kind==="Transfert"?t.reference:p.kind==="Ouverture"?t.openingReference:t.evidenceRef;
   const reasons=[];
+  if(p.kind==="Inventaire")reasons.push("Justification à viser");
   if(p.review)reasons.push("Imputation provisoire");
   if(!ref?.trim())reasons.push("Référence absente");
   if(p.step)reasons.push("Correction à examiner");
@@ -1457,7 +1545,7 @@ function showBook(choices=new Map(),state={}){
  if(until<year+"-01-01"||!annualProjection(year))return note("Exercice indisponible ou registre incomplet.");
  let book;
  const allowed=new Map(canProjectsRead?projects.map(p=>[p.id,p]):[]);
- try{book=workingBook(year,until,accounts,transactions,transfers,choices,allowed,state.items,state.priorBook)}
+ try{book=workingBook(year,until,accounts,transactions,transfers,choices,allowed,state.items,state.priorBook,state.adjustments)}
  catch(error){return note(error.message)}
  for(const a of accounts)if((book.balances.get(a)?.net??0)!==accountComputedBalance(a.id,until))return note("Écart avec le solde de trésorerie. Consultation suspendue.");
  function table(parent,headers){
@@ -1473,7 +1561,8 @@ function showBook(choices=new Map(),state={}){
   b.onclick=()=>{if(live()&&b.isConnected)fn()};
  }
  function source(cell,p){
-  if(p.kind==="Transfert")cell.append(transferDetails(p.source));
+  if(p.kind==="Inventaire")el(cell,"span",p.note);
+  else if(p.kind==="Transfert")cell.append(transferDetails(p.source));
   else if(p.kind==="Ouverture")el(cell,"span",p.source.openingReference||"Sans référence d’ouverture");
   else button(cell,"Pièce",()=>showTransactionDetails(p.source));
  }
@@ -1564,6 +1653,7 @@ function showBook(choices=new Map(),state={}){
    };
   }
  }
+ inventoryPanel(bookView,state,choices,year,until,allowed,el,button,table);
  reviewPanel(bookView,book,register,year,until,el,table,source);
  if(canProjectsRead)openingPanel(bookView,year,until,allowed,choices,state,live,el,table,button,book);
  invoiceCheck(bookView,live,book.journal.filter(p=>!p.step),el);
