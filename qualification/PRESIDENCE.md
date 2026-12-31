@@ -44,3 +44,5 @@ Utiliser l’empreinte publique de référence conservée séparément. Si la ve
 - R04 • désigner le dépositaire et le poste de confiance. Débloque la signature hors ligne du pilote puis la qualification de la mise à jour.
 - R05 • désigner un témoin indépendant et l’hôte isolé admissible. Débloque le constat des paramètres externes et le contrôle des copies. L’essai reste suspendu tant que les preuves manquent.
 - R06 • fixer la conservation des copies remises, les groupes de recette et les mandats de correction et de publication. Débloque la recette du registre pédagogique. Le visa des nouvelles leçons reste séparé.
+
+- R05-T • 31/12/2026 • témoin indépendant désigné pour C8-TX-01, acceptation recueillie. Acte signé conservé hors dépôt. PV de constat en attente ; réserve non levée, aucune activation autorisée.
