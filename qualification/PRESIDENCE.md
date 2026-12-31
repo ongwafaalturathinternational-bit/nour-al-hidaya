@@ -35,3 +35,12 @@ node continuite-pilote.mjs /chemin/source ancien-pilote-signe.apk nouveau-pilote
 ```
 
 Utiliser l’empreinte publique de référence conservée séparément. Si la version précédente signée n’est pas disponible, la continuité reste à établir. Ne pas substituer l’APK de recette V109 au pilote. Les contrôles ne prouvent ni la migration des données ni la reconnaissance Play Integrity.
+
+### Décisions et effets attendus
+
+- R01 • préciser pour chaque type de pièce, reçu, validation, observation et copie la durée, son point de départ, le dépositaire et le sort à échéance. Débloque le paramétrage de conservation et les tests de restitution limités au mandat.
+- R02 • confirmer sous garde privée la liste des identités fictives distinctes, les périodes et dossiers. Débloque la qualification connectée du lecteur sous App Check. Une habilitation manquante nécessite une décision distincte.
+- R03 • désigner le professionnel et confirmer le régime. Débloque la validation des correspondances, des reprises et des états, sans autoriser une clôture.
+- R04 • désigner le dépositaire et le poste de confiance. Débloque la signature hors ligne du pilote puis la qualification de la mise à jour.
+- R05 • désigner un témoin indépendant et l’hôte isolé admissible. Débloque le constat des paramètres externes et le contrôle des copies. L’essai reste suspendu tant que les preuves manquent.
+- R06 • fixer la conservation des copies remises, les groupes de recette et les mandats de correction et de publication. Débloque la recette du registre pédagogique. Le visa des nouvelles leçons reste séparé.

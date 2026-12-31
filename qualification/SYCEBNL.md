@@ -62,3 +62,7 @@ Note 1, fiche et plan de chaque bien avec cumul, coût résiduel, mois de sortie
 ### Système normal · tableau des flux V129
 
 Comparer ZA à la clôture antérieure et distinguer les ouvertures tardives. Examiner l’exhaustivité des banques et caisses, les ventilations à destinations multiples et les pièces exclues. Confirmer la rubrique FA à FQ de chaque mouvement externe, notamment subventions d’exploitation ou d’investissement et cessions. Vérifier ZB + ZC + ZD + ZE = ZF puis ZA + ZF = ZG. L’égalité de trésorerie ne valide ni les imputations ni l’applicabilité du régime. Bilan, résultat et notes SN à rapprocher séparément.
+
+### Comparatifs SN · V131
+
+Rubriques des associations p. 346–347. Rapprocher les comptes par solde, documenter les compensations et les montants à ventiler au sein d’un compte. Confirmer les déductions d’actif, les soldes de banque créditeurs et la substance des fonds CW et CX. Le modèle p. 347 mentionne RA à RG pour XA alors que RH précède XA. Le calcul préparatoire inclut RH pour le rapprochement avec la balance. Faire trancher ce point par le professionnel. Vérifier les notes 5 à 31 applicables. Un écart nul ne lève ni les exclusions ni les suspens.

@@ -218,3 +218,5 @@ e-MCF • rapprochement local des prix × quantités entières et paiements des 
 Publication https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52910069026 · V129 reçue à 100 % · 7c947fca-3b38-48c8-b288-8673a6368425.
 
 [V130](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52944611459) · R03-SN-F · ventilation multiple par pièce et export détaillé en staging, sens et montant contrôlés. Validation du classement par le professionnel requise.
+
+[V131](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52945290630) · R03 · comparatifs SN, contrôle de cinq écarts et export de travail reçus. Restent les notes détaillées, le traitement des comptes mixtes et la revue professionnelle.

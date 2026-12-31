@@ -102,3 +102,9 @@ Publication https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/a
 - R03-FAC • écart brut lignes/paiements traité en lecture locale. Règles fiscales actuelles à confirmer avec la Trésorerie avant calcul fiscal, qualification DGI et toute émission.
 
 [V130](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52944611459) · R03-SN-F · ventilation multiple par pièce et export détaillé en staging, sens et montant contrôlés. Validation du classement par le professionnel requise.
+
+### R02-M • lecteur des mandats de recette
+
+[Lecteur](mandats-finance.mjs) et [qualification](mandats-finance.test.mjs) du chemin REST sous transport fictif. La liste de recette de l’hôte, le document staffAccess actif marqué testOnly et le mandat SQLite doivent concorder. Aucun droit ajouté. Fournisseur raccordé hors routage. Restent la qualification avec attestation effective et la synchronisation du registre sécurisé entre équipements. Les règles de conservation et les identités de recette restent à confirmer.
+
+[V131](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52945290630) · R03 · comparatifs SN, contrôle de cinq écarts et export de travail reçus. Restent les notes détaillées, le traitement des comptes mixtes et la revue professionnelle.
