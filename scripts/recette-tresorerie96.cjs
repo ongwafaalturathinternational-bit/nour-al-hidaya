@@ -223,6 +223,37 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   assert.equal(await report.count(),0);
   console.log("OK · enveloppes concurrentes, justificatifs, projets autorisés, achats, don et règlement fournisseur");return;
  }
+ if(process.argv.includes("--assets")){
+  await page.click("#bookPanel summary");await page.selectOption("#bookYear","2025");
+  await page.evaluate(()=>{canManage=true;showBook()});
+  const panel=page.locator("#bookView details").filter({hasText:"Immobilisations · fiches"});
+  await panel.locator(":scope > summary").click();
+  for(const [k,v] of Object.entries({"Code du bien":"PC1","Désignation du bien":"Logiciel fictif","Acquisition":"2025-05-01","Mise en service":"2025-07-01","Coût du bien":"120000","Résiduel du bien":"0","Durée utile en mois":"36"}))await panel.getByLabel(k,{exact:true}).fill(v);
+  await panel.getByText("Inscrire le bien").click();
+  const card=panel.locator("details");
+  await card.locator("summary").click();
+  assert.match((await card.innerText()).replace(/\s/g,""),/dotation20000FCFA/);
+  await card.getByLabel("Compte de dotation").fill("6812");
+  await card.getByLabel("Compte d’amortissement").fill("2813");
+  await card.getByText("Inscrire la dotation de PC1").click();
+  await card.locator("summary").click();
+  await card.getByText(/journal AM-2025-PC1-1/).waitFor();
+  assert.equal(await card.getByText("Inscrire la dotation de PC1").count(),0);
+  await card.getByLabel("Date de sortie").fill("2025-11-05");
+  await card.getByLabel("Prix de cession ou zéro").fill("20000");
+  await card.getByLabel("Pièce de sortie").fill("PV-123");
+  await card.getByText("Documenter la sortie").click();
+  await card.getByText(/Dotation incompatible/).waitFor();
+  const result=await page.evaluate(()=>{
+   const a={id:"F",name:"test",buy:"2023-10-01",start:"2023-11-01",life:36,cost:100001,residual:1};
+   const p=assetSchedule(a,"2025","2025-12-31");
+   const exit=assetSchedule({...a,exit:"2025-02-01",proof:"PV",price:0},"2025","2025-12-31");
+   const data={assets:[a],choices:[],commitments:[],items:[]};
+   return [p.rows.reduce((n,r)=>n+r.charge,0),p.rows.at(-1).net,exit.charge,restoreBook(data,"2025","2025-12-31",new Map())[1].assets[0].name];
+  });
+  assert.deepEqual(result,[100000,1,5555,"test"]);
+  console.log("OK fiches, cumul plafonné, journal, sortie, reprise");return;
+ }
  if(process.argv.includes("--inventory")){
   await page.click("#bookPanel summary");await page.selectOption("#bookYear","2025");
   await page.evaluate(()=>{canManage=true;showBook()});

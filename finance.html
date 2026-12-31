@@ -864,6 +864,102 @@ function inventoryAmount(type,numbers){
  if(amount<1||amount>1e12)throw Error("Montant nul ou excessif.");
  return amount;
 }
+function assetSchedule(a,year,until){
+ const ok=x=>{if(!x)throw Error("Fiche invalide. Vérifiez référence, dates, montants et durée.")};
+ const day=d=>typeof d==="string"&&/^\d{4}-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).getUTCDate()===Number(d.slice(-2));
+ ok(typeof a.id==="string"&&/^[a-zA-Z0-9_-]{1,36}$/.test(a.id)&&typeof a.name==="string"&&a.name.trim()&&a.name.length<=100);
+ ok(day(a.buy)&&day(a.start)&&a.buy<=a.start&&a.start<=until&&a.buy>="1900-01-01");
+ ok([a.cost,a.residual,a.life].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=1e12)&&a.residual<a.cost&&a.life>=1&&a.life<=1200);
+ if(a.exit)ok(day(a.exit)&&a.exit>=a.start&&a.exit<=until&&Number.isSafeInteger(a.price)&&a.price>=0&&a.price<=1e12&&typeof a.proof==="string"&&a.proof.trim()&&a.proof.length<=100);
+ const month=d=>12*Number(d.slice(0,4))+Number(d.slice(5,7))-1;
+ const first=month(a.start),last=Math.min(first+a.life-1,a.exit?month(a.exit):Infinity);
+ const cumulative=m=>{
+  const elapsed=Math.max(0,Math.min(last,m)-first+1);
+  return Number((2n*BigInt(a.cost-a.residual)*BigInt(elapsed)+BigInt(a.life))/(2n*BigInt(a.life)));
+ };
+ const line=(y,end)=>{
+  const prior=cumulative(12*y-1),total=cumulative(end);
+  return {y,prior,charge:total-prior,total,net:a.cost-total};
+ };
+ const rows=[];
+ for(let y=Math.floor(first/12);y<=Math.floor(last/12);y++)rows.push(line(y,y*12+11));
+ return {...line(Number(year),month(until)),rows};
+}
+function validateAssets(assets=[],adjustments=[],year,until){
+ if(!Array.isArray(assets)||assets.length>300)throw Error("Registre de biens invalide.");
+ const seen=new Map();
+ for(const a of assets){
+  const p=assetSchedule(a,year,until),id=a.id.toUpperCase();
+  if(seen.has(id))throw Error("Bien déjà inscrit.");
+  seen.set(id,p);
+ }
+ const posted=new Set();
+ for(const x of adjustments)if(x.asset!==undefined){
+  const p=seen.get(x.asset);
+  if(!x.cancel&&(!p||x.type!=="Amortissement"||x.numbers[0]!==p.charge||x.numbers.slice(1).join()!=="0,1,1"||!p.charge))throw Error("Dotation incompatible avec la fiche.");
+  if(!x.cancel){
+   if(posted.has(x.asset))throw Error("Dotation en double.");
+   posted.add(x.asset);
+  }
+ }
+}
+function assetPanel(root,state,choices,year,until,allowed,el,table,button){
+ const box=el(root,"details","");box.open=!!state.assetOpen;
+ el(box,"summary","Immobilisations · fiches et plans de travail");
+ el(box,"p","Note 1 · acquisition et mise en service requises. Linéaire mensuel, mois de service et de sortie inclus, arrondi sur le cumul. La fiche documente la sortie sans créer de recette. Vérifiez les dotations manuelles avant inscription. Sauvegardez le dossier chiffré.");
+ const field=(parent,name,type="text")=>{const input=el(el(parent,"label",name),"input","");input.type=type;return input};
+ const amount=f=>/^\d+$/.test(f.value)?Number(f.value):NaN;
+ function apply(assets,adjustments,msg){
+  if(!canManage)return;
+  try{
+   validateAssets(assets,adjustments,year,until);
+   workingBook(year,until,accounts,transactions,transfers,choices,allowed,state.items,state.priorBook,adjustments);
+   Object.assign(state,{assets,adjustments,assetOpen:true});showBook(choices,state);
+  }catch(e){msg.textContent=e.message}
+ }
+ const assets=state.assets||[],entries=state.adjustments||[];
+ let net=0;
+ for(const a of assets){
+  const p=assetSchedule(a,year,until),key=a.id.toUpperCase();
+  const card=el(box,"details","");el(card,"summary",a.id+" · "+a.name+(a.exit?" · sorti":" · VNC calculée "+money(p.net)));
+  el(card,"p","Achat "+a.buy+" · service "+a.start+" · coût "+money(a.cost)+" · résiduel "+money(a.residual)+" · "+a.life+" mois");
+  const plan=table(card,["Exercice","Cumul antérieur","Dotation prévue","Cumul","Valeur nette"]);
+  for(const r of p.rows)plan([r.y,r.prior,r.charge,r.total,r.net]);
+  const linked=entries.filter(x=>x.asset===key);
+  const active=linked.find(x=>!x.cancel);
+  el(card,"p","Au "+until+" · dotation "+money(p.charge)+" · cumul "+money(p.total)+(active?" · journal "+active.id:" · aucune dotation liée"));
+  if(a.exit)el(card,"p","Sortie "+a.exit+" · "+a.proof+" · prix "+money(a.price)+" · prix moins valeur nette "+money(a.price-p.net));
+  else net+=p.net;
+  if(!canManage)continue;
+  const msg=el(card,"p","");
+  if(!active&&p.charge){
+   const dr=field(card,"Compte de dotation"),cr=field(card,"Compte d’amortissement");
+   button(card,"Inscrire la dotation de "+a.id,()=>{
+    const entry={date:until,id:"AM-"+year+"-"+key+"-"+(linked.length+1),asset:key,note:"Plan "+a.id+" · "+a.name,type:"Amortissement",numbers:[p.charge,0,1,1],dr:dr.value,cr:cr.value};
+    apply(assets,[...entries,entry],msg);
+   });
+  }
+  if(!a.exit){
+   const date=field(card,"Date de sortie","date"),price=field(card,"Prix de cession ou zéro"),proof=field(card,"Pièce de sortie");
+   button(card,"Documenter la sortie",()=>{
+    if(!date.value){msg.textContent="Date de sortie requise.";return}
+    const changed={...a,exit:date.value,price:amount(price),proof:proof.value.trim()};
+    apply(assets.map(x=>x===a?changed:x),entries,msg);
+   });
+  }
+ }
+ el(box,"p","Valeur nette calculée des fiches en service · "+money(net)+" · hors dépréciations complémentaires");
+ const gap=el(box,"p","");
+ button(box,"Comparer à GA",()=>{
+  const v=root.querySelector('#smtBalance input[aria-label="GA '+year+'"]')?.value.trim()||"";
+  gap.textContent=/^\d{1,15}$/.test(v)?"Fiches moins GA · "+money(net-Number(v)):"Renseignez GA dans le bilan.";
+ });
+ root.querySelector('#smtBalance input[aria-label="GA '+year+'"]')?.addEventListener("input",()=>gap.textContent="");
+ if(!canManage)return;
+ const id=field(box,"Code du bien"),name=field(box,"Désignation du bien"),buy=field(box,"Acquisition","date"),start=field(box,"Mise en service","date");
+ const cost=field(box,"Coût du bien"),residual=field(box,"Résiduel du bien"),life=field(box,"Durée utile en mois"),msg=el(box,"p","");
+ button(box,"Inscrire le bien",()=>apply([...assets,{id:id.value.trim(),name:name.value.trim(),buy:buy.value,start:start.value,cost:amount(cost),residual:amount(residual),life:amount(life)}],entries,msg));
+}
 function inventoryPanel(root,state,choices,year,until,allowed,el,button,table){
  const panel=el(root,"details","");panel.open=!!state.inventoryOpen;
  el(panel,"summary","Inventaire et régularisations de travail");
@@ -1141,8 +1237,9 @@ function restoreBook(payload,year,until,allowed,depth=0){
  }
  const items=payload.items??[];
  if(items.length&&!canProjectsRead)throw Error();
+ validateAssets(payload.assets,payload.adjustments,year,until);
  const book=workingBook(year,until,accounts,transactions,transfers,choices,allowed,items,priorBook,payload.adjustments);
- return [choices,{adjustments:payload.adjustments,commitments,items,restored:true,previous,priorBook},book];
+ return [choices,{assets:payload.assets,adjustments:payload.adjustments,commitments,items,restored:true,previous,priorBook},book];
 }
 // Adaptateur de recette. La comparaison de version et l’écriture sont atomiques.
 function localRevisionStore(key,valid,change,queue=false){
@@ -1234,7 +1331,7 @@ async function pullFinanceRevision(aad,phrase,valid,read,decide){
  return "received";
 }
 function compareDraft(a,b){
- const sections=[["adjustments","Inventaire"],["originals","Originaux"],["choices","Imputations"],["items","Lettrages"],["commitments","Engagements"],["previous","Reports"],["first","Solde initial"],["last","Solde final"],["lines","Relevé"],["links","Pointages"]];
+ const sections=[["assets","Immobilisations"],["adjustments","Inventaire"],["originals","Originaux"],["choices","Imputations"],["items","Lettrages"],["commitments","Engagements"],["previous","Reports"],["first","Solde initial"],["last","Solde final"],["lines","Relevé"],["links","Pointages"]];
  return sections.filter(([k])=>JSON.stringify(a[k])!==JSON.stringify(b[k])).map(([,name])=>name);
 }
 async function revisionKey(aad){
@@ -1407,8 +1504,8 @@ function bookVault(parent,actor,year,until,allowed,choices,state,live,el,button)
     await checkOriginals(data.originals,source,carry?source+"-12-31":until);
     if(!valid())return;
     if(carry){
-     const previous={year:source,adjustments:data.adjustments,choices:data.choices,items:data.items,previous:data.previous,commitments:[]};
-     const current={adjustments:state.adjustments,choices:[...choices].filter(([,v])=>v).map(([t,v])=>[t.id,v]),items:state.items||[],commitments:state.commitments||[],previous};
+     const previous={year:source,assets:data.assets,adjustments:data.adjustments,choices:data.choices,items:data.items,previous:data.previous,commitments:[]};
+     const current={assets:[...(state.assets||[]),...(data.assets||[]).filter(a=>!a.exit&&!(state.assets||[]).some(x=>x.id.toUpperCase()===a.id.toUpperCase()))],adjustments:state.adjustments,choices:[...choices].filter(([,v])=>v).map(([t,v])=>[t.id,v]),items:state.items||[],commitments:state.commitments||[],previous};
      const [next,draft]=restoreBook(current,year,until,allowed);
      if(valid()&&confirm("Recalculer les reports depuis "+source+" ? Les imputations de "+year+" sont conservées. Aucun engagement ni mouvement ne sera recopié.")&&valid())showBook(next,{...draft,originals:state.originals});
      else output.textContent="Reprise annulée.";
@@ -1422,7 +1519,7 @@ function bookVault(parent,actor,year,until,allowed,choices,state,live,el,button)
    }else{
     await checkOriginals(state.originals,year,until);
     if(!valid())return;
-    const data={adjustments:state.adjustments,originals:state.originals,previous:state.previous,choices:[...choices].filter(([,v])=>v).map(([t,v])=>[t.id,v]),items:state.items||[],commitments:state.commitments||[]};
+    const data={assets:state.assets,adjustments:state.adjustments,originals:state.originals,previous:state.previous,choices:[...choices].filter(([,v])=>v).map(([t,v])=>[t.id,v]),items:state.items||[],commitments:state.commitments||[]};
     if(local){output.textContent=await revisionVault(aad,phrase,state,valid,local,data);return}
     const blob=await bookFile(new TextEncoder().encode(JSON.stringify(data)),phrase,aad,false);
     if(!valid())return;
@@ -1777,6 +1874,7 @@ function showBook(choices=new Map(),state={}){
  }
  inventoryPanel(bookView,state,choices,year,until,allowed,el,button,table);
  reviewPanel(bookView,book,register,year,until,el,table,source);
+ assetPanel(bookView,state,choices,year,until,allowed,el,table,button);
  smtNotes(bookView,book,register,year,state,el,table,button);
  if(canProjectsRead)openingPanel(bookView,year,until,allowed,choices,state,live,el,table,button,book);
  invoiceCheck(bookView,live,book.journal.filter(p=>!p.step),el);
