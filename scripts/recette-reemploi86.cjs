@@ -39,6 +39,25 @@ const sha=b=>require("node:crypto").createHash("sha256").update(b).digest("hex")
  };
  const a=await saved(prior),b=await saved(other);
  await page.evaluate(()=>show("Tabaski"));await panel.locator("summary").click();
+ if(process.argv.includes("--lots")){
+  const d=stub("p",sha("lot1"),{invoiceHash:invoice,expense:"f",amountXof:5000,received:12,counts:{issued:10,returned:2,people:1},gaps:[0,0,0,0,0,0],internal:{finance:{other:0}}});
+  const f=await saved(d),duplicate=await saved({...d,stockHash:sha("lot2")});
+  const input=panel.locator("[type=file]").last(),run=async items=>{
+   await input.setInputFiles(items);await panel.getByText("Établir le bilan des lots sélectionnés").click();
+  };
+  await run([f,f]);
+  await panel.getByText(/0 \/ 5000 \/ 5000 \/ 0/).waitFor();
+  await panel.getByText(/Lots à examiner .*1 \/ 0/).waitFor();
+  const [file]=await Promise.all([page.waitForEvent("download"),panel.getByText("Exporter le bilan des lots").click()]);
+  const body=require("fs").readFileSync(await file.path(),"utf8");
+  assert.match(body,/5000 · 12 · 10 · 2 · 8 · 1/);
+  assert.doesNotMatch(body,/secret|B01|facture/);
+  for(const selected of [[a],[f,duplicate]]){
+   await run(selected);await panel.getByText(/Bilan indisponible/).waitFor();
+   assert.equal(await panel.getByText("Exporter le bilan des lots").count(),0);
+  }
+  console.log("OK bilan, pièces interprojets, achat répété, net distribué et alerte de compte");return;
+ }
  const importFiles=panel.locator("[type=file]").last();
  const compare=async text=>{await panel.getByText("Comparer les dossiers enregistrés").click();await panel.locator("[role=status]").filter({hasText:text}).waitFor()};
  await importFiles.setInputFiles([a,b,a]);await compare(/distincts · 2 .* examiner · 2/);
