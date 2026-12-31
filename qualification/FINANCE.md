@@ -185,3 +185,7 @@ Publication https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/a
 
 V120 • #398 • 8130238. Révision annuelle, comparatif SMT temporaire selon l’annexe p. 435 avec écarts aux flux visibles. Aucun régime choisi. Voir [dossier professionnel](SYCEBNL.md) et [registre des réserves](RESERVES.md).
 Publication https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52869762554 · V120 reçue à 100 % · aaefc721-4049-4101-b99a-ca3e303dde06.
+
+### V121 · #399 · 47a0416
+Finance → dossier chiffré → Originaux des écritures validées. Avec finance.manage et les lectures nécessaires, rattacher les octets fictifs aux opérations et transferts validés par SHA-256. Maximum cumulé de 640 Kio et limite WATB1 inchangée de 1 Mio. L’original est couvert par la révision et le reçu de la file. Extraction binaire explicite sur appareil de confiance. Aucun transfert distant, ni recopie automatique à l’exercice suivant.
+Publication https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52871704188 · V121 reçue à 100 % · 017682af-eb58-4573-8da0-dbc347577ef5.

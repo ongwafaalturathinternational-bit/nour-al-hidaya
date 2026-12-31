@@ -41,3 +41,7 @@ L’exigence côté serveur porte sur identité, attestation, mandat actif, pér
 | Achats et stocks | Rapprocher le retour validé et la réintégration unique du lot. |
 | Partenariats et communication | Les liens sont [livrés en V98](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52717333836). Vérifier la version signée avant publication autorisée sur la vitrine. |
 | Formation islamique | Lier le visa R06-V à la version diffusée. |
+
+### R01 et R02 • [V121 reçue](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52871704188)
+
+Rattachement des originaux fictifs à la révision locale sous droit de gestion. [Adaptateur SQLite](registre121.mjs) et [épreuve isolée](registre121.test.mjs) sous Node 24 avec finance.html en argument. Seul le préparateur retrouve le contenu chiffré. Les deux autres profils contrôlent la référence et l’empreinte, sans accès au document. L’épreuve couvre la reprise après fermeture, le retrait, la période, la séparation des rôles et l’annulation atomique. Attestation simulée. Il reste à autoriser et raccorder un service d’identité réel et le partage de pièces par mandat avant toute exploitation distante.

@@ -1,0 +1,76 @@
+// Adaptateur local de recette Node 24. Aucun écouteur, secret ou connecteur distant.
+// verify est fourni par l’hôte de confiance. Aucun rôle n’est accepté du navigateur.
+import {DatabaseSync} from "node:sqlite";
+import {createHash} from "node:crypto";
+export function openRegister(path,verify){
+ const db=new DatabaseSync(path);
+ db.exec(`PRAGMA foreign_keys=ON; PRAGMA synchronous=FULL; PRAGMA busy_timeout=2500;
+ CREATE TABLE IF NOT EXISTS mandates(actor TEXT,scope TEXT,role TEXT,start INTEGER,stop INTEGER,active INTEGER,PRIMARY KEY(actor,scope));
+ CREATE TABLE IF NOT EXISTS revisions(id TEXT PRIMARY KEY,scope TEXT,seq INTEGER,body BLOB,UNIQUE(scope,seq));
+ CREATE TABLE IF NOT EXISTS receipts(id TEXT PRIMARY KEY REFERENCES revisions,base TEXT,hash TEXT);
+ CREATE TABLE IF NOT EXISTS events(id TEXT REFERENCES revisions,actor TEXT,action TEXT,stamp INTEGER,PRIMARY KEY(id,action),UNIQUE(id,actor));`);
+ const get=(sql,...args)=>db.prepare(sql).get(...args);
+ const write=(sql,...args)=>db.prepare(sql).run(...args);
+ const require=(ok,msg="denied")=>{if(!ok)throw Error(msg)};
+ const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
+ const head=key=>get("SELECT id,scope AS key,seq AS number,base,hash FROM revisions JOIN receipts USING(id) WHERE scope=? ORDER BY seq DESC LIMIT 1",key);
+ async function execute(session,key,role,work){
+  const proof=await verify(session);
+  db.exec("BEGIN IMMEDIATE");
+  try{
+   const now=Date.now();
+   require(proof?.attested===true&&proof.testOnly===true&&proof.verified===true&&Number.isSafeInteger(proof.until)&&now<proof.until);
+   const actor=proof.uid;
+   const grant=get("SELECT role FROM mandates WHERE actor=? AND scope=? AND active=1 AND start<=? AND stop>?",actor,key,now,now);
+   require(grant&&grant.role===role&&["prepare","validate","control"].includes(role));
+   const result=work(actor,now);
+   db.exec("COMMIT");return result;
+  }catch(e){db.exec("ROLLBACK");throw e}
+ }
+ function commit(session,{key,id,base,bytes}){
+  require(bytes instanceof Uint8Array&&bytes.length>=49&&bytes.length<=1048576,"format");
+  const body=Buffer.from(bytes);
+  require(body.subarray(0,5).toString()==="WATB1"&&typeof id==="string"&&/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(id),"format");
+  return execute(session,key,"prepare",(actor,now)=>{
+   const last=head(key),hash=digest(body);
+   if(last?.id===id){
+    require(last.base===base&&last.hash===hash&&get("SELECT actor FROM events WHERE id=? AND action='prepare'",id)?.actor===actor,"collision");
+    return last;
+   }
+   require((last?.id||"")===base,"stale");
+   write("INSERT INTO revisions VALUES(?,?,?,?)",id,key,(last?.number||0)+1,body);
+   write("INSERT INTO receipts VALUES(?,?,?)",id,base,hash);
+   write("INSERT INTO events VALUES(?,?,?,?)",id,actor,"prepare",now);
+   return head(key);
+  });
+ }
+ function read(session,key,role){
+  return execute(session,key,role,actor=>{
+   const row=head(key);require(row,"empty");
+   if(role==="prepare"){
+    require(get("SELECT actor FROM events WHERE id=? AND action='prepare'",row.id).actor===actor);
+    row.bytes=get("SELECT body FROM revisions WHERE id=?",row.id).body;
+    require(digest(row.bytes)===row.hash,"integrity");
+   }
+   row.events=db.prepare("SELECT action,stamp FROM events WHERE id=? ORDER BY rowid").all(row.id);
+   return row;
+  });
+ }
+ function review(session,{key,id,hash},action){
+  require(action==="validate"||action==="control");
+  return execute(session,key,action,(actor,now)=>{
+   const last=head(key);
+   require(last?.id===id&&last.hash===hash,"stale");
+   require(digest(get("SELECT body FROM revisions WHERE id=?",id).body)===hash,"integrity");
+   require(get("SELECT 1 FROM events WHERE id=? AND action=?",id,action==="validate"?"prepare":"validate"),"order");
+   const prior=get("SELECT actor FROM events WHERE id=? AND action=?",id,action);
+   if(prior)require(prior.actor===actor);
+   else{
+    require(!get("SELECT 1 FROM events WHERE id=? AND actor=?",id,actor),"separation");
+    write("INSERT INTO events VALUES(?,?,?,?)",id,actor,action,now);
+   }
+   return last;
+  });
+ }
+ return {commit,read,review,close:()=>db.close()};
+}
