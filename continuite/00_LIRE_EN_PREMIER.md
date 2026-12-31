@@ -36,3 +36,12 @@ Après chaque lot significatif et avant interruption : actualiser REPRISE.md ave
 Les workflows existants restent inchangés. Une actualisation automatique pourra être ajoutée après inspection des déclencheurs, des quotas gratuits et des permissions, sans boucle ni publication involontaire. En attendant, actualisation manuelle obligatoire par l'opérateur.
 ## Registre des relais
 - 2026-12-31 : initialisation documentaire par ChatGPT ; état Codex V134 ci-dessus. Relève Claude à engager sur décision de la Présidence. Aucun changement applicatif.
+
+## Relève intégrale pendant indisponibilité de toutes les discussions
+La Présidence confirme que toutes les discussions du PROJET WAT Connect, y compris Coordination générale, sont indisponibles jusqu'au renouvellement du quota. Claude assure temporairement coordination, analyse des rapports, préparation des propositions de directives et exécution technique. Ne pas attendre une réponse de ChatGPT/Codex pour les opérations déjà autorisées. Les nouvelles décisions réservées restent à la Présidence. Au retour, restituer le rapport et la proposition de directive à Coordination générale, puis reprendre avec Codex sans concurrence.
+
+## Vérification complémentaire du 31 décembre
+Le fichier publication/ordre contient V133. Le dernier workflow de publication protégée listé sur la branche est 52946253189 (succès). V134 a trois CI réussies mais aucune publication V134 constatée dans cette liste. Vérifier de nouveau avant toute action. Les déclencheurs de publication existants sont limités à publication/ordre ou publication/** ; ne jamais modifier ces chemins pour une simple actualisation documentaire.
+
+## Reprise rapide
+Voir [RELEVE_CLAUDE.md](RELEVE_CLAUDE.md) et [etat.json](etat.json). L'état JSON est un instantané, les preuves du registre REPRISE et des workflows priment. Ne pas confondre succès CI et réception staging.
