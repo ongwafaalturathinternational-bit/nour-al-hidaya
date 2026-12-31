@@ -223,6 +223,24 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   assert.equal(await report.count(),0);
   console.log("OK · enveloppes concurrentes, justificatifs, projets autorisés, achats, don et règlement fournisseur");return;
  }
+ if(process.argv.includes("--states-sn")){
+  await page.click("#bookPanel summary");await page.selectOption("#bookYear","2025");
+  await page.locator("#snStatements summary").click();
+  assert.match(await page.locator("#snStatements").innerText(),/N−1 non repris/);
+  assert.deepEqual(await page.evaluate(()=>{
+   const bank={id:"B"},cash=new Map([["B",bank]]),balances=new Map();
+   for(const [id,n] of [["B",60],["241",100],["284", -25],["701",-160],["681",25]]){
+    balances.set(id==="B"?bank:{id},{net:n,debit:Math.max(0,n),credit:Math.max(0,-n),prior:0,label:id});
+   }
+   const b={balances,exceptions:[],debit:185,credit:185,journal:[{kind:"Recette",source:{amount:60},base:"r"}]};
+   const links=[["plan/701","RA"],["plan/681","TL"],["plan/241","AL"],["plan/284","AL"]];
+   const x=snStatements(b,cash,links,{ok:true,values:{ZG:60}});
+   let refused=0;
+   for(const extra of [[...links,links[0]],[["plan/681","CH"]],[["plan/701","TL"]]])try{snStatements(b,cash,extra)}catch{refused++}
+   return [x.net.XE,x.net.DZ,x.net.BZ,x.gross.AL,x.deductions.AL,Object.values(x.checks),refused,snStatements(b,cash).issues.length];
+  }),[135,135,135,100,25,[0,0,0,0,0],3,4]);
+  console.log("États SN · contrôles, rejets et rubriques OK");return;
+ }
  if(process.argv.includes("--split-sn")){
   await page.click("#bookPanel summary");await page.selectOption("#bookYear","2025");
   await page.evaluate(()=>{canManage=true;window.splitState={};showBook(new Map(),splitState)});
