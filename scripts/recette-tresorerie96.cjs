@@ -223,6 +223,25 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   assert.equal(await report.count(),0);
   console.log("OK · enveloppes concurrentes, justificatifs, projets autorisés, achats, don et règlement fournisseur");return;
  }
+ if(process.argv.includes("--smt")){
+  await page.click("#bookPanel summary");await page.selectOption("#bookYear","2025");
+  await page.locator("#smtReview").evaluate(e=>e.parentElement.open=e.open=true);
+  const view=page.locator("#smtReview");
+  for(const y of [2025,2024]){
+   const inputs=view.locator('input[aria-label$="'+y+'"]');
+   for(const [i,v] of [100,20,30,10,20,5,0,5,6,3,2,4].entries())await inputs.nth(i).fill(String(y===2025?v*1000:0));
+  }
+  const total=view.locator('tr').last();
+  assert.match((await total.innerText()).replace(/\s/g,""),/53000FCFA0FCFA/);
+  await page.getByLabel("VC 2025").fill("-2000");
+  assert.match((await total.innerText()).replace(/\s/g,""),/57000FCFA/);
+  for(const bad of ["","-1","9007199254740991","0.1"]){
+   await page.getByLabel("KA 2025").fill(bad);
+   assert.equal(await total.locator("td").nth(1).innerText(),"—");
+   assert.doesNotMatch(await view.innerText(),/Registre moins/);
+  }
+  console.log("OK SMT comparatif et invalidation");return;
+ }
  if(process.argv.includes("--annual-review")){
   await page.evaluate(async()=>{
    const t=store.financeTransactions[1];t.evidenceRef="FICTIF-1";
