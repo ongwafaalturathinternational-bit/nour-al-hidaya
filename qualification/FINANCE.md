@@ -220,3 +220,5 @@ Publication https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/a
 [V130](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52944611459) · R03-SN-F · ventilation multiple par pièce et export détaillé en staging, sens et montant contrôlés. Validation du classement par le professionnel requise.
 
 [V131](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52945290630) · R03 · comparatifs SN, contrôle de cinq écarts et export de travail reçus. Restent les notes détaillées, le traitement des comptes mixtes et la revue professionnelle.
+
+[V132](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52946038751) · R06 · consigne et lien copiables en staging. Registre lié aux interfaces sous transport de recette isolé uniquement (9fad198). Reprise en mémoire sur perte réseau, dédoublonnage, inscription et confidentialité contrôlés. Aucun envoi distant ouvert.
