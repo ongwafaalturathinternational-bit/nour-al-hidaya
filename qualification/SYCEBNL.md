@@ -36,3 +36,21 @@ Sur données fictives, 120 000 FCFA amortissables sur 36 mois avec 6 mois retenu
 ## Bilan de travail V123
 
 Annexe p. 434, GA à GE et HA à HD. Reporter le résultat KZC en HB avec son signe. Justifier les montants significatifs d’immobilisations, la valeur des stocks et les soldes des tiers. Comparer GD et GE au livre. Justifier les soldes mobiles hors rapprochement. Un total arithmétique à zéro ne prouve ni l’exhaustivité ni le classement correct.
+
+## Feuille d’avis à compléter sur support privé
+
+Référence du dossier __________  Exercice et date d’inventaire __________  Périmètre des registres __________  Empreinte du dossier revu __________
+
+| Objet soumis au professionnel | Justification à demander | Avis, correction et référence de preuve |
+|---|---|---|
+| Régime, seuil et exercice de bascule | Ressources exhaustives N et N−1, périmètre et option | À renseigner |
+| Plan de comptes | Relecture des subdivisions imputables, notamment 4555 | À renseigner |
+| Inventaire et rattachement | Coût, durée, prorata, utilisation, cessions et plafonnement des amortissements cumulés | À renseigner |
+| Note 1, p. 436 | Fichier des immobilisations, dates, désignations, coût, durée, sortie et prix de cession | À compléter |
+| Note 2, p. 436 | Stock initial justifié, stock final exhaustif et méthode de valorisation. Ne pas prendre le stock avant ajustement pour le stock initial | À renseigner |
+| Note 3, p. 436 | Soldes non échus par tiers au 1er janvier et au 31 décembre, variations en valeur et pourcentage. Isoler les bases nulles | À compléter |
+| Note 4, p. 437 | Relevés, caisse, imputations, reports et classement des moyens mobiles | À renseigner |
+| Note 5, p. 438 | Dotations consomptibles ou non, droits d’entrée et références des membres sur support autorisé uniquement. Ne pas confondre avec JG | À compléter |
+| Rapprochement des états | Actif et passif, signe du résultat, bilan d’ouverture et comparatif, réconciliation des flux si SN | À renseigner |
+
+Décision motivée, réserves maintenues, version corrigée, date et référence du visa __________. Cette feuille ne vaut ni certification ni autorisation de clôture.

@@ -56,3 +56,14 @@ Rattachement des originaux fictifs à la révision locale sous droit de gestion.
 ### R06 • registre isolé de remise volontaire
 
 [Composant local](remises-nour.mjs) • [parcours fictif Node 24](remises-nour.test.mjs). Attribution nominative sur leçon visée fictive, remise d’une copie choisie après accord, correction masquée, publication et restitution après reconnexion. Aucune importation de travaux privés. Note sur 20 utilisée pour le test uniquement. Le retrait du mandat bloque le formateur et préserve la restitution déjà publiée à l’auteur inscrit. La tentative d’un autre apprenant, d’un parrain ou d’un formateur hors groupe est refusée. Aucune route déployée. Le raccordement devra utiliser un canal de remise distinct, une vérification serveur réelle et les durées de conservation autorisées.
+
+### R01 et R02 • [épreuve intersessions avec original](transport124.mjs)
+
+**Techniquement résolue dans le banc isolé.** Sous Node 24 avec Playwright et Chromium, exécuter `node qualification/transport124.mjs /chemin/vers/source` sur les sources Web 162867b. L’interface de gestion rattache la pièce fictive, le premier navigateur enregistre la révision, le transport injecté transmet le dossier chiffré à SQLite. Le premier contexte et la base sont fermés. Le second contexte récupère la révision après réouverture, restaure et extrait une copie identique. Le serveur refuse la lecture suivante après retrait du mandat. Un seul reçu. Aucune donnée de l’ONG.
+
+**En cours pour le service.** Deux contextes sur un même hôte ne démontrent pas la disponibilité entre deux équipements distants. Restent la liaison vérifiée identité–attestation–mandat, la politique d’accès aux originaux pour les fonctions de visa, la rétention et une qualification sur un hôte isolé approuvé. Les exports déjà remis ne sont pas révocables à distance. L’application de staging ne publie pas la file sur le réseau.
+
+### R03 et R07 • Trésorerie, contrôle et stocks
+
+- [V122](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52906278886) reçue. Gestion du journal d’inventaire en partie double avec contrepassation motivée, calcul des amortissements et écarts de valorisation. Les écritures de provision, dépréciation, dette ou créance demandent un montant justifié par le gestionnaire.
+- [V123](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52906539658) reçue. Le bilan de travail intègre HB depuis KZC et compare les soldes visibles aux déclarations GD et GE. Aucun arrêté officiel.
