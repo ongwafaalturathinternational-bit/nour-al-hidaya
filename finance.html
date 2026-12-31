@@ -611,6 +611,79 @@ function checkDraft(d,amount){
  }
  return [...warnings];
 }
+function salesReview(docs,reference,posting){
+ const fail=()=>{throw Error("Vérifier références, types, client, lignes, montants, doublons et paiements.")};
+ const add=(a,b)=>{if(!Number.isSafeInteger(a+b))fail();return a+b};
+ if(!posting||!Array.isArray(docs)||!docs.length||docs.length>21||!/^TEST-[A-Za-z0-9_-]{1,50}$/.test(reference))fail();
+ const source=docs[0],seen=new Set(),rows=[];
+ if(!["FV","EV"].includes(source?.type))fail();
+ let gross=0,credits=0,paid=0,refund=0;
+ for(const [i,d] of docs.entries()){
+  if(!d||i&&(d.type!==(source.type==="FV"?"FA":"EA")||d.reference!==reference)||
+     d.ifu!==source.ifu||!d.client?.ifu?.trim()||d.client.ifu!==source.client.ifu||d.aib||
+     checkDraft(d).some(x=>!x.startsWith("Écart brut"))||!Array.isArray(d.payment)||!d.payment.length)fail();
+  let total=0,amount=0;
+  const items=d.items.map(line=>{
+   if(!Number.isSafeInteger(line.quantity)||line.quantity<1||line.taxSpecific||line.priceModification||line.originalPrice!=null)fail();
+   const n=line.quantity*line.price;total=add(total,n);
+   rows.push([i?"Avoir "+i:"Vente",line.taxGroup,line.quantity,line.price,i?-n:n]);
+   return JSON.stringify([line.name.trim().normalize().toLowerCase(),line.taxGroup,line.quantity,line.price]);
+  });
+  const key=JSON.stringify(items.sort());
+  if(i&&seen.has(key))fail();
+  if(i)seen.add(key);
+  for(const p of d.payment){
+   if(!p?.name||!Number.isSafeInteger(p.amount)||p.amount<0)fail();
+   amount=add(amount,p.amount);
+  }
+  if(!total||amount>total)fail();
+  if(i){credits=add(credits,total);refund=add(refund,amount)}
+  else{gross=total;paid=amount}
+ }
+ if(credits>gross||refund>paid)fail();
+ const balance=add(gross-credits,refund-paid);
+ return {gross,credits,paid,refund,balance,rows,gap:add(paid,-posting.source.amount)};
+}
+function invoiceBundle(box,el,sale,sales,live){
+ const panel=el(box,"details","");panel.id="invoiceBundle";
+ el(panel,"summary","Vente et avoirs · rapprocher un dossier fictif");
+ el(panel,"p","Choisissez la vente du journal ci-dessus. Utilisez une référence TEST- pour relier les avoirs au brouillon. Calcul brut en FCFA, prix et quantités entiers positifs, règlements déclarés séparément des remboursements. Taxes spécifiques, AIB et remises à traiter séparément. Aucun envoi.");
+ const ref=el(el(panel,"label","Référence fictive de la vente"),"input","");ref.placeholder="TEST-001";ref.autocomplete="off";ref.maxLength=55;
+ function picker(label,multiple){
+  const f=el(el(panel,"label",label),"input","");f.type="file";f.accept=".json";f.multiple=multiple;return f;
+ }
+ const base=picker("Vente JSON",false),credits=picker("Avoirs JSON facultatifs",true);
+ const run=el(panel,"button","Rapprocher la vente et les avoirs");run.type="button";
+ const result=el(panel,"div","");result.setAttribute("role","status");
+ let epoch=0;
+ const reset=()=>{epoch++;result.replaceChildren()};
+ const clear=()=>{reset();ref.value=base.value=credits.value=""};
+ panel.oninput=reset;sale.addEventListener("change",clear);
+ for(const target of [box,panel])target.addEventListener("toggle",()=>{if(!target.open)clear()});
+ run.onclick=async()=>{
+  reset();
+  const seq=epoch,valid=()=>seq===epoch&&live()&&box.open&&panel.open&&panel.isConnected;
+  if(!valid())return;
+  try{
+   const posting=sales[sale.value],files=[base.files[0],...credits.files];
+   if(!posting||files.length>21||files.some(f=>!f?.size||f.size>131072))throw Error();
+   const docs=await Promise.all(files.map(async f=>JSON.parse(await f.text())));
+   if(!valid())return;
+   const r=salesReview(docs,ref.value,posting);
+   const project=canProjectsRead&&projects.find(p=>p.id===posting.source.projectId);
+   const rows=[["Travail fictif · FCFA",posting.ref,posting.date,project?.code||"Projet non indiqué"],
+    ["Vente","Avoirs","Règlements","Remboursements","Solde client","Écart encaissement / journal"],
+    [r.gross,r.credits,r.paid,r.refund,r.balance,r.gap],
+    ["Pièce","Groupe fiscal","Quantité","Prix","Montant signé"],...r.rows];
+   el(result,"p",rows[0].join(" · "));
+   rows[1].forEach((k,i)=>el(result,"p",k+" · "+money(rows[2][i])));
+   el(result,"p",r.balance<0?"Crédit client à justifier":r.balance>0?"Reste à encaisser":"Solde brut nul");
+   el(result,"p","Avoirs comparés par contenu des lignes. Remboursements à confirmer au journal. Aucun visa fiscal.");
+   const save=el(result,"button","Exporter le rapprochement sans identité client");save.type="button";
+   save.onclick=()=>{if(valid()&&save.isConnected)downloadCsv(rows,"WAT-rapprochement-fictif.csv")};
+  }catch{if(valid())el(result,"p","Dossier refusé. Vérifiez vente, référence TEST-, client, pièces répétées, quantités, paiements et limites de calcul.")};
+ };
+}
 function invoiceCheck(parent,live,journal,el){
  const box=el(parent,"details","");
  el(box,"summary","Facturation · contrôler un brouillon e-MCF fictif");
@@ -621,6 +694,7 @@ function invoiceCheck(parent,live,journal,el){
  sales.forEach((p,i)=>sale.add(new Option(p.date+" · "+p.ref+" · "+money(p.source.amount),String(i))));
  const file=el(box,"input","");file.type="file";file.accept=".json";file.setAttribute("aria-label","Brouillon JSON fictif");
  const out=el(box,"p","");out.setAttribute("role","status");
+ invoiceBundle(box,el,sale,sales,live);
  let seq=0;
  sale.onchange=()=>{seq++;out.textContent="";file.value=""};
  box.ontoggle=()=>{if(!box.open)sale.onchange()};

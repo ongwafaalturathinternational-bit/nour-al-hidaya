@@ -223,6 +223,21 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   assert.equal(await report.count(),0);
   console.log("OK · enveloppes concurrentes, justificatifs, projets autorisés, achats, don et règlement fournisseur");return;
  }
+ if(process.argv.includes("--credits")){
+  await page.click("#bookPanel summary");await page.selectOption("#bookYear","2025");
+  assert.equal(await page.locator("#invoiceBundle").count(),1);
+  assert.deepEqual(await page.evaluate(()=>{
+   const base={ifu:"TEST",client:{ifu:"FICTIF",name:"Client",address:"Test"},type:"FV",items:[{name:"Article",price:30,quantity:4,taxGroup:"A"}],payment:[{name:"ESPECES",amount:90}]};
+   const credit={...base,reference:"TEST-1",type:"FA",items:[{...base.items[0],quantity:2}],payment:[{name:"ESPECES",amount:10}]};
+   const read=(...items)=>salesReview([base,...items],"TEST-1",{source:{amount:95}});
+   const r=read(credit);let refused=0;
+   for(const set of [[credit,credit],[{...credit,reference:"TEST-2"}],[{...credit,client:{...base.client,ifu:"AUTRE"}}],[{...credit,aib:"A"}],[{...credit,items:[{...base.items[0],quantity:5}]}]]){
+    try{read(...set)}catch{refused++}
+   }
+   return [r.balance,r.gap,r.rows[1][4],refused];
+  }),[-20,-5,-60,5]);
+  console.log("Avoirs, écarts, solde et cinq rejets OK");return;
+ }
  if(process.argv.includes("--states-sn")){
   await page.click("#bookPanel summary");await page.selectOption("#bookYear","2025");
   await page.locator("#snStatements summary").click();
