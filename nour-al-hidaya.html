@@ -1466,7 +1466,15 @@ function vDevoirsL(){
   const caption=item=>{const n=workLesson(item.hw);if(n===null)return item.hw;
     // A submission has no score snapshot. The live result belongs to progress only.
     return Lx(n).title+" · "+item.hw.slice(-6)};
-  return `<h2>${esc(title)}</h2><p class="note">${esc(notice)}</p>
+  queueMicrotask(()=>{
+   const root=document.getElementById("nh-remises"),generation=firebaseAuthGeneration;
+   if(!root)return;
+   const live=()=>S.role==="apprenant"&&S.cur===u.id&&R.tab==="devoirs"&&isCurrentFirebaseSession(u.id,generation)&&root.isConnected;
+   if(live())import("./lib/wat-nour-write-receipt.mjs").then(({homeworkPanel})=>{
+    if(live()&&!root.childElementCount)homeworkPanel(root,{role:"apprenant",lang:S.set.lang},live);
+   }).catch(()=>root.remove());
+  });
+  return `<h2>${esc(title)}</h2><p class="note">${esc(notice)}</p><div id="nh-remises"></div>
   <section class="card"><h3>${workLabel("Travaux personnels par leçon","Private work by lesson","أعمال شخصية حسب الدرس")} · ${covered.size}/${AVAIL.length}</h3>
   ${follow.length?`<h4>${workLabel("Quiz réalisés sans travail écrit","Completed quizzes without written work","اختبارات مكتملة دون عمل كتابي")}</h4>${follow.map(n=>`<button type="button" class="btn ghost full" data-personal-work data-work-lesson="${n}">${workLabel("Écrire","Write","اكتب")} · ${esc(Lx(n).title)}</button>`).join("")}`:""}
   <button type="button" class="btn full" data-personal-work>${workLabel("Écrire un travail personnel","Write a personal response","كتابة عمل شخصي")}</button>
