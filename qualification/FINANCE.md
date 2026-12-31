@@ -205,3 +205,7 @@ Publication https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/a
 ### V125 · #403 · 6d094a2
 Fiches et plan linéaire par bien, calcul mensuel plafonné sur la durée d’utilité avec mois de service et de sortie inclus, rapprochement GA et inscription proposée au journal par le gestionnaire. Le dossier chiffré porte les fiches. Une sortie modifiant une dotation déjà liée exige sa contrepassation motivée. Le prix documenté ne crée pas d’encaissement. Traiter séparément les dépréciations et faire valider la méthode.
 Publication https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52908395572 · V125 reçue à 100 % · ede6b925-d396-43d4-8825-929da2267b0b.
+
+### V126 · #404 · 1f157c0
+Échéancier des reports lettrés et des créances et dettes d’inventaire. Dotations par référence fictive. Écarts aux postes GC, HD et HA. Synthèse annuelle imprimable sans les identifiants des tiers. Les soldes des créations d’inventaire restent bruts jusqu’au rapprochement des règlements. Les montants du bilan et du résultat sont temporaires.
+Publication https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52908651516 · V126 reçue à 100 % · d8b99eb3-aebd-4de7-bb46-6cff01a73e26.
