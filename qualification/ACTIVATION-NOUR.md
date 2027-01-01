@@ -87,3 +87,7 @@ Le calendrier personnel de lib/espace.js vérifie le rôle à l’export. Le lec
 
 ### R06 · Calendrier sous mandat en recette privée
 accompagnement157.mjs réutilise le résolveur des inscriptions et la politique de périmètre du service Learning. Il filtre les jours UTC proposés selon le mandat et un consentement de calendrier distinct. Aucun résultat pédagogique, identifiant ou travail personnel renvoyé. L’hôte de confiance doit encore fournir un instantané cohérent des liens approuvés, le consentement, une session attestée et un contrôle final de leur actualité. Aucun droit ajouté. Le calendrier personnel Web reste indépendant de cette préparation.
+
+### Après V157 · recette privée e50fd63
+source158.mjs relie le filtre à la lecture transactionnelle des affectations et de learningConsentProofs. Contrat de recette seulement. Objet calendar, bénéficiaire, groupe, mandat, révision, vérificateur indépendant et échéance doivent concorder. Le consentement à l’admission ne suffit pas. L’hôte fournit la liaison approuvée. La disponibilité de ces données sur une source autorisée reste à établir.
+restitution158.mjs compose la passerelle existante avec une seconde vérification du compte, de l’attestation et des mandats avant de rendre la réponse. Refus sans données en cas de retrait. Ne pas déduire d’un refus tardif qu’une mutation a échoué. Vérifier le reçu avant reprise. Ce second contrôle impose de chiffrer le surcroît de lectures avant tout essai distant. NH-DO-01 fermé. Neuf leçons et 44 questions hors diffusion.

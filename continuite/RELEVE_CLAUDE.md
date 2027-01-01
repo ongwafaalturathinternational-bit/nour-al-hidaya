@@ -41,3 +41,5 @@ V156 · Réception 53168731499. R03 et R06 · Rapprochements exportables des com
 
 V157 · Réception 53169940100. R05 et R03 · Dossiers de campagne reliés aux pièces du journal, écarts et rubriques SN. R01 et R02 · raccord local d796f7b. Coordination générale et Codex.
 R06 après V157 · filtre des dates qualifié en privé. Suite dans qualification/ACTIVATION-NOUR.md. Aucun changement de version Web.
+
+V158 · Réception 53171179041. R03 R05 R07 · Pièces des soldes et originaux des lots. R01 R02 R06 · raccordements privés e50fd63 et cc178a9. Coordination générale et Codex.

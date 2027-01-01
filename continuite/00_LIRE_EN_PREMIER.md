@@ -1,6 +1,6 @@
 # Continuité permanente inter-IA — ONG Wafa Alturath
 Initialisation : 31 décembre 2026. Actualisation : 1er janvier 2027 (reprise présidentielle). Dossier documentaire, ni publication applicative ni nouvelle autorisation.
-[Coordination générale · bilan V157](BILAN_COORDINATION_V157.md) · Dernière réception enregistrée V157, retour V156. Bilan V156 reçu par la Coordination.
+[Coordination générale · bilan V158](BILAN_COORDINATION_V158.md) · Dernière réception V158, retour V157. Bilan V157 reçu par la Coordination.
 
 ## Coordination active
 Coordination générale (ChatGPT) reprend intégralement la coordination ; Codex est seul responsable de l'exécution technique. Claude passe en veille (quota épuisé) : préserver et intégrer ses contributions, aucune intervention concurrente. Les discussions Nour Al-Hidaya, Gouvernance et documentation, Vitrine institutionnelle et WAFIKRA conservent leurs périmètres et priorités existants ; vitrine et WAFIKRA restent différés sauf besoin direct, sans développement ou déploiement parallèle de WAT Connect. Voir [relève historique](RELEVE_CLAUDE.md).
@@ -177,3 +177,9 @@ PR #438 · ec1eecd82c17deb48004cb71ead2bdcef86072c4 · Worker e266a527-cdd1-4ce2
 Suite — R06 · accompagnement sous mandat, sans divulgation des remises. R03 · justification des soldes SMT et SN. NH-DO-01 et C8-TX-01 fermés.
 Sauvegarde chiffrée V157 · 0a3e6851da78c9c776a984ae669906e773f37901
 R06 · complément de recette privée après V157, voir BILAN_COORDINATION_V157.md.
+
+### V158 · [Réception à 100 %](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/53171179041)
+
+PR #439 · 88f290a8284acf28f9938d72c89939e5b5941931 · Worker 39a2875a-935c-4aa5-af26-3a54972925d7 · retour e266a527-cdd1-4ce2-bd32-33f5980e1109. Sondes 401/404. R03 R05 R07 · Pièces des soldes et originaux des lots. R01 R02 R06 · raccordements privés e50fd63 et cc178a9.
+
+Suite — R03 · reports justifiés entre exercices. R05 · constat externe. R06 · sources approuvées et quotas. R01 R02 · décision de conservation et hôte attesté. NH-DO-01 et C8-TX-01 fermés.

@@ -11,28 +11,16 @@
   ],
   "coordination": "Coordination générale du PROJET WAT Connect",
   "last_recorded_receipt": {
-    "version": 157,
-    "pr": 438,
-    "run": 53169940100,
-    "sha": "ec1eecd82c17deb48004cb71ead2bdcef86072c4",
-    "worker_version": "e266a527-cdd1-4ce2-bd32-33f5980e1109",
-    "rollback": "5ba77fa2-0e09-40a8-ae5f-5b69c63d09e7",
+    "version": 158,
+    "pr": 439,
+    "run": 53171179041,
+    "sha": "88f290a8284acf28f9938d72c89939e5b5941931",
+    "worker_version": "39a2875a-935c-4aa5-af26-3a54972925d7",
+    "rollback": "e266a527-cdd1-4ce2-bd32-33f5980e1109",
     "traffic_percent": 100
   },
-  "pending": {
-    "version": 158,
-    "sha": "88f290a8284acf28f9938d72c89939e5b5941931",
-    "checks": [
-      53170922660,
-      53170922652,
-      53170922666
-    ],
-    "artifact": 18414036750,
-    "digest": "d79a52adefc939b2f8aa0b48afdbe97c6672e123f24b5fe690b8e10c419de054",
-    "pr": 439,
-    "durable_object_activation_authorized": false
-  },
-  "next": "Consigner la réception Web V158. Le service Durable Object reste non lié.",
+  "pending": null,
+  "next": "R03 · reports justifiés entre exercices. R05 · constat externe. R06 · sources approuvées et quotas. R01 R02 · décision de conservation et hôte attesté. NH-DO-01 et C8-TX-01 fermés.",
   "cost_ceiling_fcfa": 0,
   "source": "qualification/REPRISE.md",
   "open_points": [
@@ -51,12 +39,12 @@
     "objets_git": 7
   },
   "previous_receipt": {
-    "version": 156,
-    "pr": 437,
-    "run": 53168731499,
-    "sha": "47436f3456d47717c3751cdf4d6d8cab70b52bd4",
-    "worker_version": "5ba77fa2-0e09-40a8-ae5f-5b69c63d09e7",
-    "rollback": "106f9c51-9e73-4cd1-9a84-f2f41298d11e",
+    "version": 157,
+    "pr": 438,
+    "run": 53169940100,
+    "sha": "ec1eecd82c17deb48004cb71ead2bdcef86072c4",
+    "worker_version": "e266a527-cdd1-4ce2-bd32-33f5980e1109",
+    "rollback": "5ba77fa2-0e09-40a8-ae5f-5b69c63d09e7",
     "traffic_percent": 100
   },
   "v137_package": {
@@ -186,7 +174,7 @@
     "pr": 425,
     "durable_object_activation_authorized": false
   },
-  "web_branch": "codex/dossiers157",
+  "web_branch": "codex/annexes158",
   "technical_checks": {
     "R01": "qualification/historique144.test.mjs",
     "R05": "tests/lot142.test.mjs",
@@ -389,5 +377,18 @@
     "pr": 438,
     "durable_object_activation_authorized": false
   },
-  "archive_github_157": "0a3e6851da78c9c776a984ae669906e773f37901"
+  "archive_github_157": "0a3e6851da78c9c776a984ae669906e773f37901",
+  "v158_package": {
+    "version": 158,
+    "sha": "88f290a8284acf28f9938d72c89939e5b5941931",
+    "checks": [
+      53170922660,
+      53170922652,
+      53170922666
+    ],
+    "artifact": 18414036750,
+    "digest": "d79a52adefc939b2f8aa0b48afdbe97c6672e123f24b5fe690b8e10c419de054",
+    "pr": 439,
+    "durable_object_activation_authorized": false
+  }
 }

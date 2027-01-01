@@ -533,3 +533,10 @@ V157 reçue à 100 % · 53169940100
 R06 · node qualification/accompagnement157.test.mjs <source Web ec1eecd> réussi en local. Prochain raccordement à la source de consentement sous mandat.
 
 V158 · #439 · 88f290a8284acf28f9938d72c89939e5b5941931 · CI [53170922660, 53170922652, 53170922666]. Paquet 18414036750 · SHA-256 d79a52adefc939b2f8aa0b48afdbe97c6672e123f24b5fe690b8e10c419de054.
+
+### V158 · [Réception à 100 %](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/53171179041)
+
+PR #439 · 88f290a8284acf28f9938d72c89939e5b5941931 · Worker 39a2875a-935c-4aa5-af26-3a54972925d7 · retour e266a527-cdd1-4ce2-bd32-33f5980e1109. Sondes 401/404. R03 R05 R07 · Pièces des soldes et originaux des lots. R01 R02 R06 · raccordements privés e50fd63 et cc178a9.
+
+Suite — R03 · reports justifiés entre exercices. R05 · constat externe. R06 · sources approuvées et quotas. R01 R02 · décision de conservation et hôte attesté. NH-DO-01 et C8-TX-01 fermés.
+V158 reçue à 100 % · 53171179041

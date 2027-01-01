@@ -259,3 +259,16 @@ PR #438 · ec1eecd82c17deb48004cb71ead2bdcef86072c4 · Worker e266a527-cdd1-4ce2
 Suite — R06 · accompagnement sous mandat, sans divulgation des remises. R03 · justification des soldes SMT et SN. NH-DO-01 et C8-TX-01 fermés.
 
 R06 · [Calendrier sous mandat](accompagnement157.mjs) qualifié hors ligne sur deux rôles fictifs avec refus de changement d’élève, de groupe, de période, de retrait et d’expiration. Prochaine liaison à la source de consentement autorisée. Les décisions NH-DO-01 et le visa des neuf leçons et 44 questions sont distincts.
+
+### V158 · séparation des périmètres
+- R03/R05/R07 · Web, annexe et contrôle documentaire par lot sous droits existants. Reste la validation professionnelle des états et des reports.
+- R05 · cc178a9, rapprochement privé des preuves et de la référence de décision. Restent l’hôte autorisé, les preuves externes d’isolement et de rétention et le constat du témoin.
+- R06 · e50fd63, sources et restitution privées. Confirmer la disponibilité de consentements spécifiques, les liens autorisés, l’attestation et les quotas avant décision.
+- R01/R02 · e50fd63, ouvrirPoste exige une décision de conservation actualisée liée au profil, au rôle et au dossier. Échéance minimale entre originaux, journal, révisions, reçus et session. Refus de restitution si modification pendant la lecture. Aucun effacement automatique. Reste la fourniture de la décision par un hôte approuvé et la qualification interéquipements.
+- R04 · aucun changement d’identité ni de signature. WAFIKRA et Vitrine suspendus.
+
+### V158 · [Réception à 100 %](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/53171179041)
+
+PR #439 · 88f290a8284acf28f9938d72c89939e5b5941931 · Worker 39a2875a-935c-4aa5-af26-3a54972925d7 · retour e266a527-cdd1-4ce2-bd32-33f5980e1109. Sondes 401/404. R03 R05 R07 · Pièces des soldes et originaux des lots. R01 R02 R06 · raccordements privés e50fd63 et cc178a9.
+
+Suite — R03 · reports justifiés entre exercices. R05 · constat externe. R06 · sources approuvées et quotas. R01 R02 · décision de conservation et hôte attesté. NH-DO-01 et C8-TX-01 fermés.

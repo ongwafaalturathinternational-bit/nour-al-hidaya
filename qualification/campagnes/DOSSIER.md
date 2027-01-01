@@ -82,3 +82,7 @@ La consultation du dernier avis et l’export des quatre références sont publi
 ### V157 · Pièces à présenter au contrôle
 
 Conserver le JSON exact exporté depuis Projets. Le livre vérifie son empreinte sur le dernier constat en ligne. Présenter ensemble la réponse, la preuve, l’avis et la facture reliée au journal. Un avis ne vaut pas visa. La lecture privée reviewRequest accepte désormais les octets du dossier pour contrôler la dépense dans la même transaction de lecture après vérification de la décision. Aucun endpoint ouvert, aucun mouvement. Le témoin déjà désigné doit encore constater l’isolement, la rétention externe de sept jours au plus et joindre son procès-verbal. C8-TX-01 fermé.
+
+### V158 · originaux et décision
+Depuis Trésorerie, charger les JSON de Projets puis sélectionner les originaux du lot sous habilitation de gestion. Comparaison locale des empreintes de stock, facture, réception, distribution, retours et preuve de régularisation lorsqu’un avis courant la référence. Aucun nom ni fichier envoyé. Chaque lot est comparé au constat chargé.
+En privé, constat158.mjs rapproche les originaux du dossier exporté et la demande de vérification V155. L’hôte doit fournir un lecteur de confiance et les droits actualisés du responsable. Test ciblé du raccord avec transaction fictive unique, refus si pièce manquante, doublon, autre preuve ou référence de décision non vérifiée. Aucun constat institutionnel émis. C8-TX-01 suspendu.
