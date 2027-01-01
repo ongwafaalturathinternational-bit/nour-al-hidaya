@@ -68,3 +68,7 @@ Pour une distribution limitée à une activité réalisée, sélectionner le lot
 
 ### V148 · Traitement des écarts par lot
 Dans Projets et campagnes, ouvrir le suivi des écarts par lot. Le gestionnaire prépare un jalon SUIVI rattaché à l’empreinte du dernier DOSSIER en écart. Remplacer les indications de saisie par la fonction responsable et la mesure corrective, sans nom. Un suivi antérieur ou lié à une autre empreinte ne clôt pas ce constat. L’état « Clos » décrit le suivi déclaré. Il ne vaut ni visa de mandat ni mouvement de régularisation.
+
+### V150 · Suivi documentaire des écarts
+Le responsable disposant du droit projects.manage peut préparer une réponse puis rattacher une empreinte SHA-256 au dernier suivi daté. Le rapprochement porte sur le constat, la date de réponse et le lot du projet. Une nouvelle réponse exige un nouveau rapprochement. Sont exclus du compteur documenté les doublons de preuve entre jalons PREUVE du projet et les pièces sans lien exact. La saisie est déclarative, la concordance du fichier doit être vérifiée localement. Aucun original téléversé, aucune habilitation terrain déduite de la réponse.
+C8-TX-01 reste distinct. Pour le témoin désigné, obtenir le relevé d’isolement et les preuves datées de rétention et purge de chaque canal externe, sauvegardes comprises, sous sept jours maximum. Aucun essai distant engagé.

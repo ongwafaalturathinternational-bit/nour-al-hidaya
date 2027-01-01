@@ -194,3 +194,9 @@ Les projets saisonniers affichent les écarts sans responsable, en cours et clos
 PR #430 · 3244909069c21bbe107edec154e0ee869259f8f4 · Worker 664b556a-b065-4ec1-9d26-7aec515caea2 · retour 7010ab40-c3f6-4640-81b2-f61601218f95. Sondes 401/404. R03 · Sorties de biens et créances de cession dans les livres de travail, sans écriture de banque supplémentaire.
 
 Suite — R05 · Relier les réponses des campagnes aux pièces justificatives.
+
+### V150 · [Réception à 100 %](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/53135103261)
+
+PR #431 · 56a9889debc19e6f70d565cd0cda933ef78de2ad · Worker 67dd678d-7793-461b-bb43-1634fcdaeac7 · retour 664b556a-b065-4ec1-9d26-7aec515caea2. Sondes 401/404. R05 et R07 · Historique des réponses, déclaration de clôture et rattachement des empreintes par lot. Mandat terrain et décision indépendante à confirmer.
+
+Suite — R06 · Préparer la reprise privée des copies et des corrections sous mandat, sans activation distante.
