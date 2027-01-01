@@ -11,28 +11,16 @@
   ],
   "coordination": "Coordination générale ChatGPT",
   "last_recorded_receipt": {
-    "version": 139,
-    "pr": 418,
-    "run": 53099801990,
-    "sha": "ab5a3de30eec008ed1c095f83798bee1baa38a76",
-    "worker_version": "57bc4495-ba4b-4255-9b63-f699252401ff",
-    "rollback": "d306d20c-f452-4bf4-a072-2700ffe63d4d",
+    "version": 140,
+    "pr": 420,
+    "run": 53101201495,
+    "sha": "958b1249ff63e54e660f700c11a2d74f480db860",
+    "worker_version": "1a3a928a-fcff-465f-81e1-ffcec66b812f",
+    "rollback": "57bc4495-ba4b-4255-9b63-f699252401ff",
     "traffic_percent": 100
   },
-  "pending": {
-    "version": 140,
-    "sha": "958b1249ff63e54e660f700c11a2d74f480db860",
-    "checks": [
-      53100981058,
-      53100980991,
-      53100980984
-    ],
-    "artifact": 18386266405,
-    "digest": "396ed9becc7ea3a024338766ee99fd1a51301d09a06081259a85d18c7b015475",
-    "pr": 420,
-    "durable_object_activation_authorized": false
-  },
-  "next": "Consigner la réception Web V140. Le service Durable Object reste non lié.",
+  "pending": null,
+  "next": "Annexes SN et rapprochement avec le journal. R06 lecteur privé en PR 421, sans activation.",
   "cost_ceiling_fcfa": 0,
   "source": "qualification/REPRISE.md",
   "open_points": [
@@ -51,12 +39,12 @@
     "objets_git": 7
   },
   "previous_receipt": {
-    "version": 138,
-    "pr": 417,
-    "run": 53077652609,
-    "sha": "6f39183cdb3d35ecfd41d78aa591678653a959fe",
-    "worker_version": "d306d20c-f452-4bf4-a072-2700ffe63d4d",
-    "rollback": "e1145f7e-a67b-48db-aa91-4f1d10b35204",
+    "version": 139,
+    "pr": 418,
+    "run": 53099801990,
+    "sha": "ab5a3de30eec008ed1c095f83798bee1baa38a76",
+    "worker_version": "57bc4495-ba4b-4255-9b63-f699252401ff",
+    "rollback": "d306d20c-f452-4bf4-a072-2700ffe63d4d",
     "traffic_percent": 100
   },
   "v137_package": {
@@ -110,5 +98,18 @@
     "sha": "46206f87d22f4c8a270afa7cf6819c6f8cf6efac",
     "local_trial_limits": "passed",
     "remote_enabled": false
+  },
+  "v140_package": {
+    "version": 140,
+    "sha": "958b1249ff63e54e660f700c11a2d74f480db860",
+    "checks": [
+      53100981058,
+      53100980991,
+      53100980984
+    ],
+    "artifact": 18386266405,
+    "digest": "396ed9becc7ea3a024338766ee99fd1a51301d09a06081259a85d18c7b015475",
+    "pr": 420,
+    "durable_object_activation_authorized": false
   }
 }

@@ -59,3 +59,11 @@ Décision de la Présidence ____________________   Date UTC ____________________
 Références du constat préalable et du dépositaire ____________________
 
 Signature institutionnelle hors dépôt ____________________
+
+## Raccordement préparé après V139
+
+[PR 421](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/pull/421) · [CI API](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/53101141766). Le serveur prépare la vérification Firebase Auth, de l’état du compte et d’App Check avant la lecture du mandat. Le lecteur restreint les identités à deux liens privés et relit uniquement les mandats concernés dans learningBeneficiaryAccess. Chaque document de recette doit être marqué NH-DO-01 et testOnly. Il doit concorder avec le titulaire, l’apprenant, le groupe, l’inscription, le bénéficiaire, le programme, la structure, la période, l’affectation, la leçon 1 et le mandat. Seuls les droits communs au périmètre privé et au mandat restent candidats au contrôle de l’affectation du formateur. Toute absence ou divergence entraîne un refus.
+
+Le contrat de lecture proposé n’atteste pas l’existence de ces documents. Aucun compte ou mandat créé. Les alias TEST-F1, TEST-A1 et TEST-A2 restent fictifs. Le test local couvre notamment le retrait entre deux lectures et l’expiration. Avant décision, le dépositaire doit confirmer hors dépôt les liens privés déjà autorisés. Codex vérifiera en session sûre, sans journaliser de jetons, le compte actif, l’attestation de l’application attendue et l’accès croisé refusé. Le résultat AC-WEB-OK historique d’un apprenant ne vaut pas qualification de ces trois profils.
+
+Le forfait et la marge de quotas sont à relever à la date de l’essai dans Workers & Pages. Les plafonds de la PR 419 ne comptent pas les appels internes à SQLite, les vérifications externes ou les sauvegardes. Au terme de la fenêtre, fermer la route et interdire les mutations, y compris après restauration. Ne jamais remplacer le namespace pour rouvrir un quota. Conserver la preuve de suppression logique séparément de celle de fin de récupérabilité du fournisseur. Une restauration ne peut réactiver une ancienne fenêtre.

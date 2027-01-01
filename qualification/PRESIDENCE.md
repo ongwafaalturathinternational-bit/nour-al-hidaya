@@ -42,7 +42,7 @@ Utiliser l’empreinte publique de référence conservée séparément. Si la ve
 - R02 • confirmer sous garde privée la liste des identités fictives distinctes, les périodes et dossiers. Débloque la qualification connectée du lecteur sous App Check. Une habilitation manquante nécessite une décision distincte.
 - R03 • désigner le professionnel et confirmer le régime. Débloque la validation des correspondances, des reprises et des états, sans autoriser une clôture.
 - R04 • désigner le dépositaire et le poste de confiance. Débloque la signature hors ligne du pilote puis la qualification de la mise à jour.
-- R05 • désigner un témoin indépendant et l’hôte isolé admissible. Débloque le constat des paramètres externes et le contrôle des copies. L’essai reste suspendu tant que les preuves manquent.
+- R05 • confirmer l’hôte isolé admissible avec le témoin déjà désigné. Débloque le constat des paramètres externes et le contrôle des copies. L’essai reste suspendu tant que les preuves manquent.
 - R06 • fixer la conservation des copies remises, les groupes de recette et les mandats de correction et de publication. Débloque la recette du registre pédagogique. Le visa des nouvelles leçons reste séparé.
 
 - R05-T • 31/12/2026 • témoin indépendant désigné pour C8-TX-01, acceptation recueillie. Acte signé conservé hors dépôt. PV de constat en attente ; réserve non levée, aucune activation autorisée.
@@ -51,3 +51,17 @@ R06 · [Proposition de décision sur le Durable Object](ACTIVATION-NOUR.md). Pas
 
 ### Retour de la Présidence après V137
 Deux supports vérifiés par empreinte pour les archives V134–V136 et V137 selon la Présidence. Cette confirmation ne couvre pas les versions suivantes. Forfait Workers à vérifier sur le compte ONG avant toute activation. Voir [NH-DO-01](ACTIVATION-NOUR.md). Aucune création de jeton nécessaire.
+
+## Décisions réservées après V139
+
+| Réserve | Décision et pièce attendue | Opération débloquée et limite |
+|---|---|---|
+| R06 | Confirmer le forfait Workers Free et la marge par relevé daté masqué. Faire confirmer les deux groupes et trois profils par le dépositaire. | Vérification effective avant décision séparée NH-DO-01. Ni accès réel ni création de namespace sur ce seul relevé. |
+| R06 pédagogique | Visa écrit de Hamza Sharīf Deen sur le corpus exact. | Diffusion des neuf leçons et 44 questions seulement après visa. |
+| R05 | Valider l’hôte admissible et les actes de campagne. Le témoin déjà désigné signe son propre constat sur les preuves externes. | Recette fictive sous réserve de l’isolement, de la gratuité et de la purge de tous les canaux à 168 h maximum. Aucune transaction réelle. |
+| R01–R02 | Approuver par matrice datée le périmètre des dossiers, l’accès aux originaux, les durées et la séparation des fonctions. | Qualification du stockage institutionnel après vérification technique. Pas de modification automatique des droits. |
+| R03 | Mandater le professionnel et consigner son avis sur régime, imputations, annexes et fiscalité. | Relecture des états comparatifs. Clôture et facturation restent réservées. |
+| R04 | Désigner le gardien de la clé et le poste de confiance par acte interne. | Signature hors Cloud puis contrôle des mises à jour sans partager la clé. |
+| R07 | Faire viser les décisions et originaux soumis à signature par les responsables compétents. | Exécution des actes concernés dans le périmètre du mandat. |
+
+Les contrôles techniques, développements et publications Web en staging restent à la charge de Codex. Aucun identifiant, secret ou document nominatif dans le dépôt.
