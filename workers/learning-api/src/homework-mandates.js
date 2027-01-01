@@ -1,3 +1,4 @@
+import {trialWindow} from "./homework-window.js";
 // No route. The host supplies approved test-only identity links, never client input.
 import {decodeFields,resolveLearningEnrollment} from './learning-resource-resolver.js';
 import {validateLearningAssignmentRecord} from './learning-schema.js';
@@ -49,7 +50,7 @@ export function readHomeworkMandates(store,approvedLinks,clock=Date.now){
   return result;
  };
 }
-export function stagingHomework(config,namespace,approvedLinks){
+export function stagingHomework(config,namespace,approvedLinks,{links,start,end}){
  requireAccess(typeof approvedLinks==="function");
- return prepareHomework(config,namespace,readHomeworkMandates(createFirestoreRestClient(config),approvedLinks));
+ return prepareHomework(config,namespace,readHomeworkMandates(createFirestoreRestClient(config),approvedLinks),trialWindow(namespace,links,start,end));
 }
