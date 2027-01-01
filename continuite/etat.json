@@ -19,8 +19,20 @@
     "rollback": "5ba77fa2-0e09-40a8-ae5f-5b69c63d09e7",
     "traffic_percent": 100
   },
-  "pending": null,
-  "next": "R03 · justification des soldes SMT et SN. R05 · preuves externes. R06 · relier le filtre privé au consentement de confiance. R01/R02 · attestation et conservation institutionnelle. NH-DO-01 et C8-TX-01 fermés.",
+  "pending": {
+    "version": 158,
+    "sha": "88f290a8284acf28f9938d72c89939e5b5941931",
+    "checks": [
+      53170922660,
+      53170922652,
+      53170922666
+    ],
+    "artifact": 18414036750,
+    "digest": "d79a52adefc939b2f8aa0b48afdbe97c6672e123f24b5fe690b8e10c419de054",
+    "pr": 439,
+    "durable_object_activation_authorized": false
+  },
+  "next": "Consigner la réception Web V158. Le service Durable Object reste non lié.",
   "cost_ceiling_fcfa": 0,
   "source": "qualification/REPRISE.md",
   "open_points": [
