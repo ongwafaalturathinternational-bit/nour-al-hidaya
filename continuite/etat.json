@@ -19,8 +19,20 @@
     "rollback": "e1145f7e-a67b-48db-aa91-4f1d10b35204",
     "traffic_percent": 100
   },
-  "pending": null,
-  "next": "Ventilation SN. NH-DO-01 reste conditionné au forfait, aux attestations, aux limites et à la décision.",
+  "pending": {
+    "version": 139,
+    "sha": "ab5a3de30eec008ed1c095f83798bee1baa38a76",
+    "checks": [
+      53099529891,
+      53099529895,
+      53099529905
+    ],
+    "artifact": 18385219191,
+    "digest": "a89bd9a2b915e933f4cf2b9e21c0354b14d8a99c320b8c79e73aefdf3d9c20e2",
+    "pr": 418,
+    "durable_object_activation_authorized": false
+  },
+  "next": "Consigner la réception Web V139. Le service Durable Object reste non lié.",
   "cost_ceiling_fcfa": 0,
   "source": "qualification/REPRISE.md",
   "open_points": [

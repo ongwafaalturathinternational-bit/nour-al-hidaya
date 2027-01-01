@@ -368,3 +368,5 @@ PR #417 · 6f39183cdb3d35ecfd41d78aa591678653a959fe · Worker d306d20c-f452-4bf4
 
 Suite — Ventilation SN. NH-DO-01 reste conditionné au forfait, aux attestations, aux limites et à la décision.
 V138 reçue à 100 % · 53077652609
+
+V139 · #418 · ab5a3de30eec008ed1c095f83798bee1baa38a76 · CI [53099529891, 53099529895, 53099529905]. Paquet 18385219191 · SHA-256 a89bd9a2b915e933f4cf2b9e21c0354b14d8a99c320b8c79e73aefdf3d9c20e2.
