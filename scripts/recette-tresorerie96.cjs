@@ -383,6 +383,22 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   }),true);
   console.log("OK échéance, lettrage, dotation, écart et synthèse sans tiers");return;
  }
+ if(process.argv.includes("--fractions")){
+  await page.click("#bookPanel summary");await page.selectOption("#bookYear","2025");
+  assert.deepEqual(await page.evaluate(()=>{
+   const pay=(id,amount,projectId="P",counterparty="T")=>({kind:"Recette",base:id,ref:"Recette · "+id,source:{id,type:"recette",status:"validee",date:"2025-03-02",projectId,counterparty,amount,evidenceRef:"SHA256:"+id.repeat(64)}});
+   const book={matched:[],journal:[pay("a",40),pay("b",60),pay("c",61),pay("d",10,"Q"),pay("e",10,"P","W")]};
+   const link=(id,amount)=>({id,amount,ref:"Recette · "+id,hash:id.repeat(64)});
+   const a={id:"PC",name:"test",cost:200,residual:0,buy:"2024-01-01",start:"2024-01-01",life:24,exit:"2025-03-01",price:100,proof:"PV",saleDue:"2025-04-01",sales:[link("a",40)]};
+   const read=()=>exitReconciliation(a,[a],book);
+   const partial=read();a.sales.push(link("b",60));
+   const restored=restoreBook({assets:[a],choices:[],commitments:[],items:[]},"2025","2025-12-31",new Map())[1].assets[0];
+   const settled=read();book.journal[0].source.amount=30;
+   let blocked=0;for(const sales of [[link("a",40),link("a",40)],[link("a",40),link("c",61)]])try{saleLinks({...a,sales})}catch{blocked++}
+   return [partial.remaining,partial.choices.map(p=>p.source.id),settled.remaining,restored.sales.length,restored.saleDue,read().valid,blocked];
+  }),[60,["b"],0,2,"2025-04-01",false,2]);
+  console.log("Cessions · fractions, solde, échéance, contrôle des liens et reprise OK");return;
+ }
  if(process.argv.includes("--sale-links")){
   await page.click("#bookPanel summary");await page.selectOption("#bookYear","2025");
   assert.deepEqual(await page.evaluate(()=>{
