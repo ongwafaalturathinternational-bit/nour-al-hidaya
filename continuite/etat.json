@@ -21,8 +21,22 @@
     "traffic_percent": 100,
     "deployment_id": "2240d745-ebb9-4937-98ad-4aea89ff1f65"
   },
-  "pending": null,
-  "next": "R06 · lecteur de mandats approuvé, reprise chiffrée après fermeture et dossier de décision ACTIVATION-NOUR. Aucun DO activé.",
+  "pending": {
+    "version": 138,
+    "sha": "6f39183cdb3d35ecfd41d78aa591678653a959fe",
+    "checks": [
+      53077371823,
+      53077371819,
+      53077371805,
+      53077372135,
+      53077371814
+    ],
+    "artifact": 18376795649,
+    "digest": "95c31a6b06d3adf30acede443f053b9129d84abffd4760c3dba2d159e5c04ceb",
+    "pr": 417,
+    "durable_object_activation_authorized": false
+  },
+  "next": "Consigner la réception Web V138. Le service Durable Object reste non lié.",
   "cost_ceiling_fcfa": 0,
   "source": "qualification/REPRISE.md",
   "open_points": [
