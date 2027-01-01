@@ -70,3 +70,7 @@ Le forfait et la marge de quotas sont à relever à la date de l’essai dans Wo
 
 ## Préparation des consignes après V143
 Pour modifier la consigne locale, la restaurer, modifier le texte et confirmer son remplacement chiffré. Toute tentative de remplacer un envoi en attente ou une révision concurrente est refusée. La révision reprend une durée locale de 24 heures. La transformation explicite de la dernière révision en commande conserve son nouvel identifiant lors d’une reprise. Elle a été testée avec un transport fictif. Aucun service distant n’est activé par cette évolution.
+
+### Préparation V151 · copies et corrections
+PR #432. Le panneau de remise conserve sur demande le seul texte dans IndexedDB chiffré, séparé de la commande d’envoi. L’origine, le titulaire, le rôle, le mandat, le devoir, son état et la consigne déterminent la sauvegarde lisible. Une restauration exige de recocher le consentement ou de saisir à nouveau la note. L’expiration à 24 h interdit la lecture. L’effacement physique au prochain accès au même contexte ne garantit pas une purge si le contexte disparaît. Prévoir une politique de nettoyage applicable aux appareils avant exploitation.
+Chromium isolé, scripts/recette-nour151.cjs. Aucun envoi, mandat différent refusé, remplacement par révision. Les commandes de brouillon n’apparaissent que sur une remise ou une correction autorisée. NH-DO-01 reste fermé. Aucun visa de contenu.

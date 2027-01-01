@@ -200,3 +200,6 @@ Suite — R05 · Relier les réponses des campagnes aux pièces justificatives.
 PR #431 · 56a9889debc19e6f70d565cd0cda933ef78de2ad · Worker 67dd678d-7793-461b-bb43-1634fcdaeac7 · retour 664b556a-b065-4ec1-9d26-7aec515caea2. Sondes 401/404. R05 et R07 · Historique des réponses, déclaration de clôture et rattachement des empreintes par lot. Mandat terrain et décision indépendante à confirmer.
 
 Suite — R06 · Préparer la reprise privée des copies et des corrections sous mandat, sans activation distante.
+
+### R01, R02 et R07 · file de corrections du préparateur
+Commit b0a605e. Sur le registre SQLite isolé, corrections(session,key,cursor) retourne la révision courante, les seuls constats du préparateur sur ses propres révisions, l’état et la possibilité de répondre par respond. Pagination par vingt, rejet après changement de tête. Aucune pièce originale. Le contrôle indépendant reste seul habilité à lever une observation. Qualification ciblée corrections151.test.mjs réussie. Reste le raccordement du poste de travail au service après validation des mandats, des attestations et de la conservation. Aucune écoute distante.
