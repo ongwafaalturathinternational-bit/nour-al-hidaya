@@ -19,8 +19,20 @@
     "rollback": "d306d20c-f452-4bf4-a072-2700ffe63d4d",
     "traffic_percent": 100
   },
-  "pending": null,
-  "next": "NH-DO-01 · configurer les liens fictifs approuvés hors dépôt, vérifier forfait, quotas, attestation, rétention et retour arrière avant soumission. R05 · documenter les canaux externes avec le témoin désigné.",
+  "pending": {
+    "version": 140,
+    "sha": "958b1249ff63e54e660f700c11a2d74f480db860",
+    "checks": [
+      53100981058,
+      53100980991,
+      53100980984
+    ],
+    "artifact": 18386266405,
+    "digest": "396ed9becc7ea3a024338766ee99fd1a51301d09a06081259a85d18c7b015475",
+    "pr": 420,
+    "durable_object_activation_authorized": false
+  },
+  "next": "Consigner la réception Web V140. Le service Durable Object reste non lié.",
   "cost_ceiling_fcfa": 0,
   "source": "qualification/REPRISE.md",
   "open_points": [
