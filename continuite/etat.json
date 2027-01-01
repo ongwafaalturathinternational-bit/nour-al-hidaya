@@ -19,8 +19,20 @@
     "rollback": "e85388e3-f612-49c2-a2e2-175eda65ab73",
     "traffic_percent": 100
   },
-  "pending": null,
-  "next": "R05 · Relier responsables terrain et suivi des écarts aux lots. R03 · Paiements fractionnés de cessions. R01 · Raccorder la consultation des observations au stockage de recette autorisé.",
+  "pending": {
+    "version": 145,
+    "sha": "0ba8d6f3f1fdc2c1e3b91d6690c77ba7e0b4a373",
+    "checks": [
+      53104260173,
+      53104260195,
+      53104260089
+    ],
+    "artifact": 18387920499,
+    "digest": "79780534451d2016825992da0e67f9e3160e292aa50692a4644a2d6ffa3b9655",
+    "pr": 426,
+    "durable_object_activation_authorized": false
+  },
+  "next": "Consigner la réception Web V145. Le service Durable Object reste non lié.",
   "cost_ceiling_fcfa": 0,
   "source": "qualification/REPRISE.md",
   "open_points": [

@@ -422,3 +422,5 @@ PR #425 · 545a5ed4ce34a6c5f23eea642ac0c776aa99e365 · Worker cc4e627e-c6d9-4dff
 
 Suite — R05 · Relier responsables terrain et suivi des écarts aux lots. R03 · Paiements fractionnés de cessions. R01 · Raccorder la consultation des observations au stockage de recette autorisé.
 V144 reçue à 100 % · 53103137080
+
+V145 · #426 · 0ba8d6f3f1fdc2c1e3b91d6690c77ba7e0b4a373 · CI [53104260173, 53104260195, 53104260089]. Paquet 18387920499 · SHA-256 79780534451d2016825992da0e67f9e3160e292aa50692a4644a2d6ffa3b9655.
