@@ -19,8 +19,21 @@
     "rollback": "e266a527-cdd1-4ce2-bd32-33f5980e1109",
     "traffic_percent": 100
   },
-  "pending": null,
-  "next": "R03 · reports justifiés entre exercices. R05 · constat externe. R06 · sources approuvées et quotas. R01 R02 · décision de conservation et hôte attesté. NH-DO-01 et C8-TX-01 fermés.",
+  "pending": {
+    "version": 159,
+    "sha": "0d3daabf677c2d236ee1b3db503545a277427297",
+    "checks": [
+      53205438815,
+      53205438853,
+      53205438791,
+      53205438830
+    ],
+    "artifact": 18428210859,
+    "digest": "5fde8fb6c7f68bb2a7db781e57e5e0473fcd426e1bb999d43007f95678e16815",
+    "pr": 440,
+    "durable_object_activation_authorized": false
+  },
+  "next": "Consigner la réception Web V159. Le service Durable Object reste non lié.",
   "cost_ceiling_fcfa": 0,
   "source": "qualification/REPRISE.md",
   "open_points": [

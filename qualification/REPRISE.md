@@ -540,3 +540,5 @@ PR #439 · 88f290a8284acf28f9938d72c89939e5b5941931 · Worker 39a2875a-935c-4aa5
 
 Suite — R03 · reports justifiés entre exercices. R05 · constat externe. R06 · sources approuvées et quotas. R01 R02 · décision de conservation et hôte attesté. NH-DO-01 et C8-TX-01 fermés.
 V158 reçue à 100 % · 53171179041
+
+V159 · #440 · 0d3daabf677c2d236ee1b3db503545a277427297 · CI [53205438815, 53205438853, 53205438791, 53205438830]. Paquet 18428210859 · SHA-256 5fde8fb6c7f68bb2a7db781e57e5e0473fcd426e1bb999d43007f95678e16815.
