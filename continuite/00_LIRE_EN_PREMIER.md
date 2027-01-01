@@ -72,3 +72,4 @@ PR #422 · ea2cc65dce9323a15ea698c7e409ac07ce145711 · Worker 592bc211-5d47-40a0
 Suite — R05 · relier les affectations de terrain aux lots. R03 · pièces des cessions et règlements des tiers. R06 · prérequis d’attestation sur comptes fictifs et décision distincte.
 
 Base Web codex/annexe141. Conserver séparément codex/nour-registre140 (PR 421, 6e82f7d1056c67fff4587963dec6158e98310409). Aucun déploiement du candidat serveur. Dossier témoin et prévol Android dans qualification. Les confirmations de deux supports s’arrêtent à V137.
+Sauvegarde chiffrée V141 · 15b9c29db9afa98d3c920eb55083faaec1e22cda
