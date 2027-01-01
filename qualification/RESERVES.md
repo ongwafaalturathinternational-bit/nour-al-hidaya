@@ -170,3 +170,9 @@ L’adaptateur hors routage expose désormais trail(session, key, cursor) au rô
 PR #425 · 545a5ed4ce34a6c5f23eea642ac0c776aa99e365 · Worker cc4e627e-c6d9-4dff-ad86-0e02c84aa5f0 · retour e85388e3-f612-49c2-a2e2-175eda65ab73. Sondes 401/404. R06 · Modification locale chiffrée des consignes avec protection contre les révisions concurrentes. Conversion explicite préparée uniquement hors ligne. Pas de Durable Object lié.
 
 Suite — R05 · Relier responsables terrain et suivi des écarts aux lots. R03 · Paiements fractionnés de cessions. R01 · Raccorder la consultation des observations au stockage de recette autorisé.
+
+### V145 · [Réception à 100 %](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/53104485645)
+
+PR #426 · 0ba8d6f3f1fdc2c1e3b91d6690c77ba7e0b4a373 · Worker e71df965-3a34-498d-a876-fb91984d6b55 · retour cc4e627e-c6d9-4dff-ad86-0e02c84aa5f0. Sondes 401/404. R05 et R07 · Constat terrain des lots avec rapprochement des présences, retours et écarts. Export sans noms et synthèse des constats.
+
+Suite — R03 · Règlements fractionnés, réponses aux observations en recette locale.

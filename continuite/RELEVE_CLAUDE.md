@@ -13,3 +13,5 @@ V142 · Réception 53102705827. R05 et R07 · Planification des bénévoles conf
 V143 · Réception 53102946786. R03 · Lien de cession à la recette validée et imputée avec empreinte unique. Consultation du règlement depuis l’échéance lettrée, vérification de copie locale. Claude reste en veille.
 
 V144 · Réception 53103137080. R06 · Modification locale chiffrée des consignes avec protection contre les révisions concurrentes. Conversion explicite préparée uniquement hors ligne. Pas de Durable Object lié. Claude reste en veille.
+
+V145 · Réception 53104485645. R05 et R07 · Constat terrain des lots avec rapprochement des présences, retours et écarts. Export sans noms et synthèse des constats. Claude reste en veille.

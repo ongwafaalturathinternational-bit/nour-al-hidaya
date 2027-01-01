@@ -424,3 +424,10 @@ Suite — R05 · Relier responsables terrain et suivi des écarts aux lots. R03 
 V144 reçue à 100 % · 53103137080
 
 V145 · #426 · 0ba8d6f3f1fdc2c1e3b91d6690c77ba7e0b4a373 · CI [53104260173, 53104260195, 53104260089]. Paquet 18387920499 · SHA-256 79780534451d2016825992da0e67f9e3160e292aa50692a4644a2d6ffa3b9655.
+
+### V145 · [Réception à 100 %](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/53104485645)
+
+PR #426 · 0ba8d6f3f1fdc2c1e3b91d6690c77ba7e0b4a373 · Worker e71df965-3a34-498d-a876-fb91984d6b55 · retour cc4e627e-c6d9-4dff-ad86-0e02c84aa5f0. Sondes 401/404. R05 et R07 · Constat terrain des lots avec rapprochement des présences, retours et écarts. Export sans noms et synthèse des constats.
+
+Suite — R03 · Règlements fractionnés, réponses aux observations en recette locale.
+V145 reçue à 100 % · 53104485645

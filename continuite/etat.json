@@ -11,28 +11,16 @@
   ],
   "coordination": "Coordination générale ChatGPT",
   "last_recorded_receipt": {
-    "version": 144,
-    "pr": 425,
-    "run": 53103137080,
-    "sha": "545a5ed4ce34a6c5f23eea642ac0c776aa99e365",
-    "worker_version": "cc4e627e-c6d9-4dff-ad86-0e02c84aa5f0",
-    "rollback": "e85388e3-f612-49c2-a2e2-175eda65ab73",
+    "version": 145,
+    "pr": 426,
+    "run": 53104485645,
+    "sha": "0ba8d6f3f1fdc2c1e3b91d6690c77ba7e0b4a373",
+    "worker_version": "e71df965-3a34-498d-a876-fb91984d6b55",
+    "rollback": "cc4e627e-c6d9-4dff-ad86-0e02c84aa5f0",
     "traffic_percent": 100
   },
-  "pending": {
-    "version": 145,
-    "sha": "0ba8d6f3f1fdc2c1e3b91d6690c77ba7e0b4a373",
-    "checks": [
-      53104260173,
-      53104260195,
-      53104260089
-    ],
-    "artifact": 18387920499,
-    "digest": "79780534451d2016825992da0e67f9e3160e292aa50692a4644a2d6ffa3b9655",
-    "pr": 426,
-    "durable_object_activation_authorized": false
-  },
-  "next": "Consigner la réception Web V145. Le service Durable Object reste non lié.",
+  "pending": null,
+  "next": "R03 · Règlements fractionnés, réponses aux observations en recette locale.",
   "cost_ceiling_fcfa": 0,
   "source": "qualification/REPRISE.md",
   "open_points": [
@@ -51,12 +39,12 @@
     "objets_git": 7
   },
   "previous_receipt": {
-    "version": 143,
-    "pr": 424,
-    "run": 53102946786,
-    "sha": "de46699a31b6c5010f9c25faf54cce553a428ff2",
-    "worker_version": "e85388e3-f612-49c2-a2e2-175eda65ab73",
-    "rollback": "46743498-131f-445d-8454-7f6a232b0e68",
+    "version": 144,
+    "pr": 425,
+    "run": 53103137080,
+    "sha": "545a5ed4ce34a6c5f23eea642ac0c776aa99e365",
+    "worker_version": "cc4e627e-c6d9-4dff-ad86-0e02c84aa5f0",
+    "rollback": "e85388e3-f612-49c2-a2e2-175eda65ab73",
     "traffic_percent": 100
   },
   "v137_package": {
@@ -186,12 +174,25 @@
     "pr": 425,
     "durable_object_activation_authorized": false
   },
-  "web_branch": "codex/consigne144",
+  "web_branch": "codex/terrain145",
   "technical_checks": {
     "R01": "qualification/historique144.test.mjs",
     "R05": "tests/lot142.test.mjs",
     "R03": "scripts/recette-tresorerie96.cjs --sale-links",
     "R06": "scripts/nour-reprise138.cjs --revision"
   },
-  "archive_github_144": "54653ab318f299ca5c924556c385bdd0cba1f7a6"
+  "archive_github_144": "54653ab318f299ca5c924556c385bdd0cba1f7a6",
+  "v145_package": {
+    "version": 145,
+    "sha": "0ba8d6f3f1fdc2c1e3b91d6690c77ba7e0b4a373",
+    "checks": [
+      53104260173,
+      53104260195,
+      53104260089
+    ],
+    "artifact": 18387920499,
+    "digest": "79780534451d2016825992da0e67f9e3160e292aa50692a4644a2d6ffa3b9655",
+    "pr": 426,
+    "durable_object_activation_authorized": false
+  }
 }
