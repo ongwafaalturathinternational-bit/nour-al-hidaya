@@ -302,5 +302,6 @@
     "digest": "c74b8ad738e1cf4a0f2a9f44fe6362a62fd6472b9f4e77b648ad3841cc284459",
     "pr": 433,
     "durable_object_activation_authorized": false
-  }
+  },
+  "archive_github_152": "1d936e625ee7c152d47e6bf3148880df3acd4dae"
 }
