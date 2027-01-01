@@ -25,11 +25,22 @@ test("V150 · Pièce limitée au dernier suivi du constat, doublons et réouvert
  const state=(...more)=>gapEvidence([lot,h,...more])[0];
  assert.equal(state().documented,false);
  assert.equal(state(p).documented,true);
- assert.match(findings([lot,h,p]),/unique .*1 \/ 0$/);
+ assert.match(findings([lot,h,p]),/unique .*1 \/ 0 · Avis distincts .* 0$/);
  assert.equal(state({...p,date:"2027-01-01"}).documented,false);
  assert.equal(state({...p,objective:"autre constat"}).documented,false);
  assert.equal(state(p,{...p,code:"PREUVE-"+"B".repeat(20)}).documented,false);
  const again=state(p,follow("2027-01-04",0));
  assert.equal(again.documented,false);assert.equal(again.history.length,2);
  assert.equal(state(p,follow("2027-01-04",1)).documented,false);
+});
+test("V152 · avis indépendant lié au constat et à sa preuve, invalidé après réouverture",()=>{
+ const {gapReviews,proofKey}=runInNewContext(cut("  const campaignEntry","  function campaignSummary")+";({gapReviews,proofKey})",{ui:x=>x});
+ const l={...lot,createdBy:"terrain"},h=follow("2027-01-03",1,{createdBy:"a"});
+ const p={...h,createdBy:"b",code:"PREUVE-"+l.code.slice(8),objective:proofKey(l,h),source:"SHA256 "+"c".repeat(64)};
+ const r={...p,code:"AVIS-"+l.code.slice(8),createdBy:"c",source:"REF TEST",objective:gapReviews([l,h,p])[0].cases[0].objective};
+ const n=(v,...more)=>gapReviews([l,h,p,v,...more])[0].cases[0]?.history.length||0;
+ assert.equal(n(r),1);
+ for(const createdBy of ["terrain","a","b",null])assert.equal(n({...r,createdBy}),0);
+ assert.equal(n({...r,objective:"autre"}),0);
+ assert.equal(n(r,follow("2027-01-04",0)),0);
 });

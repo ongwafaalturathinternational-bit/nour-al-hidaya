@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
 import {command,fixture} from "./campaign-memory-fixtures.mjs";
 import {createCampaignReceipt} from "../workers/field-api/src/campaign-receipt.mjs";
-import {campaignSources} from "../workers/field-api/src/campaign-staging-store.mjs";
+import {campaignSources,inspectCampaignReview} from "../workers/field-api/src/campaign-staging-store.mjs";
 import {campaignAuthority} from "../workers/field-api/src/campaign-service.mjs";
 
 process.env.FIRESTORE_EMULATOR_HOST="127.0.0.1:9999";
@@ -131,4 +131,31 @@ test("Ramadan et Tabaski • deux dossiers distincts, refus des croisements et d
   assert.equal(f.commits(),2);
   for(const collection of ["fieldStockLots","fieldPurchaseReceipts","fieldReceiptDigests"])
     assert.equal([...records.keys()].filter(k=>k.startsWith(collection+"/")).length,2);
+});
+test("V152 · mandat et acte par lot, séparation et retrait sans validation",async()=>{
+ const {data}=registers(),root="projects/"+projectId,key="A".repeat(20);
+ data.get(root).status="en_cours";
+ const scopes=["campaign.report"],lotCode="DOSSIER-"+key;
+ for(const uid of [actorUid,"OTHER"]){
+  data.set(root+"/campaignMandates/"+uid,{...data.get(path),actorUid:uid,mandateId:uid,actions:["report"],lots:[lotCode]});
+  data.set("staffAccess/"+uid,{...data.get("staffAccess/"+actorUid),scopes});
+  data.set("governanceMandates/"+uid,{...data.get(mandate),holderUid:uid,scopes});
+ }
+ const date="2026-12-21",source="SHA256 "+"a".repeat(64),hash="SHA256 "+"b".repeat(64);
+ const objective=[lotCode,date,source,"SUIVI-"+key,date].join(" / ");
+ const [lotId,replyId,proofId,reviewId]=["DOSSIER","SUIVI","PREUVE","AVIS"].map((k,i)=>{
+  const code=k+"-"+key,id=date+"_"+code;
+  data.set(root+"/milestones/"+id,{code,date,source:[source,source,hash,"REF PV"][i],objective:i===3?objective+" / "+date+" / "+hash:objective,
+    target:1,actual:i?1:0,createdBy:i===3?"OTHER":actorUid,createdAt:{toMillis:clock},response:"Action"});
+  return id;
+ });
+ const check=()=>inspectCampaignReview({read:async k=>data.get(k),projectId,clock,lotId,replyId,proofId,reviewId,
+   ...campaignSources({clock,originals:{get:async()=>null}})});
+ assert.deepEqual(await check(),{mandates:true,institutional:false});
+ const grant=data.get(path);
+ for(const change of [{lots:[]},{revoked:true},{endsAt:clock()},{startsAt:clock()+1}]){
+  data.set(path,{...grant,...change});assert.equal((await check()).mandates,false);
+ }
+ data.set(path,grant);data.get(root+"/milestones/"+reviewId).createdBy=actorUid;
+ assert.equal((await check()).mandates,false);
 });
