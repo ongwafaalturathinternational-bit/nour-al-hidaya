@@ -19,8 +19,22 @@
     "rollback": "664b556a-b065-4ec1-9d26-7aec515caea2",
     "traffic_percent": 100
   },
-  "pending": null,
-  "next": "R06 · Préparer la reprise privée des copies et des corrections sous mandat, sans activation distante.",
+  "pending": {
+    "version": 151,
+    "sha": "dee6b22813c5ef0fee5f1c4d2b2e6e02414787de",
+    "checks": [
+      53135270507,
+      53135270530,
+      53135270488,
+      53135270634,
+      53135270493
+    ],
+    "artifact": 18399991787,
+    "digest": "2826b13093e12e5ea5e8d5f965bbd94881784541637e653c2caafcddbe4279f3",
+    "pr": 432,
+    "durable_object_activation_authorized": false
+  },
+  "next": "Consigner la réception Web V151. Le service Durable Object reste non lié.",
   "cost_ceiling_fcfa": 0,
   "source": "qualification/REPRISE.md",
   "open_points": [
