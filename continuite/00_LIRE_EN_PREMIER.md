@@ -63,3 +63,4 @@ Sauvegarde chiffrée V139 · 1c448da46d3d53d84863df02b3bdbe55ae1de3e5
 PR #420 · 958b1249ff63e54e660f700c11a2d74f480db860 · Worker 1a3a928a-fcff-465f-81e1-ffcec66b812f · retour 57bc4495-ba4b-4255-9b63-f699252401ff. Sondes 401/404. R05 et R07 · Bilan par lot, quantités reconstituées au constat, réserves par motif, suivi des retours et réemploi des pièces. Aucune transaction.
 
 Suite — Annexes SN et rapprochement avec le journal. R06 lecteur privé en PR 421, sans activation.
+Sauvegarde chiffrée V140 · 310c6575819b98103504e0cbfa6f43a8ebee6090
