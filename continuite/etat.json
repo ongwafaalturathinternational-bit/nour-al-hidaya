@@ -19,8 +19,20 @@
     "rollback": "592bc211-5d47-40a0-b07f-a2d43efc260f",
     "traffic_percent": 100
   },
-  "pending": null,
-  "next": "R03 · Justifier les cessions et les règlements des tiers.",
+  "pending": {
+    "version": 143,
+    "sha": "de46699a31b6c5010f9c25faf54cce553a428ff2",
+    "checks": [
+      53102728139,
+      53102728157,
+      53102728196
+    ],
+    "artifact": 18386832963,
+    "digest": "9404bcc2ac275f6f63c6141d89906f119f04a4bd8c2871a077116861f4e5f8d5",
+    "pr": 424,
+    "durable_object_activation_authorized": false
+  },
+  "next": "Consigner la réception Web V143. Le service Durable Object reste non lié.",
   "cost_ceiling_fcfa": 0,
   "source": "qualification/REPRISE.md",
   "open_points": [
