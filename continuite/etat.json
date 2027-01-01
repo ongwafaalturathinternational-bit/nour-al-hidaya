@@ -19,8 +19,20 @@
     "rollback": "7010ab40-c3f6-4640-81b2-f61601218f95",
     "traffic_percent": 100
   },
-  "pending": null,
-  "next": "R05 · Relier les réponses des campagnes aux pièces justificatives.",
+  "pending": {
+    "version": 150,
+    "sha": "56a9889debc19e6f70d565cd0cda933ef78de2ad",
+    "checks": [
+      53134857428,
+      53134857357,
+      53134857370
+    ],
+    "artifact": 18398334860,
+    "digest": "8a2717171efc50c81d61fa11dd25b702a77bac7cb56adef4e8d1ccb5600fcd39",
+    "pr": 431,
+    "durable_object_activation_authorized": false
+  },
+  "next": "Consigner la réception Web V150. Le service Durable Object reste non lié.",
   "cost_ceiling_fcfa": 0,
   "source": "qualification/REPRISE.md",
   "open_points": [

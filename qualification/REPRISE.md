@@ -458,3 +458,5 @@ PR #430 · 3244909069c21bbe107edec154e0ee869259f8f4 · Worker 664b556a-b065-4ec1
 
 Suite — R05 · Relier les réponses des campagnes aux pièces justificatives.
 V149 reçue à 100 % · 53134785326
+
+V150 · #431 · 56a9889debc19e6f70d565cd0cda933ef78de2ad · CI [53134857428, 53134857357, 53134857370]. Paquet 18398334860 · SHA-256 8a2717171efc50c81d61fa11dd25b702a77bac7cb56adef4e8d1ccb5600fcd39.
