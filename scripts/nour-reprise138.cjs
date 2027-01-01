@@ -25,6 +25,30 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
  const phrase="exemple local fictif";
  await p.locator("textarea").fill("Consigne privée");await p.locator("input").fill(phrase);await p.getByText("Conserver la consigne chiffrée").click();
  await p.getByText("Consigne chiffrée sur cet appareil.").waitFor();
+ if(process.argv.includes("--history")){
+  const result=await p.evaluate(async phrase=>{
+   const {homeworkVault}=await import("/wat-nour-office-queue.mjs");
+   const v=await homeworkVault("F",{role:"formateur",lesson:"1",enrollment:"I",group:"G"},()=>true);
+   const start=Date.now();let i=0;
+   for(const consigne of ["Deux","Trois","Quatre"]){
+    const before=await v.restore(phrase);i++;Date.now=()=>start+i*3600000;
+    await v.save({op:"draft",cle:crypto.randomUUID(),consigne},phrase,before.cle);
+   }
+   const prior=await v.restore(phrase,2);
+   const last=await v.restore(phrase);
+   let blocked=0;
+   try{await v.restore(phrase,3)}catch{blocked++}
+   Date.now=()=>start+25*3600000;
+   try{await v.restore(phrase,2)}catch{blocked++}
+   return [last.consigne,prior.consigne,last.cle===prior.cle,(await v.restore(phrase,1)).consigne,blocked];
+  },phrase);
+  assert.deepEqual(result,["Quatre","Deux",true,"Trois",2]);
+  await p.close();p=await init();
+  await p.locator("select").selectOption("1");await p.locator("input").fill(phrase);
+  await p.getByText("Restaurer la consigne").click();
+  await p.waitForFunction(()=>document.querySelector("textarea").value==="Trois");
+  console.log("Historique formateur · plafond, échéances distinctes, relecture après fermeture OK");return;
+ }
  if(process.argv.includes("--revision")){
   p.on("dialog",d=>d.accept());
   await p.locator("textarea").fill("Nouvelle consigne");
