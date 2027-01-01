@@ -19,8 +19,20 @@
     "rollback": "57bc4495-ba4b-4255-9b63-f699252401ff",
     "traffic_percent": 100
   },
-  "pending": null,
-  "next": "Annexes SN et rapprochement avec le journal. R06 lecteur privé en PR 421, sans activation.",
+  "pending": {
+    "version": 141,
+    "sha": "ea2cc65dce9323a15ea698c7e409ac07ce145711",
+    "checks": [
+      53101343106,
+      53101343060,
+      53101343095
+    ],
+    "artifact": 18385707965,
+    "digest": "aefd4d18ef4d3cab0f83187d54048a19ed2cd3d8341d7f8fa1eb7beedf14477f",
+    "pr": 422,
+    "durable_object_activation_authorized": false
+  },
+  "next": "Consigner la réception Web V141. Le service Durable Object reste non lié.",
   "cost_ceiling_fcfa": 0,
   "source": "qualification/REPRISE.md",
   "open_points": [

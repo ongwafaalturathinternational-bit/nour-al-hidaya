@@ -386,3 +386,5 @@ PR #420 · 958b1249ff63e54e660f700c11a2d74f480db860 · Worker 1a3a928a-fcff-465f
 
 Suite — Annexes SN et rapprochement avec le journal. R06 lecteur privé en PR 421, sans activation.
 V140 reçue à 100 % · 53101201495
+
+V141 · #422 · ea2cc65dce9323a15ea698c7e409ac07ce145711 · CI [53101343106, 53101343060, 53101343095]. Paquet 18385707965 · SHA-256 aefd4d18ef4d3cab0f83187d54048a19ed2cd3d8341d7f8fa1eb7beedf14477f.
