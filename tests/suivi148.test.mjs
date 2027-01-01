@@ -18,3 +18,18 @@ test("Un suivi antérieur ou d’une autre source ne clôt pas l’écart",()=>{
   assert.equal(state(follow("2027-01-03",1,{source:"SHA256 "+"b".repeat(64)})),"unassigned");
   assert.equal(gapFollowups([{...lot,actual:1}]).length,0);
 });
+test("V150 · Pièce limitée au dernier suivi du constat, doublons et réouverture",()=>{
+ const {gapEvidence,proofKey,findings}=runInNewContext(cut("  const campaignEntry","  function campaignSummary")+";({gapEvidence,proofKey,findings})",{ui:x=>x});
+ const h=follow("2027-01-03",1);
+ const p={code:"PREUVE-"+lot.code.slice(8),objective:proofKey(lot,h),source:"SHA256 "+"b".repeat(64),response:"PV interne",date:h.date,target:1,actual:1};
+ const state=(...more)=>gapEvidence([lot,h,...more])[0];
+ assert.equal(state().documented,false);
+ assert.equal(state(p).documented,true);
+ assert.match(findings([lot,h,p]),/unique .*1 \/ 0$/);
+ assert.equal(state({...p,date:"2027-01-01"}).documented,false);
+ assert.equal(state({...p,objective:"autre constat"}).documented,false);
+ assert.equal(state(p,{...p,code:"PREUVE-"+"B".repeat(20)}).documented,false);
+ const again=state(p,follow("2027-01-04",0));
+ assert.equal(again.documented,false);assert.equal(again.history.length,2);
+ assert.equal(state(p,follow("2027-01-04",1)).documented,false);
+});
