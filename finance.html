@@ -1832,9 +1832,59 @@ function snAccounts(book,cash){
   const fixed=bank?(amount>0?"BW":"DW"):null;
   const pattern=performance?(/^6/.test(a.id)?/^T[A-L]$/:/^7/.test(a.id)?/^R/:/^T[MN]$/):/^[ABCD]/;
   const options=bank||a.review?[]:Object.keys(snLabels).filter(k=>!snTotals[k]&&pattern.test(k));
-  rows.push({key,label:b.label,amount,options,fixed,debit,credit});
+  rows.push({key,label:b.label,amount,options,fixed,debit,credit,balance:b});
  }
  return rows;
+}
+function snWorkingNotes(x){
+ const movements=[],proofs=[],funds=[];
+ for(const r of x.rows){
+  const b=r.balance;
+  if(!b||!Array.isArray(b.lines))continue;
+  const selected=r.fixed||x.mapping.get(r.key);
+  const mixed=Array.isArray(selected);
+  const keys=mixed?[...new Set(selected.map(v=>v[0]))]:[selected||"Non affecté"];
+  const label=keys.join(" / ");
+  const check=n=>{if(!Number.isSafeInteger(n))throw Error("Annexe hors limite.");return n};
+  const delta=check(check(check(b.prior+b.debit)-b.credit)-b.net);
+  movements.push([r.label,label,b.prior,b.debit,b.credit,b.net,delta]);
+  const byRef=new Map(),byProject=new Map();
+  for(const line of b.lines){
+   const p=line.piece;
+   for(const ref of new Set([p.ref,p.source?.reference])){
+    if(typeof ref!=="string"||!ref)continue;
+    const k=ref.toUpperCase();
+    if(!byRef.has(k))byRef.set(k,new Set());
+    byRef.get(k).add(line);
+   }
+   if(!keys.some(k=>["CI","CW","CX"].includes(k)))continue;
+   const project=p.source?.projectId||"Projet non précisé";
+   if(!byProject.has(project))byProject.set(project,{dr:0,cr:0,missing:0});
+   const t=byProject.get(project);
+   t.dr=check(t.dr+line.debit);t.cr=check(t.cr+line.credit);
+   if(!p.source?.evidenceRef?.trim())t.missing++;
+  }
+  for(const [id,t] of byProject)funds.push([r.label,label,id,t.dr,t.cr,check(t.cr-t.dr),t.missing,mixed?"Compte mixte · attribution à revoir":"Mouvements du compte"]);
+  if(!mixed)continue;
+  const uses=new Map();
+  for(const [k,n,ref] of selected){
+   const matches=byRef.get(ref.toUpperCase());
+   if(matches?.size!==1){
+    proofs.push([r.label,k,ref,n,"—","—",matches?"Référence ambiguë":"Pièce absente du journal"]);
+    continue;
+   }
+   const [l]=matches;
+   if(!uses.has(l))uses.set(l,[]);
+   uses.get(l).push([k,n,ref]);
+  }
+  for(const [l,parts] of uses){
+   const total=parts.reduce((s,v)=>check(s+v[1]),0),amount=check(l.debit-l.credit);
+   const ok=total===amount&&parts.every(v=>Math.sign(v[1])===Math.sign(amount));
+   for(const [k,n,ref] of parts)proofs.push([r.label,k,ref,n,l.piece.date,l.piece.ref,
+    !ok?"Montant ou sens à revoir":!l.piece.source?.evidenceRef?.trim()?"Justificatif non référencé":"Concordance documentaire à vérifier"]);
+  }
+ }
+ return {movements,proofs,funds};
 }
 function snBreakdown(row,selection){
  if(typeof selection==="string"&&row.options.includes(selection))return [[selection,row.amount,""]];
@@ -1947,6 +1997,10 @@ function snStatementsPanel(root,book,cash,year,state,live,el,table,button){
      return Array.isArray(v)?v.map(([k,n,ref])=>[r.label,n,k,ref]):[[r.label,r.amount,v||"Non affecté",""]];
     });
     csv.push(["Balance",+year-i],...detail);
+    const notes=snWorkingNotes(x),period=" · "+(+year-i);
+    grid("Annexe de travail · variation des soldes figurant dans les états"+period,["Compte","Rubriques","Report","Débit","Crédit","Solde","Écart"],notes.movements);
+    if(notes.proofs.length)grid("Ventilations et journal · rapprochement par compte"+period,["Compte","Rubrique","Code saisi","Montant signé","Date","Pièce","Contrôle"],notes.proofs);
+    if(notes.funds.length)grid("Fonds · mouvements des comptes par projet, hors reports"+period,["Compte","Rubriques","Projet","Débit","Crédit","Variation créditrice","Lignes sans référence","Portée"],notes.funds);
     const mixed=detail.filter(r=>r[3]||["CW","CX","CI"].includes(r[2]));
     if(mixed.length)grid("Justification des ventilations et financements · "+(+year-i),["Compte","Solde signé","Rubrique","Pièce"],mixed);
    }
