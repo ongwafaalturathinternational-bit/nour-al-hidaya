@@ -1,6 +1,6 @@
 // Poste navigateur de recette. L'hôte fournit un transport lié à la session, jamais de rôle dans une requête.
 export function poste(root,mode,port,valid){
- const active=()=>root.isConnected&&valid();
+ const active=()=>root.isConnected&&valid()&&(!port.live||port.live());
  let epoch=0;
  function el(parent,tag,label){
   const n=document.createElement(tag);n.textContent=label;parent.append(n);return n;
@@ -53,6 +53,8 @@ export function poste(root,mode,port,valid){
    el(root,"button","Actualiser").onclick=()=>{if(current())void load()};
   }catch{if(n===epoch)root.replaceChildren(document.createTextNode("Accès ou révision à vérifier."))}
  }
+ const clear=()=>{epoch++;root.replaceChildren();clearInterval(timer)};
+ const timer=setInterval(()=>{if(!active())clear()},1000);
  void load();
- return ()=>{epoch++;root.replaceChildren()};
+ return clear;
 }

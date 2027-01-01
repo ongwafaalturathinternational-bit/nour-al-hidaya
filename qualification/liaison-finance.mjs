@@ -21,9 +21,13 @@ export function liaison(path,providers){
  async function verify(session,key,role,writing){
   const deny=()=>{throw Error("denied")};
   try{
-   if(!Object.hasOwn(rights,role)||!session||!await providers.attest(session.application))deny();
-   const id=await providers.identity(session.identity);
+   const bound=typeof session?.credentials==="function";
+   if(bound&&(session.key!==key||session.role!==role||!session.live()))deny();
+   const titles=bound?await session.credentials():session;
+   if(!Object.hasOwn(rights,role)||!titles||await providers.attest(titles.application)!==true)deny();
+   const id=await providers.identity(titles.identity);
    if(!id?.uid||id.emailVerified!==true||!Number.isSafeInteger(id.claims?.auth_time)||!Number.isSafeInteger(id.claims?.exp))deny();
+   if(bound&&(id.uid!==session.uid||!session.live()))deny();
    const [account,staff]=await Promise.all([providers.account(id.uid),providers.readStaff(id.uid,key)]);
    if(account?.uid!==id.uid||account.disabled!==false||account.emailVerified!==true||
       !Number.isSafeInteger(account.validSince)||id.claims.auth_time<account.validSince||
@@ -31,7 +35,8 @@ export function liaison(path,providers){
       !Number.isSafeInteger(staff.start)||staff.start>Date.now()||!Number.isSafeInteger(staff.stop)||
       !Array.isArray(staff.scopes)||!rights[role].every(r=>staff.scopes.includes(r))||
       role==="control"&&writing&&!staff.scopes.includes("finance.control.observe"))deny();
-   return {uid:id.uid,testOnly:true,verified:true,attested:true,until:Math.min(staff.stop,id.claims.exp*1000)};
+   if(bound&&(!session.live()||staff.role!==role))deny();
+   return {uid:id.uid,testOnly:true,verified:true,attested:true,until:Math.min(staff.stop,id.claims.exp*1000,bound?session.until:Infinity)};
   }catch{deny()}
  }
  return openRegister(path,verify);
