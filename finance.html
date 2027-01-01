@@ -901,6 +901,93 @@ function collectiveReview(book,cash,year){
  }
  return [...rows.values()].map(r=>({...r,startDiff:add(r.prior,-r.opening),endDiff:add(r.net,-r.total)}));
 }
+function bridgeYears(prior,book,cash,year,previous={}){
+ const safe=n=>{if(!Number.isSafeInteger(n))throw Error("Cumul hors limite");return n};
+ const groups=new Map(),result="À imputer · résultat antérieur à affecter";
+ const rubrics=new Map(snAccounts(prior,cash).map(r=>[r.balance,r.fixed||new Map(previous.snMap||[]).get(r.key)]));
+ function bucket(a,closing){
+  const bank=cash.get(a.id)===a;
+  const key=bank?"c/"+a.id:a.review?"r/"+a.label:closing&&/^[678]/.test(a.id)?"r/"+result:"p/"+a.id;
+  if(!groups.has(key))groups.set(key,{key,label:key==="r/"+result?result:"",expected:0,actual:0,parts:[],issues:[]});
+  return groups.get(key);
+ }
+ for(const [a,b] of prior.balances){
+  if(!b.net&&!b.lines.length&&!b.prior)continue;
+  const g=bucket(a,true),selection=rubrics.get(b);
+  g.label=g.label||b.label;
+  const sn=Array.isArray(selection)?[...new Set(selection.map(x=>x[0]))].join(" / "):selection||"—";
+  const smt=cash.get(a.id)===a&&["banque","caisse"].includes(a.type)?"Note 4":"—";
+  g.expected=safe(g.expected+b.net);
+  let total=b.prior;
+  for(const line of b.lines)total=safe(total+safe(line.debit-line.credit));
+  if(total!==b.net)g.issues.push("Journal antérieur discordant");
+  if(b.net&&a.review)g.issues.push("Imputation antérieure à confirmer");
+  if(b.net&&smt==="Note 4"&&cashWorksheet(b).at(-1)[5]!==b.net)g.issues.push("Journal SMT à revoir");
+  g.parts.push({b,sn,smt});
+ }
+ for(const [a,b] of book.balances){
+  if(!b.prior)continue;
+  const g=bucket(a,false);
+  g.label=b.label;g.actual=safe(g.actual+b.prior);
+ }
+ const rows=[...groups.values()];
+ for(const g of rows){
+  g.diff=safe(g.actual-g.expected);
+  if(g.diff)g.issues.push("Écart de report");
+  if(g.key==="r/"+result&&g.actual)g.issues.push("Affectation institutionnelle en attente");
+ }
+ const parties=[];
+ for(const [ref,old] of prior.residuals){
+  const r=book.residuals.get(ref);
+  const payments=r?.history.slice(old.history.length)||[];
+  let paid=0;
+  const refs=[],used=new Set();
+  let issue=!r||r.item.code!==old.item.code||r.first.counterparty!==old.first.counterparty||r.origin.proof!==old.origin.proof;
+  for(const {t,paid:n} of payments){
+   if(used.has(t.id)||!t.date.startsWith(year+"-")||!t.evidenceRef?.trim())issue=true;
+   used.add(t.id);paid=safe(paid+n);refs.push([t.date,t.id,t.evidenceRef||"Sans référence"].join(" · "));
+  }
+  const diff=r?safe(old.remaining-paid-r.remaining):null;
+  parties.push([ref,old.item.code,old.origin.proof,old.remaining,paid,r?.remaining??"—",diff??"—",refs.join(" / "),issue||diff?"À rapprocher":"Concordance arithmétique"]);
+ }
+ return {rows,parties};
+}
+function carryAnnex(root,book,cash,state,year,el,table,button,live){
+ const box=el(root,"details","");el(box,"summary","Justifier les reports · "+(+year-1)+" → "+year);
+ box.ontoggle=()=>{
+  if(!box.open||box.children.length>1||!live())return;
+  if(!state.priorBook){
+   el(box,"p","Comparaison indisponible. Dans la sauvegarde chiffrée, reprenez le dossier de l’exercice précédent. Un solde reconstitué seul ne justifie pas le report.");
+   return;
+  }
+  try{
+   const {rows,parties}=bridgeYears(state.priorBook,book,cash,year,state.previous);
+   const headers=["Destination","Fin N−1","Ouverture N","Écart","Suite"];
+   const detail=["Compte source","SMT","SN","Date","Pièce","Référence","Débit","Crédit","Solde signé"];
+   const csv=[["Rapprochement de travail",year],headers];
+   const data=rows.map(g=>[g.label,g.expected,g.actual,g.diff,[...new Set(g.issues)].join(" / ")||"Concordance arithmétique"]);
+   const write=table(box,headers);data.forEach(r=>write(r));csv.push(...data);
+   el(box,"p",rows.filter(g=>g.diff).length+" écart(s) par destination. Les comptes de gestion sont regroupés sans affectation définitive. Tout ajout manuel à l’ouverture reste à documenter.");
+   if(state.priorBook.exceptions.length)el(box,"p",state.priorBook.exceptions.length+" opération(s) antérieure(s) hors livre. Revoir le registre avant validation.");
+   const sub=el(box,"details","");el(sub,"summary","Retrouver les pièces de l’exercice précédent");
+   const line=table(sub,["Destination",...detail]);csv.push([],["Destination",...detail]);
+   for(const g of rows)for(const {b,smt,sn} of g.parts){
+    const push=values=>{const row=[g.label,b.label,smt,sn,...values];line(row);csv.push(row)};
+    if(b.prior)push(["","Report antérieur","À justifier en N−2","","",b.prior]);
+    for(const l of b.lines){
+     const p=l.piece;push([p.date,p.ref,p.source.evidenceRef||p.source.reference||p.note||"Sans référence",l.debit,l.credit,l.balance]);
+    }
+   }
+   if(parties.length&&canProjectsRead){
+    const h=["Tiers · dossier","Compte","Origine","Reste N−1","Réglé N","Reste N","Écart","Pièces N","Contrôle"];
+    const emit=table(box,h);parties.forEach(r=>emit(r));csv.push([],h,...parties);
+   }
+   if(canManage)button(box,"Exporter la justification des reports",()=>{
+    if(live()&&canManage&&confirm("Exporter les montants et références en clair sur cet appareil de confiance ?"))downloadCsv(csv,"Reports-"+year+".csv");
+   });
+  }catch{while(box.children.length>1)box.lastElementChild.remove();el(box,"p","Vérifiez les soldes et le dossier antérieur. Comparaison interrompue.")}
+ };
+}
 function balanceEvidence(book,cash,state,year,until){
  const mapping=new Map(state.snMap||[]),flows=new Map(state.flowCodes||[]);
  const matched=new Map(snAccounts(book,cash).map(r=>[r.balance,r]));
@@ -997,6 +1084,35 @@ function linkCampaign(d,book,all,checks){
  if(piece.review)lot.reasons.push("Imputation à revoir");
  return {piece,lot};
 }
+function physicalReview(d,stock,sheet,seen){
+ if(!stock||!sheet)return null;
+ const {initial,issued,returned,physical,proofs}=stock;
+ if(stock.projectId!==d.projectId||![initial,issued,returned,physical].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=1e8)||
+   returned>issued||initial-issued+returned<0||!Array.isArray(proofs)||proofs.length>200)throw Error();
+ const refs=new Map();
+ for(const v of proofs){
+  const m=typeof v==="string"&&/^([a-f0-9]{64})=([1-9]\d{0,8})$/.exec(v);
+  if(!m||refs.has(m[1])||+m[2]>1e8)throw Error();
+  refs.set(m[1],+m[2]);
+ }
+ if(d.returns.some(h=>!refs.has(h)))throw Error();
+ let documented=0,provided=0;
+ for(const [h,n] of refs){
+  documented+=n;
+  if(d.returns.includes(h)&&seen.has(h))provided+=n;
+ }
+ const expected=initial-issued+returned;
+ const gaps=[d.received-initial,physical-expected,sheet.issued-issued,sheet.returned-returned,documented-returned,refs.size-d.returns.length];
+ if(gaps.some((n,i)=>d.gaps[i]!==n)||["people","issued","returned"].some(k=>sheet[k]!==d.counts[k]))throw Error();
+ return [
+  ["Réception",initial,d.received,gaps[0]],
+  ["Sorties",issued,sheet.issued,gaps[2]],
+  ["Retours",returned,sheet.returned,gaps[3]],
+  ["Quantité nette distribuée",issued-returned,sheet.issued-sheet.returned,gaps[2]-gaps[3]],
+  ["Stock physique",expected,physical,gaps[1]],
+  ["Retours avec original présenté",returned,provided,provided-returned]
+ ];
+}
 async function inspectLotFiles(d,files,valid){
  const expected=new Map(),seen=new Set();
  function add(hash,label){
@@ -1008,16 +1124,19 @@ async function inspectLotFiles(d,files,valid){
  d.returns.forEach((h,i)=>add(h,"Retour "+(i+1)));
  if(d.trace.proof)add(d.trace.proof.slice(7),"Régularisation");
  if(!files.length||files.length>205)throw Error();
- let extra=0,duplicates=0;
+ let extra=0,duplicates=0,stock,sheet;
+ const decode=bytes=>new TextDecoder("utf-8",{fatal:true}).decode(bytes);
  for(const f of files){
   if(!valid()||!f.size||f.size>10485760)throw Error();
-  const hash=await revisionHash(await f.arrayBuffer());
+  const bytes=await f.arrayBuffer(),hash=await revisionHash(bytes);
+  if(hash===d.stockHash)stock=JSON.parse(decode(bytes));
+  if(hash===d.distributionHash)sheet=WATPilotage.checkSheet(decode(bytes));
   if(!valid())throw Error();
   if(seen.has(hash))duplicates++;
   else if(!expected.has(hash))extra++;
   seen.add(hash);
  }
- return {extra,duplicates,rows:[...expected].map(([h,k])=>[k,h,seen.has(h)?"Concordance":"Non fourni"])};
+ return {extra,duplicates,physical:physicalReview(d,stock,sheet,seen),rows:[...expected].map(([h,k])=>[k,h,seen.has(h)?"Concordance":"Non fourni"])};
 }
 function lotFiles(card,d,live,access,el,table){
  const label=el(card,"label","Comparer les originaux du lot sur cet appareil (10 Mio par fichier)");
@@ -1038,6 +1157,20 @@ function lotFiles(card,d,live,access,el,table){
    out.textContent=match.extra+" pièce(s) hors dossier · "+match.duplicates+" doublon(s). Comparaison au constat chargé, sans visa ni conservation.";
    const write=table(out,["Pièce","SHA-256 attendu","Comparaison"]);
    match.rows.forEach(r=>write(r));
+   if(!match.physical)el(out,"p","Présentez ensemble le bordereau de stock et le CSV de distribution pour recalculer les quantités.");
+   else{
+    const values=table(out,["Bilan du lot","Attendu","Constaté","Écart"]);
+    match.physical.forEach(r=>values(r));
+    el(out,"p",d.counts.people+" références bénéficiaires distinctes · "+match.physical.filter(r=>r[3]!==0).length+" ligne(s) à examiner. Les écarts ne sont pas additionnables.");
+    const download=el(out,"button","Exporter ce bilan de lot");download.type="button";
+    download.onclick=async()=>{
+     if(!valid()||!confirm("Exporter les quantités du lot sans identifiants des bénéficiaires ?"))return;
+     try{
+      await access();
+      if(valid())downloadCsv([["Travail sans visa",d.projectId,d.trace.code,d.hash,d.trace.date],["Avis",d.trace.opinion||"Non vérifié"],["Hors dossier",match.extra,"Doublons",match.duplicates],["Bilan","Attendu","Constaté","Écart"],...match.physical,["Catégorie","SHA-256","Original"],...match.rows],"Bilan-"+d.trace.code+".csv");
+     }catch{if(valid())out.textContent="Accès à actualiser."}
+    };
+   }
   }catch{if(valid())out.textContent="Comparaison suspendue. Vérifiez le mandat, la taille et l’unicité des références."}
  };
 }
@@ -3017,6 +3150,7 @@ function showBook(choices=new Map(),state={}){
  if(canProjectsRead)openingPanel(bookView,year,until,allowed,choices,state,live,el,table,button,book);
  snStatementsPanel(bookView,book,register,year,state,live,el,table,button);
  snPanel(bookView,book,register,year,state,live,el,table,button);
+ carryAnnex(bookView,book,register,state,year,el,table,button,live);
  evidenceAnnex(bookView,book,register,state,year,until,el,table,button,live);
  invoiceCheck(bookView,live,book.journal,el);
  const openingBox=el(bookView,"details","");el(openingBox,"summary","À-nouveaux · "+year);
