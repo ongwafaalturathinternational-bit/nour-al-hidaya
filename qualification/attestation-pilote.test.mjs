@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {preflight} from './attestation-pilote.mjs';
+const packageName="org.wafaalturath.watconnect.staging.pilote",appId="1:180737630773:android:aaaaaa",sha256="a".repeat(64);
+const r={packageName,appId,sha256,provider:"playIntegrity"};
+const a={applicationId:packageName,cert:sha256,versionCode:1000119};
+const client={client_info:{mobilesdk_app_id:appId,android_client_info:{package_name:packageName}}};
+const g={project_info:{project_id:"wat-connect-staging",project_number:"180737630773"},client:[client]};
+assert.ok(preflight(a,g,r));
+for(const x of [{provider:"debug"},{sha256:"b".repeat(64)},{appId:appId.replace("android","web")}])assert.ok(!preflight(a,g,{...r,...x}));
+assert.ok(!preflight(a,{...g,client:[client,client]},r));
+assert.ok(!preflight(a,{...g,project_info:{...g.project_info,project_id:"other"}},r));
+console.log("R04 · configuration fictive et cinq exclusions OK");

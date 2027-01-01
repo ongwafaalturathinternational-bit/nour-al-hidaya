@@ -388,3 +388,10 @@ Suite — Annexes SN et rapprochement avec le journal. R06 lecteur privé en PR 
 V140 reçue à 100 % · 53101201495
 
 V141 · #422 · ea2cc65dce9323a15ea698c7e409ac07ce145711 · CI [53101343106, 53101343060, 53101343095]. Paquet 18385707965 · SHA-256 aefd4d18ef4d3cab0f83187d54048a19ed2cd3d8341d7f8fa1eb7beedf14477f.
+
+### V141 · [Réception à 100 %](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/53101571324)
+
+PR #422 · ea2cc65dce9323a15ea698c7e409ac07ce145711 · Worker 592bc211-5d47-40a0-b07f-a2d43efc260f · retour 1a3a928a-fcff-465f-81e1-ffcec66b812f. Sondes 401/404. R03 · Annexes de travail SN sur soldes présentés, rapprochement des lignes ventilées par compte et mouvements de fonds par projet. Impressions et CSV disponibles. Les mouvements de comptes mixtes restent à attribuer. Aucun visa de conformité.
+
+Suite — R05 · relier les affectations de terrain aux lots. R03 · pièces des cessions et règlements des tiers. R06 · prérequis d’attestation sur comptes fictifs et décision distincte.
+V141 reçue à 100 % · 53101571324

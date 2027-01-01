@@ -230,3 +230,6 @@ V137 · R03 · inventaire CSV comparatif dans le dossier SMT, variation sur acha
 PR #418 · ab5a3de30eec008ed1c095f83798bee1baa38a76 · Worker 57bc4495-ba4b-4255-9b63-f699252401ff · retour d306d20c-f452-4bf4-a072-2700ffe63d4d. Sondes 401/404. R03 · Ventilation signée des comptes mixtes SN y compris soldes nuls, références et plafonds, état de travail seulement. Validation des imputations et du régime réservée.
 
 Suite — R06 · Qualifier les plafonds NH-DO-01 et l’arrêt à échéance hors ligne.
+
+### V141 · [Réception](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/53101571324)
+Annexes comparatives de travail sur les comptes présentés. Une ventilation est rapprochée de la ligne du journal par référence ou alias, avec contrôle du sens et du total par ligne. Une concordance de montant ne prouve pas l’authenticité de l’original. Sur les comptes CI, CW, CX, présenter les mouvements par projet hors reports. Ne pas assimiler le mouvement d’un compte mixte à une affectation définitive. Visa professionnel requis.

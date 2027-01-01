@@ -64,3 +64,11 @@ PR #420 · 958b1249ff63e54e660f700c11a2d74f480db860 · Worker 1a3a928a-fcff-465f
 
 Suite — Annexes SN et rapprochement avec le journal. R06 lecteur privé en PR 421, sans activation.
 Sauvegarde chiffrée V140 · 310c6575819b98103504e0cbfa6f43a8ebee6090
+
+### V141 · [Réception à 100 %](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/53101571324)
+
+PR #422 · ea2cc65dce9323a15ea698c7e409ac07ce145711 · Worker 592bc211-5d47-40a0-b07f-a2d43efc260f · retour 1a3a928a-fcff-465f-81e1-ffcec66b812f. Sondes 401/404. R03 · Annexes de travail SN sur soldes présentés, rapprochement des lignes ventilées par compte et mouvements de fonds par projet. Impressions et CSV disponibles. Les mouvements de comptes mixtes restent à attribuer. Aucun visa de conformité.
+
+Suite — R05 · relier les affectations de terrain aux lots. R03 · pièces des cessions et règlements des tiers. R06 · prérequis d’attestation sur comptes fictifs et décision distincte.
+
+Base Web codex/annexe141. Conserver séparément codex/nour-registre140 (PR 421, 6e82f7d1056c67fff4587963dec6158e98310409). Aucun déploiement du candidat serveur. Dossier témoin et prévol Android dans qualification. Les confirmations de deux supports s’arrêtent à V137.
