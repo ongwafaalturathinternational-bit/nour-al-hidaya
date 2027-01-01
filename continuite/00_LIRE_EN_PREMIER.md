@@ -118,3 +118,4 @@ Sauvegarde groupée V147–V148 · 0542136e3c295c187934377588c6ede7af2a560c · d
 PR #430 · 3244909069c21bbe107edec154e0ee869259f8f4 · Worker 664b556a-b065-4ec1-9d26-7aec515caea2 · retour 7010ab40-c3f6-4640-81b2-f61601218f95. Sondes 401/404. R03 · Sorties de biens et créances de cession dans les livres de travail, sans écriture de banque supplémentaire.
 
 Suite — R05 · Relier les réponses des campagnes aux pièces justificatives.
+Sauvegarde chiffrée V149 · 5ffa79eae8a1f93f3e1c126dd3986e0e2450873c
