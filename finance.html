@@ -1826,32 +1826,50 @@ function snAccounts(book,cash){
  for(const [a,b] of book.balances){
   const bank=cash.get(a.id)===a,performance=!bank&&!a.review&&/^[678]/.test(a.id);
   const amount=performance?b.debit-b.credit:b.net;
-  if(!amount)continue;
+  const debit=b.debit+Math.max(0,performance?0:b.prior),credit=b.credit+Math.max(0,performance?0:-b.prior);
+  if(!amount&&(bank||a.review||!debit||!credit))continue;
   const key=bank?"cash/"+a.id:a.review?"pending/"+b.label:"plan/"+a.id;
   const fixed=bank?(amount>0?"BW":"DW"):null;
   const pattern=performance?(/^6/.test(a.id)?/^T[A-L]$/:/^7/.test(a.id)?/^R/:/^T[MN]$/):/^[ABCD]/;
   const options=bank||a.review?[]:Object.keys(snLabels).filter(k=>!snTotals[k]&&pattern.test(k));
-  rows.push({key,label:b.label,amount,options,fixed});
+  rows.push({key,label:b.label,amount,options,fixed,debit,credit});
  }
  return rows;
+}
+function snBreakdown(row,selection){
+ if(typeof selection==="string"&&row.options.includes(selection))return [[selection,row.amount,""]];
+ if(!Array.isArray(selection)||selection.length<2||selection.length>60)throw Error("Indiquer au moins deux ventilations.");
+ let dr=0,cr=0;
+ const seen=new Set();
+ for(const part of selection){
+  if(!Array.isArray(part)||part.length!==3)throw Error("Ventilation non reconnue.");
+  const [k,n,proof]=part;
+  if(!row.options.includes(k)||!Number.isSafeInteger(n)||!n||typeof proof!=="string"||!/^[a-zA-Z0-9_-]{1,48}$/.test(proof)||seen.has(k+"/"+proof.toUpperCase()))throw Error("Rubrique, montant ou référence à revoir.");
+  seen.add(k+"/"+proof.toUpperCase());
+  if(n>0)dr+=n;else cr-=n;
+ }
+ if(![dr,cr,row.debit,row.credit].every(Number.isSafeInteger)||dr>row.debit||cr>row.credit||dr-cr!==row.amount)throw Error("Ventilation incompatible avec le solde ou les mouvements.");
+ return selection;
 }
 function snStatements(book,cash,entries=[],flow){
  const rows=snAccounts(book,cash),mapping=new Map(),index=new Map(rows.map(row=>[row.key,row]));
  if(!Array.isArray(entries)||entries.length>rows.length)throw Error("Correspondances SN invalides.");
  for(const item of entries){
-  if(!Array.isArray(item)||item.length!==2||mapping.has(item[0])||!index.get(item[0])?.options.includes(item[1]))throw Error("Rubrique SN à revoir.");
-  mapping.set(...item);
+  if(!Array.isArray(item)||item.length!==2||mapping.has(item[0])||!index.has(item[0]))throw Error("Rubrique SN à revoir.");
+  snBreakdown(index.get(item[0]),item[1]);mapping.set(...item);
  }
  const net={},gross={},deductions={},issues=[];
  const add=(a,b)=>{if(!Number.isSafeInteger(a+b))throw Error("Cumul SN hors limite.");return a+b};
  for(const row of rows){
-  const k=row.fixed||mapping.get(row.key);
-  if(!k){issues.push(row.label);continue}
-  const n=/^[CDR]|^TM$/.test(k)?-row.amount:row.amount;
-  net[k]=add(net[k]||0,n);
-  if(/^[AB]/.test(k)){
-   gross[k]=add(gross[k]||0,Math.max(n,0));
-   deductions[k]=add(deductions[k]||0,Math.max(-n,0));
+  const selection=row.fixed||mapping.get(row.key);
+  if(!selection){if(row.amount)issues.push(row.label);continue}
+  for(const [k,amount] of row.fixed?[[row.fixed,row.amount]]:snBreakdown(row,selection)){
+   const n=/^[CDR]|^TM$/.test(k)?-amount:amount;
+   net[k]=add(net[k]||0,n);
+   if(/^[AB]/.test(k)){
+    gross[k]=add(gross[k]||0,Math.max(n,0));
+    deductions[k]=add(deductions[k]||0,Math.max(-n,0));
+   }
   }
  }
  for(const [key,expression] of Object.entries(snTotals)){
@@ -1868,7 +1886,11 @@ function snStatementsPanel(root,book,cash,year,state,live,el,table,button){
  el(box,"p","Associations · SYCEBNL p. 346–348. Projet en FCFA. Affectez les comptes de la balance puis sauvegardez le dossier. Les comptes à imputer restent en suspens. Les soldes créditeurs classés à l’actif figurent en déduction, à justifier. Vérifier les reprises RH incluses dans XA et les fonds affectés CW et CX.");
  const summary=el(box,"div",""),controls=el(box,"div",""),output=el(box,"div","");
  const rows=snAccounts(book,cash),active=new Set(rows.map(r=>r.key));
- if(state.snMap)state.snMap=state.snMap.filter(([k])=>active.has(k));
+ if(state.snMap)state.snMap=state.snMap.filter(([k,v])=>{
+  if(!active.has(k))return false;
+  try{snBreakdown(rows.find(row=>row.key===k),v);return true}
+  catch{el(controls,"p","Solde modifié. Revoir "+k);return false}
+ });
  const selected=new Map(state.snMap||[]),csv=[];
  const line=table(controls,["Compte","Débit net (+) ou crédit net (−)","Affectation"]);
  for(const row of rows){
@@ -1878,10 +1900,28 @@ function snStatementsPanel(root,book,cash,year,state,live,el,table,button){
   const input=el(cell,"select","");input.setAttribute("aria-label","État SN "+row.label);
   input.add(new Option("À affecter",""));
   for(const k of row.options)input.add(new Option(k+" · "+snLabels[k],k));
-  input.disabled=!canManage;input.value=selected.get(row.key)||"";
+  const split=new Option("Compte ventilé","mixed");split.disabled=true;input.add(split);
+  const initial=selected.get(row.key);
+  input.disabled=!canManage;input.value=Array.isArray(initial)?"mixed":initial||"";
+  const panel=el(cell,"details","");el(panel,"summary","Ventiler le solde");
+  el(panel,"p","Une ligne par rubrique, montant signé (débit positif) et code de pièce séparés par des espaces. Aucune donnée nominative. Maximum débit "+money(row.debit)+" · crédit "+money(row.credit));
+  const parts=el(panel,"textarea","");parts.rows=4;parts.placeholder="BD 150 PIECE1\nDG -50 PIECE2";parts.disabled=!canManage;
+  if(Array.isArray(initial))parts.value=initial.map(p=>p.join(" ")).join("\n");
+  const status=el(panel,"p","");status.setAttribute("role","status");
+  if(canManage)button(panel,"Appliquer au compte",()=>{
+   if(!canManage||!live())return;
+   try{
+    const lines=parts.value.trim().split(/\r?\n/).map(s=>{
+     const [k,n,proof,...rest]=s.trim().split(/\s+/);
+     return [k,!rest.length&&/^-?\d+$/.test(n)?Number(n):NaN,proof];
+    });
+    snBreakdown(row,lines);selected.set(row.key,lines);input.value="mixed";state.snMap=[...selected];
+    status.textContent="Ventilation retenue. Sauvegardez le dossier.";render();
+   }catch(e){status.textContent=e.message}
+  });
   input.onchange=()=>{
    if(!live()||!canManage||!input.isConnected)return;
-   if(input.value)selected.set(row.key,input.value);else selected.delete(row.key);
+   if(input.value)selected.set(row.key,input.value);else selected.delete(row.key);status.textContent="";parts.value="";
    state.snMap=[...selected];render();
   };
  }
@@ -1901,7 +1941,15 @@ function snStatementsPanel(root,book,cash,year,state,live,el,table,button){
    for(const [label,pattern,assets] of [["Actif",/^[AB]/,true],["Passif",/^[CD]/],["Compte de résultat",/^[RTX]/]]){
     grid(label,["Rubrique",...(assets?["Brut","Déductions"]:[]),"Net "+year,"Net "+(+year-1)],Object.keys(snLabels).filter(k=>pattern.test(k)).map(k=>[k+" · "+snLabels[k],...(assets?[now.gross[k]||0,now.deductions[k]||0]:[]),now.net[k]||0,prev?(prev.net[k]||0):"—"]));
    }
-   for(const [i,x] of [now,prev].entries())if(x)csv.push(["Balance",+year-i],...x.rows.map(r=>[r.label,r.amount,r.fixed||x.mapping.get(r.key)||"Non affecté"]));
+   for(const [i,x] of [now,prev].entries())if(x){
+    const detail=x.rows.flatMap(r=>{
+     const v=r.fixed||x.mapping.get(r.key);
+     return Array.isArray(v)?v.map(([k,n,ref])=>[r.label,n,k,ref]):[[r.label,r.amount,v||"Non affecté",""]];
+    });
+    csv.push(["Balance",+year-i],...detail);
+    const mixed=detail.filter(r=>r[3]||["CW","CX","CI"].includes(r[2]));
+    if(mixed.length)grid("Justification des ventilations et financements · "+(+year-i),["Compte","Solde signé","Rubrique","Pièce"],mixed);
+   }
   }catch(e){csv.length=0;el(summary,"p",e.message)}
  }
  render();box.addEventListener("wat-flows",render);
