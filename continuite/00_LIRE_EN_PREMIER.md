@@ -1,5 +1,6 @@
 # Continuité permanente inter-IA — ONG Wafa Alturath
 Initialisation : 31 décembre 2026. Actualisation : 1er janvier 2027 (reprise présidentielle). Dossier documentaire, ni publication applicative ni nouvelle autorisation.
+[Coordination générale · bilan V155 et V156](BILAN_COORDINATION_V156.md) · Dernière réception enregistrée V156, retour V155.
 
 ## Coordination active
 Coordination générale (ChatGPT) reprend intégralement la coordination ; Codex est seul responsable de l'exécution technique. Claude passe en veille (quota épuisé) : préserver et intégrer ses contributions, aucune intervention concurrente. Les discussions Nour Al-Hidaya, Gouvernance et documentation, Vitrine institutionnelle et WAFIKRA conservent leurs périmètres et priorités existants ; vitrine et WAFIKRA restent différés sauf besoin direct, sans développement ou déploiement parallèle de WAT Connect. Voir [relève historique](RELEVE_CLAUDE.md).
@@ -161,3 +162,9 @@ PR #436 · fc66e02ebfe6320d6bc08083510720acc90d994e · Worker 106f9c51-9e73-4cd1
 
 Suite — R03 et R06 · Rapprochement des comptes collectifs et reprise pédagogique.
 Sauvegarde chiffrée V155 · 786e0ad2f18edc0059478f28435a5eda5c103065
+
+### V156 · [Réception à 100 %](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/53168731499)
+
+PR #437 · 47436f3456d47717c3751cdf4d6d8cab70b52bd4 · Worker 5ba77fa2-0e09-40a8-ae5f-5b69c63d09e7 · retour 106f9c51-9e73-4cd1-9a84-f2f41298d11e. Sondes 401/404. R03 et R06 · Rapprochements exportables des comptes collectifs et reprise du calendrier des cours manqués. Port financier de recette sans route distante. Bilan destiné à la Coordination générale dans continuite/BILAN_COORDINATION_V156.md.
+
+Suite — R05 · rattachement des actes par opération sous mandat. R03 · justificatifs des écarts et annexes. R06 · mandats Parrain et Marraine. NH-DO-01 et C8-TX-01 restent fermés.

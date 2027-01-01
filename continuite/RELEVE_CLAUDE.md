@@ -34,3 +34,7 @@ V153 · Réception 53137035774. R03 · Soldes par tiers, projet et compte, repri
 V154 · Réception 53137376674. R06 · Nettoyage sélectif par titulaire et rôle, sans effacer les envois. R01 et R02 · poste de contrôle raccordé uniquement en recette isolée, 082c2e7. Coordination générale et Codex.
 
 V155 · Réception 53138531752. R05 et R07 · Derniers avis et demande de vérification par lot. Aucun visa automatique. R01 et R02 · session156 privée conservée au commit 5ce8eef. Coordination générale et Codex.
+
+[Transmission à la Coordination générale · V155 et V156](BILAN_COORDINATION_V156.md)
+
+V156 · Réception 53168731499. R03 et R06 · Rapprochements exportables des comptes collectifs et reprise du calendrier des cours manqués. Port financier de recette sans route distante. Bilan destiné à la Coordination générale dans continuite/BILAN_COORDINATION_V156.md. Coordination générale et Codex.

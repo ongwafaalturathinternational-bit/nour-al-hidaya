@@ -239,3 +239,9 @@ Le port session156.mjs lie le dossier, le rôle et le titulaire à l’hôte. Le
 PR #436 · fc66e02ebfe6320d6bc08083510720acc90d994e · Worker 106f9c51-9e73-4cd1-9a84-f2f41298d11e · retour b3265b26-ac30-4a59-ae27-b27ae1e0b00b. Sondes 401/404. R05 et R07 · Derniers avis et demande de vérification par lot. Aucun visa automatique. R01 et R02 · session156 privée conservée au commit 5ce8eef.
 
 Suite — R03 et R06 · Rapprochement des comptes collectifs et reprise pédagogique.
+
+### V156 · [Réception à 100 %](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/53168731499)
+
+PR #437 · 47436f3456d47717c3751cdf4d6d8cab70b52bd4 · Worker 5ba77fa2-0e09-40a8-ae5f-5b69c63d09e7 · retour 106f9c51-9e73-4cd1-9a84-f2f41298d11e. Sondes 401/404. R03 et R06 · Rapprochements exportables des comptes collectifs et reprise du calendrier des cours manqués. Port financier de recette sans route distante. Bilan destiné à la Coordination générale dans continuite/BILAN_COORDINATION_V156.md.
+
+Suite — R05 · rattachement des actes par opération sous mandat. R03 · justificatifs des écarts et annexes. R06 · mandats Parrain et Marraine. NH-DO-01 et C8-TX-01 restent fermés.
