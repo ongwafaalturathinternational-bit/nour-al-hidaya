@@ -521,3 +521,5 @@ PR #437 · 47436f3456d47717c3751cdf4d6d8cab70b52bd4 · Worker 5ba77fa2-0e09-40a8
 
 Suite — R05 · rattachement des actes par opération sous mandat. R03 · justificatifs des écarts et annexes. R06 · mandats Parrain et Marraine. NH-DO-01 et C8-TX-01 restent fermés.
 V156 reçue à 100 % · 53168731499
+
+V157 · #438 · ec1eecd82c17deb48004cb71ead2bdcef86072c4 · CI [53169621589, 53169621582, 53169621560, 53169621591]. Paquet 18413374281 · SHA-256 bf220f3881cfe2f4df4f2665590d15ce484e2be06e147ed199866f63ca12f179.

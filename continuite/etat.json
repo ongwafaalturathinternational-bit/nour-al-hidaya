@@ -19,8 +19,21 @@
     "rollback": "106f9c51-9e73-4cd1-9a84-f2f41298d11e",
     "traffic_percent": 100
   },
-  "pending": null,
-  "next": "R05 · rattachement des actes par opération sous mandat. R03 · justificatifs des écarts et annexes. R06 · mandats Parrain et Marraine. NH-DO-01 et C8-TX-01 restent fermés.",
+  "pending": {
+    "version": 157,
+    "sha": "ec1eecd82c17deb48004cb71ead2bdcef86072c4",
+    "checks": [
+      53169621589,
+      53169621582,
+      53169621560,
+      53169621591
+    ],
+    "artifact": 18413374281,
+    "digest": "bf220f3881cfe2f4df4f2665590d15ce484e2be06e147ed199866f63ca12f179",
+    "pr": 438,
+    "durable_object_activation_authorized": false
+  },
+  "next": "Consigner la réception Web V157. Le service Durable Object reste non lié.",
   "cost_ceiling_fcfa": 0,
   "source": "qualification/REPRISE.md",
   "open_points": [
