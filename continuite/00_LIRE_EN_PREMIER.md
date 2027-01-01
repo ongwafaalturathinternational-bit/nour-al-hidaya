@@ -37,3 +37,5 @@ PR 415, 997be3b08114a04bb959029df6418bd8938ff9e8. Sept objets Git comparés à l
 ## Relève V137
 
 Réception 53074331408 et Cloudflare confirmés à 100 %. Web seul, dossier SMT accessible sous habilitation. Service Nour local uniquement. Pour la suite voir [le dossier de décision](../qualification/ACTIVATION-NOUR.md). Le 403 du terminal concerne le proxy de lecture publique. Le connecteur Codex et la publication GitHub Actions ont fonctionné. Ne pas renouveler de secret pour ce motif.
+
+[Archive chiffrée V137](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/tree/fffa9d7e71f880b68daa89f4a8a900a7dcf416c3) · paquet et sources, preuves et décision. [Archive complémentaire V134–V136](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/tree/d89b9affe05c6fc538dc5972f73bc48548cf0e6d). Les copies de travail redondantes ont été retirées après contrôle Git et empreintes. Les supports privés restent sous garde de la Présidence.
