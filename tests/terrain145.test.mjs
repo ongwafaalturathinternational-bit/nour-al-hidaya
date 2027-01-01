@@ -1,0 +1,21 @@
+import {readFileSync} from "node:fs";
+import {runInNewContext} from "node:vm";
+import assert from "node:assert/strict";
+import test from "node:test";
+const s=readFileSync("lib/wat-pilotage.js","utf8");
+const fn=(a,b)=>s.slice(s.indexOf(a),s.indexOf(b,s.indexOf(a)));
+const {fieldReport,findings}=runInNewContext(fn("  const campaignEntry","  function campaignSummary")+fn("  function checkSheet","  const dossierCode")+fn("  function lotStatus","  function fieldCheck")+";({fieldReport,findings})",{TextDecoder,ui:x=>x});
+test("Équipe et bénéficiaires reliés au seul lot et à son activité",()=>{
+ const d={projectId:"P",stockHash:"x",received:18,counts:{issued:10,returned:2,people:1},gaps:[0,0,0,0,0,0],accepted:1};
+ const f=Buffer.from("distribution;beneficiaire;sorties;retours\nD;B;10;2");
+ const p={activityId:"A",participantType:"beneficiaire",participantRef:"B",status:"present"};
+ const v={...p,participantType:"benevole",participantRef:"V"};
+ const check=(rows,patch={})=>fieldReport({...d,...patch},{source:"SHA256 x"},{projectId:"P",id:"A",status:"realisee"},f,rows,["V"]);
+ const x=check([p,v]);assert.deepEqual([x.review,x.net,x.expected,x.counted],[false,8,10,10]);
+ assert.equal(check([p,v,{...p,status:"absent"}]).missing,1);
+ assert.equal(check([p,{...v,activityId:"X"}]).absent,1);
+ assert.equal(check([p,v],{gaps:[0,-1,0,0,0,0]}).review,true);
+ assert.throws(()=>check([],{stockHash:"y"}));assert.throws(()=>check([],{projectId:"Q"}));
+ const t={code:"TERRAIN-"+"A".repeat(22),source:"SHA256 "+"a".repeat(64),date:"2027-01-01",actual:0};
+ assert.match(findings([t,t]),/terrain.*1 \/ 1/);
+});
