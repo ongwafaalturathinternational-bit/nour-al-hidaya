@@ -79,3 +79,4 @@ Sauvegarde chiffrée V141 · 15b9c29db9afa98d3c920eb55083faaec1e22cda
 PR #423 · de09d0efeefb24fea1cd54c3a3e144ea81148d08 · Worker 46743498-131f-445d-8454-7f6a232b0e68 · retour 592bc211-5d47-40a0-b07f-a2d43efc260f. Sondes 401/404. R05 et R07 · Planification des bénévoles confirmés par lot et activité, lien daté sans copie du nom et contrôle séparé de la présence. Aucun mouvement de stock.
 
 Suite — R03 · Justifier les cessions et les règlements des tiers.
+Sauvegarde chiffrée V142 · d7869b9325dea853e7cb539deb4d79d5bb451c1b
