@@ -406,3 +406,10 @@ Suite — R03 · Justifier les cessions et les règlements des tiers.
 V142 reçue à 100 % · 53102705827
 
 V143 · #424 · de46699a31b6c5010f9c25faf54cce553a428ff2 · CI [53102728139, 53102728157, 53102728196]. Paquet 18386832963 · SHA-256 9404bcc2ac275f6f63c6141d89906f119f04a4bd8c2871a077116861f4e5f8d5.
+
+### V143 · [Réception à 100 %](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/53102946786)
+
+PR #424 · de46699a31b6c5010f9c25faf54cce553a428ff2 · Worker e85388e3-f612-49c2-a2e2-175eda65ab73 · retour 46743498-131f-445d-8454-7f6a232b0e68. Sondes 401/404. R03 · Lien de cession à la recette validée et imputée avec empreinte unique. Consultation du règlement depuis l’échéance lettrée, vérification de copie locale.
+
+Suite — R06 · Révisions de consignes. R01 · Suivi des observations par révision.
+V143 reçue à 100 % · 53102946786

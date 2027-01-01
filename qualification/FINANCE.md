@@ -233,3 +233,6 @@ Suite — R06 · Qualifier les plafonds NH-DO-01 et l’arrêt à échéance hor
 
 ### V141 · [Réception](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/53101571324)
 Annexes comparatives de travail sur les comptes présentés. Une ventilation est rapprochée de la ligne du journal par référence ou alias, avec contrôle du sens et du total par ligne. Une concordance de montant ne prouve pas l’authenticité de l’original. Sur les comptes CI, CW, CX, présenter les mouvements par projet hors reports. Ne pas assimiler le mouvement d’un compte mixte à une affectation définitive. Visa professionnel requis.
+
+### V143 · [Réception](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/53102946786)
+Rapprocher manuellement une sortie avec une recette intégrale de même montant au plus tôt à la sortie et documentée dans le journal. Si un lien ne concorde plus, délier puis sélectionner à nouveau la pièce après examen. Sauvegarder la révision chiffrée. Les versements fractionnés et la qualification comptable de la cession restent à examiner. Dans l’échéancier, consulter les parts lettrées et contrôler la copie locale. Aucun encaissement généré.

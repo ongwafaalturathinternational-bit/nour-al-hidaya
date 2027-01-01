@@ -153,3 +153,9 @@ Suite — R05 · relier les affectations de terrain aux lots. R03 · pièces des
 PR #423 · de09d0efeefb24fea1cd54c3a3e144ea81148d08 · Worker 46743498-131f-445d-8454-7f6a232b0e68 · retour 592bc211-5d47-40a0-b07f-a2d43efc260f. Sondes 401/404. R05 et R07 · Planification des bénévoles confirmés par lot et activité, lien daté sans copie du nom et contrôle séparé de la présence. Aucun mouvement de stock.
 
 Suite — R03 · Justifier les cessions et les règlements des tiers.
+
+### V143 · [Réception à 100 %](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/53102946786)
+
+PR #424 · de46699a31b6c5010f9c25faf54cce553a428ff2 · Worker e85388e3-f612-49c2-a2e2-175eda65ab73 · retour 46743498-131f-445d-8454-7f6a232b0e68. Sondes 401/404. R03 · Lien de cession à la recette validée et imputée avec empreinte unique. Consultation du règlement depuis l’échéance lettrée, vérification de copie locale.
+
+Suite — R06 · Révisions de consignes. R01 · Suivi des observations par révision.

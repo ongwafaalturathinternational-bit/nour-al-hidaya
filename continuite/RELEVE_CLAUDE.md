@@ -9,3 +9,5 @@ Après chaque lot : enregistrer preuves, sauvegardes, prochain point exact dans 
 La directive présidentielle rétablit Coordination générale et Codex. Les consignes de reprise Claude ci-dessus sont historiques et ne constituent plus un ordre actif. Claude reste en veille ; ne pas reprendre V134 ni intervenir concurremment. La V136 est confirmée sur Cloudflare ; la PR #415, tête 997be3b08114a04bb959029df6418bd8938ff9e8, est ouverte en brouillon avec quatre CI réussies. Son intégration reste à Codex. Voir [directive actuelle](00_LIRE_EN_PREMIER.md) et [état](etat.json). Toute activation distante du Durable Object reste réservée à la Présidence.
 
 V142 · Réception 53102705827. R05 et R07 · Planification des bénévoles confirmés par lot et activité, lien daté sans copie du nom et contrôle séparé de la présence. Aucun mouvement de stock. Claude reste en veille.
+
+V143 · Réception 53102946786. R03 · Lien de cession à la recette validée et imputée avec empreinte unique. Consultation du règlement depuis l’échéance lettrée, vérification de copie locale. Claude reste en veille.
