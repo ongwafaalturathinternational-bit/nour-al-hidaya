@@ -46,3 +46,5 @@ Utiliser l’empreinte publique de référence conservée séparément. Si la ve
 - R06 • fixer la conservation des copies remises, les groupes de recette et les mandats de correction et de publication. Débloque la recette du registre pédagogique. Le visa des nouvelles leçons reste séparé.
 
 - R05-T • 31/12/2026 • témoin indépendant désigné pour C8-TX-01, acceptation recueillie. Acte signé conservé hors dépôt. PV de constat en attente ; réserve non levée, aucune activation autorisée.
+
+R06 · [Proposition de décision sur le Durable Object](ACTIVATION-NOUR.md). Pas de signature à ce stade, prérequis techniques et preuve de gratuité encore attendus.

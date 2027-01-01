@@ -112,3 +112,5 @@ Publication https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/a
 [V132](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52946038751) · R06 · consigne et lien copiables en staging. Registre lié aux interfaces sous transport de recette isolé uniquement (9fad198). Reprise en mémoire sur perte réseau, dédoublonnage, inscription et confidentialité contrôlés. Aucun envoi distant ouvert.
 
 [V133](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52946253189) · R05 · originaux rapprochés du dossier et de la validation financière en staging. Contrôle des pièces externes préparé hors ligne. Constat indépendant et preuves réelles encore requis.
+
+V137 · R06 · séparation correction/publication et interface reliée à SQLite local qualifiées. [Accès et réserves préalables](ACTIVATION-NOUR.md). R03 · dossier SMT disponible en staging. Aucun visa délivré.

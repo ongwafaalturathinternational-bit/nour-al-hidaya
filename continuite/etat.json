@@ -11,6 +11,36 @@
   ],
   "coordination": "Coordination générale ChatGPT",
   "last_recorded_receipt": {
+    "version": 137,
+    "pr": 416,
+    "run": 53074331408,
+    "sha": "2500338e821c9ac7b5ca2651e77686682bfda2c9",
+    "worker_version": "e1145f7e-a67b-48db-aa91-4f1d10b35204",
+    "rollback": "53ef8668-1071-449f-8596-ade152ae097c",
+    "cloudflare_api_verified": true,
+    "traffic_percent": 100,
+    "deployment_id": "2240d745-ebb9-4937-98ad-4aea89ff1f65"
+  },
+  "pending": null,
+  "next": "R06 · lecteur de mandats approuvé, reprise chiffrée après fermeture et dossier de décision ACTIVATION-NOUR. Aucun DO activé.",
+  "cost_ceiling_fcfa": 0,
+  "source": "qualification/REPRISE.md",
+  "open_points": [
+    "Sauvegarde V134–V136 AES-256, déchiffrement et SHA-256 réussis selon rapport ; deux supports non confirmés et archive non contrôlée indépendamment",
+    "R05 : témoin désigné selon PRESIDENCE.md, isolement externe et PV en attente",
+    "R01–R07 : conditions des registres inchangées",
+    "R06 · liaison locale reçue, attestation réelle, gratuité du plan et autorisation distante à établir."
+  ],
+  "execution": "Codex exclusivement",
+  "claude": "Relève terminée ; veille, contributions conservées",
+  "archive_github_134_136": "d89b9affe05c6fc538dc5972f73bc48548cf0e6d",
+  "controle_codex": {
+    "worker": "53ef8668-1071-449f-8596-ade152ae097c",
+    "trafic": 100,
+    "ci_nour": 158,
+    "objets_git": 7
+  },
+  "previous_receipt": {
     "version": 136,
     "pr": 414,
     "run": 53066500505,
@@ -21,7 +51,7 @@
     "traffic_percent": 100,
     "deployment_id": "ae82abd4-80e6-4de0-bbe9-af543679edc3"
   },
-  "pending": {
+  "v137_package": {
     "version": 137,
     "sha": "2500338e821c9ac7b5ca2651e77686682bfda2c9",
     "checks": [
@@ -35,23 +65,5 @@
     "digest": "732228d358a657adfc1ddadef72d10ce75bbac3d7cb574d716779bc056a3214e",
     "pr": 416,
     "durable_object_activation_authorized": false
-  },
-  "next": "Consigner la réception Web V137. Le service Durable Object reste non lié.",
-  "cost_ceiling_fcfa": 0,
-  "source": "qualification/REPRISE.md",
-  "open_points": [
-    "Sauvegarde V134–V136 AES-256, déchiffrement et SHA-256 réussis selon rapport ; deux supports non confirmés et archive non contrôlée indépendamment",
-    "PR #415 : interface et activation distante non établies ; activation Durable Object réservée",
-    "R05 : témoin désigné selon PRESIDENCE.md, isolement externe et PV en attente",
-    "R01–R07 : conditions des registres inchangées"
-  ],
-  "execution": "Codex exclusivement",
-  "claude": "Relève terminée ; veille, contributions conservées",
-  "archive_github_134_136": "d89b9affe05c6fc538dc5972f73bc48548cf0e6d",
-  "controle_codex": {
-    "worker": "53ef8668-1071-449f-8596-ade152ae097c",
-    "trafic": 100,
-    "ci_nour": 158,
-    "objets_git": 7
   }
 }
