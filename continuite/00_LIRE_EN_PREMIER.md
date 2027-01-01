@@ -52,3 +52,4 @@ Sauvegarde chiffrée V138 · 713b2a20870151ff5ec80042147af2acafdfd14c
 PR #418 · ab5a3de30eec008ed1c095f83798bee1baa38a76 · Worker 57bc4495-ba4b-4255-9b63-f699252401ff · retour d306d20c-f452-4bf4-a072-2700ffe63d4d. Sondes 401/404. R03 · Ventilation signée des comptes mixtes SN y compris soldes nuls, références et plafonds, état de travail seulement. Validation des imputations et du régime réservée.
 
 Suite — R06 · Qualifier les plafonds NH-DO-01 et l’arrêt à échéance hors ligne.
+Sauvegarde chiffrée V139 · 1c448da46d3d53d84863df02b3bdbe55ae1de3e5
