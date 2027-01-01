@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-31",
+  "date": "2027-01-01",
   "scope": [
     "WAT Connect",
     "Nour Al-Hidaya",
@@ -11,22 +11,19 @@
   ],
   "coordination": "Claude temporairement après décision présidentielle",
   "last_recorded_receipt": {
-    "version": 133,
-    "pr": 411,
-    "run": 52946253189
+    "version": 135,
+    "pr": 413,
+    "run": 53063577280,
+    "sha": "ec5b0008e8b887d10268207287e43e061cc7a711",
+    "worker_version": "0078d980-9c65-48aa-9506-fa980dcd208a",
+    "rollback": "f2999d8b-8317-4c2d-baed-e41695e4e8b4"
   },
-  "pending": {
-    "version": 134,
-    "pr": 412,
-    "sha": "5967fea05524a4dad96e6f73090a8112c2fb475c",
-    "ci_success": [
-      52946432591,
-      52946432498,
-      52946432543
-    ],
-    "publication": "non confirmée"
-  },
-  "next": "Vérifier publication et paquet V134, terminer si nécessaire",
+  "pending": null,
+  "next": "Nour Al-Hidaya : recette fictive du parcours devoirs (?demo=1), puis raccordement serveur en environnement isolé",
   "cost_ceiling_fcfa": 0,
-  "source": "qualification/REPRISE.md"
+  "source": "qualification/REPRISE.md",
+  "open_points": [
+    "Sauvegarde chiffrée V134 et V135 non confirmée",
+    "R05 : témoin désigné, hébergement isolé et PV en attente"
+  ]
 }
