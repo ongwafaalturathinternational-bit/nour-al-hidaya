@@ -383,6 +383,18 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   }),true);
   console.log("OK échéance, lettrage, dotation, écart et synthèse sans tiers");return;
  }
+ if(process.argv.includes("--sale-links")){
+  await page.click("#bookPanel summary");await page.selectOption("#bookYear","2025");
+  assert.deepEqual(await page.evaluate(()=>{
+   const hash="a".repeat(64),t={type:"recette",date:"2025-04-04",id:"OP",amount:150,status:"validee",evidenceRef:"SHA256:"+hash};
+   const p={kind:"Recette",base:"OP",ref:"Recette · OP",source:t},a={id:"PC",name:"test",cost:200,residual:0,buy:"2024-01-01",start:"2024-01-01",life:24,exit:"2025-04-01",price:150,proof:"PV",sale:{id:"OP",ref:p.ref,hash}};
+   const count=(journal=[p],matched=[],assets=[a])=>saleChoices(a,assets,{journal,matched}).length;
+   const changed=v=>count([{...p,source:{...t,...v}}]);
+   const restored=restoreBook({assets:[a],choices:[],commitments:[],items:[]},"2025","2025-12-31",new Map())[1].assets[0];
+   return [restored.sale.id,count(),changed({amount:149}),changed({date:"2025-03-31"}),changed({status:"soumise"}),changed({paymentMethod:"nature"}),count([p,{...p,base:"Y"}]),count([p],[{settlements:[{t}]}]),count([p],[],[a,{sale:{id:"OP"}}])];
+  }),["OP",1,0,0,0,0,0,0,0]);
+  console.log("Cession · reprise du lien et sept exclusions OK");return;
+ }
  if(process.argv.includes("--assets")){
   await page.click("#bookPanel summary");await page.selectOption("#bookYear","2025");
   await page.evaluate(()=>{canManage=true;showBook()});

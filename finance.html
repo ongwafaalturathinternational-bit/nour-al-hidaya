@@ -962,7 +962,7 @@ function maturityRows(book,adjustments,until){
   push(a,a.type,a.id,0,inventoryAmount(a.type,a.numbers),a.party);
  return rows.sort((a,b)=>(a.date||"9999").localeCompare(b.date||"9999"));
 }
-function annualSchedules(root,book,state,choices,year,until,el,table,button){
+function annualSchedules(root,book,state,choices,year,until,el,table,button,live){
  const panel=el(root,"details","");panel.open=!!state.dueOpen;
  el(panel,"summary","Échéancier des tiers et dotations · notes 3 et 5");
  el(panel,"p","Au "+until+". Les reports suivent le lettrage. Les créations d’inventaire montrent leur montant brut, à rapprocher des règlements avant visa. Seules les lignes non échues alimentent les sous-totaux de la note 3.");
@@ -975,6 +975,13 @@ function annualSchedules(root,book,state,choices,year,until,el,table,button){
  for(const r of rows){
   const diff=r.remaining-r.opening;
   const cells=write([r.type,r.ref,r.party||"—",r.date||"—",r.opening,r.remaining,diff,r.opening?(100*diff/r.opening).toFixed(2):"—",r.status,""]);
+  const match=book.matched.find(m=>m.item===r.source);
+  if(match)for(const {t,paid} of match.settlements){
+   const piece=latestCash(book.journal).find(p=>p.source.id===t.id&&p.kind===(t.type==="recette"?"Recette":"Dépense"));
+   const part=el(cells[9],"div","Part lettrée "+money(paid)+" · ");
+   if(piece)journalEvidence(part,piece,state,el,button,live);
+   else el(part,"span","Pièce à rapprocher");
+  }
   if(!canManage||!r.remaining)continue;
   if(!state.items?.includes(r.source)&&!state.adjustments?.includes(r.source)){cells[9].textContent="Lettrer le reliquat pour modifier";continue}
   const f=input(cells[9],"Échéance "+r.ref,"date");f.value=r.date||"";
@@ -1090,6 +1097,8 @@ function validateAssets(assets=[],adjustments=[],year,until){
  const seen=new Map();
  for(const a of assets){
   const p=assetSchedule(a,year,until),id=a.id.toUpperCase();
+  if(a.sale!==undefined&&(!a.exit||!a.price||typeof a.sale?.id!=="string"||!a.sale.id||a.sale.id.length>1500||
+    typeof a.sale.ref!=="string"||!a.sale.ref.startsWith("Recette · "+a.sale.id)||typeof a.sale.hash!=="string"||!/^[0-9a-f]{64}$/.test(a.sale.hash)))throw Error("Lien de cession invalide.");
   if(seen.has(id))throw Error("Bien déjà inscrit.");
   seen.set(id,p);
  }
@@ -1103,7 +1112,42 @@ function validateAssets(assets=[],adjustments=[],year,until){
   }
  }
 }
-function assetPanel(root,state,choices,year,until,allowed,el,table,button){
+function saleChoices(a,assets,book){
+ if(!a.exit||!Number.isSafeInteger(a.price)||a.price<=0)return [];
+ const used=new Set(book.matched.flatMap(m=>m.settlements.map(s=>s.t.id)));
+ const hashes=new Map();
+ for(const p of latestCash(book.journal)){
+  const hash=evidenceSuffix.exec(p.source.evidenceRef||"")?.[1];
+  if(hash)hashes.set(hash,(hashes.get(hash)||0)+1);
+ }
+ for(const other of assets)if(other!==a&&other.sale)used.add(other.sale.id);
+ return latestCash(book.journal).filter(p=>{
+  const t=p.source,hash=evidenceSuffix.exec(t.evidenceRef||"")?.[1];
+  return p.kind==="Recette"&&t.type==="recette"&&t.status==="validee"&&t.paymentMethod!=="nature"&&
+   !p.review&&t.id&&t.date>=a.exit&&t.amount===a.price&&!used.has(t.id)&&hashes.get(hash)===1;
+ });
+}
+function journalEvidence(parent,p,state,el,button,live){
+ const t=p.source;
+ button(parent,p.date+" · "+p.ref+" · "+money(t.amount),()=>{
+  if(live()&&parent.isConnected&&transactions.includes(t))showTransactionDetails(t);
+ });
+ const hash=evidenceSuffix.exec(t.evidenceRef||"")?.[1];
+ el(parent,"span",hash?" · SHA-256 "+hash:" · Sans empreinte");
+ if(hash&&canManage)button(parent,"Contrôler la copie chiffrée",async()=>{
+  if(!live()||!parent.isConnected||!canManage)return;
+  let result="Copie absente ou non concordante";
+  try{
+   const rows=(state.originals||[]).filter(o=>o.key==="Opération "+t.id);
+   if(rows.length===1){
+    await checkOriginals(rows,bookYear.value,[todayLocal(),bookYear.value+"-12-31"].sort()[0]);
+    if(state.originals?.includes(rows[0]))result="Empreinte de la copie concordante";
+   }
+  }catch{}
+  if(live()&&canManage&&parent.isConnected)el(parent,"p",result);
+ });
+}
+function assetPanel(root,state,choices,year,until,allowed,el,table,button,book,live){
  const box=el(root,"details","");box.open=!!state.assetOpen;
  el(box,"summary","Immobilisations · fiches et plans de travail");
  el(box,"p","Note 1 · acquisition et mise en service requises. Linéaire mensuel, mois de service et de sortie inclus, arrondi sur le cumul. La fiche documente la sortie sans créer de recette. Vérifiez les dotations manuelles avant inscription. Sauvegardez le dossier chiffré.");
@@ -1130,6 +1174,27 @@ function assetPanel(root,state,choices,year,until,allowed,el,table,button){
   el(card,"p","Au "+until+" · dotation "+money(p.charge)+" · cumul "+money(p.total)+(active?" · journal "+active.id:" · aucune dotation liée"));
   if(a.exit)el(card,"p","Sortie "+a.exit+" · "+a.proof+" · prix "+money(a.price)+" · prix moins valeur nette "+money(a.price-p.net));
   else net+=p.net;
+  if(a.exit&&a.price>0){
+   const candidates=saleChoices(a,assets,book);
+   const found=candidates.find(p=>p.source.id===a.sale?.id&&p.ref===a.sale.ref&&evidenceSuffix.exec(p.source.evidenceRef)[1]===a.sale.hash);
+   const change=sale=>{
+    if(!canManage||!live()||!card.isConnected)return;
+    const copy={...a};if(sale)copy.sale=sale;else delete copy.sale;
+    apply(assets.map(x=>x===a?copy:x),entries,el(card,"p",""));
+   };
+   if(found)journalEvidence(card,found,state,el,button,live);
+   else el(card,"p",a.sale?"Lien de cession à revoir · pièce modifiée, indisponible ou déjà utilisée.":"Cession non rapprochée · choisissez uniquement une recette intégrale, validée et imputée, avec empreinte unique. Les règlements partiels restent à examiner.");
+   if(canManage&&a.sale)button(card,"Délier dans cette révision",()=>change(null));
+   if(canManage&&!a.sale)for(const piece of candidates){
+    const row=el(card,"div","");
+    journalEvidence(row,piece,state,el,button,live);
+    button(row,"Relier cette recette à la sortie",()=>{
+     if(live()&&canManage&&confirm("Confirmer cette pièce de cession après contrôle du projet et du justificatif ? Aucun encaissement créé.")){
+      change({id:piece.source.id,ref:piece.ref,hash:evidenceSuffix.exec(piece.source.evidenceRef)[1]});
+     }
+    });
+   }
+  }
   if(!canManage)continue;
   const msg=el(card,"p","");
   if(!active&&p.charge){
@@ -2512,8 +2577,8 @@ function showBook(choices=new Map(),state={}){
  }
  inventoryPanel(bookView,state,choices,year,until,allowed,el,button,table);
  reviewPanel(bookView,book,register,year,until,el,table,source);
- assetPanel(bookView,state,choices,year,until,allowed,el,table,button);
- annualSchedules(bookView,book,state,choices,year,until,el,table,button);
+ assetPanel(bookView,state,choices,year,until,allowed,el,table,button,book,live);
+ annualSchedules(bookView,book,state,choices,year,until,el,table,button,live);
  smtAudit(bookView,book,state,year,until,el,table,button,live);
  smtNotes(bookView,book,register,year,state,el,table,button);
  if(canProjectsRead)openingPanel(bookView,year,until,allowed,choices,state,live,el,table,button,book);
