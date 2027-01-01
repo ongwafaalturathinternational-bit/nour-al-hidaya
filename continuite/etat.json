@@ -11,19 +11,20 @@
   ],
   "coordination": "Claude temporairement après décision présidentielle",
   "last_recorded_receipt": {
-    "version": 135,
-    "pr": 413,
-    "run": 53063577280,
-    "sha": "ec5b0008e8b887d10268207287e43e061cc7a711",
-    "worker_version": "0078d980-9c65-48aa-9506-fa980dcd208a",
-    "rollback": "f2999d8b-8317-4c2d-baed-e41695e4e8b4"
+    "version": 136,
+    "pr": 414,
+    "run": 53066500505,
+    "sha": "70dddb9f36be21efc91e1b18cdaff7bcc8963f98",
+    "worker_version": "53ef8668-1071-449f-8596-ade152ae097c",
+    "rollback": "0078d980-9c65-48aa-9506-fa980dcd208a"
   },
   "pending": null,
-  "next": "Nour Al-Hidaya : recette fictive du parcours devoirs (?demo=1), puis raccordement serveur en environnement isolé",
+  "next": "Service devoirs : qualifier en CI le harnais isolé, puis adaptateur durable hébergé et raccordement de l’interface",
   "cost_ceiling_fcfa": 0,
   "source": "qualification/REPRISE.md",
   "open_points": [
-    "Sauvegarde chiffrée V134 et V135 non confirmée",
+    "Sauvegarde chiffrée V134 à V136 non réalisée",
+    "Service devoirs non déployé ni raccordé à l’interface",
     "R05 : témoin désigné, hébergement isolé et PV en attente"
   ]
 }
