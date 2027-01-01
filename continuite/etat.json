@@ -11,34 +11,22 @@
   ],
   "coordination": "Coordination générale ChatGPT",
   "last_recorded_receipt": {
-    "version": 143,
-    "pr": 424,
-    "run": 53102946786,
-    "sha": "de46699a31b6c5010f9c25faf54cce553a428ff2",
-    "worker_version": "e85388e3-f612-49c2-a2e2-175eda65ab73",
-    "rollback": "46743498-131f-445d-8454-7f6a232b0e68",
+    "version": 144,
+    "pr": 425,
+    "run": 53103137080,
+    "sha": "545a5ed4ce34a6c5f23eea642ac0c776aa99e365",
+    "worker_version": "cc4e627e-c6d9-4dff-ad86-0e02c84aa5f0",
+    "rollback": "e85388e3-f612-49c2-a2e2-175eda65ab73",
     "traffic_percent": 100
   },
-  "pending": {
-    "version": 144,
-    "sha": "545a5ed4ce34a6c5f23eea642ac0c776aa99e365",
-    "checks": [
-      53102984730,
-      53102984714,
-      53102984757
-    ],
-    "artifact": 18385899663,
-    "digest": "aba94c65f7dd5d82af5d8934a3fa732269b8c9eb3987a6d5f59c09fb37d26b69",
-    "pr": 425,
-    "durable_object_activation_authorized": false
-  },
-  "next": "Consigner la réception Web V144. Le service Durable Object reste non lié.",
+  "pending": null,
+  "next": "R05 · Relier responsables terrain et suivi des écarts aux lots. R03 · Paiements fractionnés de cessions. R01 · Raccorder la consultation des observations au stockage de recette autorisé.",
   "cost_ceiling_fcfa": 0,
   "source": "qualification/REPRISE.md",
   "open_points": [
     "Archives V134 à V137 sur deux supports vérifiés selon la Présidence. Confirmation limitée à ces versions.",
     "R05 : témoin désigné selon PRESIDENCE.md, isolement externe et PV en attente",
-    "R01–R07 : conditions des registres inchangées",
+    "R01 · historique du contrôle qualifié en SQLite isolé, pas de synchronisation distante. Conservation sur deux supports non confirmée à partir de V138.",
     "R06 · liaison locale reçue, attestation réelle, gratuité du plan et autorisation distante à établir."
   ],
   "execution": "Codex exclusivement",
@@ -51,12 +39,12 @@
     "objets_git": 7
   },
   "previous_receipt": {
-    "version": 142,
-    "pr": 423,
-    "run": 53102705827,
-    "sha": "de09d0efeefb24fea1cd54c3a3e144ea81148d08",
-    "worker_version": "46743498-131f-445d-8454-7f6a232b0e68",
-    "rollback": "592bc211-5d47-40a0-b07f-a2d43efc260f",
+    "version": 143,
+    "pr": 424,
+    "run": 53102946786,
+    "sha": "de46699a31b6c5010f9c25faf54cce553a428ff2",
+    "worker_version": "e85388e3-f612-49c2-a2e2-175eda65ab73",
+    "rollback": "46743498-131f-445d-8454-7f6a232b0e68",
     "traffic_percent": 100
   },
   "v137_package": {
@@ -172,5 +160,25 @@
     "pr": 424,
     "durable_object_activation_authorized": false
   },
-  "archive_github_143": "632a020c4049f1e251d87a82a2e405f4b9d0a2cc"
+  "archive_github_143": "632a020c4049f1e251d87a82a2e405f4b9d0a2cc",
+  "v144_package": {
+    "version": 144,
+    "sha": "545a5ed4ce34a6c5f23eea642ac0c776aa99e365",
+    "checks": [
+      53102984730,
+      53102984714,
+      53102984757
+    ],
+    "artifact": 18385899663,
+    "digest": "aba94c65f7dd5d82af5d8934a3fa732269b8c9eb3987a6d5f59c09fb37d26b69",
+    "pr": 425,
+    "durable_object_activation_authorized": false
+  },
+  "web_branch": "codex/consigne144",
+  "technical_checks": {
+    "R01": "qualification/historique144.test.mjs",
+    "R05": "tests/lot142.test.mjs",
+    "R03": "scripts/recette-tresorerie96.cjs --sale-links",
+    "R06": "scripts/nour-reprise138.cjs --revision"
+  }
 }

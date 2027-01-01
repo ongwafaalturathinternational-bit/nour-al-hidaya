@@ -11,3 +11,5 @@ La directive présidentielle rétablit Coordination générale et Codex. Les con
 V142 · Réception 53102705827. R05 et R07 · Planification des bénévoles confirmés par lot et activité, lien daté sans copie du nom et contrôle séparé de la présence. Aucun mouvement de stock. Claude reste en veille.
 
 V143 · Réception 53102946786. R03 · Lien de cession à la recette validée et imputée avec empreinte unique. Consultation du règlement depuis l’échéance lettrée, vérification de copie locale. Claude reste en veille.
+
+V144 · Réception 53103137080. R06 · Modification locale chiffrée des consignes avec protection contre les révisions concurrentes. Conversion explicite préparée uniquement hors ligne. Pas de Durable Object lié. Claude reste en veille.

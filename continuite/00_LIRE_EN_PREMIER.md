@@ -87,3 +87,9 @@ PR #424 · de46699a31b6c5010f9c25faf54cce553a428ff2 · Worker e85388e3-f612-49c2
 
 Suite — R06 · Révisions de consignes. R01 · Suivi des observations par révision.
 Sauvegarde chiffrée V143 · 632a020c4049f1e251d87a82a2e405f4b9d0a2cc
+
+### V144 · [Réception à 100 %](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/53103137080)
+
+PR #425 · 545a5ed4ce34a6c5f23eea642ac0c776aa99e365 · Worker cc4e627e-c6d9-4dff-ad86-0e02c84aa5f0 · retour e85388e3-f612-49c2-a2e2-175eda65ab73. Sondes 401/404. R06 · Modification locale chiffrée des consignes avec protection contre les révisions concurrentes. Conversion explicite préparée uniquement hors ligne. Pas de Durable Object lié.
+
+Suite — R05 · Relier responsables terrain et suivi des écarts aux lots. R03 · Paiements fractionnés de cessions. R01 · Raccorder la consultation des observations au stockage de recette autorisé.

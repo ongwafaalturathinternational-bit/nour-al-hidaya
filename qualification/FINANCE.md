@@ -236,3 +236,6 @@ Annexes comparatives de travail sur les comptes présentés. Une ventilation est
 
 ### V143 · [Réception](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/53102946786)
 Rapprocher manuellement une sortie avec une recette intégrale de même montant au plus tôt à la sortie et documentée dans le journal. Si un lien ne concorde plus, délier puis sélectionner à nouveau la pièce après examen. Sauvegarder la révision chiffrée. Les versements fractionnés et la qualification comptable de la cession restent à examiner. Dans l’échéancier, consulter les parts lettrées et contrôler la copie locale. Aucun encaissement généré.
+
+### Contrôle des observations
+Le chemin de consultation paginée de registre121.mjs permet de retrouver les observations antérieures malgré une nouvelle révision. La consultation ne signe et ne clôture aucune écriture. Validation du mandat de contrôle et des durées de conservation sous garde institutionnelle encore requise.

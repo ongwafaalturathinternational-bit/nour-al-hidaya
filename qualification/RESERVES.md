@@ -159,3 +159,14 @@ Suite — R03 · Justifier les cessions et les règlements des tiers.
 PR #424 · de46699a31b6c5010f9c25faf54cce553a428ff2 · Worker e85388e3-f612-49c2-a2e2-175eda65ab73 · retour 46743498-131f-445d-8454-7f6a232b0e68. Sondes 401/404. R03 · Lien de cession à la recette validée et imputée avec empreinte unique. Consultation du règlement depuis l’échéance lettrée, vérification de copie locale.
 
 Suite — R06 · Révisions de consignes. R01 · Suivi des observations par révision.
+
+### R01, R02 et R07 · contrôle financier indépendant
+L’adaptateur hors routage expose désormais trail(session, key, cursor) au rôle de contrôle. Il relit le mandat et exige l’attestation à chaque page. Chaîne des reçus, ordre des événements et empreinte des contenus vérifiés dans la transaction. Vingt révisions au plus par page, sans originaux et sans identifiants d’intervenants. Un changement de tête oblige à reprendre la consultation. Une observation reste rattachée à la révision concernée. Une version ultérieure ne la clôture pas.
+
+[Qualification ciblée](historique144.test.mjs) sur base jetable. Il reste à raccorder le stockage autorisé à la consultation des contrôleurs sur équipements distincts, puis à qualifier les attestations effectives et la politique de rétention. Aucune ouverture réseau.
+
+### V144 · [Réception à 100 %](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/53103137080)
+
+PR #425 · 545a5ed4ce34a6c5f23eea642ac0c776aa99e365 · Worker cc4e627e-c6d9-4dff-ad86-0e02c84aa5f0 · retour e85388e3-f612-49c2-a2e2-175eda65ab73. Sondes 401/404. R06 · Modification locale chiffrée des consignes avec protection contre les révisions concurrentes. Conversion explicite préparée uniquement hors ligne. Pas de Durable Object lié.
+
+Suite — R05 · Relier responsables terrain et suivi des écarts aux lots. R03 · Paiements fractionnés de cessions. R01 · Raccorder la consultation des observations au stockage de recette autorisé.

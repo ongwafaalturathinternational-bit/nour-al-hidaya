@@ -415,3 +415,10 @@ Suite — R06 · Révisions de consignes. R01 · Suivi des observations par rév
 V143 reçue à 100 % · 53102946786
 
 V144 · #425 · 545a5ed4ce34a6c5f23eea642ac0c776aa99e365 · CI [53102984730, 53102984714, 53102984757]. Paquet 18385899663 · SHA-256 aba94c65f7dd5d82af5d8934a3fa732269b8c9eb3987a6d5f59c09fb37d26b69.
+
+### V144 · [Réception à 100 %](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/53103137080)
+
+PR #425 · 545a5ed4ce34a6c5f23eea642ac0c776aa99e365 · Worker cc4e627e-c6d9-4dff-ad86-0e02c84aa5f0 · retour e85388e3-f612-49c2-a2e2-175eda65ab73. Sondes 401/404. R06 · Modification locale chiffrée des consignes avec protection contre les révisions concurrentes. Conversion explicite préparée uniquement hors ligne. Pas de Durable Object lié.
+
+Suite — R05 · Relier responsables terrain et suivi des écarts aux lots. R03 · Paiements fractionnés de cessions. R01 · Raccorder la consultation des observations au stockage de recette autorisé.
+V144 reçue à 100 % · 53103137080

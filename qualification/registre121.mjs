@@ -81,5 +81,32 @@ export function openRegister(path,verify){
    return last;
   });
  }
- return {commit,read,review,close:()=>db.close()};
+ // Contrôle indépendant, pagination rattachée à une tête stable. Aucun original dans la réponse.
+ function trail(session,key,cursor=null){
+  return execute(session,key,"control",()=>{
+   const top=head(key);require(top,"empty");
+   const total=get("SELECT COUNT(*) AS n FROM revisions WHERE scope=?",key).n;
+   require(total===top.number,"integrity");
+   if(cursor)require(cursor.head===top.id&&cursor.hash===top.hash&&Number.isSafeInteger(cursor.before)&&
+     cursor.before>1&&cursor.before<=top.number,"stale");
+   const before=cursor?.before??top.number+1;
+   const rows=db.prepare("SELECT seq,id,base,hash FROM revisions JOIN receipts USING(id) WHERE scope=? AND seq<? ORDER BY seq DESC LIMIT 20").all(key,before);
+   require(rows.length===Math.min(20,before-1),"integrity");
+   let expected=cursor?.next??top.id;
+   const history=rows.map((row,i)=>{
+    require(row.seq===before-i-1&&row.id===expected&&
+     digest(get("SELECT body FROM revisions WHERE id=?",row.id).body)===row.hash,"integrity");
+    expected=row.base;
+    const events=db.prepare("SELECT action,stamp FROM events WHERE id=? ORDER BY rowid").all(row.id);
+    const observation=get("SELECT code,proof FROM observations WHERE id=?",row.id);
+    require(events.length>=1&&events.length<=3&&events.every((e,j)=>e.action===["prepare","validate","control"][j])&&
+      (!observation||events.length===3),"integrity");
+    return {...row,events,observation:observation??null};
+   });
+   const last=rows.at(-1);
+   require(last.seq===1?expected==="":get("SELECT id FROM revisions WHERE scope=? AND seq=?",key,last.seq-1)?.id===expected,"integrity");
+   return {history,cursor:last.seq===1?null:{head:top.id,hash:top.hash,before:last.seq,next:expected}};
+  },false);
+ }
+ return {commit,read,review,trail,close:()=>db.close()};
 }

@@ -65,3 +65,6 @@ Deux supports vérifiés par empreinte pour les archives V134–V136 et V137 sel
 | R07 | Faire viser les décisions et originaux soumis à signature par les responsables compétents. | Exécution des actes concernés dans le périmètre du mandat. |
 
 Les contrôles techniques, développements et publications Web en staging restent à la charge de Codex. Aucun identifiant, secret ou document nominatif dans le dépôt.
+
+### Conservation après V141
+La confirmation sur deux supports couvre V134–V137. Pour V138–V141 puis V142–V144, le dépositaire peut comparer les empreintes du manifeste sur chaque support privé et consigner la date. Une présence sur GitHub ou dans le Cloud ne fait pas preuve de ces deux copies. Ne transmettre aucune clé.
