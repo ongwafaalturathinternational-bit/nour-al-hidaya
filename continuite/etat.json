@@ -22,21 +22,21 @@
     "deployment_id": "ae82abd4-80e6-4de0-bbe9-af543679edc3"
   },
   "pending": {
-    "pr": 415,
-    "branch": "codex/cycle18-service136",
-    "sha": "997be3b08114a04bb959029df6418bd8938ff9e8",
-    "state": "open_draft_unmerged",
-    "changed_files": 7,
-    "ci_success": [
-      53071768984,
-      53071768995,
-      53071769008,
-      53071768991
+    "version": 137,
+    "sha": "2500338e821c9ac7b5ca2651e77686682bfda2c9",
+    "checks": [
+      53073106978,
+      53073107068,
+      53073106980,
+      53073107037,
+      53073107012
     ],
-    "staging_publication_confirmed": false,
+    "artifact": 18374722576,
+    "digest": "732228d358a657adfc1ddadef72d10ce75bbac3d7cb574d716779bc056a3214e",
+    "pr": 416,
     "durable_object_activation_authorized": false
   },
-  "next": "Codex : intégrer PR #415 sur données fictives, raccorder le client et les interfaces, publier les lots staging qualifiés sans activation réservée ; poursuivre les autres réserves indépendantes.",
+  "next": "Consigner la réception Web V137. Le service Durable Object reste non lié.",
   "cost_ceiling_fcfa": 0,
   "source": "qualification/REPRISE.md",
   "open_points": [
