@@ -9,30 +9,18 @@
     "WAFIKRA",
     "Vitrine institutionnelle"
   ],
-  "coordination": "Coordination générale ChatGPT",
+  "coordination": "Claude, temporairement (directive du 01/01/2027)",
   "last_recorded_receipt": {
-    "version": 146,
-    "pr": 427,
-    "run": 53104644342,
-    "sha": "9513819aa674a587451b946a1e27787e33ed155f",
-    "worker_version": "591a162f-7d3f-4b4a-9ee0-3cb2f1c86669",
-    "rollback": "e71df965-3a34-498d-a876-fb91984d6b55",
+    "version": 147,
+    "pr": 428,
+    "run": 53104819416,
+    "sha": "cadc4171ecfbcba08e71430b7bece93c42e87136",
+    "worker_version": "074b7f9d-7910-48af-bfdf-8aad3c268a1a",
+    "rollback": "591a162f-7d3f-4b4a-9ee0-3cb2f1c86669",
     "traffic_percent": 100
   },
-  "pending": {
-    "version": 147,
-    "sha": "cadc4171ecfbcba08e71430b7bece93c42e87136",
-    "checks": [
-      53104668027,
-      53104668002,
-      53104668016
-    ],
-    "artifact": 18387343814,
-    "digest": "5c7d278bbd1eb1b4427cc7e25143a82cebb794c35af3ea0b92b241639ef44cad",
-    "pr": 428,
-    "durable_object_activation_authorized": false
-  },
-  "next": "Consigner la réception Web V147. Le service Durable Object reste non lié.",
+  "pending": null,
+  "next": "V148 · R05 : relier responsables terrain et suivi des écarts aux lots. Durable Object non lié.",
   "cost_ceiling_fcfa": 0,
   "source": "qualification/REPRISE.md",
   "open_points": [
@@ -41,8 +29,8 @@
     "R01 · historique du contrôle qualifié en SQLite isolé, pas de synchronisation distante. Conservation sur deux supports non confirmée à partir de V138.",
     "R06 · liaison locale reçue, attestation réelle, gratuité du plan et autorisation distante à établir."
   ],
-  "execution": "Codex exclusivement",
-  "claude": "Relève terminée ; veille, contributions conservées",
+  "execution": "Claude prépare ; écritures GitHub effectuées par la Présidence",
+  "claude": "Relève reprise le 01/01/2027",
   "archive_github_134_136": "d89b9affe05c6fc538dc5972f73bc48548cf0e6d",
   "controle_codex": {
     "worker": "53ef8668-1071-449f-8596-ade152ae097c",
@@ -51,12 +39,12 @@
     "objets_git": 7
   },
   "previous_receipt": {
-    "version": 145,
-    "pr": 426,
-    "run": 53104485645,
-    "sha": "0ba8d6f3f1fdc2c1e3b91d6690c77ba7e0b4a373",
-    "worker_version": "e71df965-3a34-498d-a876-fb91984d6b55",
-    "rollback": "cc4e627e-c6d9-4dff-ad86-0e02c84aa5f0",
+    "version": 146,
+    "pr": 427,
+    "run": 53104644342,
+    "sha": "9513819aa674a587451b946a1e27787e33ed155f",
+    "worker_version": "591a162f-7d3f-4b4a-9ee0-3cb2f1c86669",
+    "rollback": "e71df965-3a34-498d-a876-fb91984d6b55",
     "traffic_percent": 100
   },
   "v137_package": {
