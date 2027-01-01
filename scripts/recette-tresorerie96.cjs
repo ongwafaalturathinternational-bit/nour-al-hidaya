@@ -254,6 +254,18 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   }),[-20,-5,-60,5]);
   console.log("Avoirs, écarts, solde et cinq rejets OK");return;
  }
+ if(process.argv.includes("--mixed-sn")){
+  await page.click("#bookPanel summary");await page.selectOption("#bookYear","2025");
+  assert.deepEqual(await page.evaluate(()=>{
+   const b={balances:new Map([[{id:"411"},{net:0,debit:150,credit:150,prior:0,label:"Tiers"}]]),exceptions:[],debit:150,credit:150,journal:[]};
+   const read=parts=>snStatements(b,new Map(),[["plan/411",parts]]);
+   const a=["BD",150,"A"],c=["DG",-150,"B"],x=read([a,c]);
+   let refused=0;
+   for(const parts of [[a,["DG",-149,"B"]],[["BD",151,"A"],["DG",-151,"B"]],[a,["DG",-150,""]],[["BD",50,"A"],["BD",100,"a"],c],[["BZ",150,"A"],c]])try{read(parts)}catch{refused++}
+   return [x.net.BZ,x.net.DZ,refused];
+  }),[150,150,5]);
+  console.log("Ventilation SN · compte soldé et cinq refus OK");return;
+ }
  if(process.argv.includes("--states-sn")){
   await page.click("#bookPanel summary");await page.selectOption("#bookYear","2025");
   await page.locator("#snStatements summary").click();
