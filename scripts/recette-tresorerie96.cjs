@@ -383,6 +383,23 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   }),true);
   console.log("OK échéance, lettrage, dotation, écart et synthèse sans tiers");return;
  }
+ if(process.argv.includes("--collectifs")){
+  await page.click("#bookPanel summary");await page.selectOption("#bookYear","2025");
+  assert.deepEqual(await page.evaluate(()=>{
+   const bank={id:"B",name:"Test",type:"banque",openingDate:"2025-01-01"},cash=new Map([["B",bank]]);
+   const debt={id:"FAC",type:"Dette",party:"F",date:"2025-02-01",dr:"6011",cr:"4011",note:"achat",numbers:[100,0,0,0]};
+   const t={id:"T",type:"depense",accountId:"B",date:"2025-02-10",paymentMethod:"virement",amount:40,evidenceRef:"REF",counterparty:"F",status:"validee"};
+   const b=workingBook("2025","2025-12-31",[bank],[t],[],new Map([[t,"4011"]]),new Map(),[],null,[debt]);
+   const [r]=collectiveReview(b,cash,"2025");
+   const checks=[],old=reconciliations;
+   reconciliations=[{id:"CTRL",accountId:"B",status:"validee",date:"2025-02-05",statementBalance:10}];
+   try{
+    reconciliationSheet(null,b,cash,"2025","2025-12-31",()=>({}),()=>row=>checks.push(row),()=>{},()=>{});
+   }finally{reconciliations=old}
+   return [r.net,r.total,r.endDiff,r.lines.length,checks.at(-1).slice(2)];
+  }),[-60,-100,40,1,[10,0,10,-40,-40]]);
+  console.log("Collectifs · écart non lettré et rapprochement à date OK");return;
+ }
  if(process.argv.includes("--tiers153")){
   await page.click("#bookPanel summary");await page.selectOption("#bookYear","2025");
   assert.deepEqual(await page.evaluate(()=>{
