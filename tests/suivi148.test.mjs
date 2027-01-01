@@ -44,3 +44,19 @@ test("V152 · avis indépendant lié au constat et à sa preuve, invalidé aprè
  assert.equal(n({...r,objective:"autre"}),0);
  assert.equal(n(r,follow("2027-01-04",0)),0);
 });
+test("V155 · dernier état uniquement, y compris après remplacement de la preuve",async()=>{
+ const {currentCampaignChain}=await import("../workers/field-api/src/campaign-staging-store.mjs");
+ const {gapReviews,proofKey,currentReview,reviewRequest}=runInNewContext(cut("  const campaignEntry","  function campaignSummary")+";({gapReviews,proofKey,currentReview,reviewRequest})",{ui:x=>x});
+ const l={...lot,createdBy:"t"},h=follow("2027-01-03",1,{createdBy:"r"});
+ const p={...h,code:"PREUVE-"+l.code.slice(8),objective:proofKey(l,h),source:"SHA256 "+"c".repeat(64)};
+ const r={...p,code:"AVIS-"+l.code.slice(8),source:"REF TEST",createdBy:"a",objective:gapReviews([l,h,p])[0].cases[0].objective};
+ const rows=[l,h,p,r].map(s=>({...s,id:s.date+"_"+s.code}));
+ const g=gapReviews(rows)[0],request=reviewRequest("P",g,currentReview(rows,g));
+ assert.equal(request.proofId,rows[2].id);
+ const check=list=>currentCampaignChain(list,rows.map(s=>s.id),p.source,r.source);
+ assert(check(rows));
+ for(const row of rows){
+  const next=[...rows,{...row,source:"REF XX",date:"2027-01-05",id:"2027-01-05_"+row.code}];
+  assert(!check(next));assert.notEqual(currentReview(next,gapReviews(next)[0])?.review,rows[3]);
+ }
+});

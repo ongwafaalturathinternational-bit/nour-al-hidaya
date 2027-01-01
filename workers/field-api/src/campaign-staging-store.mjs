@@ -74,6 +74,16 @@ export function campaignSources({originals,clock=Date.now}){
   }
   return {readMandate,
     inspectReview:input=>inspectCampaignReview({...input,readMandate,clock}),
+    reviewRequest:async(db,request)=>{
+      if(db?.projectId!==staging||!valid(request?.projectId))throw Error("scope");
+      const {projectId,lotId,replyId,proofId,reviewId}=request;
+      return db.runTransaction(async tx=>{
+        const rows=await tx.get(db.collection("projects/"+projectId+"/milestones").limit(201));
+        return inspectCampaignReview({projectId,lotId,replyId,proofId,reviewId,clock,readMandate,
+          read:async path=>(await tx.get(db.doc(path))).data(),
+          snapshot:rows.docs.map(doc=>({...doc.data(),id:doc.id}))});
+      },{readOnly:true});
+    },
     readOriginal:({projectId,evidenceRef,evidenceRevision})=>original("receiving",projectId,evidenceRef,evidenceRevision),
     readProofOriginal:({projectId,proofRef,revision})=>original("returns",projectId,proofRef,revision),
     readFinancialOriginal:({projectId,evidenceRef,revision})=>original("finance",projectId,evidenceRef,revision)};
@@ -82,7 +92,7 @@ export function campaignSources({originals,clock=Date.now}){
 // Lecture privée dans une seule transaction de confiance, sans effet sur les stocks.
 import {decisionAuthorizationInEffect,decisionMinutesAreCurrent,decisionAdoptionIsCurrent,
   readDecisionAdoptionRecord,decisionAuthorizationEvidenceIsCurrent} from "../../governance-api/src/meeting-firestore.mjs";
-export async function inspectCampaignReview({read,readMandate,projectId,lotId,replyId,proofId,reviewId,clock=Date.now}){
+export async function inspectCampaignReview({read,readMandate,projectId,lotId,replyId,proofId,reviewId,snapshot,clock=Date.now}){
   const blocked={mandates:false,institutional:false};
   if(![projectId,lotId,replyId,proofId,reviewId].every(valid))return blocked;
   const root="projects/"+projectId,ids=[lotId,replyId,proofId,reviewId];
@@ -109,15 +119,39 @@ export async function inspectCampaignReview({read,readMandate,projectId,lotId,re
        assignment.revoked===true||assignment.revokedAt!=null)return blocked;
   }
   const result={mandates:true,institutional:false};
+  if(!currentCampaignChain(snapshot,ids,proof.source,review.source))return result;
   const id=review.source.slice(4),head=await read("governanceDecisionHeads/"+id);
   if(!Number.isSafeInteger(head?.revision)||head.revision<1)return result;
   const d=await read("governanceDecisionAuthorizations/"+id+"_"+head.revision);
   if(d?.id!==id||d.revision!==head.revision||d.responsibleUid!==reply.createdBy||
      d.projectId!==projectId||d.campaignReview!==reviewId||d.campaignEvidence!==review.objective||
      !decisionAuthorizationInEffect(d,today))return result;
+  if(!valid(d.adoptionId)||!valid(d.authorizationId)||!valid(d.deciderUid)||!valid(d.mandateId)||
+     [lot,reply,proof,review].some(x=>x.createdBy===d.deciderUid)||d.operation!=="regularisation"||
+     d.lotCode!==lot.code||d.revokedAt!=null||d.revokedOn!=null||d.revoked===true||head.revoked===true||
+     head.revokedAt!=null||head.revokedOn!=null||d.effectiveOn<review.date)return result;
+  const staff=await read("staffAccess/"+d.deciderUid),mandate=await read("governanceMandates/"+d.mandateId);
+  const scope="campaign.regularisation";
+  if(staff?.active!==true||!Array.isArray(staff.scopes)||!staff.scopes.includes(scope)||
+     mandate?.verificationStatus!=="verified"||mandate.delegation!=null||mandate.projectId!==projectId||
+     !Array.isArray(mandate.lots)||!mandate.lots.includes(lot.code)||!Array.isArray(mandate.authorities)||
+     !mandate.authorities.includes(d.authority)||![d.effectiveOn,today].every(day=>mandateCovers(mandate,
+       {actorUid:d.deciderUid,function:staff.role,recordedOn:day},{id:lot.code,action:scope,actDate:day},day)))return result;
+  const original=await readVerifiedGovernanceOriginal(read,mandate.authorityActId,{revision:mandate.authorityActRevision,kind:"mandate",authority:d.authority});
+  if(!original||original.digest!==mandate.authorityActDigest)return result;
   const adoption=await readDecisionAdoptionRecord(read,id,d.minutesRevision);
   if(adoption&&await decisionAdoptionIsCurrent(read,d)&&await decisionAuthorizationEvidenceIsCurrent(read,d,adoption)&&
      await decisionMinutesAreCurrent(read,d))result.decisionReferenceVerified=true;
   // L'actualité du constat et la décision finale nécessitent le visa institutionnel.
   return result;
+}
+
+// Les quatre références doivent encore désigner les derniers jalons de leur série.
+export function currentCampaignChain(rows,ids,proof,review){
+  if(!Array.isArray(rows)||rows.length>200||ids.length!==4)return false;
+  return ids.every(id=>{
+    const code=id.slice(11),series=rows.filter(r=>r.code===code);
+    return series.some(r=>r.id===id)&&series.every(r=>r.date+"_"+code===r.id&&r.id<=id);
+  })&&rows.filter(r=>r.code.startsWith("PREUVE-")&&r.source===proof).length===1&&
+    rows.filter(r=>r.code.startsWith("AVIS-")&&r.source===review).length===1;
 }
