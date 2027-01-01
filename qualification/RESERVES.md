@@ -94,7 +94,7 @@ Publication https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/a
 ### R05 • portée du constat de purge
 
 - R05-L · techniquement résolue sur base SQLite jetable et copie locale uniquement. [Relevé](campagnes/mesure-locale.json) avec contrôle de restauration avant et après.
-- R05-H · en cours, priorité haute. Codex doit encore établir l’isolement de l’hôte prévu et documenter chaque canal externe, sa non-collecte ou sa purge effective à 168 h maximum. Témoin à désigner par la Présidence et PV indépendant en attente institutionnelle. Aucune exécution distante.
+- R05-H · en cours, priorité haute. Codex doit encore établir l’isolement de l’hôte prévu et documenter chaque canal externe, sa non-collecte ou sa purge effective à 168 h maximum. Témoin désigné selon R05-T, PV indépendant en attente institutionnelle. Aucune exécution distante.
 
 ### R03 • flux et facturation
 
@@ -120,3 +120,9 @@ V137 · R06 · séparation correction/publication et interface reliée à SQLite
 PR #417 · 6f39183cdb3d35ecfd41d78aa591678653a959fe · Worker d306d20c-f452-4bf4-a072-2700ffe63d4d · retour e1145f7e-a67b-48db-aa91-4f1d10b35204. Sondes 401/404. R06 · Reprise manuelle chiffrée des consignes sur navigateur de confiance, conservation logique de 24 h. Lecteur de mandats préparé côté source uniquement. Aucune activation distante.
 
 Suite — Ventilation SN. NH-DO-01 reste conditionné au forfait, aux attestations, aux limites et à la décision.
+
+### V139 · [Réception à 100 %](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/53099801990)
+
+PR #418 · ab5a3de30eec008ed1c095f83798bee1baa38a76 · Worker 57bc4495-ba4b-4255-9b63-f699252401ff · retour d306d20c-f452-4bf4-a072-2700ffe63d4d. Sondes 401/404. R03 · Ventilation signée des comptes mixtes SN y compris soldes nuls, références et plafonds, état de travail seulement. Validation des imputations et du régime réservée.
+
+Suite — R06 · Qualifier les plafonds NH-DO-01 et l’arrêt à échéance hors ligne.

@@ -11,28 +11,16 @@
   ],
   "coordination": "Coordination générale ChatGPT",
   "last_recorded_receipt": {
-    "version": 138,
-    "pr": 417,
-    "run": 53077652609,
-    "sha": "6f39183cdb3d35ecfd41d78aa591678653a959fe",
-    "worker_version": "d306d20c-f452-4bf4-a072-2700ffe63d4d",
-    "rollback": "e1145f7e-a67b-48db-aa91-4f1d10b35204",
+    "version": 139,
+    "pr": 418,
+    "run": 53099801990,
+    "sha": "ab5a3de30eec008ed1c095f83798bee1baa38a76",
+    "worker_version": "57bc4495-ba4b-4255-9b63-f699252401ff",
+    "rollback": "d306d20c-f452-4bf4-a072-2700ffe63d4d",
     "traffic_percent": 100
   },
-  "pending": {
-    "version": 139,
-    "sha": "ab5a3de30eec008ed1c095f83798bee1baa38a76",
-    "checks": [
-      53099529891,
-      53099529895,
-      53099529905
-    ],
-    "artifact": 18385219191,
-    "digest": "a89bd9a2b915e933f4cf2b9e21c0354b14d8a99c320b8c79e73aefdf3d9c20e2",
-    "pr": 418,
-    "durable_object_activation_authorized": false
-  },
-  "next": "Consigner la réception Web V139. Le service Durable Object reste non lié.",
+  "pending": null,
+  "next": "R06 · Qualifier les plafonds NH-DO-01 et l’arrêt à échéance hors ligne.",
   "cost_ceiling_fcfa": 0,
   "source": "qualification/REPRISE.md",
   "open_points": [
@@ -51,15 +39,13 @@
     "objets_git": 7
   },
   "previous_receipt": {
-    "version": 137,
-    "pr": 416,
-    "run": 53074331408,
-    "sha": "2500338e821c9ac7b5ca2651e77686682bfda2c9",
-    "worker_version": "e1145f7e-a67b-48db-aa91-4f1d10b35204",
-    "rollback": "53ef8668-1071-449f-8596-ade152ae097c",
-    "cloudflare_api_verified": true,
-    "traffic_percent": 100,
-    "deployment_id": "2240d745-ebb9-4937-98ad-4aea89ff1f65"
+    "version": 138,
+    "pr": 417,
+    "run": 53077652609,
+    "sha": "6f39183cdb3d35ecfd41d78aa591678653a959fe",
+    "worker_version": "d306d20c-f452-4bf4-a072-2700ffe63d4d",
+    "rollback": "e1145f7e-a67b-48db-aa91-4f1d10b35204",
+    "traffic_percent": 100
   },
   "v137_package": {
     "version": 137,
@@ -92,5 +78,18 @@
     "pr": 417,
     "durable_object_activation_authorized": false
   },
-  "archive_github_138": "713b2a20870151ff5ec80042147af2acafdfd14c"
+  "archive_github_138": "713b2a20870151ff5ec80042147af2acafdfd14c",
+  "v139_package": {
+    "version": 139,
+    "sha": "ab5a3de30eec008ed1c095f83798bee1baa38a76",
+    "checks": [
+      53099529891,
+      53099529895,
+      53099529905
+    ],
+    "artifact": 18385219191,
+    "digest": "a89bd9a2b915e933f4cf2b9e21c0354b14d8a99c320b8c79e73aefdf3d9c20e2",
+    "pr": 418,
+    "durable_object_activation_authorized": false
+  }
 }

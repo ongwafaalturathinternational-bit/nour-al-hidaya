@@ -370,3 +370,10 @@ Suite — Ventilation SN. NH-DO-01 reste conditionné au forfait, aux attestatio
 V138 reçue à 100 % · 53077652609
 
 V139 · #418 · ab5a3de30eec008ed1c095f83798bee1baa38a76 · CI [53099529891, 53099529895, 53099529905]. Paquet 18385219191 · SHA-256 a89bd9a2b915e933f4cf2b9e21c0354b14d8a99c320b8c79e73aefdf3d9c20e2.
+
+### V139 · [Réception à 100 %](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/53099801990)
+
+PR #418 · ab5a3de30eec008ed1c095f83798bee1baa38a76 · Worker 57bc4495-ba4b-4255-9b63-f699252401ff · retour d306d20c-f452-4bf4-a072-2700ffe63d4d. Sondes 401/404. R03 · Ventilation signée des comptes mixtes SN y compris soldes nuls, références et plafonds, état de travail seulement. Validation des imputations et du régime réservée.
+
+Suite — R06 · Qualifier les plafonds NH-DO-01 et l’arrêt à échéance hors ligne.
+V139 reçue à 100 % · 53099801990

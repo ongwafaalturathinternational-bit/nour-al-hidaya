@@ -224,3 +224,9 @@ Publication https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/a
 [V132](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52946038751) · R06 · consigne et lien copiables en staging. Registre lié aux interfaces sous transport de recette isolé uniquement (9fad198). Reprise en mémoire sur perte réseau, dédoublonnage, inscription et confidentialité contrôlés. Aucun envoi distant ouvert.
 
 V137 · R03 · inventaire CSV comparatif dans le dossier SMT, variation sur achats, contrôles des ajustements et écarts aux rubriques. [Réception](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/53074331408). Les soldes absents restent à établir et le recensement physique reste à attester.
+
+### V139 · [Réception à 100 %](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/53099801990)
+
+PR #418 · ab5a3de30eec008ed1c095f83798bee1baa38a76 · Worker 57bc4495-ba4b-4255-9b63-f699252401ff · retour d306d20c-f452-4bf4-a072-2700ffe63d4d. Sondes 401/404. R03 · Ventilation signée des comptes mixtes SN y compris soldes nuls, références et plafonds, état de travail seulement. Validation des imputations et du régime réservée.
+
+Suite — R06 · Qualifier les plafonds NH-DO-01 et l’arrêt à échéance hors ligne.
