@@ -21,7 +21,7 @@ const status={FORBIDDEN:403,NOT_FOUND:404,ALREADY_EXISTS:409,ALREADY_SUBMITTED:4
 export function homeworkHandler({service,verify}){
   const reply=(code,body)=>new Response(JSON.stringify(body),{status:code,headers:{'content-type':'application/json','cache-control':'no-store'}});
   return async request=>{
-    const action=new URL(request.url).pathname.match(/^\/api\/learning\/homework\/(assign|submit|correct|result)$/)?.[1];
+    const action=new URL(request.url).pathname.match(/^\/api\/learning\/homework\/(assign|submit|correct|list|result)$/)?.[1];
     if(!action||request.method!=='POST') return reply(404,{error:'NOT_FOUND'});
     const actor=await verify(request).catch(()=>null);
     if(!actor?.uid) return reply(401,{error:'UNAUTHENTICATED'});
