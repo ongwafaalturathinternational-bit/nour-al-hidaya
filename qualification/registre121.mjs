@@ -141,5 +141,25 @@ export function openRegister(path,verify){
    return {history,cursor:last.seq===1?null:{head:top.id,hash:top.hash,before:last.seq,next:expected}};
   },false);
  }
- return {commit,read,review,trail,respond,close:()=>db.close()};
+ // File de réponse du préparateur. Ne restitue ni original, ni empreinte de pièce, ni identité.
+ function corrections(session,key,cursor=null){
+  return execute(session,key,"prepare",actor=>{
+   const top=head(key);
+   require(top&&get("SELECT actor FROM events WHERE id=? AND action='prepare'",top.id)?.actor===actor);
+   const before=cursor===null?top.number+1:cursor.before;
+   require(cursor===null||(cursor.head===top.id&&Number.isSafeInteger(before)&&before>0&&before<=top.number),"stale");
+   const validated=!!get("SELECT 1 FROM events WHERE id=? AND action='validate'",top.id);
+   const rows=db.prepare(`SELECT r.id,r.seq,o.code,t.hash FROM revisions r
+     JOIN observations o USING(id) JOIN receipts t USING(id) JOIN events e USING(id)
+     WHERE r.scope=? AND r.seq<? AND e.action='prepare' AND e.actor=? ORDER BY r.seq DESC LIMIT 21`).all(key,before,actor);
+   const items=rows.slice(0,20).map(({id,seq,code,hash})=>{
+    require(digest(get("SELECT body FROM revisions WHERE id=?",id).body)===hash,"integrity");
+    const last=get("SELECT revision,action FROM followups WHERE observation=? ORDER BY rowid DESC LIMIT 1",id);
+    const state=last?.action??"open";
+    return {id,seq,code,state,canAnswer:!validated&&seq<top.number&&state!=="cleared"&&last?.revision!==top.id};
+   });
+   return {revision:{key,id:top.id,hash:top.hash},items,cursor:rows.length>20?{head:top.id,before:items.at(-1).seq}:null};
+  },false);
+ }
+ return {commit,read,review,trail,respond,corrections,close:()=>db.close()};
 }
