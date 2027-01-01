@@ -215,3 +215,9 @@ Suite — R05 · Rapprocher les responsabilités terrain des mandats vérifiés 
 PR #433 · f6513c41173355963a73432d9082e0d0dcb3ba26 · Worker bfa2aace-6229-4c56-b894-48c2cdf942e8 · retour 7143cfab-72cd-43a4-a626-5e63bc1b3124. Sondes 401/404. R05 · Avis distinct par réponse et preuve. Contrôle des mandats préparé côté privé, aucun visa.
 
 Suite — R03 · Suivi individuel des règlements interexercices.
+
+### V153 · [Réception à 100 %](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/53137035774)
+
+PR #434 · 66fae075b7beabea4925e2e23bdfc5b1861a68e7 · Worker feed4ec5-5d07-48fc-a505-6f0c74f06f5a · retour bfa2aace-6229-4c56-b894-48c2cdf942e8. Sondes 401/404. R03 · Soldes par tiers, projet et compte, reprises des règlements et pièces interexercices.
+
+Suite — R06 · Nettoyage sélectif des brouillons échus.

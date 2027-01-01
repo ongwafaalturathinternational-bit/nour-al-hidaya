@@ -11,28 +11,16 @@
   ],
   "coordination": "Coordination générale du PROJET WAT Connect",
   "last_recorded_receipt": {
-    "version": 152,
-    "pr": 433,
-    "run": 53136857364,
-    "sha": "f6513c41173355963a73432d9082e0d0dcb3ba26",
-    "worker_version": "bfa2aace-6229-4c56-b894-48c2cdf942e8",
-    "rollback": "7143cfab-72cd-43a4-a626-5e63bc1b3124",
+    "version": 153,
+    "pr": 434,
+    "run": 53137035774,
+    "sha": "66fae075b7beabea4925e2e23bdfc5b1861a68e7",
+    "worker_version": "feed4ec5-5d07-48fc-a505-6f0c74f06f5a",
+    "rollback": "bfa2aace-6229-4c56-b894-48c2cdf942e8",
     "traffic_percent": 100
   },
-  "pending": {
-    "version": 153,
-    "sha": "66fae075b7beabea4925e2e23bdfc5b1861a68e7",
-    "checks": [
-      53136842699,
-      53136842634,
-      53136842632
-    ],
-    "artifact": 18401245020,
-    "digest": "8e2d085508893085dd0a3c1187e44dfcdad629720281b79b67e54fb3a8090d79",
-    "pr": 434,
-    "durable_object_activation_authorized": false
-  },
-  "next": "Consigner la réception Web V153. Le service Durable Object reste non lié.",
+  "pending": null,
+  "next": "R06 · Nettoyage sélectif des brouillons échus.",
   "cost_ceiling_fcfa": 0,
   "source": "qualification/REPRISE.md",
   "open_points": [
@@ -51,12 +39,12 @@
     "objets_git": 7
   },
   "previous_receipt": {
-    "version": 151,
-    "pr": 432,
-    "run": 53135547399,
-    "sha": "dee6b22813c5ef0fee5f1c4d2b2e6e02414787de",
-    "worker_version": "7143cfab-72cd-43a4-a626-5e63bc1b3124",
-    "rollback": "67dd678d-7793-461b-bb43-1634fcdaeac7",
+    "version": 152,
+    "pr": 433,
+    "run": 53136857364,
+    "sha": "f6513c41173355963a73432d9082e0d0dcb3ba26",
+    "worker_version": "bfa2aace-6229-4c56-b894-48c2cdf942e8",
+    "rollback": "7143cfab-72cd-43a4-a626-5e63bc1b3124",
     "traffic_percent": 100
   },
   "v137_package": {
@@ -186,7 +174,7 @@
     "pr": 425,
     "durable_object_activation_authorized": false
   },
-  "web_branch": "codex/mandats152",
+  "web_branch": "codex/reports153",
   "technical_checks": {
     "R01": "qualification/historique144.test.mjs",
     "R05": "tests/lot142.test.mjs",
@@ -315,5 +303,18 @@
     "pr": 433,
     "durable_object_activation_authorized": false
   },
-  "archive_github_152": "1d936e625ee7c152d47e6bf3148880df3acd4dae"
+  "archive_github_152": "1d936e625ee7c152d47e6bf3148880df3acd4dae",
+  "v153_package": {
+    "version": 153,
+    "sha": "66fae075b7beabea4925e2e23bdfc5b1861a68e7",
+    "checks": [
+      53136842699,
+      53136842634,
+      53136842632
+    ],
+    "artifact": 18401245020,
+    "digest": "8e2d085508893085dd0a3c1187e44dfcdad629720281b79b67e54fb3a8090d79",
+    "pr": 434,
+    "durable_object_activation_authorized": false
+  }
 }

@@ -28,3 +28,5 @@ V150 · Réception 53135103261. R05 et R07 · Historique des réponses, déclara
 V151 · Réception 53135547399. R06 · Code publié, reprise des copies et corrections qualifiée en navigateur isolé. Remises distantes fermées. R01 et R02 · file de corrections locale b0a605e. Coordination générale et Codex.
 
 V152 · Réception 53136857364. R05 · Avis distinct par réponse et preuve. Contrôle des mandats préparé côté privé, aucun visa. Coordination générale et Codex.
+
+V153 · Réception 53137035774. R03 · Soldes par tiers, projet et compte, reprises des règlements et pièces interexercices. Coordination générale et Codex.
