@@ -442,3 +442,6 @@ Suite — R06 · Relecture des versions de consignes chiffrées.
 V146 reçue à 100 % · 53104644342
 
 V147 · #428 · cadc4171ecfbcba08e71430b7bece93c42e87136 · CI [53104668027, 53104668002, 53104668016]. Paquet 18387343814 · SHA-256 5c7d278bbd1eb1b4427cc7e25143a82cebb794c35af3ea0b92b241639ef44cad.
+V147 reçue à 100 % · 53104819416 · 074b7f9d-7910-48af-bfdf-8aad3c268a1a · retour V146 591a162f-7d3f-4b4a-9ee0-3cb2f1c86669. Reprise métier cadc4171ecfbcba08e71430b7bece93c42e87136 sur codex/versions147. Relève confiée à Claude.
+
+Suite — R05 · Relier responsables terrain et suivi des écarts aux lots.
