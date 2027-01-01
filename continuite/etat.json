@@ -19,8 +19,20 @@
     "rollback": "074b7f9d-7910-48af-bfdf-8aad3c268a1a",
     "traffic_percent": 100
   },
-  "pending": null,
-  "next": "R05 · Distinguer l’affectation déclarative et le mandat vérifié, rattacher les preuves de régularisation aux constats. R06 · aucune activation distante sans décision NH-DO-01.",
+  "pending": {
+    "version": 149,
+    "sha": "3244909069c21bbe107edec154e0ee869259f8f4",
+    "checks": [
+      53134539772,
+      53134539821,
+      53134539765
+    ],
+    "artifact": 18400041487,
+    "digest": "1b4f65aeced77c27de2c030d9df541836a7a86434dc5b95ef9eaff77a554402b",
+    "pr": 430,
+    "durable_object_activation_authorized": false
+  },
+  "next": "Consigner la réception Web V149. Le service Durable Object reste non lié.",
   "cost_ceiling_fcfa": 0,
   "source": "qualification/REPRISE.md",
   "open_points": [
