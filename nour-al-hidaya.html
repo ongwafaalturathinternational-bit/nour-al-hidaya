@@ -1696,7 +1696,7 @@ function vDevoirsF(){
  ${R.newhw?newHwForm():""}
  <div class="lbl">À corriger (${pend.length})</div><div class="list">${pend.length?pend.map(s=>{const h=S.hw.find(x=>x.id===s.hw),l=learner(s.u);return `<button class="item" data-a="corr" data-v="${s.hw}|${s.u}"><span class="num">${esc(l.name[0])}</span><span class="sp"><b>${esc(l.name)}</b><br><span class="small muted">${esc(h.title)} · rendu le ${fmtS(s.date)}</span></span><span class="muted flip">›</span></button>`}).join(""):`<div class="card muted">Rien à corriger.</div>`}</div>
  <div class="lbl" style="margin-top:6px">Devoirs donnés</div><div class="list">${S.hw.map(h=>{const rend=S.subs.filter(s=>s.hw===h.id).length;return `<div class="item"><span class="sp"><b>${esc(h.title)}</b><br><span class="small muted">Pour le ${fmtS(h.due)} · ${rend}/${S.learners.filter(l=>l.level===1).length} rendus</span></span></div>`}).join("")}</div>`}
-function newHwForm(){return `<div class="card"><h3>Nouveau devoir</h3><div class="list" style="margin-top:8px"><div><label class="lbl" for="nt">Titre</label><input id="nt" type="text"></div><div><label class="lbl" for="nb">Consigne</label><textarea id="nb"></textarea></div><div><label class="lbl" for="ny">Type de rendu</label><select id="ny"><option value="text">Réponse écrite</option><option value="audio">Enregistrement audio</option><option value="photo">Photo du cahier</option></select></div><div><label class="lbl" for="nd">Date limite</label><input id="nd" type="text" value="${dayISO(7)}"></div><div class="row"><button class="btn ghost sp" data-a="newhw">Annuler</button><button class="btn sp" data-a="savehw">Donner le devoir</button></div></div></div>`}
+function newHwForm(){return `<div class="card"><h3>Nouveau devoir</h3><div class="list" style="margin-top:8px"><div><label class="lbl" for="nt">Titre</label><input id="nt" type="text"></div><div><label class="lbl" for="nb">Consigne</label><textarea id="nb"></textarea></div><div><label class="lbl" for="ny">Type de rendu</label><select id="ny"><option value="text">Réponse écrite</option><option value="audio">Enregistrement audio</option><option value="photo">Photo du cahier</option></select></div><div><label class="lbl" for="nd">Date limite</label><input id="nd" type="date" value="${dayISO(7)}"></div><div class="row"><button class="btn ghost sp" data-a="newhw">Annuler</button><button class="btn sp" data-a="savehw">Donner le devoir</button></div></div></div>`}
 function corrView(){}
 /* --- parrain --- */
 function vFilleuls(){
@@ -2520,7 +2520,7 @@ finishLearner,
 },
   mode(){S.set.mode=$("#mo").value;const l=learner(CUR());if(l.st==="libre"&&S.set.mode!=="seul")l.st="attente";else if(l.st==="attente"&&S.set.mode==="seul")l.st="libre";save()},
  cc(){learner(CUR()).cc=$("#mc").value;save()},
- async logout(){try{
+ async logout(){if(DEMO_MODE){S.role=null;S.access=null;save();location.reload();return false}try{
    if(window.WATFirebase?.trustedNour){
      if(!navigator.onLine||readLearningQueue(S.cur,true).length||readProgressQueue(S.cur,true).length){
        toast("Reconnectez-vous et synchronisez les saisies avant la déconnexion.");return false;
