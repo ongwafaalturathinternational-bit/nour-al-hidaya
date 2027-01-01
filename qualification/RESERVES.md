@@ -230,3 +230,12 @@ Suite — R06 · Nettoyage sélectif des brouillons échus.
 PR #435 · 146255fa7420171689b6e066907dc87f4f98d5ec · Worker b3265b26-ac30-4a59-ae27-b27ae1e0b00b · retour feed4ec5-5d07-48fc-a505-6f0c74f06f5a. Sondes 401/404. R06 · Nettoyage sélectif par titulaire et rôle, sans effacer les envois. R01 et R02 · poste de contrôle raccordé uniquement en recette isolée, 082c2e7.
 
 Suite — V155 · R05 et R07, rapprocher les références de décision des actes et des derniers constats. R01 · liaison de session sous mandat. Conserver NH-DO-01 et C8-TX-01 fermés.
+
+### V156 · R01–R02 · raccordement privé
+Le port session156.mjs lie le dossier, le rôle et le titulaire à l’hôte. Les titres sont fournis à la demande. Les habilitations restent relues par opération sous contrôle de la liaison et du registre. Test ciblé session156.test.mjs réussi avec identités fictives et deux connexions locales SQLite. Ni preuve de synchronisation physique ni attestation Firebase réelle. Pour activer, confirmer la politique de conservation, les mandats et le stockage, puis qualifier deux équipements avec les attestations réelles. Aucun écouteur ajouté.
+
+### V155 · [Réception à 100 %](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/53138531752)
+
+PR #436 · fc66e02ebfe6320d6bc08083510720acc90d994e · Worker 106f9c51-9e73-4cd1-9a84-f2f41298d11e · retour b3265b26-ac30-4a59-ae27-b27ae1e0b00b. Sondes 401/404. R05 et R07 · Derniers avis et demande de vérification par lot. Aucun visa automatique. R01 et R02 · session156 privée conservée au commit 5ce8eef.
+
+Suite — R03 et R06 · Rapprochement des comptes collectifs et reprise pédagogique.

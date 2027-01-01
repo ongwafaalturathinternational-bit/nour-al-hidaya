@@ -32,3 +32,5 @@ V152 · Réception 53136857364. R05 · Avis distinct par réponse et preuve. Con
 V153 · Réception 53137035774. R03 · Soldes par tiers, projet et compte, reprises des règlements et pièces interexercices. Coordination générale et Codex.
 
 V154 · Réception 53137376674. R06 · Nettoyage sélectif par titulaire et rôle, sans effacer les envois. R01 et R02 · poste de contrôle raccordé uniquement en recette isolée, 082c2e7. Coordination générale et Codex.
+
+V155 · Réception 53138531752. R05 et R07 · Derniers avis et demande de vérification par lot. Aucun visa automatique. R01 et R02 · session156 privée conservée au commit 5ce8eef. Coordination générale et Codex.

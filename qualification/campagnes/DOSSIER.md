@@ -75,3 +75,6 @@ C8-TX-01 reste distinct. Pour le témoin désigné, obtenir le relevé d’isole
 
 ### V152 · PR 433
 Le jalon AVIS lie la référence et le motif à la réponse datée et à son justificatif. Une nouvelle réponse rend l’ancien avis historique. Aucune validation dans le navigateur. Le contrôle privé inspectReview vérifie les auteurs, le droit de rapport, le lot explicitement couvert par lots, la période et le rapprochement de la référence avec les originaux de gouvernance. Il ne délivre pas de visa. Aucun déploiement de service privé. Restent la confirmation du périmètre des actes, la preuve externe de rétention et le constat du témoin désigné.
+
+### V155 · PR 436
+La consultation du dernier avis et l’export des quatre références sont publiés. Le contrôle privé exige un instantané complet et actuel, la correspondance du dossier avec le projet et le lot, des mandats dans leur période, des auteurs distincts et les actes à jour. Une décision non vérifiable reste sans effet. Les champs de liaison et la portée campaign.regularisation doivent être confirmés par l’autorité compétente. Aucun droit créé. La vérification des actes réels, les preuves externes et le constat C8-TX-01 ne sont pas acquis.
