@@ -478,3 +478,10 @@ Suite — R05 · Rapprocher les responsabilités terrain des mandats vérifiés 
 V151 reçue à 100 % · 53135547399
 
 V152 · #433 · f6513c41173355963a73432d9082e0d0dcb3ba26 · CI [53136643439, 53136643576, 53136643470]. Paquet 18399339311 · SHA-256 c74b8ad738e1cf4a0f2a9f44fe6362a62fd6472b9f4e77b648ad3841cc284459.
+
+### V152 · [Réception à 100 %](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/53136857364)
+
+PR #433 · f6513c41173355963a73432d9082e0d0dcb3ba26 · Worker bfa2aace-6229-4c56-b894-48c2cdf942e8 · retour 7143cfab-72cd-43a4-a626-5e63bc1b3124. Sondes 401/404. R05 · Avis distinct par réponse et preuve. Contrôle des mandats préparé côté privé, aucun visa.
+
+Suite — R03 · Suivi individuel des règlements interexercices.
+V152 reçue à 100 % · 53136857364

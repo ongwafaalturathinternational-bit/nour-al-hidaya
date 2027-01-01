@@ -133,3 +133,9 @@ PR #432 · dee6b22813c5ef0fee5f1c4d2b2e6e02414787de · Worker 7143cfab-72cd-43a4
 
 Suite — R05 · Rapprocher les responsabilités terrain des mandats vérifiés et des décisions de régularisation. R03 · Soldes individuels et encaissements interexercices. R06 · Nettoyage des brouillons expirés hors contexte.
 Sauvegarde chiffrée V151 · b684412cac9ed7f5904841c858eefa1465ff9b27
+
+### V152 · [Réception à 100 %](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/53136857364)
+
+PR #433 · f6513c41173355963a73432d9082e0d0dcb3ba26 · Worker bfa2aace-6229-4c56-b894-48c2cdf942e8 · retour 7143cfab-72cd-43a4-a626-5e63bc1b3124. Sondes 401/404. R05 · Avis distinct par réponse et preuve. Contrôle des mandats préparé côté privé, aucun visa.
+
+Suite — R03 · Suivi individuel des règlements interexercices.
