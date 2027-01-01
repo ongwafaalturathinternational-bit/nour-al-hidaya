@@ -11,28 +11,16 @@
   ],
   "coordination": "Coordination générale du PROJET WAT Connect",
   "last_recorded_receipt": {
-    "version": 148,
-    "pr": 429,
-    "sha": "363e2f56b0e702b9946ce06483f6e7547a42935c",
-    "run": 53133350912,
-    "worker_version": "7010ab40-c3f6-4640-81b2-f61601218f95",
-    "rollback": "074b7f9d-7910-48af-bfdf-8aad3c268a1a",
+    "version": 149,
+    "pr": 430,
+    "run": 53134785326,
+    "sha": "3244909069c21bbe107edec154e0ee869259f8f4",
+    "worker_version": "664b556a-b065-4ec1-9d26-7aec515caea2",
+    "rollback": "7010ab40-c3f6-4640-81b2-f61601218f95",
     "traffic_percent": 100
   },
-  "pending": {
-    "version": 149,
-    "sha": "3244909069c21bbe107edec154e0ee869259f8f4",
-    "checks": [
-      53134539772,
-      53134539821,
-      53134539765
-    ],
-    "artifact": 18400041487,
-    "digest": "1b4f65aeced77c27de2c030d9df541836a7a86434dc5b95ef9eaff77a554402b",
-    "pr": 430,
-    "durable_object_activation_authorized": false
-  },
-  "next": "Consigner la réception Web V149. Le service Durable Object reste non lié.",
+  "pending": null,
+  "next": "R05 · Relier les réponses des campagnes aux pièces justificatives.",
   "cost_ceiling_fcfa": 0,
   "source": "qualification/REPRISE.md",
   "open_points": [
@@ -51,12 +39,12 @@
     "objets_git": 7
   },
   "previous_receipt": {
-    "version": 147,
-    "pr": 428,
-    "run": 53104819416,
-    "sha": "cadc4171ecfbcba08e71430b7bece93c42e87136",
-    "worker_version": "074b7f9d-7910-48af-bfdf-8aad3c268a1a",
-    "rollback": "591a162f-7d3f-4b4a-9ee0-3cb2f1c86669",
+    "version": 148,
+    "pr": 429,
+    "sha": "363e2f56b0e702b9946ce06483f6e7547a42935c",
+    "run": 53133350912,
+    "worker_version": "7010ab40-c3f6-4640-81b2-f61601218f95",
+    "rollback": "074b7f9d-7910-48af-bfdf-8aad3c268a1a",
     "traffic_percent": 100
   },
   "v137_package": {
@@ -186,7 +174,7 @@
     "pr": 425,
     "durable_object_activation_authorized": false
   },
-  "web_branch": "codex/suivi148",
+  "web_branch": "codex/sorties149",
   "technical_checks": {
     "R01": "qualification/historique144.test.mjs",
     "R05": "tests/lot142.test.mjs",
@@ -257,5 +245,18 @@
   },
   "archive_github_147": "0542136e3c295c187934377588c6ede7af2a560c",
   "archive_github_148": "0542136e3c295c187934377588c6ede7af2a560c",
-  "archive_145_148_zip_sha256": "0fa1f8165525d1bff4480ab10ef46ebb38d2b4f800270c726fd119d7fbd3f600"
+  "archive_145_148_zip_sha256": "0fa1f8165525d1bff4480ab10ef46ebb38d2b4f800270c726fd119d7fbd3f600",
+  "v149_package": {
+    "version": 149,
+    "sha": "3244909069c21bbe107edec154e0ee869259f8f4",
+    "checks": [
+      53134539772,
+      53134539821,
+      53134539765
+    ],
+    "artifact": 18400041487,
+    "digest": "1b4f65aeced77c27de2c030d9df541836a7a86434dc5b95ef9eaff77a554402b",
+    "pr": 430,
+    "durable_object_activation_authorized": false
+  }
 }

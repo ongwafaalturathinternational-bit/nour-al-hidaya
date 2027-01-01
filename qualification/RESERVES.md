@@ -188,3 +188,9 @@ Suite — R06 · Relecture des versions de consignes chiffrées.
 
 ### R05 et R07 · [V148 reçue](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/53133350912)
 Les projets saisonniers affichent les écarts sans responsable, en cours et clos. Le texte de réponse est déclaratif. À raccorder au mandat du responsable et à la preuve de régularisation avant toute levée institutionnelle. Les restrictions C8-TX-01 restent en vigueur.
+
+### V149 · [Réception à 100 %](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/53134785326)
+
+PR #430 · 3244909069c21bbe107edec154e0ee869259f8f4 · Worker 664b556a-b065-4ec1-9d26-7aec515caea2 · retour 7010ab40-c3f6-4640-81b2-f61601218f95. Sondes 401/404. R03 · Sorties de biens et créances de cession dans les livres de travail, sans écriture de banque supplémentaire.
+
+Suite — R05 · Relier les réponses des campagnes aux pièces justificatives.

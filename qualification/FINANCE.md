@@ -245,3 +245,7 @@ Dans une fiche de bien sorti, vérifier puis relier chaque recette entière vali
 
 ### R01 et R02 · Suite d’une observation
 Sur le registre SQLite de recette, respond rattache l’empreinte de la réponse à une révision ultérieure du même dossier. Seul le préparateur de cette révision peut répondre avant sa validation. Le contrôleur de la nouvelle révision peut constater la levée après validation et contrôle séparés et en l’absence d’une nouvelle observation sur cette révision. Une réponse ne vaut jamais levée. La piste paginée expose les états open, answered et cleared et conserve les références sans contenu documentaire. Aucune route publique.
+
+### V149 · R03 · PR #430
+Sur la fiche du bien sorti, saisir le compte détaillé 21 à 24 et proposer la sortie. Rapprocher les débits d’origine, les dotations liées et les reçus au 4851/4852. Le journal de travail reprend coût, amortissements, VNC (811/812), produit (821/822) et créance. Les versements déjà enregistrés restent les seuls encaissements. L’échéance est obligatoire sur le reliquat. Les écritures manuelles concurrentes détectées et les pièces incompatibles suspendent la proposition. Contrôle Chromium --sorties149 réussi (partiel, solde, doublon, pièce changée, imputation).
+Relecture requise pour le rattachement individuel aux soldes agrégés, les cessions hors de ces familles, les règlements interexercices et les rubriques SN/SMT. Aucun visa automatique.
