@@ -19,8 +19,22 @@
     "rollback": "bfa2aace-6229-4c56-b894-48c2cdf942e8",
     "traffic_percent": 100
   },
-  "pending": null,
-  "next": "R06 · Nettoyage sélectif des brouillons échus.",
+  "pending": {
+    "version": 154,
+    "sha": "146255fa7420171689b6e066907dc87f4f98d5ec",
+    "checks": [
+      53137107402,
+      53137107397,
+      53137107407,
+      53137107398,
+      53137107400
+    ],
+    "artifact": 18399429565,
+    "digest": "86ca6e9f60e49b9689b6b27dd7a075005e4e8f0afce22b6c5684cac8f216686c",
+    "pr": 435,
+    "durable_object_activation_authorized": false
+  },
+  "next": "Consigner la réception Web V154. Le service Durable Object reste non lié.",
   "cost_ceiling_fcfa": 0,
   "source": "qualification/REPRISE.md",
   "open_points": [
