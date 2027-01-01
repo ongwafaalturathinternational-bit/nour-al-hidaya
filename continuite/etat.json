@@ -19,8 +19,21 @@
     "rollback": "b3265b26-ac30-4a59-ae27-b27ae1e0b00b",
     "traffic_percent": 100
   },
-  "pending": null,
-  "next": "R03 et R06 · Rapprochement des comptes collectifs et reprise pédagogique.",
+  "pending": {
+    "version": 156,
+    "sha": "47436f3456d47717c3751cdf4d6d8cab70b52bd4",
+    "checks": [
+      53168440165,
+      53168440113,
+      53168440174,
+      53168440111
+    ],
+    "artifact": 18413106644,
+    "digest": "ff07172673cc51a9dd0fa0d88de758da1416a3e7a95222a87ee0eb6d97065e9f",
+    "pr": 437,
+    "durable_object_activation_authorized": false
+  },
+  "next": "Consigner la réception Web V156. Le service Durable Object reste non lié.",
   "cost_ceiling_fcfa": 0,
   "source": "qualification/REPRISE.md",
   "open_points": [
