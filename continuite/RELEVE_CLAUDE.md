@@ -15,3 +15,5 @@ V143 · Réception 53102946786. R03 · Lien de cession à la recette validée et
 V144 · Réception 53103137080. R06 · Modification locale chiffrée des consignes avec protection contre les révisions concurrentes. Conversion explicite préparée uniquement hors ligne. Pas de Durable Object lié. Claude reste en veille.
 
 V145 · Réception 53104485645. R05 et R07 · Constat terrain des lots avec rapprochement des présences, retours et écarts. Export sans noms et synthèse des constats. Claude reste en veille.
+
+V146 · Réception 53104644342. R03 · Paiements fractionnés des cessions et suivi du reliquat. R01 et R02 · Réponses et levée des observations uniquement sur registre local. Claude reste en veille.

@@ -239,3 +239,9 @@ Rapprocher manuellement une sortie avec une recette intégrale de même montant 
 
 ### Contrôle des observations
 Le chemin de consultation paginée de registre121.mjs permet de retrouver les observations antérieures malgré une nouvelle révision. La consultation ne signe et ne clôture aucune écriture. Validation du mandat de contrôle et des durées de conservation sous garde institutionnelle encore requise.
+
+### R03 · Cessions fractionnées
+Dans une fiche de bien sorti, vérifier puis relier chaque recette entière validée, imputée, portant une empreinte unique. Pour les fractions, même tiers et même projet. Chaque versement est déduit du reliquat et le dépassement est exclu. Renseigner l’échéance et sauvegarder la révision chiffrée. Une pièce modifiée suspend le rapprochement. Les anciens liens intégraux restent lisibles. Aucun versement ni écriture de clôture généré.
+
+### R01 et R02 · Suite d’une observation
+Sur le registre SQLite de recette, respond rattache l’empreinte de la réponse à une révision ultérieure du même dossier. Seul le préparateur de cette révision peut répondre avant sa validation. Le contrôleur de la nouvelle révision peut constater la levée après validation et contrôle séparés et en l’absence d’une nouvelle observation sur cette révision. Une réponse ne vaut jamais levée. La piste paginée expose les états open, answered et cleared et conserve les références sans contenu documentaire. Aucune route publique.

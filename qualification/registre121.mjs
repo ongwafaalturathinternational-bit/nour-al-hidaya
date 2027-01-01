@@ -9,6 +9,7 @@ export function openRegister(path,verify){
  CREATE TABLE IF NOT EXISTS revisions(id TEXT PRIMARY KEY,scope TEXT,seq INTEGER,body BLOB,UNIQUE(scope,seq));
  CREATE TABLE IF NOT EXISTS receipts(id TEXT PRIMARY KEY REFERENCES revisions,base TEXT,hash TEXT);
  CREATE TABLE IF NOT EXISTS observations(id TEXT PRIMARY KEY REFERENCES revisions,code TEXT,proof TEXT);
+ CREATE TABLE IF NOT EXISTS followups(observation TEXT REFERENCES observations,revision TEXT REFERENCES revisions,action TEXT NOT NULL,actor TEXT NOT NULL,stamp INTEGER NOT NULL,proof TEXT NOT NULL,PRIMARY KEY(observation,revision,action));
  CREATE TABLE IF NOT EXISTS events(id TEXT REFERENCES revisions,actor TEXT,action TEXT,stamp INTEGER,PRIMARY KEY(id,action),UNIQUE(id,actor));`);
  const get=(sql,...args)=>db.prepare(sql).get(...args);
  const write=(sql,...args)=>db.prepare(sql).run(...args);
@@ -82,6 +83,38 @@ export function openRegister(path,verify){
   });
  }
  // Contrôle indépendant, pagination rattachée à une tête stable. Aucun original dans la réponse.
+ function followup(id){
+  const events=db.prepare("SELECT revision,action,stamp,proof FROM followups WHERE observation=? ORDER BY rowid").all(id);
+  return {state:events.at(-1)?.action??"open",events};
+ }
+ function respond(session,{key,id,hash},observation,proof,action){
+  require(["answered","cleared"].includes(action)&&typeof proof==="string"&&/^[a-f0-9]{64}$/.test(proof)&&!/^0+$/.test(proof),"format");
+  const clearing=action==="cleared";
+  return execute(session,key,clearing?"control":"prepare",(actor,now)=>{
+   const top=head(key);
+   require(top?.id===id&&top.hash===hash,"stale");
+   const original=get("SELECT seq,proof,body,hash FROM observations JOIN revisions USING(id) JOIN receipts USING(id) WHERE id=? AND scope=?",observation,key);
+   require(original&&original.seq<top.number&&original.proof!==proof,"scope");
+   require(digest(original.body)===original.hash&&digest(get("SELECT body FROM revisions WHERE id=?",id).body)===hash,"integrity");
+   const event=(rid,type)=>get("SELECT actor FROM events WHERE id=? AND action=?",rid,type)?.actor;
+   const prior=get("SELECT actor,proof FROM followups WHERE observation=? AND revision=? AND action=?",observation,id,action);
+   if(prior){
+    require(prior.actor===actor&&prior.proof===proof,"collision");
+    return followup(observation);
+   }
+   require(followup(observation).state!=="cleared","closed");
+   const author=event(id,"prepare"),controller=event(observation,"control");
+   require(author&&controller&&author!==controller,"separation");
+   if(clearing){
+    const reply=get("SELECT actor,proof FROM followups WHERE observation=? AND revision=? AND action='answered'",observation,id);
+    require(reply?.actor===author&&reply.proof!==proof&&event(id,"validate")&&event(id,"control")===actor,"order");
+    require(actor!==author&&actor!==event(observation,"prepare")&&actor!==event(observation,"validate"),"separation");
+    require(!get("SELECT 1 FROM observations WHERE id=?",id),"new_observation");
+   }else require(author===actor&&!event(id,"validate"),"author");
+   write("INSERT INTO followups VALUES(?,?,?,?,?,?)",observation,id,action,actor,now,proof);
+   return followup(observation);
+  });
+ }
  function trail(session,key,cursor=null){
   return execute(session,key,"control",()=>{
    const top=head(key);require(top,"empty");
@@ -101,12 +134,12 @@ export function openRegister(path,verify){
     const observation=get("SELECT code,proof FROM observations WHERE id=?",row.id);
     require(events.length>=1&&events.length<=3&&events.every((e,j)=>e.action===["prepare","validate","control"][j])&&
       (!observation||events.length===3),"integrity");
-    return {...row,events,observation:observation??null};
+    return {...row,events,observation:observation??null,followup:observation?followup(row.id):null};
    });
    const last=rows.at(-1);
    require(last.seq===1?expected==="":get("SELECT id FROM revisions WHERE scope=? AND seq=?",key,last.seq-1)?.id===expected,"integrity");
    return {history,cursor:last.seq===1?null:{head:top.id,hash:top.hash,before:last.seq,next:expected}};
   },false);
  }
- return {commit,read,review,trail,close:()=>db.close()};
+ return {commit,read,review,trail,respond,close:()=>db.close()};
 }

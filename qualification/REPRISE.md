@@ -433,3 +433,10 @@ Suite — R03 · Règlements fractionnés, réponses aux observations en recette
 V145 reçue à 100 % · 53104485645
 
 V146 · #427 · 9513819aa674a587451b946a1e27787e33ed155f · CI [53104400815, 53104400803, 53104400740]. Paquet 18387202413 · SHA-256 c81d7d0553313b0398096c6d4e7463ab784f1de9e15af772c3f151c849dcf888.
+
+### V146 · [Réception à 100 %](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/53104644342)
+
+PR #427 · 9513819aa674a587451b946a1e27787e33ed155f · Worker 591a162f-7d3f-4b4a-9ee0-3cb2f1c86669 · retour e71df965-3a34-498d-a876-fb91984d6b55. Sondes 401/404. R03 · Paiements fractionnés des cessions et suivi du reliquat. R01 et R02 · Réponses et levée des observations uniquement sur registre local.
+
+Suite — R06 · Relecture des versions de consignes chiffrées.
+V146 reçue à 100 % · 53104644342

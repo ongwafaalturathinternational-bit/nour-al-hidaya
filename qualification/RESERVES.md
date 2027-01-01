@@ -176,3 +176,12 @@ Suite — R05 · Relier responsables terrain et suivi des écarts aux lots. R03 
 PR #426 · 0ba8d6f3f1fdc2c1e3b91d6690c77ba7e0b4a373 · Worker e71df965-3a34-498d-a876-fb91984d6b55 · retour cc4e627e-c6d9-4dff-ad86-0e02c84aa5f0. Sondes 401/404. R05 et R07 · Constat terrain des lots avec rapprochement des présences, retours et écarts. Export sans noms et synthèse des constats.
 
 Suite — R03 · Règlements fractionnés, réponses aux observations en recette locale.
+
+### R01–R02 · réponses aux observations
+[Qualification de la suite d’une observation](reponses146.test.mjs). Réponse, contrôle distinct et levée validée conservés en SQLite après réouverture. La levée vise une observation de recette, sans effet sur la clôture d’exercice. Raccordement distant suspendu aux mandats, aux attestations effectives, au stockage et aux durées autorisées.
+
+### V146 · [Réception à 100 %](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/53104644342)
+
+PR #427 · 9513819aa674a587451b946a1e27787e33ed155f · Worker 591a162f-7d3f-4b4a-9ee0-3cb2f1c86669 · retour e71df965-3a34-498d-a876-fb91984d6b55. Sondes 401/404. R03 · Paiements fractionnés des cessions et suivi du reliquat. R01 et R02 · Réponses et levée des observations uniquement sur registre local.
+
+Suite — R06 · Relecture des versions de consignes chiffrées.

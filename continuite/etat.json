@@ -11,28 +11,16 @@
   ],
   "coordination": "Coordination générale ChatGPT",
   "last_recorded_receipt": {
-    "version": 145,
-    "pr": 426,
-    "run": 53104485645,
-    "sha": "0ba8d6f3f1fdc2c1e3b91d6690c77ba7e0b4a373",
-    "worker_version": "e71df965-3a34-498d-a876-fb91984d6b55",
-    "rollback": "cc4e627e-c6d9-4dff-ad86-0e02c84aa5f0",
+    "version": 146,
+    "pr": 427,
+    "run": 53104644342,
+    "sha": "9513819aa674a587451b946a1e27787e33ed155f",
+    "worker_version": "591a162f-7d3f-4b4a-9ee0-3cb2f1c86669",
+    "rollback": "e71df965-3a34-498d-a876-fb91984d6b55",
     "traffic_percent": 100
   },
-  "pending": {
-    "version": 146,
-    "sha": "9513819aa674a587451b946a1e27787e33ed155f",
-    "checks": [
-      53104400815,
-      53104400803,
-      53104400740
-    ],
-    "artifact": 18387202413,
-    "digest": "c81d7d0553313b0398096c6d4e7463ab784f1de9e15af772c3f151c849dcf888",
-    "pr": 427,
-    "durable_object_activation_authorized": false
-  },
-  "next": "Consigner la réception Web V146. Le service Durable Object reste non lié.",
+  "pending": null,
+  "next": "R06 · Relecture des versions de consignes chiffrées.",
   "cost_ceiling_fcfa": 0,
   "source": "qualification/REPRISE.md",
   "open_points": [
@@ -51,12 +39,12 @@
     "objets_git": 7
   },
   "previous_receipt": {
-    "version": 144,
-    "pr": 425,
-    "run": 53103137080,
-    "sha": "545a5ed4ce34a6c5f23eea642ac0c776aa99e365",
-    "worker_version": "cc4e627e-c6d9-4dff-ad86-0e02c84aa5f0",
-    "rollback": "e85388e3-f612-49c2-a2e2-175eda65ab73",
+    "version": 145,
+    "pr": 426,
+    "run": 53104485645,
+    "sha": "0ba8d6f3f1fdc2c1e3b91d6690c77ba7e0b4a373",
+    "worker_version": "e71df965-3a34-498d-a876-fb91984d6b55",
+    "rollback": "cc4e627e-c6d9-4dff-ad86-0e02c84aa5f0",
     "traffic_percent": 100
   },
   "v137_package": {
@@ -186,7 +174,7 @@
     "pr": 425,
     "durable_object_activation_authorized": false
   },
-  "web_branch": "codex/terrain145",
+  "web_branch": "codex/fractions146",
   "technical_checks": {
     "R01": "qualification/historique144.test.mjs",
     "R05": "tests/lot142.test.mjs",
@@ -207,5 +195,18 @@
     "pr": 426,
     "durable_object_activation_authorized": false
   },
-  "archive_github_145": "31c650eb8612078ef9737d86c81e15ecb52ad23a"
+  "archive_github_145": "31c650eb8612078ef9737d86c81e15ecb52ad23a",
+  "v146_package": {
+    "version": 146,
+    "sha": "9513819aa674a587451b946a1e27787e33ed155f",
+    "checks": [
+      53104400815,
+      53104400803,
+      53104400740
+    ],
+    "artifact": 18387202413,
+    "digest": "c81d7d0553313b0398096c6d4e7463ab784f1de9e15af772c3f151c849dcf888",
+    "pr": 427,
+    "durable_object_activation_authorized": false
+  }
 }
