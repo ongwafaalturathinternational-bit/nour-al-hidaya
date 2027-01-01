@@ -81,3 +81,6 @@ Contrôle Chromium scripts/recette-nour151.cjs --purge154 et régression du coff
 
 ### R06 · calendrier des absences · PR 437
 La consultation des cours manqués reprend sur la page interrompue si la même session, le même groupe et la même fiche sont encore ouverts dans les cinq minutes. Le calendrier partiel ne permet pas de programmer une séance. La reprise après interruption et le refus après changement de session sont couverts dans tests/reprise-calendrier.test.mjs. Aucun stockage supplémentaire des données pédagogiques ni activation du registre distant.
+
+### Point V157
+Le calendrier personnel de lib/espace.js vérifie le rôle à l’export. Le lecteur homework-mandates.js réserve les opérations aux formateurs et apprenants. Un rôle d’accompagnateur ne suffit pas à désigner un élève. Garder les copies, corrections et brouillons hors de toute projection de suivi Parrain ou Marraine. Aucune migration ou liaison distante.

@@ -78,3 +78,7 @@ Le jalon AVIS lie la référence et le motif à la réponse datée et à son jus
 
 ### V155 · PR 436
 La consultation du dernier avis et l’export des quatre références sont publiés. Le contrôle privé exige un instantané complet et actuel, la correspondance du dossier avec le projet et le lot, des mandats dans leur période, des auteurs distincts et les actes à jour. Une décision non vérifiable reste sans effet. Les champs de liaison et la portée campaign.regularisation doivent être confirmés par l’autorité compétente. Aucun droit créé. La vérification des actes réels, les preuves externes et le constat C8-TX-01 ne sont pas acquis.
+
+### V157 · Pièces à présenter au contrôle
+
+Conserver le JSON exact exporté depuis Projets. Le livre vérifie son empreinte sur le dernier constat en ligne. Présenter ensemble la réponse, la preuve, l’avis et la facture reliée au journal. Un avis ne vaut pas visa. La lecture privée reviewRequest accepte désormais les octets du dossier pour contrôler la dépense dans la même transaction de lecture après vérification de la décision. Aucun endpoint ouvert, aucun mouvement. Le témoin déjà désigné doit encore constater l’isolement, la rétention externe de sept jours au plus et joindre son procès-verbal. C8-TX-01 fermé.

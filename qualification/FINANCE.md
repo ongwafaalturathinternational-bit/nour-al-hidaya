@@ -255,3 +255,7 @@ Dossier de travail, lettrage. Solde individuel par tiers, projet et compte. Les 
 
 ### R03 · rapprochements de travail · PR 437
 Dans Trésorerie, ouvrir « Contrôle des tiers, banques et caisses ». Les comptes 4011, 411, 412, 4732, 475, 4851 et 4852 rapprochent les soldes des fiches suivies et les soldes signés du grand livre, à l’ouverture et à la date d’arrêté. Les mouvements non rattachés restent visibles même quand les écarts se compensent. Le détail renvoie aux pièces. La feuille distingue le dernier contrôle validé de l’exercice et les mouvements enregistrés ensuite. Deux contrôles le même jour sont signalés comme ambigus. Export CSV sans correction automatique. Contrôle Chromium --collectifs réussi avec dette non lettrée et solde bancaire recalculé à la date du relevé. Les états restent soumis au contrôle professionnel.
+
+### V157 · Rapprochement des dossiers de campagne au livre de travail
+
+Dans Trésorerie → livre → Ramadan et Tabaski, sélectionner 1 à 40 JSON de campagne. Une empreinte de facture doit désigner une seule dépense validée de même montant et projet, puis une écriture active à la date du livre. Détail des débits et crédits, rubrique du compte SN si univoque, écart de stock et dernier contrôle de compte. L’export de gestion répète le montant de la facture par ligne, ne sommer que les colonnes débit et crédit. Le contrôle des pièces locales chiffrées reste réservé à la gestion. Les pièces non rapprochées des comptes collectifs indiquent aussi leur référence. Aucune imputation automatique, ni certification des annexes SMT ou SN.

@@ -245,3 +245,15 @@ Suite — R03 et R06 · Rapprochement des comptes collectifs et reprise pédagog
 PR #437 · 47436f3456d47717c3751cdf4d6d8cab70b52bd4 · Worker 5ba77fa2-0e09-40a8-ae5f-5b69c63d09e7 · retour 106f9c51-9e73-4cd1-9a84-f2f41298d11e. Sondes 401/404. R03 et R06 · Rapprochements exportables des comptes collectifs et reprise du calendrier des cours manqués. Port financier de recette sans route distante. Bilan destiné à la Coordination générale dans continuite/BILAN_COORDINATION_V156.md.
 
 Suite — R05 · rattachement des actes par opération sous mandat. R03 · justificatifs des écarts et annexes. R06 · mandats Parrain et Marraine. NH-DO-01 et C8-TX-01 restent fermés.
+
+#### Avancées consolidées après V156
+
+- R05 / R03 / R07 · PR 438. Depuis Projets vers Trésorerie et Contrôle financier, rapprochement sur export explicite avec double droit Projets et Finance. L’examen privé acte–dépense reste hors routage. À traiter ensuite, justification des écarts résiduels dans les annexes annuelles.
+- R01 / R02 · d796f7b. Le raccord privé relie le coffre du navigateur au port de session de recette. Le nouvel essai raccord157.test.mjs couvre l’envoi, la vérification du reçu, la réception dans un second contexte, le refus de périmètre différent et l’effacement du panneau. Aucun accès institutionnel ouvert. Restent attestation effective, conservation approuvée et essai interéquipements.
+- R06 · le calendrier personnel ne confère aucun droit de lecture des copies. R04 inchangé, aucune reconstruction locale ou nouvelle recette physique demandée.
+
+### V157 · [Réception à 100 %](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/53169940100)
+
+PR #438 · ec1eecd82c17deb48004cb71ead2bdcef86072c4 · Worker e266a527-cdd1-4ce2-bd32-33f5980e1109 · retour 5ba77fa2-0e09-40a8-ae5f-5b69c63d09e7. Sondes 401/404. R05 et R03 · Dossiers de campagne reliés aux pièces du journal, écarts et rubriques SN. R01 et R02 · raccord local d796f7b.
+
+Suite — R06 · accompagnement sous mandat, sans divulgation des remises. R03 · justification des soldes SMT et SN. NH-DO-01 et C8-TX-01 fermés.

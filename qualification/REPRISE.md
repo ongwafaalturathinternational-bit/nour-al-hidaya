@@ -523,3 +523,10 @@ Suite — R05 · rattachement des actes par opération sous mandat. R03 · justi
 V156 reçue à 100 % · 53168731499
 
 V157 · #438 · ec1eecd82c17deb48004cb71ead2bdcef86072c4 · CI [53169621589, 53169621582, 53169621560, 53169621591]. Paquet 18413374281 · SHA-256 bf220f3881cfe2f4df4f2665590d15ce484e2be06e147ed199866f63ca12f179.
+
+### V157 · [Réception à 100 %](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/53169940100)
+
+PR #438 · ec1eecd82c17deb48004cb71ead2bdcef86072c4 · Worker e266a527-cdd1-4ce2-bd32-33f5980e1109 · retour 5ba77fa2-0e09-40a8-ae5f-5b69c63d09e7. Sondes 401/404. R05 et R03 · Dossiers de campagne reliés aux pièces du journal, écarts et rubriques SN. R01 et R02 · raccord local d796f7b.
+
+Suite — R06 · accompagnement sous mandat, sans divulgation des remises. R03 · justification des soldes SMT et SN. NH-DO-01 et C8-TX-01 fermés.
+V157 reçue à 100 % · 53169940100

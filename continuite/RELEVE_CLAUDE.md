@@ -38,3 +38,5 @@ V155 · Réception 53138531752. R05 et R07 · Derniers avis et demande de vérif
 [Transmission à la Coordination générale · V155 et V156](BILAN_COORDINATION_V156.md)
 
 V156 · Réception 53168731499. R03 et R06 · Rapprochements exportables des comptes collectifs et reprise du calendrier des cours manqués. Port financier de recette sans route distante. Bilan destiné à la Coordination générale dans continuite/BILAN_COORDINATION_V156.md. Coordination générale et Codex.
+
+V157 · Réception 53169940100. R05 et R03 · Dossiers de campagne reliés aux pièces du journal, écarts et rubriques SN. R01 et R02 · raccord local d796f7b. Coordination générale et Codex.
