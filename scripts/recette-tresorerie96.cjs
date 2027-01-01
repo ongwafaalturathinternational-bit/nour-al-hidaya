@@ -254,6 +254,19 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   }),[-20,-5,-60,5]);
   console.log("Avoirs, écarts, solde et cinq rejets OK");return;
  }
+ if(process.argv.includes("--notes-sn")){
+  await page.click("#bookPanel summary");await page.selectOption("#bookYear","2025");
+  assert.deepEqual(await page.evaluate(()=>{
+   const line={debit:0,credit:180,piece:{ref:"P1",date:"2025-01-01",source:{projectId:"TEST",reference:"R1",evidenceRef:"DOC"}}};
+   const balance={prior:0,debit:0,credit:180,net:-180,lines:[line]};
+   const parts=[["CW",-100,"R1"],["CX",-80,"P1"]];
+   const read=()=>snWorkingNotes({rows:[{key:"k",label:"Fonds",balance}],mapping:new Map([["k",parts]])});
+   const a=read();parts[1][1]=-79;const b=read();parts[1][2]="Z";const c=read();
+   balance.lines.push({...line});const d=read();
+   return [a.movements[0][6],a.funds[0][5],a.proofs[0][6],b.proofs[0][6],c.proofs[0][6],d.proofs[0][6]];
+  }),[0,180,"Concordance documentaire à vérifier","Montant ou sens à revoir","Pièce absente du journal","Référence ambiguë"]);
+  console.log("Annexes SN · fonds, alias, montants, absences et ambiguïtés OK");return;
+ }
  if(process.argv.includes("--mixed-sn")){
   await page.click("#bookPanel summary");await page.selectOption("#bookYear","2025");
   assert.deepEqual(await page.evaluate(()=>{
