@@ -19,8 +19,20 @@
     "rollback": "e71df965-3a34-498d-a876-fb91984d6b55",
     "traffic_percent": 100
   },
-  "pending": null,
-  "next": "R06 · Relecture des versions de consignes chiffrées.",
+  "pending": {
+    "version": 147,
+    "sha": "cadc4171ecfbcba08e71430b7bece93c42e87136",
+    "checks": [
+      53104668027,
+      53104668002,
+      53104668016
+    ],
+    "artifact": 18387343814,
+    "digest": "5c7d278bbd1eb1b4427cc7e25143a82cebb794c35af3ea0b92b241639ef44cad",
+    "pr": 428,
+    "durable_object_activation_authorized": false
+  },
+  "next": "Consigner la réception Web V147. Le service Durable Object reste non lié.",
   "cost_ceiling_fcfa": 0,
   "source": "qualification/REPRISE.md",
   "open_points": [
