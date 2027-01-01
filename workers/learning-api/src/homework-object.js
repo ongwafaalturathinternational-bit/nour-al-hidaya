@@ -1,3 +1,4 @@
+import {reserve} from "./homework-window.js";
 import {homeworkService,HomeworkError} from './homework-service.js';
 import {durableStore} from './homework-durable-object.js';
 // Classe privée. Aucune liaison de déploiement ni route internet.
@@ -5,12 +6,20 @@ export class NourHomework {
  constructor(ctx){this.storage=ctx.storage}
  async fetch(req){
   try{
+   if(req.url==="https://private.invalid/budget"){
+    const ok=await reserve(this.storage,await req.json());
+    return new Response(null,{status:ok?204:429});
+   }
    const {grant:g,uid,teacher,until,command:c}=await req.json();
    const role=teacher?'formateur':'apprenant',actor={uid};
    if(uid!==(teacher?g.teacher:g.learner)||!Number.isSafeInteger(until)||Date.now()>=until||!g.permissions[role].includes(c?.op||'liste'))return Response.json({}, {status:403});
    const backend=durableStore(this.storage);
    const store={transaction:fn=>backend.transaction(async tx=>{
     if(Date.now()>=until)throw new HomeworkError("EXPIRED");
+    if(c?.op==="attribuer"){
+     const ids=await tx.get("group/"+g.group);
+     if(ids?.length&&ids[0]!==c.cle)throw new HomeworkError("TRIAL_LIMIT");
+    }
     const value=await fn(tx);
     if(Date.now()>=until)throw new HomeworkError("EXPIRED");
     return value;

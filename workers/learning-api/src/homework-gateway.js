@@ -1,4 +1,5 @@
 // Hors routage. Le service privé reçoit uniquement le périmètre résolu par l'hôte.
+import {scopeKey} from "./homework-window.js";
 import {verifyFirebaseIdToken,lookupFirebaseAuthUser} from './google-auth.js';
 import {readLearningAppIds,verifyLearningAppCheck} from './app-check.js';
 const origin="https://wat-connect-staging.ongwafaalturathinternational.workers.dev";
@@ -14,11 +15,12 @@ export function firebaseProof(config){
   account:uid=>lookupFirebaseAuthUser(uid,config)
  };
 }
-export function homeworkGateway({proof,readMandates,namespace}){
+export function homeworkGateway({proof,readMandates,namespace,trial}){
  return async request=>{
   try{
    const url=new URL(request.url);
    if(url.origin!==origin||url.pathname!=='/api/learning/homework/session'||request.method!=='POST'||!namespace)return reply({},404);
+   if(trial)await trial.enter();
    check(request.headers.get('origin')===origin&&request.headers.get('content-type')==='application/json');
    const app=request.headers.get('x-firebase-appcheck'),auth=/^Bearer (\S+)$/.exec(request.headers.get('authorization')||'');
    check(app&&auth&&await proof.attest(app)===true);
@@ -49,12 +51,16 @@ export function homeworkGateway({proof,readMandates,namespace}){
    if(teacher)check(usable.length===1);
    const selected=command?usable.filter(g=>teacher||g.mandate===command.scope):usable;
    check(!command||selected.length===1);
+   if(trial){
+    check(selected.every(g=>trial.keys.has(scopeKey(g))));
+    if(command)await trial.mutate(size);
+   }
    const items=[];
    for(const g of selected){
     const op=command?.op||'liste';
     check(Array.isArray(g.permissions?.[role])&&g.permissions[role].includes(op));
-    const until=Math.min(g.end,id.claims.exp*1000);check(until>Date.now());
-    const target=namespace.idFromName(JSON.stringify(["recette",g.group,g.enrollment,g.lesson,g.teacher,g.learner,g.mandate]));
+    const until=Math.min(g.end,id.claims.exp*1000,trial?.end??Infinity);check(until>Date.now());
+    const target=trial?trial.target(scopeKey(g)):namespace.idFromName(scopeKey(g));
     const res=await namespace.get(target).fetch("https://private.invalid/",{method:"POST",body:JSON.stringify({
       uid:id.uid,until,teacher,grant:g,command
     })});
@@ -71,7 +77,8 @@ export function homeworkGateway({proof,readMandates,namespace}){
 
 // Le lecteur est celui du dépositaire, hors portée du navigateur.
 // Le déploiement V137 n’instancie pas cette fabrique.
-export function prepareHomework(config,namespace,readMandates){
+export function prepareHomework(config,namespace,readMandates,trial){
+ check(trial?.enter&&trial.mutate&&trial.keys);
  check(typeof readMandates==="function"&&namespace?.idFromName&&namespace?.get);
- return homeworkGateway({proof:firebaseProof(config),namespace,readMandates});
+ return homeworkGateway({proof:firebaseProof(config),namespace,readMandates,trial});
 }
