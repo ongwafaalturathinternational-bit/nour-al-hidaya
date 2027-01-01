@@ -65,3 +65,6 @@ Dans Projets, choisir la campagne, le jalon STOCK puis une activité planifiée.
 
 ### V145 · Rapprochement terrain
 Pour une distribution limitée à une activité réalisée, sélectionner le lot et cette activité dans Équipe par lot et distribution. Le contrôle exige des affectations confirmées, les accès projet, équipe, activités, présences et finance. Fournir le dernier export DOSSIER du stock et le CSV dont il contient l’empreinte. Seuls les agrégats figurent dans le constat exportable, avec références techniques de projet et activité. Les présences sont rapprochées des affectations affichées. Recharger le projet après changement d’équipe. Un gestionnaire peut reprendre la synthèse dans le jalon daté et documenter la réponse aux écarts. Aucun mouvement de stock, preuve de remise ou mandat de responsable n’est créé.
+
+### V148 · Traitement des écarts par lot
+Dans Projets et campagnes, ouvrir le suivi des écarts par lot. Le gestionnaire prépare un jalon SUIVI rattaché à l’empreinte du dernier DOSSIER en écart. Remplacer les indications de saisie par la fonction responsable et la mesure corrective, sans nom. Un suivi antérieur ou lié à une autre empreinte ne clôt pas ce constat. L’état « Clos » décrit le suivi déclaré. Il ne vaut ni visa de mandat ni mouvement de régularisation.

@@ -9,18 +9,18 @@
     "WAFIKRA",
     "Vitrine institutionnelle"
   ],
-  "coordination": "Claude, temporairement (directive du 01/01/2027)",
+  "coordination": "Coordination générale du PROJET WAT Connect",
   "last_recorded_receipt": {
-    "version": 147,
-    "pr": 428,
-    "run": 53104819416,
-    "sha": "cadc4171ecfbcba08e71430b7bece93c42e87136",
-    "worker_version": "074b7f9d-7910-48af-bfdf-8aad3c268a1a",
-    "rollback": "591a162f-7d3f-4b4a-9ee0-3cb2f1c86669",
+    "version": 148,
+    "pr": 429,
+    "sha": "363e2f56b0e702b9946ce06483f6e7547a42935c",
+    "run": 53133350912,
+    "worker_version": "7010ab40-c3f6-4640-81b2-f61601218f95",
+    "rollback": "074b7f9d-7910-48af-bfdf-8aad3c268a1a",
     "traffic_percent": 100
   },
   "pending": null,
-  "next": "V148 · R05 : relier responsables terrain et suivi des écarts aux lots. Durable Object non lié.",
+  "next": "R05 · Distinguer l’affectation déclarative et le mandat vérifié, rattacher les preuves de régularisation aux constats. R06 · aucune activation distante sans décision NH-DO-01.",
   "cost_ceiling_fcfa": 0,
   "source": "qualification/REPRISE.md",
   "open_points": [
@@ -29,8 +29,8 @@
     "R01 · historique du contrôle qualifié en SQLite isolé, pas de synchronisation distante. Conservation sur deux supports non confirmée à partir de V138.",
     "R06 · liaison locale reçue, attestation réelle, gratuité du plan et autorisation distante à établir."
   ],
-  "execution": "Claude prépare ; écritures GitHub effectuées par la Présidence",
-  "claude": "Relève reprise le 01/01/2027",
+  "execution": "Codex",
+  "claude": "V148 préparée par Claude, publication protégée et réception par Codex. PR #429 conservée.",
   "archive_github_134_136": "d89b9affe05c6fc538dc5972f73bc48548cf0e6d",
   "controle_codex": {
     "worker": "53ef8668-1071-449f-8596-ade152ae097c",
@@ -39,12 +39,12 @@
     "objets_git": 7
   },
   "previous_receipt": {
-    "version": 146,
-    "pr": 427,
-    "run": 53104644342,
-    "sha": "9513819aa674a587451b946a1e27787e33ed155f",
-    "worker_version": "591a162f-7d3f-4b4a-9ee0-3cb2f1c86669",
-    "rollback": "e71df965-3a34-498d-a876-fb91984d6b55",
+    "version": 147,
+    "pr": 428,
+    "run": 53104819416,
+    "sha": "cadc4171ecfbcba08e71430b7bece93c42e87136",
+    "worker_version": "074b7f9d-7910-48af-bfdf-8aad3c268a1a",
+    "rollback": "591a162f-7d3f-4b4a-9ee0-3cb2f1c86669",
     "traffic_percent": 100
   },
   "v137_package": {
@@ -174,7 +174,7 @@
     "pr": 425,
     "durable_object_activation_authorized": false
   },
-  "web_branch": "codex/fractions146",
+  "web_branch": "codex/suivi148",
   "technical_checks": {
     "R01": "qualification/historique144.test.mjs",
     "R05": "tests/lot142.test.mjs",
@@ -209,5 +209,38 @@
     "pr": 427,
     "durable_object_activation_authorized": false
   },
-  "archive_github_146": "17bb37771b7c9160b069e406e13c09349c8fe42e"
+  "archive_github_146": "17bb37771b7c9160b069e406e13c09349c8fe42e",
+  "v147_package": {
+    "version": 147,
+    "sha": "cadc4171ecfbcba08e71430b7bece93c42e87136",
+    "checks": [
+      53104668027,
+      53104668002,
+      53104668016
+    ],
+    "artifact": 18387343814,
+    "digest": "5c7d278bbd1eb1b4427cc7e25143a82cebb794c35af3ea0b92b241639ef44cad",
+    "pr": 428,
+    "durable_object_activation_authorized": false
+  },
+  "v148_package": {
+    "version": 148,
+    "sha": "363e2f56b0e702b9946ce06483f6e7547a42935c",
+    "checks": [
+      53128031962,
+      53128032034,
+      53128031996
+    ],
+    "artifact": 18397545248,
+    "digest": "55819ddf1be3c7f3ceb25602ff69046bfc1f42271782181ed917bfed96c76f8c",
+    "pr": 429,
+    "durable_object_activation_authorized": false
+  },
+  "v148_manifest": {
+    "run": 53133284823,
+    "matches": 20,
+    "commit": "b3422654a37ef0c4f3528afaa9f4522b3cf5cae8",
+    "hashes": "93ed59af67742e9b9dbea44720aa2e35168908eb",
+    "order": "2c93af4745e965f68b70a1c83fb2add119abd4ad"
+  }
 }

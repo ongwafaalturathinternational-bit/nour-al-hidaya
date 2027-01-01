@@ -185,3 +185,6 @@ Suite — R03 · Règlements fractionnés, réponses aux observations en recette
 PR #427 · 9513819aa674a587451b946a1e27787e33ed155f · Worker 591a162f-7d3f-4b4a-9ee0-3cb2f1c86669 · retour e71df965-3a34-498d-a876-fb91984d6b55. Sondes 401/404. R03 · Paiements fractionnés des cessions et suivi du reliquat. R01 et R02 · Réponses et levée des observations uniquement sur registre local.
 
 Suite — R06 · Relecture des versions de consignes chiffrées.
+
+### R05 et R07 · [V148 reçue](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/53133350912)
+Les projets saisonniers affichent les écarts sans responsable, en cours et clos. Le texte de réponse est déclaratif. À raccorder au mandat du responsable et à la preuve de régularisation avant toute levée institutionnelle. Les restrictions C8-TX-01 restent en vigueur.
