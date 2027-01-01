@@ -1097,6 +1097,8 @@ function validateAssets(assets=[],adjustments=[],year,until){
  const seen=new Map();
  for(const a of assets){
   const p=assetSchedule(a,year,until),id=a.id.toUpperCase();
+  saleLinks(a);
+  if(a.saleDue!==undefined&&(!a.exit||!a.price||typeof a.saleDue!=="string"||!/^20\d\d-\d\d-\d\d$/.test(a.saleDue)||!Number.isFinite(Date.parse(a.saleDue))||!new Date(a.saleDue).toISOString().startsWith(a.saleDue)||a.saleDue<a.exit))throw Error("Échéance de cession invalide.");
   if(a.sale!==undefined&&(!a.exit||!a.price||typeof a.sale?.id!=="string"||!a.sale.id||a.sale.id.length>1500||
     typeof a.sale.ref!=="string"||!a.sale.ref.startsWith("Recette · "+a.sale.id)||typeof a.sale.hash!=="string"||!/^[0-9a-f]{64}$/.test(a.sale.hash)))throw Error("Lien de cession invalide.");
   if(seen.has(id))throw Error("Bien déjà inscrit.");
@@ -1112,7 +1114,34 @@ function validateAssets(assets=[],adjustments=[],year,until){
   }
  }
 }
-function saleChoices(a,assets,book){
+function saleLinks(a){
+ if(a.sales===undefined)return a.sale?[a.sale]:[];
+ if(a.sale!==undefined||!a.exit||!a.price||!Array.isArray(a.sales)||!a.sales.length||a.sales.length>100)throw Error("Échéancier de cession invalide.");
+ const ids=new Set(),hashes=new Set();
+ let sum=0;
+ for(const s of a.sales){
+  if(typeof s?.id!=="string"||!s.id||s.id.length>1500||ids.has(s.id)||typeof s.ref!=="string"||
+    !s.ref.startsWith("Recette · "+s.id)||typeof s.hash!=="string"||!/^[0-9a-f]{64}$/.test(s.hash)||hashes.has(s.hash)||
+    !Number.isSafeInteger(s.amount)||s.amount<=0||(sum+=s.amount)>a.price)throw Error("Versement de cession invalide ou répété.");
+  ids.add(s.id);hashes.add(s.hash);
+ }
+ return a.sales;
+}
+function exitReconciliation(a,assets,book){
+ const links=saleLinks(a),all=saleChoices(a,assets,book,true),payments=[];
+ const same=(x,y)=>(x.projectId||"")===(y.projectId||"")&&x.counterparty?.trim()&&x.counterparty.trim()===y.counterparty?.trim();
+ let paid=0;
+ for(const link of links){
+  const piece=all.find(p=>p.source.id===link.id&&p.ref===link.ref&&p.source.amount===(link.amount??a.price)&&evidenceSuffix.exec(p.source.evidenceRef)[1]===link.hash);
+  if(!piece||payments.length&&!same(payments[0].source,piece.source))return {valid:false,choices:[],payments:[]};
+  payments.push(piece);paid+=piece.source.amount;
+ }
+ const remaining=a.price-paid;
+ const choices=all.filter(p=>links.length<100&&!payments.includes(p)&&p.source.amount<=remaining&&
+  (payments.length?same(payments[0].source,p.source):p.source.amount===a.price||p.source.counterparty?.trim()));
+ return {valid:true,paid,remaining,choices,payments};
+}
+function saleChoices(a,assets,book,partial=false){
  if(!a.exit||!Number.isSafeInteger(a.price)||a.price<=0)return [];
  const used=new Set(book.matched.flatMap(m=>m.settlements.map(s=>s.t.id)));
  const hashes=new Map();
@@ -1120,11 +1149,11 @@ function saleChoices(a,assets,book){
   const hash=evidenceSuffix.exec(p.source.evidenceRef||"")?.[1];
   if(hash)hashes.set(hash,(hashes.get(hash)||0)+1);
  }
- for(const other of assets)if(other!==a&&other.sale)used.add(other.sale.id);
+ for(const other of assets)if(other!==a)for(const link of saleLinks(other))used.add(link.id);
  return latestCash(book.journal).filter(p=>{
   const t=p.source,hash=evidenceSuffix.exec(t.evidenceRef||"")?.[1];
   return p.kind==="Recette"&&t.type==="recette"&&t.status==="validee"&&t.paymentMethod!=="nature"&&
-   !p.review&&t.id&&t.date>=a.exit&&t.amount===a.price&&!used.has(t.id)&&hashes.get(hash)===1;
+   !p.review&&t.id&&t.date>=a.exit&&Number.isSafeInteger(t.amount)&&t.amount>0&&(partial?t.amount<=a.price:t.amount===a.price)&&!used.has(t.id)&&hashes.get(hash)===1;
  });
 }
 function journalEvidence(parent,p,state,el,button,live){
@@ -1175,22 +1204,31 @@ function assetPanel(root,state,choices,year,until,allowed,el,table,button,book,l
   if(a.exit)el(card,"p","Sortie "+a.exit+" · "+a.proof+" · prix "+money(a.price)+" · prix moins valeur nette "+money(a.price-p.net));
   else net+=p.net;
   if(a.exit&&a.price>0){
-   const candidates=saleChoices(a,assets,book);
-   const found=candidates.find(p=>p.source.id===a.sale?.id&&p.ref===a.sale.ref&&evidenceSuffix.exec(p.source.evidenceRef)[1]===a.sale.hash);
-   const change=sale=>{
+   const links=saleLinks(a),r=exitReconciliation(a,assets,book);
+   const change=(sales,due=a.saleDue)=>{
     if(!canManage||!live()||!card.isConnected)return;
-    const copy={...a};if(sale)copy.sale=sale;else delete copy.sale;
+    const copy={...a};delete copy.sale;delete copy.sales;delete copy.saleDue;
+    if(sales.length)copy.sales=sales.map(s=>({...s,amount:s.amount??a.price}));
+    if(due)copy.saleDue=due;
     apply(assets.map(x=>x===a?copy:x),entries,el(card,"p",""));
    };
-   if(found)journalEvidence(card,found,state,el,button,live);
-   else el(card,"p",a.sale?"Lien de cession à revoir · pièce modifiée, indisponible ou déjà utilisée.":"Cession non rapprochée · choisissez uniquement une recette intégrale, validée et imputée, avec empreinte unique. Les règlements partiels restent à examiner.");
-   if(canManage&&a.sale)button(card,"Délier dans cette révision",()=>change(null));
-   if(canManage&&!a.sale)for(const piece of candidates){
+   if(!r.valid)el(card,"p","Rapprochement suspendu · vérifier les pièces, les révisions et les règlements déjà lettrés.");
+   else{
+    el(card,"p","Encaissements rapprochés "+money(r.paid)+" · reste "+money(r.remaining)+(r.remaining?(a.saleDue?" · "+(a.saleDue<=until?"échu":"attendu")+" le "+a.saleDue:" · échéance à préciser"):" · soldé"));
+    for(const piece of r.payments)journalEvidence(card,piece,state,el,button,live);
+    if(canManage&&r.remaining){
+     const due=field(card,"Échéance du reliquat "+a.id,"date");due.min=a.exit;due.value=a.saleDue||"";
+     button(card,"Conserver l’échéance",()=>change(links,due.value));
+    }
+   }
+   if(canManage)for(const link of links)button(card,"Délier "+link.ref,()=>change(links.filter(s=>s!==link)));
+   if(canManage&&r.remaining&&!r.choices.length)el(card,"p","Aucun versement admissible. Vérifiez imputation, date, justificatif et, pour une fraction, le tiers et le projet.");
+   if(canManage)for(const piece of r.choices){
     const row=el(card,"div","");
     journalEvidence(row,piece,state,el,button,live);
     button(row,"Relier cette recette à la sortie",()=>{
-     if(live()&&canManage&&confirm("Confirmer cette pièce de cession après contrôle du projet et du justificatif ? Aucun encaissement créé.")){
-      change({id:piece.source.id,ref:piece.ref,hash:evidenceSuffix.exec(piece.source.evidenceRef)[1]});
+     if(live()&&canManage&&confirm("Confirmer ce versement après contrôle du tiers, du projet et du justificatif ? Aucun encaissement créé.")){
+      change([...links,{id:piece.source.id,ref:piece.ref,amount:piece.source.amount,hash:evidenceSuffix.exec(piece.source.evidenceRef)[1]}]);
      }
     });
    }
