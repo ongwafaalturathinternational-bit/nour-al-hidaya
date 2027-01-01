@@ -19,8 +19,20 @@
     "rollback": "46743498-131f-445d-8454-7f6a232b0e68",
     "traffic_percent": 100
   },
-  "pending": null,
-  "next": "R06 · Révisions de consignes. R01 · Suivi des observations par révision.",
+  "pending": {
+    "version": 144,
+    "sha": "545a5ed4ce34a6c5f23eea642ac0c776aa99e365",
+    "checks": [
+      53102984730,
+      53102984714,
+      53102984757
+    ],
+    "artifact": 18385899663,
+    "digest": "aba94c65f7dd5d82af5d8934a3fa732269b8c9eb3987a6d5f59c09fb37d26b69",
+    "pr": 425,
+    "durable_object_activation_authorized": false
+  },
+  "next": "Consigner la réception Web V144. Le service Durable Object reste non lié.",
   "cost_ceiling_fcfa": 0,
   "source": "qualification/REPRISE.md",
   "open_points": [

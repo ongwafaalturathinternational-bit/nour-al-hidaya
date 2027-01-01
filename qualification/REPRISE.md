@@ -413,3 +413,5 @@ PR #424 · de46699a31b6c5010f9c25faf54cce553a428ff2 · Worker e85388e3-f612-49c2
 
 Suite — R06 · Révisions de consignes. R01 · Suivi des observations par révision.
 V143 reçue à 100 % · 53102946786
+
+V144 · #425 · 545a5ed4ce34a6c5f23eea642ac0c776aa99e365 · CI [53102984730, 53102984714, 53102984757]. Paquet 18385899663 · SHA-256 aba94c65f7dd5d82af5d8934a3fa732269b8c9eb3987a6d5f59c09fb37d26b69.
