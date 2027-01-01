@@ -146,3 +146,4 @@ Sauvegarde chiffrée V152 · 1d936e625ee7c152d47e6bf3148880df3acd4dae
 PR #434 · 66fae075b7beabea4925e2e23bdfc5b1861a68e7 · Worker feed4ec5-5d07-48fc-a505-6f0c74f06f5a · retour bfa2aace-6229-4c56-b894-48c2cdf942e8. Sondes 401/404. R03 · Soldes par tiers, projet et compte, reprises des règlements et pièces interexercices.
 
 Suite — R06 · Nettoyage sélectif des brouillons échus.
+Sauvegarde chiffrée V153 · e4a916b05cfb3e4fee51dd4f8ff36b0b986f13be
