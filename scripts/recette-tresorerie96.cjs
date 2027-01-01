@@ -383,6 +383,29 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   }),true);
   console.log("OK échéance, lettrage, dotation, écart et synthèse sans tiers");return;
  }
+ if(process.argv.includes("--sorties149")){
+  await page.click("#bookPanel summary");await page.selectOption("#bookYear","2025");
+  assert.deepEqual(await page.evaluate(()=>{
+   const cash={id:"bank",type:"banque",openingDate:"2025-01-01"};
+   const pay=(id,amount)=>({id,accountId:"bank",type:"recette",category:"vente",status:"validee",date:"2025-07-02",paymentMethod:"virement",counterparty:"Client",amount,evidenceRef:"SHA256:"+id.repeat(64)});
+   const tx=[pay("a",40),pay("b",60)],choices=new Map(tx.map(t=>[t,"4852"]));
+   const sales=tx.map(({id,amount})=>({id,amount,ref:"Recette · "+id,hash:id.repeat(64)}));
+   const a={id:"PC",name:"test",cost:160,residual:0,buy:"2025-01-01",start:"2025-01-01",life:12,exit:"2025-06-30",price:100,proof:"PV",saleDue:"2025-08-01",sales:sales.slice(0,1),disposal:"2442"};
+   const entries=[{type:"Régularisation",dr:"2442",cr:"4011",id:"ACH",note:"achat",numbers:[160,0,0,0],date:a.buy},
+    {type:"Amortissement",dr:"6813",cr:"2844",id:"AM",asset:"PC",note:"plan",numbers:[80,0,1,1],date:a.exit}];
+   const read=(n=2,assets=[a])=>workingBook("2025","2025-12-31",[cash],tx.slice(0,n),[],choices,new Map(),[],null,entries,assets);
+   const result=b=>{
+    const net=id=>[...b.balances].find(([k])=>k.id===id)[1].net;
+    return [b.debit===b.credit,b.journal.filter(p=>p.kind==="Sortie").length,...["bank","2442","2844","812","822","4852"].map(net),reviewYear(b,new Map([[cash.id,cash]])).receipts];
+   };
+   const partial=result(read(1));a.sales=sales;
+   const full=result(read()),duplicate=read(2,[a,{...a,id:"X"}]).blockedExits.size;
+   choices.set(tx[0],"7051");const mismatch=read().blockedExits.size;
+   choices.set(tx[0],"4852");tx[0].evidenceRef="absent";
+   return [partial,full,duplicate,mismatch,read().blockedExits.size];
+  }),[[true,1,40,0,0,80,-100,60,40],[true,1,100,0,0,80,-100,0,100],2,1,1]);
+  console.log("Sorties V149 · versements, balance, trésorerie et exclusions OK");return;
+ }
  if(process.argv.includes("--fractions")){
   await page.click("#bookPanel summary");await page.selectOption("#bookYear","2025");
   assert.deepEqual(await page.evaluate(()=>{
