@@ -45,3 +45,4 @@ Réception 53074331408 et Cloudflare confirmés à 100 %. Web seul, dossier SMT 
 PR #417 · 6f39183cdb3d35ecfd41d78aa591678653a959fe · Worker d306d20c-f452-4bf4-a072-2700ffe63d4d · retour e1145f7e-a67b-48db-aa91-4f1d10b35204. Sondes 401/404. R06 · Reprise manuelle chiffrée des consignes sur navigateur de confiance, conservation logique de 24 h. Lecteur de mandats préparé côté source uniquement. Aucune activation distante.
 
 Suite — Ventilation SN. NH-DO-01 reste conditionné au forfait, aux attestations, aux limites et à la décision.
+Sauvegarde chiffrée V138 · 713b2a20870151ff5ec80042147af2acafdfd14c
