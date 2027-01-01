@@ -361,3 +361,10 @@ V137 · #416 · 2500338e821c9ac7b5ca2651e77686682bfda2c9 · CI [53073106978, 530
 V137 reçue à 100 % · 53074331408 · e1145f7e-a67b-48db-aa91-4f1d10b35204 · retour V136 53ef8668-1071-449f-8596-ade152ae097c. Sondes 401/404. Reprise métier 2500338e821c9ac7b5ca2651e77686682bfda2c9 sur codex/cycle18-liaison137.
 
 V138 · #417 · 6f39183cdb3d35ecfd41d78aa591678653a959fe · CI [53077371823, 53077371819, 53077371805, 53077372135, 53077371814]. Paquet 18376795649 · SHA-256 95c31a6b06d3adf30acede443f053b9129d84abffd4760c3dba2d159e5c04ceb.
+
+### V138 · [Réception à 100 %](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/53077652609)
+
+PR #417 · 6f39183cdb3d35ecfd41d78aa591678653a959fe · Worker d306d20c-f452-4bf4-a072-2700ffe63d4d · retour e1145f7e-a67b-48db-aa91-4f1d10b35204. Sondes 401/404. R06 · Reprise manuelle chiffrée des consignes sur navigateur de confiance, conservation logique de 24 h. Lecteur de mandats préparé côté source uniquement. Aucune activation distante.
+
+Suite — Ventilation SN. NH-DO-01 reste conditionné au forfait, aux attestations, aux limites et à la décision.
+V138 reçue à 100 % · 53077652609

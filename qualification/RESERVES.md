@@ -114,3 +114,9 @@ Publication https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/a
 [V133](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/52946253189) · R05 · originaux rapprochés du dossier et de la validation financière en staging. Contrôle des pièces externes préparé hors ligne. Constat indépendant et preuves réelles encore requis.
 
 V137 · R06 · séparation correction/publication et interface reliée à SQLite local qualifiées. [Accès et réserves préalables](ACTIVATION-NOUR.md). R03 · dossier SMT disponible en staging. Aucun visa délivré.
+
+### V138 · [Réception à 100 %](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/53077652609)
+
+PR #417 · 6f39183cdb3d35ecfd41d78aa591678653a959fe · Worker d306d20c-f452-4bf4-a072-2700ffe63d4d · retour e1145f7e-a67b-48db-aa91-4f1d10b35204. Sondes 401/404. R06 · Reprise manuelle chiffrée des consignes sur navigateur de confiance, conservation logique de 24 h. Lecteur de mandats préparé côté source uniquement. Aucune activation distante.
+
+Suite — Ventilation SN. NH-DO-01 reste conditionné au forfait, aux attestations, aux limites et à la décision.

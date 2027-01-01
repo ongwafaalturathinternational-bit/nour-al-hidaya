@@ -48,3 +48,6 @@ Utiliser l’empreinte publique de référence conservée séparément. Si la ve
 - R05-T • 31/12/2026 • témoin indépendant désigné pour C8-TX-01, acceptation recueillie. Acte signé conservé hors dépôt. PV de constat en attente ; réserve non levée, aucune activation autorisée.
 
 R06 · [Proposition de décision sur le Durable Object](ACTIVATION-NOUR.md). Pas de signature à ce stade, prérequis techniques et preuve de gratuité encore attendus.
+
+### Retour de la Présidence après V137
+Deux supports vérifiés par empreinte pour les archives V134–V136 et V137 selon la Présidence. Cette confirmation ne couvre pas les versions suivantes. Forfait Workers à vérifier sur le compte ONG avant toute activation. Voir [NH-DO-01](ACTIVATION-NOUR.md). Aucune création de jeton nécessaire.

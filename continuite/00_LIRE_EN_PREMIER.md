@@ -39,3 +39,9 @@ PR 415, 997be3b08114a04bb959029df6418bd8938ff9e8. Sept objets Git comparés à l
 Réception 53074331408 et Cloudflare confirmés à 100 %. Web seul, dossier SMT accessible sous habilitation. Service Nour local uniquement. Pour la suite voir [le dossier de décision](../qualification/ACTIVATION-NOUR.md). Le 403 du terminal concerne le proxy de lecture publique. Le connecteur Codex et la publication GitHub Actions ont fonctionné. Ne pas renouveler de secret pour ce motif.
 
 [Archive chiffrée V137](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/tree/fffa9d7e71f880b68daa89f4a8a900a7dcf416c3) · paquet et sources, preuves et décision. [Archive complémentaire V134–V136](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/tree/d89b9affe05c6fc538dc5972f73bc48548cf0e6d). Les copies de travail redondantes ont été retirées après contrôle Git et empreintes. Les supports privés restent sous garde de la Présidence.
+
+### V138 · [Réception à 100 %](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/53077652609)
+
+PR #417 · 6f39183cdb3d35ecfd41d78aa591678653a959fe · Worker d306d20c-f452-4bf4-a072-2700ffe63d4d · retour e1145f7e-a67b-48db-aa91-4f1d10b35204. Sondes 401/404. R06 · Reprise manuelle chiffrée des consignes sur navigateur de confiance, conservation logique de 24 h. Lecteur de mandats préparé côté source uniquement. Aucune activation distante.
+
+Suite — Ventilation SN. NH-DO-01 reste conditionné au forfait, aux attestations, aux limites et à la décision.

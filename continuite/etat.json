@@ -11,36 +11,20 @@
   ],
   "coordination": "Coordination générale ChatGPT",
   "last_recorded_receipt": {
-    "version": 137,
-    "pr": 416,
-    "run": 53074331408,
-    "sha": "2500338e821c9ac7b5ca2651e77686682bfda2c9",
-    "worker_version": "e1145f7e-a67b-48db-aa91-4f1d10b35204",
-    "rollback": "53ef8668-1071-449f-8596-ade152ae097c",
-    "cloudflare_api_verified": true,
-    "traffic_percent": 100,
-    "deployment_id": "2240d745-ebb9-4937-98ad-4aea89ff1f65"
-  },
-  "pending": {
     "version": 138,
-    "sha": "6f39183cdb3d35ecfd41d78aa591678653a959fe",
-    "checks": [
-      53077371823,
-      53077371819,
-      53077371805,
-      53077372135,
-      53077371814
-    ],
-    "artifact": 18376795649,
-    "digest": "95c31a6b06d3adf30acede443f053b9129d84abffd4760c3dba2d159e5c04ceb",
     "pr": 417,
-    "durable_object_activation_authorized": false
+    "run": 53077652609,
+    "sha": "6f39183cdb3d35ecfd41d78aa591678653a959fe",
+    "worker_version": "d306d20c-f452-4bf4-a072-2700ffe63d4d",
+    "rollback": "e1145f7e-a67b-48db-aa91-4f1d10b35204",
+    "traffic_percent": 100
   },
-  "next": "Consigner la réception Web V138. Le service Durable Object reste non lié.",
+  "pending": null,
+  "next": "Ventilation SN. NH-DO-01 reste conditionné au forfait, aux attestations, aux limites et à la décision.",
   "cost_ceiling_fcfa": 0,
   "source": "qualification/REPRISE.md",
   "open_points": [
-    "Sauvegarde V134–V136 AES-256, déchiffrement et SHA-256 réussis selon rapport ; deux supports non confirmés et archive non contrôlée indépendamment",
+    "Archives V134 à V137 sur deux supports vérifiés selon la Présidence. Confirmation limitée à ces versions.",
     "R05 : témoin désigné selon PRESIDENCE.md, isolement externe et PV en attente",
     "R01–R07 : conditions des registres inchangées",
     "R06 · liaison locale reçue, attestation réelle, gratuité du plan et autorisation distante à établir."
@@ -55,15 +39,15 @@
     "objets_git": 7
   },
   "previous_receipt": {
-    "version": 136,
-    "pr": 414,
-    "run": 53066500505,
-    "sha": "70dddb9f36be21efc91e1b18cdaff7bcc8963f98",
-    "worker_version": "53ef8668-1071-449f-8596-ade152ae097c",
-    "rollback": "0078d980-9c65-48aa-9506-fa980dcd208a",
+    "version": 137,
+    "pr": 416,
+    "run": 53074331408,
+    "sha": "2500338e821c9ac7b5ca2651e77686682bfda2c9",
+    "worker_version": "e1145f7e-a67b-48db-aa91-4f1d10b35204",
+    "rollback": "53ef8668-1071-449f-8596-ade152ae097c",
     "cloudflare_api_verified": true,
     "traffic_percent": 100,
-    "deployment_id": "ae82abd4-80e6-4de0-bbe9-af543679edc3"
+    "deployment_id": "2240d745-ebb9-4937-98ad-4aea89ff1f65"
   },
   "v137_package": {
     "version": 137,
@@ -80,5 +64,20 @@
     "pr": 416,
     "durable_object_activation_authorized": false
   },
-  "archive_github_137": "fffa9d7e71f880b68daa89f4a8a900a7dcf416c3"
+  "archive_github_137": "fffa9d7e71f880b68daa89f4a8a900a7dcf416c3",
+  "v138_package": {
+    "version": 138,
+    "sha": "6f39183cdb3d35ecfd41d78aa591678653a959fe",
+    "checks": [
+      53077371823,
+      53077371819,
+      53077371805,
+      53077372135,
+      53077371814
+    ],
+    "artifact": 18376795649,
+    "digest": "95c31a6b06d3adf30acede443f053b9129d84abffd4760c3dba2d159e5c04ceb",
+    "pr": 417,
+    "durable_object_activation_authorized": false
+  }
 }
