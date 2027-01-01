@@ -50,7 +50,38 @@ export function readHomeworkMandates(store,approvedLinks,clock=Date.now){
   return result;
  };
 }
-export function stagingHomework(config,namespace,approvedLinks,{links,start,end}){
- requireAccess(typeof approvedLinks==="function");
- return prepareHomework(config,namespace,readHomeworkMandates(createFirestoreRestClient(config),approvedLinks),trialWindow(namespace,links,start,end));
+// Roster supplied by the operator through private configuration. Read-only,
+// refreshed from the trusted registry for every request. No browser-supplied UID.
+export function bindTrialRegistry(store,{links,start,end},clock=Date.now){
+ const roster=structuredClone(links);
+ const keys=["teacher","learner","group","enrollment","beneficiary","mandate","assignment","structure","period","program"];
+ const safe=v=>typeof v==="string"&&/^[A-Za-z0-9_-]{1,128}$/.test(v);
+ requireAccess(Number.isSafeInteger(start)&&Number.isSafeInteger(end)&&start<end&&end-start<=7200000&&
+  Array.isArray(roster)&&roster.length===2&&roster.every(g=>g.testOnly===true&&g.lesson==="1"&&
+   keys.every(k=>safe(g[k]))&&g.teacher!==g.learner)&&roster[0].teacher===roster[1].teacher&&
+  ["learner","enrollment","beneficiary","mandate","group"].every(k=>roster[0][k]!==roster[1][k]));
+ return async uid=>{
+  const selected=roster.filter(g=>g.teacher===uid||g.learner===uid);
+  requireAccess(selected.length&&start<=clock()&&clock()<end);
+  return Promise.all(selected.map(async g=>{
+   const path="learningBeneficiaryAccess/"+g.mandate;
+   const doc=await store.getDocument("learningBeneficiaryAccess",g.mandate);
+   requireAccess(doc?.name==="projects/wat-connect-staging/databases/(default)/documents/"+path);
+   const rec=decodeFields(doc.fields);
+   requireAccess(keys.every(k=>g[k]===rec[k])&&rec.trial==="NH-DO-01"&&rec.lesson==="1"&&
+    rec.testOnly===true&&rec.approved===true&&rec.active===true&&rec.revoked===false&&
+    Number.isSafeInteger(rec.start)&&Number.isSafeInteger(rec.end)&&rec.start<=clock()&&clock()<rec.end&&clock()<end);
+   const permissions={};
+   for(const role of ["apprenant","formateur"]){
+    requireAccess(Array.isArray(rec.permissions?.[role])&&Array.isArray(g.permissions?.[role]));
+    permissions[role]=g.permissions[role].filter(op=>rec.permissions[role].includes(op));
+   }
+   return {...g,permissions,active:true,revoked:false,approved:true,start:Math.max(start,rec.start),end:Math.min(end,rec.end)};
+  }));
+ };
+}
+export function stagingHomework(config,namespace,trial){
+ const store=createFirestoreRestClient(config);
+ return prepareHomework(config,namespace,readHomeworkMandates(store,bindTrialRegistry(store,trial)),
+  trialWindow(namespace,trial.links,trial.start,trial.end));
 }
