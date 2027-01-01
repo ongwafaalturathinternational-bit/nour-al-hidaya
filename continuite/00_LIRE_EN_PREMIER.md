@@ -73,3 +73,9 @@ Suite — R05 · relier les affectations de terrain aux lots. R03 · pièces des
 
 Base Web codex/annexe141. Conserver séparément codex/nour-registre140 (PR 421, 6e82f7d1056c67fff4587963dec6158e98310409). Aucun déploiement du candidat serveur. Dossier témoin et prévol Android dans qualification. Les confirmations de deux supports s’arrêtent à V137.
 Sauvegarde chiffrée V141 · 15b9c29db9afa98d3c920eb55083faaec1e22cda
+
+### V142 · [Réception à 100 %](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/53102705827)
+
+PR #423 · de09d0efeefb24fea1cd54c3a3e144ea81148d08 · Worker 46743498-131f-445d-8454-7f6a232b0e68 · retour 592bc211-5d47-40a0-b07f-a2d43efc260f. Sondes 401/404. R05 et R07 · Planification des bénévoles confirmés par lot et activité, lien daté sans copie du nom et contrôle séparé de la présence. Aucun mouvement de stock.
+
+Suite — R03 · Justifier les cessions et les règlements des tiers.

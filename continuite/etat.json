@@ -11,28 +11,16 @@
   ],
   "coordination": "Coordination générale ChatGPT",
   "last_recorded_receipt": {
-    "version": 141,
-    "pr": 422,
-    "run": 53101571324,
-    "sha": "ea2cc65dce9323a15ea698c7e409ac07ce145711",
-    "worker_version": "592bc211-5d47-40a0-b07f-a2d43efc260f",
-    "rollback": "1a3a928a-fcff-465f-81e1-ffcec66b812f",
+    "version": 142,
+    "pr": 423,
+    "run": 53102705827,
+    "sha": "de09d0efeefb24fea1cd54c3a3e144ea81148d08",
+    "worker_version": "46743498-131f-445d-8454-7f6a232b0e68",
+    "rollback": "592bc211-5d47-40a0-b07f-a2d43efc260f",
     "traffic_percent": 100
   },
-  "pending": {
-    "version": 142,
-    "sha": "de09d0efeefb24fea1cd54c3a3e144ea81148d08",
-    "checks": [
-      53102506583,
-      53102506604,
-      53102506653
-    ],
-    "artifact": 18386404423,
-    "digest": "128d9077f7a97ab4e8b3402ba0e808266b3f74580bb18840b580614bb780f1e9",
-    "pr": 423,
-    "durable_object_activation_authorized": false
-  },
-  "next": "Consigner la réception Web V142. Le service Durable Object reste non lié.",
+  "pending": null,
+  "next": "R03 · Justifier les cessions et les règlements des tiers.",
   "cost_ceiling_fcfa": 0,
   "source": "qualification/REPRISE.md",
   "open_points": [
@@ -51,12 +39,12 @@
     "objets_git": 7
   },
   "previous_receipt": {
-    "version": 140,
-    "pr": 420,
-    "run": 53101201495,
-    "sha": "958b1249ff63e54e660f700c11a2d74f480db860",
-    "worker_version": "1a3a928a-fcff-465f-81e1-ffcec66b812f",
-    "rollback": "57bc4495-ba4b-4255-9b63-f699252401ff",
+    "version": 141,
+    "pr": 422,
+    "run": 53101571324,
+    "sha": "ea2cc65dce9323a15ea698c7e409ac07ce145711",
+    "worker_version": "592bc211-5d47-40a0-b07f-a2d43efc260f",
+    "rollback": "1a3a928a-fcff-465f-81e1-ffcec66b812f",
     "traffic_percent": 100
   },
   "v137_package": {
@@ -144,5 +132,18 @@
     "pr": 422,
     "durable_object_activation_authorized": false
   },
-  "archive_github_141": "15b9c29db9afa98d3c920eb55083faaec1e22cda"
+  "archive_github_141": "15b9c29db9afa98d3c920eb55083faaec1e22cda",
+  "v142_package": {
+    "version": 142,
+    "sha": "de09d0efeefb24fea1cd54c3a3e144ea81148d08",
+    "checks": [
+      53102506583,
+      53102506604,
+      53102506653
+    ],
+    "artifact": 18386404423,
+    "digest": "128d9077f7a97ab4e8b3402ba0e808266b3f74580bb18840b580614bb780f1e9",
+    "pr": 423,
+    "durable_object_activation_authorized": false
+  }
 }
