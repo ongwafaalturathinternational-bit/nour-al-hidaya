@@ -2843,6 +2843,9 @@ if(window.WATFirebase&&WATFirebase.ready){
   completing=null;
   offlineRestore=user?"NH-RESTORE":"NH-SESSION";
   const generation=++firebaseAuthGeneration;
+  if(user?.emailVerified&&WATFirebase.projectId==="wat-connect-staging"){
+   import("./lib/wat-nour-office-queue.mjs").then(m=>m.purgeHomeworkDrafts(user.uid,"apprenant",()=>isCurrentFirebaseSession(user.uid,generation))).catch(()=>{});
+  }
   if(!user&&generation>1)checkingProfile=false;
   if(user)profileMessage("");
   const initialGuest=generation===1&&!user&&!S.role&&!S.cur&&!S.access;

@@ -12,6 +12,29 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
    return r.abort();
   });
   await page.goto("https://localhost/");
+  if(process.argv.includes("--purge154")){
+   const result=await page.evaluate(async()=>{
+    const {homeworkVault,purgeHomeworkDrafts}=await import("/lib/wat-nour-office-queue.mjs");
+    const clock=Date.now,t=clock(),phrase="contexte local temporaire",current=()=>true;
+    const role="formateur";
+    const make=(uid,group)=>homeworkVault(uid,{role,group},current);
+    const c=()=>({op:"draft",cle:crypto.randomUUID(),consigne:"exemple"});
+    await (await make("u","A")).restore(phrase).catch(()=>{});
+    const db=await new Promise(resolve=>{const r=indexedDB.open("wat-nour-homework-v1");r.onsuccess=()=>resolve(r.result)});
+    const rows=()=>new Promise(resolve=>{const r=db.transaction(db.objectStoreNames[0]).objectStore(db.objectStoreNames[0]).getAll();r.onsuccess=()=>resolve(r.result)});
+    const a=await make("u","A"),b=await make("u","B"),other=await make("v","B"),out=await make("u","C");
+    const x=c(),y=c(),z=c(),pending={op:"publier",cle:crypto.randomUUID()};
+    await a.save(x,phrase);await b.save(y,phrase);await other.save(z,phrase);await out.save(pending,phrase);
+    Date.now=()=>t+3600000;
+    const newer=c();await b.save(newer,phrase,y.cle);
+    Date.now=()=>t+86460000;
+    await purgeHomeworkDrafts("u",role,current);
+    const list=await rows(),has=v=>list.some(r=>r.recordId===v.cle);
+    const values=[has(x),has(z),has(pending),has(newer),list.find(r=>r.recordId===newer.cle).history.length,(await b.restore(phrase)).cle===newer.cle];
+    Date.now=clock;db.close();return values;
+   });
+   assert.deepEqual(result,[false,true,true,true,0,true]);console.log("V154 · expiration, révision, autre compte et envoi préservés");return;
+  }
   const show=(role,scope)=>page.evaluate(async([role,scope])=>{
    const {homeworkPanel}=await import("/lib/wat-nour-write-receipt.mjs");
    const root=document.querySelector("main");root.replaceChildren();
