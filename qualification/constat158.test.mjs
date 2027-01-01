@@ -1,0 +1,16 @@
+import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
+import {comparer} from "./constat158.mjs";
+const files=["stock","achat","réception","distribution","retour","preuve"].map(s=>Buffer.from(s));
+const [stockHash,invoiceHash,receiptHash,distributionHash,back,proof]=files.map(b=>createHash("sha256").update(b).digest("hex"));
+const dossier=Buffer.from(JSON.stringify({projectId:"P",expense:"X",stockHash,invoiceHash,receiptHash,distributionHash,returns:[back]}));
+const key=k=>"2027-01-01_"+k+"-"+stockHash.slice(0,20).toUpperCase();
+const request={projectId:"P",lotId:key("DOSSIER"),replyId:key("SUIVI"),proofId:key("PREUVE"),reviewId:key("AVIS")};
+const tx={get:async path=>({data:()=>({source:path.endsWith(request.proofId)?"SHA256 "+proof:""})})};
+const db={projectId:"wat-connect-staging",doc:path=>path,runTransaction:(fn,opts)=>{assert.equal(opts.readOnly,true);return fn(tx)}};
+let allowed=true;
+const service={reviewRequest:s=>s.runTransaction(t=>{assert.equal(t,tx);return {mandates:true,decisionReferenceVerified:allowed,purchaseMatched:true}})};
+const run=f=>comparer(service,db,()=>true,request,dossier,f);
+assert.equal((await run(files)).institutional,false);
+for(const f of [files.slice(1),[...files.slice(0,5),files[0]],[...files.slice(0,5),Buffer.from("autre")]])await assert.rejects(run(f));
+allowed=false;await assert.rejects(run(files));console.log("Lecture unique, correspondance des originaux et refus sans acte OK");
