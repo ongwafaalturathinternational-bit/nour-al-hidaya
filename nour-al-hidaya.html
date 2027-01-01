@@ -1477,7 +1477,7 @@ function vDevoirsL(){
     });
    }).catch(()=>root.remove());
   });
-  return `<h2>${esc(title)}</h2><p class="note">${esc(notice)}</p><div id="nh-remises"></div>
+  return `<h2>${esc(title)}</h2><p class="note">${esc(notice)}</p><p class="note">${workLabel("Les travaux personnels restent privés. Restaurer une copie ne vaut jamais accord de remise. Seul le texte saisi dans la copie peut être transmis après votre accord.","Personal work stays private. Restoring a draft never implies consent. Only the submission text can be shared with your consent.","تبقى أعمالك الشخصية خاصة. استعادة المسودة لا تعني الموافقة على التسليم. لا يرسل إلا نص الإجابة بعد موافقتك.")}</p><div id="nh-remises"></div>
   <section class="card"><h3>${workLabel("Travaux personnels par leçon","Private work by lesson","أعمال شخصية حسب الدرس")} · ${covered.size}/${AVAIL.length}</h3>
   ${follow.length?`<h4>${workLabel("Quiz réalisés sans travail écrit","Completed quizzes without written work","اختبارات مكتملة دون عمل كتابي")}</h4>${follow.map(n=>`<button type="button" class="btn ghost full" data-personal-work data-work-lesson="${n}">${workLabel("Écrire","Write","اكتب")} · ${esc(Lx(n).title)}</button>`).join("")}`:""}
   <button type="button" class="btn full" data-personal-work>${workLabel("Écrire un travail personnel","Write a personal response","كتابة عمل شخصي")}</button>
