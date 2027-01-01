@@ -46,5 +46,12 @@
     "R01–R07 : conditions des registres inchangées"
   ],
   "execution": "Codex exclusivement",
-  "claude": "Relève terminée ; veille, contributions conservées"
+  "claude": "Relève terminée ; veille, contributions conservées",
+  "archive_github_134_136": "d89b9affe05c6fc538dc5972f73bc48548cf0e6d",
+  "controle_codex": {
+    "worker": "53ef8668-1071-449f-8596-ade152ae097c",
+    "trafic": 100,
+    "ci_nour": 158,
+    "objets_git": 7
+  }
 }

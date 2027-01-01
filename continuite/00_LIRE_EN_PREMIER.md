@@ -28,3 +28,8 @@ Coordination générale (ChatGPT) reprend intégralement la coordination ; Codex
 ## Registre des relais
 - 2026-12-31 : initialisation documentaire ChatGPT ; V133 dernière réception alors inscrite, V134 qualifiée puis publiée. Relève Claude autorisée pendant indisponibilité des discussions.
 - 2027-01-01 : retour Coordination générale et Codex sur directive présidentielle ; V136 confirmée, PR #415 qualifiée en CI et conservée en brouillon. Claude en veille. Aucune modification applicative ni activation par Coordination générale.
+## Reprise Codex après V136
+
+Lire etat.json en priorité. L’API Cloudflare confirme 100 % sur la révision 53ef8668-1071-449f-8596-ade152ae097c du Worker staging. Lecture HTTP publique depuis le poste Cloud refusée par le proxy. Les paquets V134 à V136 ont été contrôlés contre les empreintes des registres et sauvegardés ensemble. Archive d89b9affe05c6fc538dc5972f73bc48548cf0e6d.
+
+PR 415, 997be3b08114a04bb959029df6418bd8938ff9e8. Sept objets Git comparés à la PR. [Journal CI](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/53071768995) sous Node 24, 158 réussites dont quatre devoirs, zéro ignoré. Adaptateur testé sur stockage substitué. La preuve ne couvre pas une instance hébergée. Le projet d’inventaire SMT local a été préservé séparément de la V135 publiée.
