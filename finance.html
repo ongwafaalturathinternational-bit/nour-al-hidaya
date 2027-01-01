@@ -901,6 +901,88 @@ function collectiveReview(book,cash,year){
  }
  return [...rows.values()].map(r=>({...r,startDiff:add(r.prior,-r.opening),endDiff:add(r.net,-r.total)}));
 }
+function balanceEvidence(book,cash,state,year,until){
+ const mapping=new Map(state.snMap||[]),flows=new Map(state.flowCodes||[]);
+ const matched=new Map(snAccounts(book,cash).map(r=>[r.balance,r]));
+ const sources=originalSources(year,until),usage=new Map();
+ for(const {hash} of sources.values())usage.set(hash,(usage.get(hash)||0)+1);
+ const result=[];
+ const check=n=>{if(!Number.isSafeInteger(n))throw Error("Cumul hors limite.");return n};
+ const current=new Set(latestCash(book.journal));
+ for(const [account,b] of book.balances){
+  const r=matched.get(b),selected=r?.fixed||mapping.get(r?.key),bank=cash.get(account.id)===account;
+  const cashJournal=bank&&["banque","caisse"].includes(account.type);
+  const code=r?.fixed||(r?.options.includes(selected)?selected:Array.isArray(selected)?"Mixte":r?"À classer":"Hors rubrique");
+  let net=b.prior;
+  const issues=[];
+  if(code==="À classer"&&r.amount)issues.push("Rubrique SN manquante");
+  if(code==="Mixte"){
+   const proof=snWorkingNotes({rows:[r],mapping}).proofs;
+   if(proof.some(v=>v.at(-1)!=="Concordance documentaire à vérifier"))issues.push("Ventilation à rapprocher");
+  }
+  const lines=b.lines.map(l=>{
+   const p=l.piece,t=p.source,active=current.has(p),transfer=p.kind==="Transfert";
+   const key=(transfer?"Transfert ":"Opération ")+t.id;
+   const hash=active||transfer?sources.get(key)?.hash:null;
+   net=check(net+check(l.debit-l.credit));
+   const flags=[];
+   let flow="";
+   if(active||transfer){
+    if(!hash)flags.push("Empreinte absente");
+    else if(usage.get(hash)>1)flags.push("Empreinte réutilisée");
+    if(p.review)flags.push("Imputation à préciser");
+    if(active&&bank){
+     const parts=flows.get(p.ref);
+     if(parts)flow=flowParts(p,parts).map(([k,n])=>k+" · "+n).join(" / ");
+     else flags.push("Flux SN à classer");
+    }
+   }else if(!["Dépense","Recette"].includes(p.kind)&&!p.reverse)flags.push("Justification manuelle");
+   const proof=hash||t.evidenceRef||t.reference||p.note||"—";
+   return {p,active,flags,values:[p.date,p.ref,l.debit,l.credit,net,flow,proof,flags.join(" / ")||(p.reverse?"Contrepassation":active||transfer?"Référence à contrôler":"Historique")]};
+  });
+  if(check(net-b.net)!==0)issues.push("Écart avec la balance");
+  if(cashJournal)try{if(cashWorksheet(b).at(-1)[5]!==net)issues.push("Écart avec le journal SMT")}catch{issues.push("Journal SMT à vérifier")}
+  result.push({label:b.label,code,lines,issues,initial:b.prior,final:b.net,net,smt:cashJournal?"Note 4":"—"});
+ }
+ return result;
+}
+function evidenceAnnex(root,book,cash,state,year,until,el,table,button,live){
+ const box=el(root,"details","");el(box,"summary","SMT et SN · justifier les soldes au "+until);
+ const filter=el(box,"input","");filter.type="checkbox";filter.checked=true;
+ filter.id="pendingEvidence";el(box,"label"," Afficher seulement les comptes à revoir").htmlFor=filter.id;
+ const out=el(box,"div","");
+ function render(){
+  out.replaceChildren();
+  if(!live()||!box.open)return;
+  try{
+   const rows=balanceEvidence(book,cash,state,year,until);
+   const heads=["Date","Écriture","Débit","Crédit","Solde signé","Flux SN","Référence ou empreinte","Examen"];
+   const csv=[["Travail non certifié",until],["Compte","SMT","SN","Type",...heads]];
+   const pending=rows.filter(r=>r.issues.length||r.lines.some(l=>l.flags.length));
+   el(out,"p",pending.length+" compte(s) à revoir sur "+rows.length+". Contrôle des écritures signées, contrepassations comprises. Une référence ne prouve pas la validité d’un original. Vérifiez séparément les reports.");
+   for(const r of filter.checked?pending:rows){
+    const group=el(out,"details",""),prefix=[r.label,r.smt,r.code];
+    el(group,"summary",prefix.join(" · ")+" · "+money(r.initial)+" → "+money(r.final)+" · "+r.lines.filter(l=>l.flags.length).length+" mouvement(s) à revoir");
+    if(r.issues.length)el(group,"p",r.issues.join(" · "));
+    csv.push([...prefix,"Ouverture","","","","",r.initial]);
+    for(const l of r.lines)csv.push([...prefix,"Journal",...l.values]);
+    csv.push([...prefix,"Solde","","","","",r.final,"","",r.issues.join(" / ")]);
+    group.ontoggle=()=>{
+     if(!group.open||!live()||group.querySelector("table"))return;
+     const write=table(group,heads);
+     for(const l of r.lines){
+      const cells=write(l.values);
+      if(l.active)journalEvidence(cells[1],l.p,state,el,button,live);
+     }
+    };
+   }
+   if(canManage&&csv.length>2)button(out,"Exporter les comptes affichés",()=>{
+    if(live()&&canManage&&confirm("Exporter ces références et montants en clair sur cet appareil de confiance ?"))downloadCsv(csv,"Justification-"+until+".csv");
+   });
+  }catch{out.replaceChildren();el(out,"p","Vérifiez les cumuls, ventilations et flux avant de produire l’annexe.")}
+ }
+ box.ontoggle=filter.onchange=render;
+}
 function linkCampaign(d,book,all,checks){
  const c=d.counts;
  if(![d.received,c?.issued,c?.returned,c?.people].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=1e12)||
@@ -914,6 +996,50 @@ function linkCampaign(d,book,all,checks){
  const piece=active[0],lot=WATPilotage.reviewLot(d,t,checks,all,d.shared);
  if(piece.review)lot.reasons.push("Imputation à revoir");
  return {piece,lot};
+}
+async function inspectLotFiles(d,files,valid){
+ const expected=new Map(),seen=new Set();
+ function add(hash,label){
+  if(!/^[a-f0-9]{64}$/.test(hash)||expected.has(hash))throw Error();
+  expected.set(hash,label);
+ }
+ add(d.stockHash,"Stock");add(d.invoiceHash,"Facture");add(d.receiptHash,"Réception");
+ add(d.distributionHash,"Distribution");
+ d.returns.forEach((h,i)=>add(h,"Retour "+(i+1)));
+ if(d.trace.proof)add(d.trace.proof.slice(7),"Régularisation");
+ if(!files.length||files.length>205)throw Error();
+ let extra=0,duplicates=0;
+ for(const f of files){
+  if(!valid()||!f.size||f.size>10485760)throw Error();
+  const hash=await revisionHash(await f.arrayBuffer());
+  if(!valid())throw Error();
+  if(seen.has(hash))duplicates++;
+  else if(!expected.has(hash))extra++;
+  seen.add(hash);
+ }
+ return {extra,duplicates,rows:[...expected].map(([h,k])=>[k,h,seen.has(h)?"Concordance":"Non fourni"])};
+}
+function lotFiles(card,d,live,access,el,table){
+ const label=el(card,"label","Comparer les originaux du lot sur cet appareil (10 Mio par fichier)");
+ const pick=el(label,"input","");pick.type="file";pick.multiple=true;
+ const out=el(card,"div","");
+ let attempt=0;
+ pick.onchange=async()=>{
+  const id=++attempt,valid=()=>live()&&canManage&&card.isConnected&&attempt===id;
+  out.replaceChildren();
+  if(!valid()||!pick.files.length)return;
+  const files=[...pick.files];pick.value="";
+  try{
+   out.textContent="Comparaison locale…";
+   await access();
+   const match=await inspectLotFiles(d,files,valid);
+   await access();
+   if(!valid())return;
+   out.textContent=match.extra+" pièce(s) hors dossier · "+match.duplicates+" doublon(s). Comparaison au constat chargé, sans visa ni conservation.";
+   const write=table(out,["Pièce","SHA-256 attendu","Comparaison"]);
+   match.rows.forEach(r=>write(r));
+  }catch{if(valid())out.textContent="Comparaison suspendue. Vérifiez le mandat, la taille et l’unicité des références."}
+ };
 }
 function campaignAnnex(root,book,allowed,state,until,el,table,button,live){
  const box=el(root,"details","");el(box,"summary","Ramadan et Tabaski · rapprocher les dossiers du journal");
@@ -956,6 +1082,7 @@ function campaignAnnex(root,book,allowed,state,until,el,table,button,live){
     if(issue||lot.reasons.length)alerts++;
     el(card,"summary",[d.projectId,t.code,money(d.amountXof),status].join(" · "));
     el(card,"p","Constat du "+t.date+" · "+d.hash+" · Réponse "+(t.reply||"—")+" · "+follow+" "+(t.opinion||"")+" · "+(t.proof||""));
+    if(canManage)lotFiles(card,d,valid,access,el,table);
     if(issue){csv.push([...refs,"","","","","","","","",issue]);continue}
     linked++;
     const stock=[lot.expected,lot.counted,lot.difference??"Non contrôlé"];
@@ -963,7 +1090,7 @@ function campaignAnnex(root,book,allowed,state,until,el,table,button,live){
     journalEvidence(card,piece,state,el,button,valid);
     const write=table(card,headings.slice(14,19));
     for(const l of piece.lines){
-     const line=[piece.ref,l.account.label,l.debit,l.credit,rubrics.get(book.balances.get(l.account))||"Voir balance"];
+     const line=[piece.ref,l.account.label,l.debit,l.credit,rubrics.get(l.account)||"Voir balance"];
      write(line);csv.push([...refs,...stock,...line,status]);
     }
    }
@@ -2890,6 +3017,7 @@ function showBook(choices=new Map(),state={}){
  if(canProjectsRead)openingPanel(bookView,year,until,allowed,choices,state,live,el,table,button,book);
  snStatementsPanel(bookView,book,register,year,state,live,el,table,button);
  snPanel(bookView,book,register,year,state,live,el,table,button);
+ evidenceAnnex(bookView,book,register,state,year,until,el,table,button,live);
  invoiceCheck(bookView,live,book.journal,el);
  const openingBox=el(bookView,"details","");el(openingBox,"summary","À-nouveaux · "+year);
  el(openingBox,"p","Reports calculés sur les opérations antérieures visibles. Les contreparties en attente nécessitent la balance de clôture validée. Aucune clôture générée.");

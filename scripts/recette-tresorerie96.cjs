@@ -383,6 +383,28 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   }),true);
   console.log("OK échéance, lettrage, dotation, écart et synthèse sans tiers");return;
  }
+ if(process.argv.includes("--annexes158")){
+  await page.click("#bookPanel summary");await page.selectOption("#bookYear","2025");
+  await page.getByText(/SMT et SN · justifier les soldes/).click();
+  await page.getByText(/compte\(s\) à revoir sur/).waitFor();
+  await page.evaluate(async()=>{
+   const bank={id:"B",name:"Test",type:"banque",openingDate:"2025-01-01"},cash=new Map([["B",bank]]);
+   const tx={id:"A",type:"depense",date:"2025-02-01",amount:50,accountId:"B",status:"validee",paymentMethod:"virement"};
+   const book=workingBook("2025","2025-12-31",[bank],[tx],[],new Map([[tx,"6011"]]));
+   const rows=balanceEvidence(book,cash,{},"2025","2025-12-31");
+   const b=rows.find(r=>r.smt==="Note 4");
+   if(!b||b.net!==-50||b.code!=="DW"||!b.lines[0].flags.includes("Empreinte absente")||!b.lines[0].flags.includes("Flux SN à classer"))throw Error("annexe");
+   const file=new File(["fictive"],"test"),invoiceHash=await revisionHash(await file.arrayBuffer());
+   const d={stockHash:"a".repeat(64),receiptHash:"b".repeat(64),invoiceHash,distributionHash:"c".repeat(64),returns:["d".repeat(64)],trace:{proof:"SHA256 "+"e".repeat(64)}};
+   const m=await inspectLotFiles(d,[file,file,new File(["inconnue"],"x")],()=>true);
+   if(m.extra!==1||m.duplicates!==1||m.rows.length!==6||m.rows[1][2]!=="Concordance")throw Error("originaux");
+   for(const [caseFile,live] of [[{...d,stockHash:invoiceHash},true],[d,false]]){
+    let blocked=false;try{await inspectLotFiles(caseFile,[file],()=>live)}catch{blocked=true}
+    if(!blocked)throw Error("contrôle insuffisant");
+   }
+  });
+  console.log("Annexes, flux manquants, originaux et interruption OK");return;
+ }
  if(process.argv.includes("--dossiers157")){
   await page.addScriptTag({content:fs.readFileSync("lib/wat-pilotage.js","utf8")});
   const json=await page.evaluate(async()=>{
@@ -407,6 +429,7 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   await panel.getByText(/1 écriture.*sur 1 dossier/).waitFor();
   await panel.getByText("Exporter le détail de travail").click();
   await page.waitForFunction(()=>/DOSSIER-A{20}/.test(window.csv));
+  assert.match(await page.evaluate(()=>window.csv),/\bBW\b/);
   await input.setInputFiles({...file,buffer:Buffer.from(json+" ")});
   await panel.getByText(/Contrôle interrompu/).waitFor();
   await page.evaluate(()=>window.revoked=true);
