@@ -383,6 +383,37 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   }),true);
   console.log("OK échéance, lettrage, dotation, écart et synthèse sans tiers");return;
  }
+ if(process.argv.includes("--reports159")){
+  await page.addScriptTag({content:fs.readFileSync("lib/wat-pilotage.js","utf8")});
+  await page.click("#bookPanel summary");await page.selectOption("#bookYear","2025");
+  const info=await page.evaluate(async()=>{
+   const bank={id:"B",name:"Test",type:"banque",openingDate:"2024-01-01",openingBalance:90},cash=new Map([["B",bank]]);
+   const t={id:"D",type:"depense",date:"2024-02-01",amount:40,accountId:"B",paymentMethod:"virement",status:"validee",evidenceRef:"PIECE-159"};
+   const prior=workingBook("2024","2024-12-31",[bank],[t],[],new Map([[t,"6011"]]));
+   const book=workingBook("2025","2025-12-31",[bank],[t],[],new Map(),new Map(),[],prior);
+   const view=bridgeYears(prior,book,cash,"2025");
+   const dest=view.rows.find(g=>g.key==="c/B");
+   if(dest.expected!==50||dest.actual!==50||view.rows.some(g=>g.diff)||!view.rows.some(g=>g.actual===40&&g.key.includes("résultat")))throw Error("reports");
+   const box=document.createElement("div");document.body.append(box);
+   const el=(p,k,s)=>{const n=document.createElement(k);n.textContent=s;p.append(n);return n};
+   carryAnnex(box,book,cash,{priorBook:prior},'2025',el,(p,h)=>row=>el(p,"p",row.join(" ")),()=>{},()=>true);
+   box.firstChild.open=true;box.firstChild.ontoggle();
+   if(!box.textContent.includes("PIECE-159"))throw Error("référence");
+   book.balances.get(bank).prior+=9;
+   const diff=bridgeYears(prior,book,cash,"2025").rows.find(g=>g.key==="c/B").diff;
+   const file=s=>new File([s],"test"),hash=async f=>revisionHash(await f.arrayBuffer());
+   const proof=file("bordereau fictif"),h=await hash(proof);
+   const stock=file(JSON.stringify({projectId:"P",initial:10,issued:8,returned:2,physical:3,proofs:[h+"=2"]}));
+   const sheet=file("distribution;beneficiaire;sorties;retours\nL1;B1;4;2\nL2;B1;4;0");
+   const d={stockHash:await hash(stock),distributionHash:await hash(sheet),projectId:"P",gaps:[0,-1,0,0,0,0],received:10,invoiceHash:"a".repeat(64),receiptHash:"b".repeat(64),counts:{issued:8,returned:2,people:1},returns:[h],trace:{}};
+   const read=(...files)=>inspectLotFiles(d,[stock,sheet,...files],()=>true);
+   const x=await read(proof),y=await read();
+   d.gaps[1]=0;
+   let denied=false;try{await read(proof)}catch{denied=true}
+   return [diff,x.physical[3][2],x.physical[4][3],x.physical[5][3],y.physical[5][3],denied];
+  });
+  assert.deepEqual(info,[9,6,-1,0,-2,true]);console.log("Reports, origine, résultat, écarts, stock, CSV et preuve partielle OK");return;
+ }
  if(process.argv.includes("--annexes158")){
   await page.click("#bookPanel summary");await page.selectOption("#bookYear","2025");
   await page.getByText(/SMT et SN · justifier les soldes/).click();
