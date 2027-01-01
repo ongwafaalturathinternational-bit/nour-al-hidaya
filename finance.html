@@ -871,6 +871,68 @@ function matchOpening(items,transactions,choices,year,until,allowed){
  }
  return rows;
 }
+function collectiveReview(book,cash,year){
+ const rows=new Map(),settled=new Set(),origins=new Set();
+ const add=(a,b)=>{const x=a+b;if(!Number.isSafeInteger(x))throw Error("Solde de tiers hors limite.");return x};
+ function row(code){
+  if(!rows.has(code))rows.set(code,{code,opening:0,total:0,prior:0,net:0,lines:[],parties:[]});
+  return rows.get(code);
+ }
+ for(const r of book.residuals.values()){
+  const entry=row(r.item.code),sign=r.item.code==="4011"?-1:1;
+  const current=String(r.origin.year)===year;
+  if(!current)entry.opening=add(entry.opening,sign*r.item.amount);
+  entry.total=add(entry.total,sign*r.remaining);
+  entry.parties.push(r);
+  for(const {t} of r.history)settled.add(t);
+  if(current)origins.add(r.origin.sale?"Sortie · "+r.item.ref.slice(10):"Inventaire · "+r.item.ref);
+ }
+ for(const [a,b] of book.balances){
+  if(a.review||cash.get(a.id)===a||!["4011","411","412","4732","475","4851","4852"].includes(a.id))continue;
+  const entry=row(a.id);
+  entry.prior=add(entry.prior,b.prior);entry.net=add(entry.net,b.net);
+  const latest=new Map();
+  for(const l of b.lines){
+   const p=l.piece;
+   if(p.reverse)latest.delete(p.base);else latest.set(p.base,l);
+  }
+  for(const l of latest.values())if(!settled.has(l.piece.source)&&!origins.has(l.piece.base))entry.lines.push(l);
+ }
+ return [...rows.values()].map(r=>({...r,startDiff:add(r.prior,-r.opening),endDiff:add(r.net,-r.total)}));
+}
+function reconciliationSheet(root,book,cash,year,until,el,table,button,source){
+ const box=el(root,"details","");
+ el(box,"summary","Contrôle des tiers, banques et caisses · "+until);
+ el(box,"p","Solde signé en FCFA, débit positif. Écart = collectif moins détail identifié. Examiner aussi les lignes non reliées qui se compensent. Aucun ajustement automatique.");
+ const headings=["Compte","Ouverture collective","Détail initial","Écart initial","Solde collectif","Détail final","Écart final","Mouvements à relier"];
+ const write=table(box,headings),csv=[["Travail non certifié",until],headings];
+ for(const r of collectiveReview(book,cash,year)){
+  const values=[r.code,r.prior,r.opening,r.startDiff,r.net,r.total,r.endDiff,r.lines.length];
+  write(values);csv.push(values);
+  const panel=el(box,"details","");
+  el(panel,"summary",r.code+" · "+r.parties.length+" fiche(s) · "+r.lines.length+" mouvement(s) à relier");
+  for(const x of r.parties)el(panel,"p",[x.item.ref,x.first.counterparty,x.first.projectId||"—",x.origin.proof,money(x.remaining)].join(" · "));
+  for(const l of r.lines){
+   const p=l.piece,d=el(panel,"p",[p.date,p.ref,money(l.debit-l.credit)].join(" · ")+" · ");
+   source(d,p);
+   csv.push([r.code,"À relier",p.date,p.ref,l.debit-l.credit]);
+  }
+ }
+ const headers=["Banque ou caisse","Dernier contrôle validé","Relevé","Livre à cette date","Écart","Mouvement net depuis","Solde au "+until];
+ const line=table(box,headers);csv.push([],headers);
+ for(const a of cash.values()){
+  if(!["caisse","banque"].includes(a.type)||a.openingDate>until)continue;
+  const b=book.balances.get(a);
+  const checks=reconciliations.filter(x=>x.status==="validee"&&x.accountId===a.id&&x.date>=year+"-01-01"&&x.date>=a.openingDate&&x.date<=until).sort((x,y)=>y.date.localeCompare(x.date));
+  const c=checks[0],net=b?.net??0;
+  const at=c?(b?.lines.filter(l=>l.piece.date<=c.date).at(-1)?.balance??b?.prior??0):null;
+  const diff=c?.statementBalance-at,change=net-at;
+  const ok=c&&checks[1]?.date!==c.date&&[c.statementBalance,at,diff,change].every(Number.isSafeInteger);
+  const data=ok?[a.name,c.date+" · "+c.id,c.statementBalance,at,diff,change,net]:[a.name,c?"Contrôle ambigu ou invalide":"Aucun contrôle de l’exercice","—","—","—","—",net];
+  line(data);csv.push(data);
+ }
+ button(box,"Exporter les rapprochements de travail",()=>downloadCsv(csv,"controle-"+until+".csv"));
+}
 function openingPanel(parent,year,until,allowed,choices,state,live,el,table,button,book){
  const box=el(parent,"details","");el(box,"summary","Lettrage des dettes et créances d’ouverture");
  box.open=!!state.openingOpen;
@@ -2741,6 +2803,7 @@ function showBook(choices=new Map(),state={}){
  annualSchedules(bookView,book,state,choices,year,until,el,table,button,live);
  smtAudit(bookView,book,state,year,until,el,table,button,live);
  smtNotes(bookView,book,register,year,state,el,table,button);
+ if(canProjectsRead)reconciliationSheet(bookView,book,register,year,until,el,table,button,source);
  if(canProjectsRead)openingPanel(bookView,year,until,allowed,choices,state,live,el,table,button,book);
  snStatementsPanel(bookView,book,register,year,state,live,el,table,button);
  snPanel(bookView,book,register,year,state,live,el,table,button);
