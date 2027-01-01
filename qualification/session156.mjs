@@ -18,7 +18,7 @@ export function sessionPort(register,{uid,key,role,until,credentials,current}){
    throw Error("operation_unconfirmed");
   }
  }
- const result={list:cursor=>run(()=>port.list(cursor)),act:input=>{
+ const result={matchesScope:value=>live()&&value===key,list:cursor=>run(()=>port.list(cursor)),act:input=>{
   const data=structuredClone(input);
   return run(()=>port.act(data));
  },close(){closed=true},live};
