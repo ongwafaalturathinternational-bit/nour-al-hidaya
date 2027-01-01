@@ -30,3 +30,5 @@ V151 · Réception 53135547399. R06 · Code publié, reprise des copies et corre
 V152 · Réception 53136857364. R05 · Avis distinct par réponse et preuve. Contrôle des mandats préparé côté privé, aucun visa. Coordination générale et Codex.
 
 V153 · Réception 53137035774. R03 · Soldes par tiers, projet et compte, reprises des règlements et pièces interexercices. Coordination générale et Codex.
+
+V154 · Réception 53137376674. R06 · Nettoyage sélectif par titulaire et rôle, sans effacer les envois. R01 et R02 · poste de contrôle raccordé uniquement en recette isolée, 082c2e7. Coordination générale et Codex.

@@ -221,3 +221,12 @@ Suite — R03 · Suivi individuel des règlements interexercices.
 PR #434 · 66fae075b7beabea4925e2e23bdfc5b1861a68e7 · Worker feed4ec5-5d07-48fc-a505-6f0c74f06f5a · retour bfa2aace-6229-4c56-b894-48c2cdf942e8. Sondes 401/404. R03 · Soldes par tiers, projet et compte, reprises des règlements et pièces interexercices.
 
 Suite — R06 · Nettoyage sélectif des brouillons échus.
+
+### R01–R02 et R07 · poste de recette 082c2e7
+[Poste](poste-controle.mjs) relié au [port de session](port-controle.mjs) par l’hôte de recette. Le rôle est fixé par l’hôte et revérifié par le registre. Trois contextes Chromium isolés ont exercé la consultation d’une observation, la réponse sur nouvelle révision, la validation, le contrôle et la levée. Le préparateur ne peut lever son observation. Vérification des empreintes des révisions et justificatifs, sans transfert des originaux. Exécution ciblée avec Node 24 et Chromium par node qualification/poste-controle.test.mjs CHEMIN_SOURCES. Ce raccordement reste hors paquet Web et sans route réseau. Pour la mise en service, l’hôte doit lier les sessions attestées et mandats au service autorisé, arbitrer la conservation et qualifier le transfert entre appareils indépendants.
+
+### V154 · [Réception à 100 %](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/53137376674)
+
+PR #435 · 146255fa7420171689b6e066907dc87f4f98d5ec · Worker b3265b26-ac30-4a59-ae27-b27ae1e0b00b · retour feed4ec5-5d07-48fc-a505-6f0c74f06f5a. Sondes 401/404. R06 · Nettoyage sélectif par titulaire et rôle, sans effacer les envois. R01 et R02 · poste de contrôle raccordé uniquement en recette isolée, 082c2e7.
+
+Suite — V155 · R05 et R07, rapprocher les références de décision des actes et des derniers constats. R01 · liaison de session sous mandat. Conserver NH-DO-01 et C8-TX-01 fermés.
