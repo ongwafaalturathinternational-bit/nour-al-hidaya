@@ -19,8 +19,20 @@
     "rollback": "67dd678d-7793-461b-bb43-1634fcdaeac7",
     "traffic_percent": 100
   },
-  "pending": null,
-  "next": "R05 · Rapprocher les responsabilités terrain des mandats vérifiés et des décisions de régularisation. R03 · Soldes individuels et encaissements interexercices. R06 · Nettoyage des brouillons expirés hors contexte.",
+  "pending": {
+    "version": 152,
+    "sha": "f6513c41173355963a73432d9082e0d0dcb3ba26",
+    "checks": [
+      53136643439,
+      53136643576,
+      53136643470
+    ],
+    "artifact": 18399339311,
+    "digest": "c74b8ad738e1cf4a0f2a9f44fe6362a62fd6472b9f4e77b648ad3841cc284459",
+    "pr": 433,
+    "durable_object_activation_authorized": false
+  },
+  "next": "Consigner la réception Web V152. Le service Durable Object reste non lié.",
   "cost_ceiling_fcfa": 0,
   "source": "qualification/REPRISE.md",
   "open_points": [

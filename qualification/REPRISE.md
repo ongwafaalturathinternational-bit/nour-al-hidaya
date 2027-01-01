@@ -476,3 +476,5 @@ PR #432 · dee6b22813c5ef0fee5f1c4d2b2e6e02414787de · Worker 7143cfab-72cd-43a4
 
 Suite — R05 · Rapprocher les responsabilités terrain des mandats vérifiés et des décisions de régularisation. R03 · Soldes individuels et encaissements interexercices. R06 · Nettoyage des brouillons expirés hors contexte.
 V151 reçue à 100 % · 53135547399
+
+V152 · #433 · f6513c41173355963a73432d9082e0d0dcb3ba26 · CI [53136643439, 53136643576, 53136643470]. Paquet 18399339311 · SHA-256 c74b8ad738e1cf4a0f2a9f44fe6362a62fd6472b9f4e77b648ad3841cc284459.
