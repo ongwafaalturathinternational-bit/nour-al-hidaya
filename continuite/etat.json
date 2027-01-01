@@ -19,8 +19,20 @@
     "rollback": "feed4ec5-5d07-48fc-a505-6f0c74f06f5a",
     "traffic_percent": 100
   },
-  "pending": null,
-  "next": "V155 · R05 et R07, rapprocher les références de décision des actes et des derniers constats. R01 · liaison de session sous mandat. Conserver NH-DO-01 et C8-TX-01 fermés.",
+  "pending": {
+    "version": 155,
+    "sha": "fc66e02ebfe6320d6bc08083510720acc90d994e",
+    "checks": [
+      53138261175,
+      53138261137,
+      53138261168
+    ],
+    "artifact": 18401008996,
+    "digest": "e8a84213206e01cd0c3c8fd811487161b64c8c33a1e0581cad6b429fe88aef72",
+    "pr": 436,
+    "durable_object_activation_authorized": false
+  },
+  "next": "Consigner la réception Web V155. Le service Durable Object reste non lié.",
   "cost_ceiling_fcfa": 0,
   "source": "qualification/REPRISE.md",
   "open_points": [
