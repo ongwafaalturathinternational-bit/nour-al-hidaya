@@ -383,6 +383,24 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   }),true);
   console.log("OK échéance, lettrage, dotation, écart et synthèse sans tiers");return;
  }
+ if(process.argv.includes("--tiers153")){
+  await page.click("#bookPanel summary");await page.selectOption("#bookYear","2025");
+  assert.deepEqual(await page.evaluate(()=>{
+   const cash={id:"B",type:"banque",openingDate:"2024-01-01"};
+   const adjust={id:"FAC",type:"Dette",party:"F",date:"2024-02-01",due:"2025-01-20",dr:"6011",cr:"4011",note:"achat",numbers:[100,0,0,0]};
+   const original=workingBook("2024","2024-12-31",[cash],[],[],new Map(),new Map(),[],null,[adjust]);
+   const pay=(year,prior,amount,ref,hash,party="F")=>{
+    const t={id:year,type:"depense",accountId:"B",date:year+"-01-05",paymentMethod:"virement",amount,evidenceRef:"SHA256:"+hash.repeat(64),counterparty:party,status:"validee"};
+    return workingBook(year,year+"-12-31",[cash],[t],[],new Map([[t,"4011"]]),new Map(),[{ref:"FAC",amount:ref,code:"4011",ids:[t.id]}],prior);
+   };
+   const b=pay("2025",original,40,100,"a"),c=pay("2026",b,60,60,"b");
+   let blocked=0;
+   for(const args of [[60,60,"a"],[60,60,"b","G"],[60,100,"c"]])try{pay("2026",b,...args)}catch{blocked++}
+   const net=book=>[...book.balances].find(([a])=>a.id==="4011")[1].net;
+   return [net(original),net(b),net(c),c.residuals.get("FAC").history.length,c.debit,c.credit,blocked,maturityRows(original,[adjust],"2024-12-31").length];
+  }),[-100,-60,0,2,60,60,3,1]);
+  console.log("V153 · dette sur trois exercices, preuve unique et solde OK");return;
+ }
  if(process.argv.includes("--sorties149")){
   await page.click("#bookPanel summary");await page.selectOption("#bookYear","2025");
   assert.deepEqual(await page.evaluate(()=>{
@@ -398,7 +416,14 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
     const net=id=>[...b.balances].find(([k])=>k.id===id)[1].net;
     return [b.debit===b.credit,b.journal.filter(p=>p.kind==="Sortie").length,...["bank","2442","2844","812","822","4852"].map(net),reviewYear(b,new Map([[cash.id,cash]])).receipts];
    };
-   const partial=result(read(1));a.sales=sales;
+   const initial=read(1),partial=result(initial);
+   {
+    const next={...tx[1],date:"2026-01-01"};
+    const b=workingBook("2026","2026-12-31",[cash],[next],[],new Map([[next,"4852"]]),new Map(),
+     [{ref:"CESS-2025-PC",amount:60,code:"4852",ids:["b"]}],initial);
+    if(b.residuals.get("CESS-2025-PC").remaining!==0||b.journal.length!==1||b.debit!==60)throw Error("report485");
+   }
+   a.sales=sales;
    const full=result(read()),duplicate=read(2,[a,{...a,id:"X"}]).blockedExits.size;
    choices.set(tx[0],"7051");const mismatch=read().blockedExits.size;
    choices.set(tx[0],"4852");tx[0].evidenceRef="absent";
