@@ -24,3 +24,5 @@ Coordination générale du PROJET WAT Connect. [PR 429](https://github.com/ongwa
 V149 · Réception 53134785326. R03 · Sorties de biens et créances de cession dans les livres de travail, sans écriture de banque supplémentaire. Coordination générale et Codex.
 
 V150 · Réception 53135103261. R05 et R07 · Historique des réponses, déclaration de clôture et rattachement des empreintes par lot. Mandat terrain et décision indépendante à confirmer. Coordination générale et Codex.
+
+V151 · Réception 53135547399. R06 · Code publié, reprise des copies et corrections qualifiée en navigateur isolé. Remises distantes fermées. R01 et R02 · file de corrections locale b0a605e. Coordination générale et Codex.

@@ -126,3 +126,9 @@ PR #431 · 56a9889debc19e6f70d565cd0cda933ef78de2ad · Worker 67dd678d-7793-461b
 
 Suite — R06 · Préparer la reprise privée des copies et des corrections sous mandat, sans activation distante.
 Sauvegarde chiffrée V150 · 4d1e2f4437af72d82396a6a695cf0af8bec72ad0
+
+### V151 · [Réception à 100 %](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/53135547399)
+
+PR #432 · dee6b22813c5ef0fee5f1c4d2b2e6e02414787de · Worker 7143cfab-72cd-43a4-a626-5e63bc1b3124 · retour 67dd678d-7793-461b-bb43-1634fcdaeac7. Sondes 401/404. R06 · Code publié, reprise des copies et corrections qualifiée en navigateur isolé. Remises distantes fermées. R01 et R02 · file de corrections locale b0a605e.
+
+Suite — R05 · Rapprocher les responsabilités terrain des mandats vérifiés et des décisions de régularisation. R03 · Soldes individuels et encaissements interexercices. R06 · Nettoyage des brouillons expirés hors contexte.

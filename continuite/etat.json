@@ -11,30 +11,16 @@
   ],
   "coordination": "Coordination générale du PROJET WAT Connect",
   "last_recorded_receipt": {
-    "version": 150,
-    "pr": 431,
-    "run": 53135103261,
-    "sha": "56a9889debc19e6f70d565cd0cda933ef78de2ad",
-    "worker_version": "67dd678d-7793-461b-bb43-1634fcdaeac7",
-    "rollback": "664b556a-b065-4ec1-9d26-7aec515caea2",
+    "version": 151,
+    "pr": 432,
+    "run": 53135547399,
+    "sha": "dee6b22813c5ef0fee5f1c4d2b2e6e02414787de",
+    "worker_version": "7143cfab-72cd-43a4-a626-5e63bc1b3124",
+    "rollback": "67dd678d-7793-461b-bb43-1634fcdaeac7",
     "traffic_percent": 100
   },
-  "pending": {
-    "version": 151,
-    "sha": "dee6b22813c5ef0fee5f1c4d2b2e6e02414787de",
-    "checks": [
-      53135270507,
-      53135270530,
-      53135270488,
-      53135270634,
-      53135270493
-    ],
-    "artifact": 18399991787,
-    "digest": "2826b13093e12e5ea5e8d5f965bbd94881784541637e653c2caafcddbe4279f3",
-    "pr": 432,
-    "durable_object_activation_authorized": false
-  },
-  "next": "Consigner la réception Web V151. Le service Durable Object reste non lié.",
+  "pending": null,
+  "next": "R05 · Rapprocher les responsabilités terrain des mandats vérifiés et des décisions de régularisation. R03 · Soldes individuels et encaissements interexercices. R06 · Nettoyage des brouillons expirés hors contexte.",
   "cost_ceiling_fcfa": 0,
   "source": "qualification/REPRISE.md",
   "open_points": [
@@ -53,12 +39,12 @@
     "objets_git": 7
   },
   "previous_receipt": {
-    "version": 149,
-    "pr": 430,
-    "run": 53134785326,
-    "sha": "3244909069c21bbe107edec154e0ee869259f8f4",
-    "worker_version": "664b556a-b065-4ec1-9d26-7aec515caea2",
-    "rollback": "7010ab40-c3f6-4640-81b2-f61601218f95",
+    "version": 150,
+    "pr": 431,
+    "run": 53135103261,
+    "sha": "56a9889debc19e6f70d565cd0cda933ef78de2ad",
+    "worker_version": "67dd678d-7793-461b-bb43-1634fcdaeac7",
+    "rollback": "664b556a-b065-4ec1-9d26-7aec515caea2",
     "traffic_percent": 100
   },
   "v137_package": {
@@ -188,7 +174,7 @@
     "pr": 425,
     "durable_object_activation_authorized": false
   },
-  "web_branch": "codex/preuves150",
+  "web_branch": "codex/brouillons151",
   "technical_checks": {
     "R01": "qualification/historique144.test.mjs",
     "R05": "tests/lot142.test.mjs",
@@ -287,5 +273,20 @@
     "pr": 431,
     "durable_object_activation_authorized": false
   },
-  "archive_github_150": "4d1e2f4437af72d82396a6a695cf0af8bec72ad0"
+  "archive_github_150": "4d1e2f4437af72d82396a6a695cf0af8bec72ad0",
+  "v151_package": {
+    "version": 151,
+    "sha": "dee6b22813c5ef0fee5f1c4d2b2e6e02414787de",
+    "checks": [
+      53135270507,
+      53135270530,
+      53135270488,
+      53135270634,
+      53135270493
+    ],
+    "artifact": 18399991787,
+    "digest": "2826b13093e12e5ea5e8d5f965bbd94881784541637e653c2caafcddbe4279f3",
+    "pr": 432,
+    "durable_object_activation_authorized": false
+  }
 }

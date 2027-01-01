@@ -203,3 +203,9 @@ Suite — R06 · Préparer la reprise privée des copies et des corrections sous
 
 ### R01, R02 et R07 · file de corrections du préparateur
 Commit b0a605e. Sur le registre SQLite isolé, corrections(session,key,cursor) retourne la révision courante, les seuls constats du préparateur sur ses propres révisions, l’état et la possibilité de répondre par respond. Pagination par vingt, rejet après changement de tête. Aucune pièce originale. Le contrôle indépendant reste seul habilité à lever une observation. Qualification ciblée corrections151.test.mjs réussie. Reste le raccordement du poste de travail au service après validation des mandats, des attestations et de la conservation. Aucune écoute distante.
+
+### V151 · [Réception à 100 %](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/53135547399)
+
+PR #432 · dee6b22813c5ef0fee5f1c4d2b2e6e02414787de · Worker 7143cfab-72cd-43a4-a626-5e63bc1b3124 · retour 67dd678d-7793-461b-bb43-1634fcdaeac7. Sondes 401/404. R06 · Code publié, reprise des copies et corrections qualifiée en navigateur isolé. Remises distantes fermées. R01 et R02 · file de corrections locale b0a605e.
+
+Suite — R05 · Rapprocher les responsabilités terrain des mandats vérifiés et des décisions de régularisation. R03 · Soldes individuels et encaissements interexercices. R06 · Nettoyage des brouillons expirés hors contexte.
