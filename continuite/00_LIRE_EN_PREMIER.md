@@ -190,3 +190,4 @@ Sauvegarde chiffrée V158 · abe1d202ca57a2a612261c490df6add72ab5e929
 PR #440 · 0d3daabf677c2d236ee1b3db503545a277427297 · Worker de1d114f-b6d8-4db5-87a7-0f59060c640f · retour 39a2875a-935c-4aa5-af26-3a54972925d7. Sondes 401/404. R03 R05 R07 · Reports justifiés et bilans de lot recalculés. R01 R02 R06 · lecteur privé 9fa4fd4.
 
 Suite — Reports antérieurs à N−1, rapprochement des décisions et constat externe. Hôte de confiance et attestations à établir. NH-DO-01 et C8-TX-01 fermés.
+Sauvegarde chiffrée V159 · 7616975b780def7d4b2be0b5fc533f3ae8356623
