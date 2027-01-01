@@ -53,3 +53,7 @@ PR #418 · ab5a3de30eec008ed1c095f83798bee1baa38a76 · Worker 57bc4495-ba4b-4255
 
 Suite — R06 · Qualifier les plafonds NH-DO-01 et l’arrêt à échéance hors ligne.
 Sauvegarde chiffrée V139 · 1c448da46d3d53d84863df02b3bdbe55ae1de3e5
+
+### R06 · NH-DO-01 après V139
+
+[PR 419](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/pull/419) · Limites atomiques qualifiées sous workerd SQLite local. Aucun namespace distant. Avant décision, réunir preuve Workers Free, quotas, rétention et identité avec App Check. Voir qualification/ACTIVATION-NOUR.md. R05-T · témoin désigné, constat externe restant.

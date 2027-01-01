@@ -20,7 +20,7 @@
     "traffic_percent": 100
   },
   "pending": null,
-  "next": "R06 · Qualifier les plafonds NH-DO-01 et l’arrêt à échéance hors ligne.",
+  "next": "NH-DO-01 · configurer les liens fictifs approuvés hors dépôt, vérifier forfait, quotas, attestation, rétention et retour arrière avant soumission. R05 · documenter les canaux externes avec le témoin désigné.",
   "cost_ceiling_fcfa": 0,
   "source": "qualification/REPRISE.md",
   "open_points": [
@@ -92,5 +92,11 @@
     "pr": 418,
     "durable_object_activation_authorized": false
   },
-  "archive_github_139": "1c448da46d3d53d84863df02b3bdbe55ae1de3e5"
+  "archive_github_139": "1c448da46d3d53d84863df02b3bdbe55ae1de3e5",
+  "nh_do_01": {
+    "pr": 419,
+    "sha": "46206f87d22f4c8a270afa7cf6819c6f8cf6efac",
+    "local_trial_limits": "passed",
+    "remote_enabled": false
+  }
 }

@@ -126,3 +126,7 @@ Suite — Ventilation SN. NH-DO-01 reste conditionné au forfait, aux attestatio
 PR #418 · ab5a3de30eec008ed1c095f83798bee1baa38a76 · Worker 57bc4495-ba4b-4255-9b63-f699252401ff · retour d306d20c-f452-4bf4-a072-2700ffe63d4d. Sondes 401/404. R03 · Ventilation signée des comptes mixtes SN y compris soldes nuls, références et plafonds, état de travail seulement. Validation des imputations et du régime réservée.
 
 Suite — R06 · Qualifier les plafonds NH-DO-01 et l’arrêt à échéance hors ligne.
+
+### R06 · NH-DO-01 après V139
+
+[PR 419](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/pull/419) · Limites atomiques qualifiées sous workerd SQLite local. Aucun namespace distant. Avant décision, réunir preuve Workers Free, quotas, rétention et identité avec App Check. Voir qualification/ACTIVATION-NOUR.md. R05-T · témoin désigné, constat externe restant.
