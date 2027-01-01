@@ -26,7 +26,16 @@ export function homeworkGateway({proof,readMandates,namespace}){
    check(safe(id.uid)&&id.emailVerified===true&&Number.isSafeInteger(id.claims.auth_time)&&Number.isSafeInteger(id.claims.exp));
    const account=await proof.account(id.uid);
    check(account.uid===id.uid&&account.disabled===false&&account.emailVerified===true&&Number.isSafeInteger(account.validSince)&&account.validSince>=0&&id.claims.auth_time>=account.validSince);
-   const raw=await request.text();check(raw.length<20000);
+   const reader=request.body?.getReader();check(reader);
+   const decoder=new TextDecoder("utf-8",{fatal:true});
+   let raw="",size=0;
+   for(;;){
+    const {value,done}=await reader.read();if(done)break;
+    size+=value.byteLength;
+    if(size>24576){await reader.cancel();return reply({},413)}
+    raw+=decoder.decode(value,{stream:true});
+   }
+   raw+=decoder.decode();
    const {role,group,enrollment,lesson,command}=JSON.parse(raw);
    const teacher=role==='formateur';check(teacher||role==='apprenant');
    const now=Date.now(),grants=await readMandates(id.uid);

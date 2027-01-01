@@ -25,7 +25,7 @@ function decodeValue(value) {
   throw new Error("firestore_value_type_unsupported");
 }
 
-function decodeFields(fields) {
+export function decodeFields(fields) {
   if (!fields || typeof fields !== "object" || Array.isArray(fields)) throw new Error("firestore_fields_invalid");
   return Object.fromEntries(Object.entries(fields).map(([key, value]) => [key, decodeValue(value)]));
 }
