@@ -2147,6 +2147,81 @@ function cashWorksheet(balance){
  rows.push(["","Solde à reporter","","","",running,"",""]);
  return rows;
 }
+function stockComparison(text,state){
+ const lines=text.replace(/^\uFEFF/,"").trim().split(/\r?\n/);
+ if(lines.shift()!=="reference;origine;ouverture;cloture"||!lines.length||lines.length>2000)throw Error("Format ou nombre de lignes incorrect.");
+ const rows=new Map();
+ let start=0,end=0,variation=0;
+ for(const line of lines){
+  const m=/^([A-Za-z0-9_-]{1,40});(achat|autre);(\d{1,15});(\d{1,15})$/.exec(line);
+  if(!m||rows.has(m[1].toUpperCase()))throw Error("Référence en double ou ligne invalide.");
+  const key=m[1].toUpperCase(),a=Number(m[3]),b=Number(m[4]);
+  rows.set(key,[key,m[2],a,b]);start+=a;end+=b;
+  if(m[2]==="achat")variation+=b-a;
+  if(![start,end,variation].every(Number.isSafeInteger))throw Error("Montants hors limite.");
+ }
+ const issues=[];
+ for(const [index,source] of [[2,state.previous],[3,state]]){
+  for(const item of source?.adjustments||[])if(item.type==="Stock"&&!item.cancel){
+   const [q,unit]=item.numbers;
+   if(rows.get(item.id.toUpperCase())?.[index]!==q*unit)issues.push([index===2?"Ouverture":"Clôture",item.id,q*unit]);
+  }
+ }
+ return {start,end,variation,issues,rows:[...rows.values()]};
+}
+function smtAudit(root,book,state,year,until,el,table,button,live){
+ const box=el(root,"details","");box.id="smtAudit";
+ el(box,"summary","SMT · dossier annuel et inventaire comparé");
+ el(box,"p","Inventaire CSV local en FCFA, une ligne par référence incluant les lots sortis. Indiquer achat ou autre et des zéros explicites. Limite de 2 000 lignes. L’exhaustivité physique reste à attester.");
+ el(box,"code","reference;origine;ouverture;cloture");
+ const file=el(box,"input","");file.type="file";file.accept=".csv";file.setAttribute("aria-label","Inventaire comparatif CSV");
+ const output=el(box,"div","");let ticket=0;
+ const clear=()=>{ticket++;output.replaceChildren()};
+ file.onchange=clear;
+ for(const field of root.querySelectorAll("#smtBalance input,#smtReview input"))field.addEventListener("input",clear);
+ box.ontoggle=()=>{if(!box.open){clear();file.value=""}};
+ button(box,"Constituer le dossier de contrôle",async()=>{
+  clear();const id=ticket,valid=()=>live()&&box.isConnected&&box.open&&ticket===id;
+  try{
+   const f=file.files[0];
+   if(f&&(!f.size||f.size>262144))throw Error("Inventaire illisible ou trop volumineux.");
+   const stock=f?stockComparison(await f.text(),state):null;
+   if(!valid())return;
+   const data=[["Dossier SMT provisoire · FCFA",year,until]];
+   const header=["Contrôle","Source","État","Écart source − état"],row=table(output,header);data.push(header);
+   function compare(k,label,n,period=year){
+    const raw=root.querySelector('input[aria-label="'+k+' '+period+'"]')?.value.trim();
+    const value=/^-?\d{1,15}$/.test(raw)?Number(raw):null;
+    const diff=n===null||value===null?null:n-value;
+    if(![n,diff].every(x=>x===null||Number.isSafeInteger(x)))throw Error("Montant hors limite.");
+    const fields=[k+" "+period+" · "+label,n??"Non fourni",value??"Non saisi",diff??"À établir"];
+    data.push(fields);row(fields.map(x=>typeof x==="number"?money(x):x));
+   }
+   const sum=entries=>entries.length?entries.reduce((n,x)=>n+x,0):null;
+   const assets=(state.assets||[]).map(a=>({...assetSchedule(a,year,until),exit:a.exit}));
+   compare("GA","Biens encore détenus",assets.length?sum(assets.map(a=>a.exit?0:a.net)):null);
+   compare("JG","Dotations calculées, sorties comprises",sum(assets.map(a=>a.charge)));
+   compare("GB","Ouverture",stock?.start??null,Number(year)-1);
+   compare("GB","Clôture",stock?.end??null);
+   compare("VA","Variation des achats",stock?.variation??null);
+   const due=maturityRows(book,state.adjustments,until);
+   for(const [k,type] of [["GC","Créance"],["HD","Dette"]])compare(k,type+"s ouvertes",sum(due.filter(r=>r.type===type).map(r=>r.remaining)));
+   compare("HA","Dotations saisies",sum((state.endowments||[]).map(x=>x.amount)));
+   const issues=stock?.issues||[];
+   const note=stock?issues.length+" ajustement(s) absent(s) ou discordant(s) dans le CSV.":"Aucun inventaire fourni.";
+   el(output,"p",note);data.push([note]);
+   for(const issue of issues)el(output,"p",issue.join(" · "));
+   if(stock)data.push(...issues,["Référence","Origine","Ouverture","Clôture"],...stock.rows);
+   for(const section of ["smtBalance","smtReview"]){
+    data.push([section,year,Number(year)-1]);
+    for(const tr of root.querySelectorAll("#"+section+" tr"))data.push([...tr.cells].map(td=>td.querySelector("input")?.value.trim()||td.textContent.trim()||"Non renseigné"));
+   }
+   if(canManage)button(output,"Exporter le dossier de contrôle CSV",()=>{
+    if(valid()&&canManage&&confirm("Exporter les montants et références en clair sur cet appareil de confiance ?"))downloadCsv(data,"WAT-SMT-controle-"+year+".csv");
+   });
+  }catch(e){if(valid()){output.replaceChildren();el(output,"p",e.message)}}
+ });
+}
 function smtNotes(root,book,cash,year,state,el,table,button){
  const box=el(root,"details","");box.id="smtNotes";
  el(box,"summary","SMT · état des stocks et journaux de trésorerie");
@@ -2337,6 +2412,7 @@ function showBook(choices=new Map(),state={}){
  reviewPanel(bookView,book,register,year,until,el,table,source);
  assetPanel(bookView,state,choices,year,until,allowed,el,table,button);
  annualSchedules(bookView,book,state,choices,year,until,el,table,button);
+ smtAudit(bookView,book,state,year,until,el,table,button,live);
  smtNotes(bookView,book,register,year,state,el,table,button);
  if(canProjectsRead)openingPanel(bookView,year,until,allowed,choices,state,live,el,table,button,book);
  snStatementsPanel(bookView,book,register,year,state,live,el,table,button);

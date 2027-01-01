@@ -23,6 +23,8 @@ test('persistance, deux appareils, conflit, reprise et révocation',async()=>{
   assert.equal((await b.call('prof','correct',{requestId:'c1',homeworkId:'h1',learnerId:'eleve',mark:2,comment:'Bien'}))[0],200);
   a.store.close(); b.store.close();
   const c=device(file);
+  assert.equal((await c.call('eleve','result',{homeworkId:'h1'}))[1].submission.correction,undefined);
+  assert.equal((await c.call('prof','publish',{requestId:'p1',homeworkId:'h1',learnerId:'eleve'}))[0],200);
   assert.equal((await c.call('eleve','result',{homeworkId:'h1'}))[1].submission.correction.mark,2);
   assert.equal((await c.call(null,'result',{homeworkId:'h1'}))[0],401);
   table.eleve.revoked=true;
