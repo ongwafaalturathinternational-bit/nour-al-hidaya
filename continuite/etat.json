@@ -9,22 +9,42 @@
     "WAFIKRA",
     "Vitrine institutionnelle"
   ],
-  "coordination": "Claude temporairement après décision présidentielle",
+  "coordination": "Coordination générale ChatGPT",
   "last_recorded_receipt": {
     "version": 136,
     "pr": 414,
     "run": 53066500505,
     "sha": "70dddb9f36be21efc91e1b18cdaff7bcc8963f98",
     "worker_version": "53ef8668-1071-449f-8596-ade152ae097c",
-    "rollback": "0078d980-9c65-48aa-9506-fa980dcd208a"
+    "rollback": "0078d980-9c65-48aa-9506-fa980dcd208a",
+    "cloudflare_api_verified": true,
+    "traffic_percent": 100,
+    "deployment_id": "ae82abd4-80e6-4de0-bbe9-af543679edc3"
   },
-  "pending": null,
-  "next": "Service devoirs : qualifier en CI le harnais isolé, puis adaptateur durable hébergé et raccordement de l’interface",
+  "pending": {
+    "pr": 415,
+    "branch": "codex/cycle18-service136",
+    "sha": "997be3b08114a04bb959029df6418bd8938ff9e8",
+    "state": "open_draft_unmerged",
+    "changed_files": 7,
+    "ci_success": [
+      53071768984,
+      53071768995,
+      53071769008,
+      53071768991
+    ],
+    "staging_publication_confirmed": false,
+    "durable_object_activation_authorized": false
+  },
+  "next": "Codex : intégrer PR #415 sur données fictives, raccorder le client et les interfaces, publier les lots staging qualifiés sans activation réservée ; poursuivre les autres réserves indépendantes.",
   "cost_ceiling_fcfa": 0,
   "source": "qualification/REPRISE.md",
   "open_points": [
-    "Sauvegarde chiffrée V134 à V136 non réalisée",
-    "Service devoirs non déployé ni raccordé à l’interface",
-    "R05 : témoin désigné, hébergement isolé et PV en attente"
-  ]
+    "Sauvegarde V134–V136 AES-256, déchiffrement et SHA-256 réussis selon rapport ; deux supports non confirmés et archive non contrôlée indépendamment",
+    "PR #415 : interface et activation distante non établies ; activation Durable Object réservée",
+    "R05 : témoin désigné selon PRESIDENCE.md, isolement externe et PV en attente",
+    "R01–R07 : conditions des registres inchangées"
+  ],
+  "execution": "Codex exclusivement",
+  "claude": "Relève terminée ; veille, contributions conservées"
 }
