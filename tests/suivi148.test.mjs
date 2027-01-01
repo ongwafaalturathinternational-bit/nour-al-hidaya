@@ -60,3 +60,17 @@ test("V155 · dernier état uniquement, y compris après remplacement de la preu
   assert(!check(next));assert.notEqual(currentReview(next,gapReviews(next)[0])?.review,rows[3]);
  }
 });
+
+test("V157 · associer les octets du dernier constat à la dépense dans la transaction privée",async()=>{
+ const {matchReviewedPurchase}=await import("../workers/field-api/src/campaign-staging-store.mjs");
+ const invoiceHash="b".repeat(64);
+ const bytes=Buffer.from(JSON.stringify({projectId:"P",stockHash:"a".repeat(64),expense:"D",amountXof:70,invoiceHash}));
+ const source="SHA256 "+Buffer.from(await crypto.subtle.digest("SHA-256",bytes)).toString("hex");
+ const purchase={projectId:"P",type:"depense",status:"validee",amount:70,evidenceRef:"SHA256:"+invoiceHash};
+ const check=(change={},raw=bytes)=>matchReviewedPurchase(async path=>{
+  assert.equal(path,"financeTransactions/D");return {...purchase,...change};
+ },"P",{...lot,source},raw);
+ assert.equal(await check(),true);
+ for(const delta of [{amount:71},{projectId:"Q"},{status:"soumise"},{evidenceRef:""}])assert.equal(await check(delta),false);
+ assert.equal(await check({},Buffer.concat([bytes,Buffer.from(" ")])),false);
+});
