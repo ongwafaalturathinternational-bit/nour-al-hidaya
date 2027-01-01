@@ -132,3 +132,4 @@ Sauvegarde chiffrée V150 · 4d1e2f4437af72d82396a6a695cf0af8bec72ad0
 PR #432 · dee6b22813c5ef0fee5f1c4d2b2e6e02414787de · Worker 7143cfab-72cd-43a4-a626-5e63bc1b3124 · retour 67dd678d-7793-461b-bb43-1634fcdaeac7. Sondes 401/404. R06 · Code publié, reprise des copies et corrections qualifiée en navigateur isolé. Remises distantes fermées. R01 et R02 · file de corrections locale b0a605e.
 
 Suite — R05 · Rapprocher les responsabilités terrain des mandats vérifiés et des décisions de régularisation. R03 · Soldes individuels et encaissements interexercices. R06 · Nettoyage des brouillons expirés hors contexte.
+Sauvegarde chiffrée V151 · b684412cac9ed7f5904841c858eefa1465ff9b27
