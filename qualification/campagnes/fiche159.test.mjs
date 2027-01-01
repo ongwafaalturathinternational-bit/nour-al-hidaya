@@ -1,0 +1,10 @@
+import assert from "node:assert/strict";
+import {test} from "./pieces-fictives.mjs";
+import {feuille} from "./fiche159.mjs";
+const files=test(),generate=()=>feuille(k=>files.get(k)),sheet=generate();
+assert.equal((sheet.match(/^### /gm)||[]).length,4);
+assert.match(sheet,/non signée/);
+assert.match(sheet,/Empreinte de la liste et du PV [a-f0-9]{64}/);
+files.delete("hebergeur-recherche");
+assert.throws(generate);
+console.log("Feuille non signée · 4 rubriques, liaison et refus du relevé incomplet OK");
