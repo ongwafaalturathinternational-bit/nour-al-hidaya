@@ -74,14 +74,18 @@ export function campaignSources({originals,clock=Date.now}){
   }
   return {readMandate,
     inspectReview:input=>inspectCampaignReview({...input,readMandate,clock}),
-    reviewRequest:async(db,request)=>{
+    reviewRequest:async(db,request,dossierBytes)=>{
       if(db?.projectId!==staging||!valid(request?.projectId))throw Error("scope");
       const {projectId,lotId,replyId,proofId,reviewId}=request;
       return db.runTransaction(async tx=>{
         const rows=await tx.get(db.collection("projects/"+projectId+"/milestones").limit(201));
-        return inspectCampaignReview({projectId,lotId,replyId,proofId,reviewId,clock,readMandate,
-          read:async path=>(await tx.get(db.doc(path))).data(),
-          snapshot:rows.docs.map(doc=>({...doc.data(),id:doc.id}))});
+        const read=async path=>(await tx.get(db.doc(path))).data();
+        const snapshot=rows.docs.map(doc=>({...doc.data(),id:doc.id}));
+        const result=await inspectCampaignReview({projectId,lotId,replyId,proofId,reviewId,clock,readMandate,read,snapshot});
+        if(dossierBytes===undefined)return result;
+        const lot=snapshot.find(r=>r.id===lotId);
+        return {...result,purchaseMatched:result.decisionReferenceVerified===true&&
+          await matchReviewedPurchase(read,projectId,lot,dossierBytes)};
       },{readOnly:true});
     },
     readOriginal:({projectId,evidenceRef,evidenceRevision})=>original("receiving",projectId,evidenceRef,evidenceRevision),
@@ -154,4 +158,20 @@ export function currentCampaignChain(rows,ids,proof,review){
     return series.some(r=>r.id===id)&&series.every(r=>r.date+"_"+code===r.id&&r.id<=id);
   })&&rows.filter(r=>r.code.startsWith("PREUVE-")&&r.source===proof).length===1&&
     rows.filter(r=>r.code.startsWith("AVIS-")&&r.source===review).length===1;
+}
+
+// Corrélation en lecture seule après vérification des actes, jamais un visa de paiement.
+export async function matchReviewedPurchase(read,projectId,lot,bytes){
+  if(!valid(projectId)||!(bytes instanceof Uint8Array)||!bytes.length||bytes.length>65536)return false;
+  const digest=await crypto.subtle.digest("SHA-256",bytes);
+  if(lot?.source!=="SHA256 "+Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,"0")).join(""))return false;
+  let d;
+  try{d=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes))}catch{return false}
+  const sha=h=>typeof h==="string"&&/^[a-f0-9]{64}$/.test(h);
+  if(d?.projectId!==projectId||!valid(d.expense)||!sha(d.stockHash)||!sha(d.invoiceHash)||
+     lot.code!=="DOSSIER-"+d.stockHash.slice(0,20).toUpperCase()||
+     !Number.isSafeInteger(d.amountXof)||d.amountXof<1||d.amountXof>1e12)return false;
+  const t=await read("financeTransactions/"+d.expense);
+  return t?.projectId===projectId&&t.type==="depense"&&t.status==="validee"&&t.amount===d.amountXof&&
+    /(?:^| · )SHA256:([0-9a-f]{64})$/.exec(t.evidenceRef||"")?.[1]===d.invoiceHash;
 }

@@ -383,6 +383,38 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   }),true);
   console.log("OK échéance, lettrage, dotation, écart et synthèse sans tiers");return;
  }
+ if(process.argv.includes("--dossiers157")){
+  await page.addScriptTag({content:fs.readFileSync("lib/wat-pilotage.js","utf8")});
+  const json=await page.evaluate(async()=>{
+   const d={projectId:"P",expense:"d",amountXof:30,stockHash:"a".repeat(64),invoiceHash:"b".repeat(64),receiptHash:"c".repeat(64),distributionHash:"d".repeat(64),returns:[],received:5,counts:{issued:2,returned:0,people:2},gaps:[0,1,0,0,0,0]};
+   const raw=JSON.stringify(d),hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(raw))),b=>b.toString(16).padStart(2,"0")).join("");
+   const tx=transactions.find(t=>t.id==="d");
+   Object.assign(tx,{projectId:"P",evidenceRef:"SHA256:"+d.invoiceHash});
+   projects=[{id:"P",name:"Projet"}];canProjectsRead=canManage=true;window.confirm=()=>true;
+   const b=workingBook("2025","2025-12-31",accounts,[tx],[],new Map(),new Map([["P",projects[0]]]),[]);
+   if(!linkCampaign(d,b,[tx],[]).piece||!linkCampaign(d,b,[tx,{...tx,id:"duplicate"}],[]).issue)throw Error("facture");
+   window.step={date:"2025-02-03",target:1,actual:0,code:"DOSSIER-"+"A".repeat(20),source:"SHA256 "+hash};
+   const metadata={fromCache:false,hasPendingWrites:false};
+   WATFirebase.db.collection=()=>({doc:()=>({get:async()=>({metadata,data:()=>({active:!window.revoked,scopes:["finance.manage","projects.read"]})}),
+    collection:()=>({limit:()=>({get:async()=>({metadata,size:1,docs:[{data:()=>step}]})})})})});
+   return raw;
+  });
+  await page.click("#bookPanel summary");await page.selectOption("#bookYear","2025");
+  const input=page.getByLabel("Dossiers de campagne"),panel=input.locator("..");
+  await panel.locator("summary").first().click();
+  const file={name:"dossier.json",mimeType:"application/json",buffer:Buffer.from(json)};
+  await input.setInputFiles([file,{...file,name:"copie.json"}]);
+  await panel.getByText(/1 écriture.*sur 1 dossier/).waitFor();
+  await panel.getByText("Exporter le détail de travail").click();
+  await page.waitForFunction(()=>/DOSSIER-A{20}/.test(window.csv));
+  await input.setInputFiles({...file,buffer:Buffer.from(json+" ")});
+  await panel.getByText(/Contrôle interrompu/).waitFor();
+  await page.evaluate(()=>window.revoked=true);
+  await input.setInputFiles(file);
+  await panel.getByText(/Contrôle interrompu/).waitFor();
+  assert.equal(await panel.locator("table").count(),0);
+  console.log("Dossier, journal, doublons, export, empreinte et retrait d’accès OK");return;
+ }
  if(process.argv.includes("--collectifs")){
   await page.click("#bookPanel summary");await page.selectOption("#bookYear","2025");
   assert.deepEqual(await page.evaluate(()=>{
