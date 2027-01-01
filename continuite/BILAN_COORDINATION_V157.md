@@ -10,3 +10,6 @@ R01/R02 · [Raccord 157](../qualification/raccord157.mjs) vers la session de rec
 
 ## Suite
 R06 · limiter le suivi des accompagnateurs aux affectations consenties, sans copies ni résultats privés. R03 · approfondir la justification des soldes SMT et SN. Conservation indépendante à confirmer depuis V138. Consulter etat.json pour les références de restauration.
+
+## Complément R06 après réception
+Le [filtre des dates](../qualification/accompagnement157.mjs) des parcours Parrain et Marraine est qualifié en recette privée. Il ne modifie pas la V157 servie. La mise en service demande une source de consentement et d’affectation vérifiable et une session attestée. Aucun élargissement des mandats.

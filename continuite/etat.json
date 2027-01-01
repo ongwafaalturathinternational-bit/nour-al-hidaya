@@ -20,7 +20,7 @@
     "traffic_percent": 100
   },
   "pending": null,
-  "next": "R06 · accompagnement sous mandat, sans divulgation des remises. R03 · justification des soldes SMT et SN. NH-DO-01 et C8-TX-01 fermés.",
+  "next": "R03 · justification des soldes SMT et SN. R05 · preuves externes. R06 · relier le filtre privé au consentement de confiance. R01/R02 · attestation et conservation institutionnelle. NH-DO-01 et C8-TX-01 fermés.",
   "cost_ceiling_fcfa": 0,
   "source": "qualification/REPRISE.md",
   "open_points": [

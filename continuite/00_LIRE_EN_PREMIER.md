@@ -176,3 +176,4 @@ PR #438 · ec1eecd82c17deb48004cb71ead2bdcef86072c4 · Worker e266a527-cdd1-4ce2
 
 Suite — R06 · accompagnement sous mandat, sans divulgation des remises. R03 · justification des soldes SMT et SN. NH-DO-01 et C8-TX-01 fermés.
 Sauvegarde chiffrée V157 · 0a3e6851da78c9c776a984ae669906e773f37901
+R06 · complément de recette privée après V157, voir BILAN_COORDINATION_V157.md.

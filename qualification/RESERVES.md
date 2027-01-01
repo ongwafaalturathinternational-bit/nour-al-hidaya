@@ -257,3 +257,5 @@ Suite — R05 · rattachement des actes par opération sous mandat. R03 · justi
 PR #438 · ec1eecd82c17deb48004cb71ead2bdcef86072c4 · Worker e266a527-cdd1-4ce2-bd32-33f5980e1109 · retour 5ba77fa2-0e09-40a8-ae5f-5b69c63d09e7. Sondes 401/404. R05 et R03 · Dossiers de campagne reliés aux pièces du journal, écarts et rubriques SN. R01 et R02 · raccord local d796f7b.
 
 Suite — R06 · accompagnement sous mandat, sans divulgation des remises. R03 · justification des soldes SMT et SN. NH-DO-01 et C8-TX-01 fermés.
+
+R06 · [Calendrier sous mandat](accompagnement157.mjs) qualifié hors ligne sur deux rôles fictifs avec refus de changement d’élève, de groupe, de période, de retrait et d’expiration. Prochaine liaison à la source de consentement autorisée. Les décisions NH-DO-01 et le visa des neuf leçons et 44 questions sont distincts.

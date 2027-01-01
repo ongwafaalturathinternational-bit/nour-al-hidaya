@@ -84,3 +84,6 @@ La consultation des cours manqués reprend sur la page interrompue si la même s
 
 ### Point V157
 Le calendrier personnel de lib/espace.js vérifie le rôle à l’export. Le lecteur homework-mandates.js réserve les opérations aux formateurs et apprenants. Un rôle d’accompagnateur ne suffit pas à désigner un élève. Garder les copies, corrections et brouillons hors de toute projection de suivi Parrain ou Marraine. Aucune migration ou liaison distante.
+
+### R06 · Calendrier sous mandat en recette privée
+accompagnement157.mjs réutilise le résolveur des inscriptions et la politique de périmètre du service Learning. Il filtre les jours UTC proposés selon le mandat et un consentement de calendrier distinct. Aucun résultat pédagogique, identifiant ou travail personnel renvoyé. L’hôte de confiance doit encore fournir un instantané cohérent des liens approuvés, le consentement, une session attestée et un contrôle final de leur actualité. Aucun droit ajouté. Le calendrier personnel Web reste indépendant de cette préparation.
