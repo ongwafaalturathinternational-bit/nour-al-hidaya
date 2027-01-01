@@ -160,3 +160,4 @@ Sauvegarde chiffrée V154 · 5b57a72dacf0d9685c612b47aa8eaa74ae7f40a2
 PR #436 · fc66e02ebfe6320d6bc08083510720acc90d994e · Worker 106f9c51-9e73-4cd1-9a84-f2f41298d11e · retour b3265b26-ac30-4a59-ae27-b27ae1e0b00b. Sondes 401/404. R05 et R07 · Derniers avis et demande de vérification par lot. Aucun visa automatique. R01 et R02 · session156 privée conservée au commit 5ce8eef.
 
 Suite — R03 et R06 · Rapprochement des comptes collectifs et reprise pédagogique.
+Sauvegarde chiffrée V155 · 786e0ad2f18edc0059478f28435a5eda5c103065
