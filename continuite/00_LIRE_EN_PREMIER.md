@@ -175,3 +175,4 @@ Sauvegarde chiffrée V156 · 6a8b79cac8b2a69806885e5d474b405e622b07f2
 PR #438 · ec1eecd82c17deb48004cb71ead2bdcef86072c4 · Worker e266a527-cdd1-4ce2-bd32-33f5980e1109 · retour 5ba77fa2-0e09-40a8-ae5f-5b69c63d09e7. Sondes 401/404. R05 et R03 · Dossiers de campagne reliés aux pièces du journal, écarts et rubriques SN. R01 et R02 · raccord local d796f7b.
 
 Suite — R06 · accompagnement sous mandat, sans divulgation des remises. R03 · justification des soldes SMT et SN. NH-DO-01 et C8-TX-01 fermés.
+Sauvegarde chiffrée V157 · 0a3e6851da78c9c776a984ae669906e773f37901
