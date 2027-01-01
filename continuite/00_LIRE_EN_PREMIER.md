@@ -153,3 +153,4 @@ Sauvegarde chiffrée V153 · e4a916b05cfb3e4fee51dd4f8ff36b0b986f13be
 PR #435 · 146255fa7420171689b6e066907dc87f4f98d5ec · Worker b3265b26-ac30-4a59-ae27-b27ae1e0b00b · retour feed4ec5-5d07-48fc-a505-6f0c74f06f5a. Sondes 401/404. R06 · Nettoyage sélectif par titulaire et rôle, sans effacer les envois. R01 et R02 · poste de contrôle raccordé uniquement en recette isolée, 082c2e7.
 
 Suite — V155 · R05 et R07, rapprocher les références de décision des actes et des derniers constats. R01 · liaison de session sous mandat. Conserver NH-DO-01 et C8-TX-01 fermés.
+Sauvegarde chiffrée V154 · 5b57a72dacf0d9685c612b47aa8eaa74ae7f40a2
