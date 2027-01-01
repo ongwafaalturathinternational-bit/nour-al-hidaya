@@ -73,7 +73,51 @@ export function campaignSources({originals,clock=Date.now}){
     return bytes;
   }
   return {readMandate,
+    inspectReview:input=>inspectCampaignReview({...input,readMandate,clock}),
     readOriginal:({projectId,evidenceRef,evidenceRevision})=>original("receiving",projectId,evidenceRef,evidenceRevision),
     readProofOriginal:({projectId,proofRef,revision})=>original("returns",projectId,proofRef,revision),
     readFinancialOriginal:({projectId,evidenceRef,revision})=>original("finance",projectId,evidenceRef,revision)};
+}
+
+// Lecture privée dans une seule transaction de confiance, sans effet sur les stocks.
+import {decisionAuthorizationInEffect,decisionMinutesAreCurrent,decisionAdoptionIsCurrent,
+  readDecisionAdoptionRecord,decisionAuthorizationEvidenceIsCurrent} from "../../governance-api/src/meeting-firestore.mjs";
+export async function inspectCampaignReview({read,readMandate,projectId,lotId,replyId,proofId,reviewId,clock=Date.now}){
+  const blocked={mandates:false,institutional:false};
+  if(![projectId,lotId,replyId,proofId,reviewId].every(valid))return blocked;
+  const root="projects/"+projectId,ids=[lotId,replyId,proofId,reviewId];
+  const [lot,reply,proof,review]=await Promise.all(ids.map(id=>read(root+"/milestones/"+id)));
+  const key=lot?.code?.slice(8);
+  if(!/^[A-F0-9]{20}$/.test(key)||![lot,reply,proof,review].every((s,i)=>s&&valid(s.createdBy)&&
+    s.code===["DOSSIER","SUIVI","PREUVE","AVIS"][i]+"-"+key&&s.date+"_"+s.code===ids[i]&&s.target===1&&
+    (i?s.actual===1&&s.response?.trim():s.actual===0||s.risk))||
+    !/^SHA256 [a-f0-9]{64}$/.test(lot.source)||reply.source!==lot.source||!/^SHA256 [a-f0-9]{64}$/.test(proof.source)||
+    proof.source===lot.source||lot.date>reply.date||reply.date>proof.date||proof.date>review.date||
+    [lot,reply,proof].some(s=>s.createdBy===review.createdBy)||!/^REF [A-Z0-9_-]{2,80}$/.test(review.source))return blocked;
+  const objective=[lot.code,lot.date,lot.source,reply.code,reply.date].join(" / ");
+  if(proof.objective!==objective||review.objective!==objective+" / "+proof.date+" / "+proof.source)return blocked;
+  const project=await read(root),now=clock(),today=new Date(now+3600000).toISOString().slice(0,10);
+  if(!valid(project?.programId)||review.date>today||!["planifie","en_cours"].includes(project.status))return blocked;
+  for(const step of [lot,reply,proof,review]){
+    const actorUid=step.createdBy;
+    const grant=await readMandate({actorUid,projectId,read});
+    const assignment=await read(root+"/campaignMandates/"+actorUid);
+    const time=step.createdAt?.toMillis?.();
+    if(!grant||grant.actorUid!==actorUid||grant.programId!==project.programId||grant.projectId!==projectId||
+       !grant.active||!grant.actions.includes("report")||!Number.isSafeInteger(time)||time>now||
+       !(grant.startsAt<=time&&now<grant.endsAt)||!Array.isArray(assignment?.lots)||!assignment.lots.includes(lot.code)||
+       assignment.revoked===true||assignment.revokedAt!=null)return blocked;
+  }
+  const result={mandates:true,institutional:false};
+  const id=review.source.slice(4),head=await read("governanceDecisionHeads/"+id);
+  if(!Number.isSafeInteger(head?.revision)||head.revision<1)return result;
+  const d=await read("governanceDecisionAuthorizations/"+id+"_"+head.revision);
+  if(d?.id!==id||d.revision!==head.revision||d.responsibleUid!==reply.createdBy||
+     d.projectId!==projectId||d.campaignReview!==reviewId||d.campaignEvidence!==review.objective||
+     !decisionAuthorizationInEffect(d,today))return result;
+  const adoption=await readDecisionAdoptionRecord(read,id,d.minutesRevision);
+  if(adoption&&await decisionAdoptionIsCurrent(read,d)&&await decisionAuthorizationEvidenceIsCurrent(read,d,adoption)&&
+     await decisionMinutesAreCurrent(read,d))result.decisionReferenceVerified=true;
+  // L'actualité du constat et la décision finale nécessitent le visa institutionnel.
+  return result;
 }
