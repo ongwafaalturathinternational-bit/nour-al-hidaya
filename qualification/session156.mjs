@@ -1,3 +1,4 @@
+import {bornerSession} from "./conservation158.mjs";
 // Hôte privé sans écouteur. Seuls les ports sont exposables au poste, jamais les titres de session.
 import {bindReview} from "./port-controle.mjs";
 import {connecterRecette} from "./mandats-finance.mjs";
@@ -30,6 +31,7 @@ export function sessionPort(register,{uid,key,role,until,credentials,current}){
 }
 
 export async function ouvrirPoste(source,path,config,recette,host){
+ host=bornerSession(host);
  if(!Array.isArray(recette)||!recette.includes(host.uid))throw Error("denied");
  const register=await connecterRecette(source,path,config,recette);
  try{
