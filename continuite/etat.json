@@ -19,8 +19,20 @@
     "rollback": "7143cfab-72cd-43a4-a626-5e63bc1b3124",
     "traffic_percent": 100
   },
-  "pending": null,
-  "next": "R03 · Suivi individuel des règlements interexercices.",
+  "pending": {
+    "version": 153,
+    "sha": "66fae075b7beabea4925e2e23bdfc5b1861a68e7",
+    "checks": [
+      53136842699,
+      53136842634,
+      53136842632
+    ],
+    "artifact": 18401245020,
+    "digest": "8e2d085508893085dd0a3c1187e44dfcdad629720281b79b67e54fb3a8090d79",
+    "pr": 434,
+    "durable_object_activation_authorized": false
+  },
+  "next": "Consigner la réception Web V153. Le service Durable Object reste non lié.",
   "cost_ceiling_fcfa": 0,
   "source": "qualification/REPRISE.md",
   "open_points": [
