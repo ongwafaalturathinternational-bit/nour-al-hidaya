@@ -14,6 +14,8 @@ test('parcours complet, rejeu sans doublon et confidentialité',async()=>{
   const send={requestId:'b1',homeworkId:'h1',answer:'Réponse fictive'};
   const r=await s.submit(as('eleve'),send); assert.deepEqual(await s.submit(as('eleve'),send),r);
   await s.correct(as('prof'),{requestId:'c1',homeworkId:'h1',learnerId:'eleve',mark:3,comment:'Bravo'});
+  assert.equal((await s.result(as('eleve'),{homeworkId:'h1'})).submission.correction,undefined);
+  await s.publish(as('prof'),{requestId:'p1',homeworkId:'h1',learnerId:'eleve'});
   assert.equal((await s.result(as('eleve'),{homeworkId:'h1'})).submission.correction.mark,3);
   assert.equal((await s.result(as('autre'),{homeworkId:'h1'})).submission,null);
 });

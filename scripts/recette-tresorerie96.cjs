@@ -223,6 +223,22 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   assert.equal(await report.count(),0);
   console.log("OK · enveloppes concurrentes, justificatifs, projets autorisés, achats, don et règlement fournisseur");return;
  }
+ if(process.argv.includes("--stock-audit")){
+  await page.click("#bookPanel summary");await page.selectOption("#bookYear","2025");
+  const panel=page.locator("#smtAudit");await panel.locator("summary").click();
+  const text="reference;origine;ouverture;cloture\nR;achat;70;20\nB;autre;0;10";
+  const read=async data=>{
+   await panel.locator("input").setInputFiles({name:"stock.csv",mimeType:"text/csv",buffer:Buffer.from(data)});
+   await panel.getByText("Constituer le dossier de contrôle").click();
+  };
+  await read(text);await panel.getByText("VA 2025 · Variation des achats").waitFor();
+  assert.match(await panel.innerText(),/Variation des achats[^\n]*-50/);
+  await page.locator('[aria-label="GB 2025"]').evaluate(e=>e.dispatchEvent(new Event("input")));
+  assert.equal(await panel.locator("table").count(),0);
+  await read(text+"\nr;autre;2;3");await panel.getByText(/double ou ligne/).waitFor();
+  assert.equal(await page.evaluate(t=>stockComparison(t,{previous:{adjustments:[{type:"Stock",id:"R",numbers:[7,10]}]},adjustments:[{type:"Stock",id:"B",numbers:[3,2]}]}).issues.length,text),1);
+  console.log("Stocks, variation achats, écart, doublon et invalidation OK");return;
+ }
  if(process.argv.includes("--credits")){
   await page.click("#bookPanel summary");await page.selectOption("#bookYear","2025");
   assert.equal(await page.locator("#invoiceBundle").count(),1);
