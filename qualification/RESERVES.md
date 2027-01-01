@@ -272,3 +272,15 @@ R06 · [Calendrier sous mandat](accompagnement157.mjs) qualifié hors ligne sur 
 PR #439 · 88f290a8284acf28f9938d72c89939e5b5941931 · Worker 39a2875a-935c-4aa5-af26-3a54972925d7 · retour e266a527-cdd1-4ce2-bd32-33f5980e1109. Sondes 401/404. R03 R05 R07 · Pièces des soldes et originaux des lots. R01 R02 R06 · raccordements privés e50fd63 et cc178a9.
 
 Suite — R03 · reports justifiés entre exercices. R05 · constat externe. R06 · sources approuvées et quotas. R01 R02 · décision de conservation et hôte attesté. NH-DO-01 et C8-TX-01 fermés.
+
+### Préparatifs privés 9fa4fd4
+- R01/R02 · controleLie relie la décision de conservation épinglée par empreinte, la session, les révisions et le coffre réservé au préparateur. Le contrôle et la validation conservent les fonctions de consultation et d’action sous mandat. Aucune ouverture. Restent les décisions réelles, l’hôte et les attestations.
+- R06 · calendrierLie relie le lecteur de mandat du dépositaire au lecteur transactionnel V158. La source approuvée, les consentements spécifiques et les attestations effectives demeurent indispensables. Le dispositif local ne crée aucun droit.
+- R05/R07 · bilan du lot et export Web sous gestion. Fiche privée C8 prête. Les originaux externes, la preuve de rétention maximale de sept jours et le PV du témoin restent attendus.
+- R03 · rapprochement annuel par comptes, origines et paiements. Examen professionnel, reports plus anciens et affectation du résultat restent distincts. R04 inchangé.
+
+### V159 · [Réception à 100 %](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/53205662629)
+
+PR #440 · 0d3daabf677c2d236ee1b3db503545a277427297 · Worker de1d114f-b6d8-4db5-87a7-0f59060c640f · retour 39a2875a-935c-4aa5-af26-3a54972925d7. Sondes 401/404. R03 R05 R07 · Reports justifiés et bilans de lot recalculés. R01 R02 R06 · lecteur privé 9fa4fd4.
+
+Suite — Reports antérieurs à N−1, rapprochement des décisions et constat externe. Hôte de confiance et attestations à établir. NH-DO-01 et C8-TX-01 fermés.

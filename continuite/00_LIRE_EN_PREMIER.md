@@ -1,6 +1,6 @@
 # Continuité permanente inter-IA — ONG Wafa Alturath
 Initialisation : 31 décembre 2026. Actualisation : 1er janvier 2027 (reprise présidentielle). Dossier documentaire, ni publication applicative ni nouvelle autorisation.
-[Coordination générale · bilan V158](BILAN_COORDINATION_V158.md) · Dernière réception V158, retour V157. Bilan V157 reçu par la Coordination.
+[Coordination générale · bilan V159](BILAN_COORDINATION_V159.md) · Dernière réception V159, retour V158. Bilan V158 reçu par la Coordination.
 
 ## Coordination active
 Coordination générale (ChatGPT) reprend intégralement la coordination ; Codex est seul responsable de l'exécution technique. Claude passe en veille (quota épuisé) : préserver et intégrer ses contributions, aucune intervention concurrente. Les discussions Nour Al-Hidaya, Gouvernance et documentation, Vitrine institutionnelle et WAFIKRA conservent leurs périmètres et priorités existants ; vitrine et WAFIKRA restent différés sauf besoin direct, sans développement ou déploiement parallèle de WAT Connect. Voir [relève historique](RELEVE_CLAUDE.md).
@@ -184,3 +184,9 @@ PR #439 · 88f290a8284acf28f9938d72c89939e5b5941931 · Worker 39a2875a-935c-4aa5
 
 Suite — R03 · reports justifiés entre exercices. R05 · constat externe. R06 · sources approuvées et quotas. R01 R02 · décision de conservation et hôte attesté. NH-DO-01 et C8-TX-01 fermés.
 Sauvegarde chiffrée V158 · abe1d202ca57a2a612261c490df6add72ab5e929
+
+### V159 · [Réception à 100 %](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/53205662629)
+
+PR #440 · 0d3daabf677c2d236ee1b3db503545a277427297 · Worker de1d114f-b6d8-4db5-87a7-0f59060c640f · retour 39a2875a-935c-4aa5-af26-3a54972925d7. Sondes 401/404. R03 R05 R07 · Reports justifiés et bilans de lot recalculés. R01 R02 R06 · lecteur privé 9fa4fd4.
+
+Suite — Reports antérieurs à N−1, rapprochement des décisions et constat externe. Hôte de confiance et attestations à établir. NH-DO-01 et C8-TX-01 fermés.

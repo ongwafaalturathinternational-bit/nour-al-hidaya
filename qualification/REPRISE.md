@@ -542,3 +542,10 @@ Suite — R03 · reports justifiés entre exercices. R05 · constat externe. R06
 V158 reçue à 100 % · 53171179041
 
 V159 · #440 · 0d3daabf677c2d236ee1b3db503545a277427297 · CI [53205438815, 53205438853, 53205438791, 53205438830]. Paquet 18428210859 · SHA-256 5fde8fb6c7f68bb2a7db781e57e5e0473fcd426e1bb999d43007f95678e16815.
+
+### V159 · [Réception à 100 %](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/53205662629)
+
+PR #440 · 0d3daabf677c2d236ee1b3db503545a277427297 · Worker de1d114f-b6d8-4db5-87a7-0f59060c640f · retour 39a2875a-935c-4aa5-af26-3a54972925d7. Sondes 401/404. R03 R05 R07 · Reports justifiés et bilans de lot recalculés. R01 R02 R06 · lecteur privé 9fa4fd4.
+
+Suite — Reports antérieurs à N−1, rapprochement des décisions et constat externe. Hôte de confiance et attestations à établir. NH-DO-01 et C8-TX-01 fermés.
+V159 reçue à 100 % · 53205662629

@@ -262,3 +262,7 @@ Dans Trésorerie → livre → Ramadan et Tabaski, sélectionner 1 à 40 JSON de
 
 ### V158 · Pièces et soldes
 Dans le livre de travail, ouvrir « SMT et SN · justifier les soldes ». Les comptes à revoir sont sélectionnés à l’ouverture. Décocher pour afficher les autres. Les cumuls signés conservent les contrepassations. Comparaison au journal SMT des banques et caisses, signalement des flux manquants, des ventilations à rapprocher et des empreintes absentes ou réutilisées dans l’exercice. CSV du périmètre affiché sous gestion. Revoir les reports séparément. La concordance des références ne certifie ni le contenu ni l’exhaustivité des états. Correction du lien vers la rubrique SN par solde de compte dans le détail des lots.
+
+### V159 · justification du changement d’exercice
+
+Reprendre le dossier chiffré N−1 dans le livre de N. Dans « Justifier les reports », examiner les soldes signés par destination, les lignes de N−1 et les références d’origine. Les comptes de gestion sont regroupés en résultat à affecter. Les mouvements d’ouverture ajoutés manuellement restent à justifier. Sans dossier antérieur, la comparaison reste indisponible. Les opérations antérieures exclues du livre sont signalées. Pour les tiers, rapprocher le reliquat de N−1 des paiements de N et du reste ouvert sous droit Projets. Export CSV sous gestion. Le report antérieur à N−1 exige son dossier source. Aucun arrêté des comptes.
