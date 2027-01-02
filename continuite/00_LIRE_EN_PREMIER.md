@@ -1,6 +1,7 @@
 # Continuité permanente inter-IA — ONG Wafa Alturath
 Initialisation : 31 décembre 2026. Actualisation : 1er janvier 2027 (reprise présidentielle). Dossier documentaire, ni publication applicative ni nouvelle autorisation.
 [Coordination générale · bilan V162 et V163](BILAN_COORDINATION_V163.md) · Dernière réception V163, retour V162.
+[Coordination · remise F07/F08](F07-F08/) · C8-TX-01 fermé, sans changement de version Web.
 
 ## Coordination active
 Coordination générale (ChatGPT) reprend intégralement la coordination ; Codex est seul responsable de l'exécution technique. Claude passe en veille (quota épuisé) : préserver et intégrer ses contributions, aucune intervention concurrente. Les discussions Nour Al-Hidaya, Gouvernance et documentation, Vitrine institutionnelle et WAFIKRA conservent leurs périmètres et priorités existants ; vitrine et WAFIKRA restent différés sauf besoin direct, sans développement ou déploiement parallèle de WAT Connect. Voir [relève historique](RELEVE_CLAUDE.md).

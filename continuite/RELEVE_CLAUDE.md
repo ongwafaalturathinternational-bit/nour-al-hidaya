@@ -48,3 +48,5 @@ V160 · Réception 53236540640. Retour V159. Prévol financier et mandats de dev
 V161 · Réception 53237852986. Retour V160. Voir BILAN_COORDINATION_V161.md pour les limites des contrôles privés.
 V162 · Réception 53239451436, retour V161. Lire BILAN_COORDINATION_V162.md avant toute reprise.
 V163 · Réception 53240124557, retour V162. Voir BILAN_COORDINATION_V163.md.
+
+F07/F08 · [Remise documentaire](F07-F08/) · V163 inchangée. Témoin du 31 décembre préservé. Pas de preuve externe complète ni de PV signé disponible. Poursuivre les travaux techniques indépendants.

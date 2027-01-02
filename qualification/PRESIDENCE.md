@@ -7,7 +7,7 @@ Aucune transmission de secret, de compte nominatif ou de pièce réelle dans le 
 | R01 et R02 | Le dépositaire confirme les mandats de recette distincts et ouvre chaque session sur appareil de confiance. La Présidence statue avant activation institutionnelle sur le périmètre, la conservation et le contrôle indépendant. | Qualifier sur jeux fictifs la reprise, la révocation, les conflits, les reçus et l’accès aux pièces. |
 | R03 | La Trésorerie mandate un professionnel pour le [dossier SYCEBNL](SYCEBNL.md). La Présidence conserve la décision de mise en service après avis. | Préparer les états comparatifs et documenter les écarts. Aucun choix de régime ni clôture. |
 | R04 | Désigner le gardien du support et son suppléant. Autoriser séparément l’identité institutionnelle, la distribution et l’inscription Firebase. | Maintenir l’APK pilote non signé et les contrôles de mise à jour. |
-| R05 | Désigner un témoin indépendant de l’opérateur et du valideur. Gouvernance fournit les références des actes et mandats. Conserver les autorisations réelles suspendues. | Contrôler le dossier fictif et la preuve de purge avant toute répétition distante. |
+| R05 | Témoin indépendant désigné le 31 décembre 2026, acceptation acquise. Recueillir son constat sur pièces. Gouvernance fournit les références des actes et mandats. Conserver les autorisations réelles suspendues. | Contrôler le dossier fictif et la preuve de purge avant toute répétition distante. |
 | R06 et R07 | Hamza Sharīf Deen statue sur les neuf leçons et 44 questions. Les responsables confirment les délégations manquantes et les originaux adoptés. | Raccorder les circuits sous mandat et sans diffuser les contenus en attente. |
 
 ## Session sécurisée lorsque les profils fictifs sont disponibles
@@ -78,3 +78,6 @@ La confirmation sur deux supports couvre V134–V137. Pour V138–V141 puis V142
 - R06 · Mandats, propositions et consentements approuvés, comptes de recette attestés, forfait et quotas gratuits confirmés, rétention et restauration avant décision NH-DO-01. Visa pédagogique séparé.
 - Archives depuis V138 · Consigner la vérification des empreintes sur deux supports indépendants. Ne transmettre aucune clé.
 V163 · Hors Cloud, consulter [la procédure pilote](PILOTE162.md) et [la remise au témoin](campagnes/TEMOIN.md). Empreintes des trousses au bilan V163. Les réserves de la section V162 restent distinctes de leur préparation documentaire.
+
+### F07/F08 · Coordination générale
+[Trousse, inventaire et modalités de récupération](../continuite/F07-F08/). La désignation est acquise. Les pièces externes et le PV restent sous garde privée. Aucun nouvel essai ni décision d’ouverture.

@@ -50,7 +50,7 @@ Rattachement des originaux fictifs à la révision locale sous droit de gestion.
 
 [Outil du témoin](campagnes/constat.mjs) et [mode opératoire](campagnes/DOSSIER.md). Les liaisons de pièces, l’isolement documenté, les durées par canal et le plafond de 168 h sont contrôlés sur les relevés fournis. Épreuve synthétique positive et sept refus, dont dépassement d’une milliseconde et sauvegarde restaurable. Aucun accès distant. Une preuve externe de configuration et la confrontation par le témoin restent indispensables.
 
-- R05-T • P0 • en attente institutionnelle. La Présidence désigne le témoin indépendant. Gouvernance lui transmet les références des actes. Condition de levée de cette sous-réserve, désignation et PV documentés sur support réservé.
+- R05-T • P0 • Témoin indépendant désigné le 31 décembre 2026, acceptation acquise. Gouvernance communique les références sous garde. Restent les pièces externes et le PV indépendant sur support réservé. Voir [F07/F08](../continuite/F07-F08/).
 - R05-C • P0 • en cours. Codex doit encore établir sur l’environnement isolé autorisé la couverture effective des canaux, y compris l’hébergeur. Tout canal non vérifiable maintient la suspension.
 
 ### R06 • registre isolé de remise volontaire
