@@ -383,6 +383,34 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   }),true);
   console.log("OK échéance, lettrage, dotation, écart et synthèse sans tiers");return;
  }
+ if(process.argv.includes("--historique160")){
+  await page.addScriptTag({content:fs.readFileSync("lib/wat-pilotage.js","utf8")});
+  await page.click("#bookPanel summary");await page.selectOption("#bookYear","2025");
+  const result=await page.evaluate(()=>{
+   const bank={id:"B",name:"Test",type:"banque",openingDate:"2023-01-01",openingBalance:0},cash=new Map([["B",bank]]);
+   const hash="b".repeat(64);
+   const t={id:"D",type:"depense",date:"2023-02-01",amount:40,accountId:"B",paymentMethod:"virement",status:"validee",projectId:"P",evidenceRef:"REF23 · SHA256:"+hash};
+   const u={...t,id:"E",date:"2024-02-01",amount:30,evidenceRef:"REF24"};
+   const make=(y,prior)=>workingBook(y,y+"-12-31",[bank],[t,u],[],new Map([[t,"6011"],[u,"6011"]]),new Map([["P",{}]]),[],prior);
+   const first=make("2023"),second=make("2024",first),third=make("2025",second);
+   const panel=document.createElement("div");document.body.append(panel);
+   const el=(p,k,s)=>{const n=document.createElement(k);n.textContent=s;p.append(n);return n};
+   canManage=true;
+   carryAnnex(panel,third,cash,{priorBook:second,previous:{year:"2024",previous:{year:"2023"}}},"2025",el,(p,h)=>row=>el(p,"p",row.join(" ")),(p,s,f)=>el(p,"button",s).onclick=f,()=>true);
+   panel.firstChild.open=true;panel.firstChild.ontoggle();
+   const older=[...panel.querySelectorAll("details")].find(e=>e.firstChild.textContent.includes("2023 → 2024"));
+   if(!older)throw Error(panel.textContent);
+   older.open=true;older.ontoggle();
+   if(!panel.textContent.includes("REF23"))throw Error("pièce historique absente");
+   const report=closingBridge(second,third,cash,"2025",{},bridgeYears(second,third,cash,"2025").rows);
+   let refused=false;try{allocationDraft(report.current,"71","REF")}catch{refused=true}
+   const d={projectId:"P",expense:"D",amountXof:40,counts:{issued:4,returned:1,people:3},received:8,invoiceHash:hash,trace:{opinion:"REF T"},gaps:[0,0,0,1,0,0]};
+   const totals=ds=>projectLots(ds,first,[t],[]).totals[0];
+   return [report.older,report.annual,report.current,report.blocked,allocationDraft(report.current,"10","REF"),refused,totals([d])[3],totals([d,d])[3],totals([d])[5]];
+  });
+  assert.deepEqual(result,[-40,-30,-70,false,["REF",-70,-10,-60],true,40,0,1]);
+  console.log("Trois exercices, pièces historiques, résultat signé et consolidation sans double compte OK");return;
+ }
  if(process.argv.includes("--reports159")){
   await page.addScriptTag({content:fs.readFileSync("lib/wat-pilotage.js","utf8")});
   await page.click("#bookPanel summary");await page.selectOption("#bookYear","2025");

@@ -952,6 +952,60 @@ function bridgeYears(prior,book,cash,year,previous={}){
  }
  return {rows,parties};
 }
+function closingBridge(prior,book,cash,year,previous,rows){
+ const r=reviewYear(prior,cash);
+ const flows=snFlows(prior,cash,previous?.flowCodes||[],String(+year-1));
+ const sn=snStatements(prior,cash,previous?.snMap||[],flows);
+ const safe=n=>{if(!Number.isSafeInteger(n))throw Error("Hors limite");return n};
+ const sum=values=>values.reduce((a,b)=>safe(a+b),0);
+ const checks=Object.entries(sn.checks).map(([label,value])=>["SN · "+label,value??"Incomplet"]);
+ for(const type of ["caisse","banque"]){
+  const cashNet=(ledger,key)=>sum([...ledger.balances].filter(([a])=>cash.get(a.id)===a&&a.type===type).map(([,b])=>b[key]));
+  checks.push(["SMT · fin moins ouverture · "+type,safe(cashNet(prior,"net")-cashNet(book,"prior"))]);
+ }
+ const total=k=>sum(prior.journal.flatMap(p=>p.lines.map(l=>l[k])));
+ checks.push(["Journal moins balance · débit",safe(total("debit")-prior.debit)],["Journal moins balance · crédit",safe(total("credit")-prior.credit)]);
+ const carried=rows.find(g=>g.key==="r/À imputer · résultat antérieur à affecter");
+ const older=sum([...prior.balances].filter(([a])=>a.review&&a.label==="À imputer · résultat antérieur à affecter").map(([,b])=>-b.net));
+ const current=-(carried?.actual||0);
+ checks.push(["Résultat cumulé moins reprise",safe(safe(older+r.partial)-current)]);
+ const unresolved=r.pending.filter(b=>b.label!=="À imputer · résultat antérieur à affecter"&&b.net).length;
+ return {checks,older,current,annual:r.partial,unresolved,unmapped:sn.issues.length,missing:flows.missing,
+  blocked:!!(unresolved||prior.exceptions.length||rows.some(g=>g.diff)||checks.some(([label,v])=>!label.startsWith("SN")&&v!==0))};
+}
+function allocationDraft(total,amount,ref){
+ if(!Number.isSafeInteger(total)||!total||!/^\d{1,16}$/.test(amount)||!Number.isSafeInteger(+amount)||+amount>Math.abs(total)||
+    !/^[a-zA-Z0-9_-]{2,48}$/.test(ref))throw Error();
+ const part=Math.sign(total)*Number(amount);
+ return [ref,total,part,total-part];
+}
+function closingPanel(box,report,year,el,table,button,live,csv){
+ const h=["Contrôles de N−1 vers N","Écart signé ou état"],emit=table(box,h);
+ report.checks.forEach(r=>emit(r));csv.push([],h,...report.checks);
+ const heads=["Résultat non affecté antérieur","Résultat de N−1","Reprise cumulée","Imputations en attente","Comptes SN à affecter","Flux à classer"];
+ const values=[report.older,report.annual,report.current,report.unresolved,report.unmapped,report.missing];
+ table(box,heads)(values);csv.push([],heads,values);
+ el(box,"p","Résultat signé, excédent positif. Les contrôles SN dépendent des affectations saisies. Les écarts ne valent pas validation.");
+ if(!canManage||!report.current)return;
+ if(report.blocked){el(box,"p","Proposition suspendue. Examiner les imputations, opérations exclues et écarts de reprise.");return}
+ const form=el(box,"details","");el(form,"summary","Préparer une proposition d’affectation du résultat");
+ el(form,"p","Scénario temporaire sans écriture ni décision. Indiquer la part de l’excédent à affecter ou du déficit à couvrir, en valeur absolue.");
+ const ref=el(el(form,"label","Référence du projet de décision"),"input","");ref.maxLength=48;
+ const amount=el(el(form,"label","Montant en FCFA"),"input","");amount.inputMode="numeric";
+ const out=el(form,"div","");ref.oninput=amount.oninput=()=>out.replaceChildren();
+ button(form,"Calculer le solde à reporter",()=>{
+  out.replaceChildren();
+  try{
+   const row=allocationDraft(report.current,amount.value.trim(),ref.value.trim());
+   const head=["Projet","Cumul","Part proposée","Reliquat"];
+   table(out,head)(row);
+   button(out,"Exporter la proposition sans visa",()=>{
+    if(live()&&canManage&&confirm("Exporter la proposition de travail sans validation ?"))
+     downloadCsv([["Projet sans visa · aucun mouvement",year],heads,values,head,row],"Proposition-"+year+".csv");
+   });
+  }catch{el(out,"p","Référence de 2 à 48 caractères (lettres, chiffres, tiret ou souligné) et montant entier dans la limite du cumul requis.")}
+ });
+}
 function carryAnnex(root,book,cash,state,year,el,table,button,live){
  const box=el(root,"details","");el(box,"summary","Justifier les reports · "+(+year-1)+" → "+year);
  box.ontoggle=()=>{
@@ -965,6 +1019,7 @@ function carryAnnex(root,book,cash,state,year,el,table,button,live){
    const headers=["Destination","Fin N−1","Ouverture N","Écart","Suite"];
    const detail=["Compte source","SMT","SN","Date","Pièce","Référence","Débit","Crédit","Solde signé"];
    const csv=[["Rapprochement de travail",year],headers];
+   const audit=closingBridge(state.priorBook,book,cash,year,state.previous,rows);
    const data=rows.map(g=>[g.label,g.expected,g.actual,g.diff,[...new Set(g.issues)].join(" / ")||"Concordance arithmétique"]);
    const write=table(box,headers);data.forEach(r=>write(r));csv.push(...data);
    el(box,"p",rows.filter(g=>g.diff).length+" écart(s) par destination. Les comptes de gestion sont regroupés sans affectation définitive. Tout ajout manuel à l’ouverture reste à documenter.");
@@ -973,7 +1028,7 @@ function carryAnnex(root,book,cash,state,year,el,table,button,live){
    const line=table(sub,["Destination",...detail]);csv.push([],["Destination",...detail]);
    for(const g of rows)for(const {b,smt,sn} of g.parts){
     const push=values=>{const row=[g.label,b.label,smt,sn,...values];line(row);csv.push(row)};
-    if(b.prior)push(["","Report antérieur","À justifier en N−2","","",b.prior]);
+    if(b.prior)push(["","Report antérieur",state.priorBook.priorBook?"Voir reports "+(+year-2)+" → "+(+year-1):"Dossier antérieur absent","","",b.prior]);
     for(const l of b.lines){
      const p=l.piece;push([p.date,p.ref,p.source.evidenceRef||p.source.reference||p.note||"Sans référence",l.debit,l.credit,l.balance]);
     }
@@ -982,6 +1037,10 @@ function carryAnnex(root,book,cash,state,year,el,table,button,live){
     const h=["Tiers · dossier","Compte","Origine","Reste N−1","Réglé N","Reste N","Écart","Pièces N","Contrôle"];
     const emit=table(box,h);parties.forEach(r=>emit(r));csv.push([],h,...parties);
    }
+   closingPanel(box,audit,year,el,table,button,live,csv);
+   if(state.priorBook.priorBook&&state.previous?.previous){
+    carryAnnex(box,state.priorBook,cash,{priorBook:state.priorBook.priorBook,previous:state.previous.previous},String(+year-1),el,table,button,live);
+   }else el(box,"p","Limite des dossiers disponibles · "+(+year-1)+". Les soldes plus anciens nécessitent le dossier source.");
    if(canManage)button(box,"Exporter la justification des reports",()=>{
     if(live()&&canManage&&confirm("Exporter les montants et références en clair sur cet appareil de confiance ?"))downloadCsv(csv,"Reports-"+year+".csv");
    });
@@ -1174,6 +1233,29 @@ function lotFiles(card,d,live,access,el,table){
   }catch{if(valid())out.textContent="Comparaison suspendue. Vérifiez le mandat, la taille et l’unicité des références."}
  };
 }
+function projectLots(rows,book,transactions,checks){
+ const projects=new Map(),counts=new Map();
+ for(const d of rows)counts.set(d.expense,(counts.get(d.expense)||0)+1);
+ const items=rows.map(d=>{
+  if(!projects.has(d.projectId))projects.set(d.projectId,{lots:0,amount:0,linked:0,alerts:0,returns:0,stock:0,reviews:0});
+  const group=projects.get(d.projectId);
+  group.lots++;
+  const link=linkCampaign(d,book,transactions,checks);
+  if(counts.get(d.expense)!==1){link.issue="Achat revendiqué par plusieurs lots";delete link.piece;delete link.lot}
+  if(link.piece){
+   group.linked++;
+   group.amount+=d.amountXof;
+   if(!Number.isSafeInteger(group.amount))throw Error();
+  }
+  if(link.issue||link.lot.reasons.length)group.alerts++;
+  if(d.gaps[0]||d.gaps[1]||d.gaps[2])group.stock++;
+  if(d.gaps[3]||d.gaps[4]||d.gaps[5])group.returns++;
+  if(d.trace.opinion)group.reviews++;
+  return {d,...link};
+ });
+ const totals=[...projects].map(([k,g])=>[k,g.lots,g.linked,g.amount,g.stock,g.returns,g.alerts,g.reviews]);
+ return {items,totals};
+}
 function campaignAnnex(root,book,allowed,state,until,el,table,button,live){
  const box=el(root,"details","");el(box,"summary","Ramadan et Tabaski · rapprocher les dossiers du journal");
  el(box,"p","Sélectionnez jusqu’à 40 dossiers JSON exportés depuis Projets. Derniers constats en ligne, écritures et contrôles au "+until+". Les avis ne valent pas autorisation. Aucun enregistrement.");
@@ -1205,11 +1287,16 @@ function campaignAnnex(root,book,allowed,state,until,el,table,button,live){
    const csv=[["Travail sans visa",until],headings];
    let linked=0,alerts=0;
    const summary=el(fragment,"p","");
-   for(const d of rows){
-    if(!allowed.has(d.projectId))throw Error();
-    const {piece,lot,issue}=linkCampaign(d,book,transactions,reconciliations.filter(c=>c.date<=until));
+   if(rows.some(d=>!allowed.has(d.projectId)))throw Error();
+   const {items,totals}=projectLots(rows,book,transactions,reconciliations.filter(c=>c.date<=until));
+   const labels=["Projet","Lots","Achats reliés","FCFA reliés","Lots en écart de stock ou sortie","Lots en écart de retour","Lots à revoir","Avis sans visa"];
+   el(fragment,"p","Périmètre limité aux dossiers chargés. Achats revendiqués plusieurs fois exclus du montant. Les écarts peuvent se recouper. Aucun cumul entre unités de stock différentes.");
+   const emit=table(fragment,labels);totals.forEach(r=>emit(r));
+   const history=[["Projet","Lot","Date constat","Réponse","Preuve","Référence avis","Suite","Achat","Empreinte dossier"]];
+   for(const {d,piece,lot,issue} of items){
     const t=d.trace,follow=t.opinion?(t.actual===1?"Proposition de levée":"À reprendre"):"Aucun avis relié";
     const refs=[d.projectId,t.code,t.date,d.hash,d.invoiceHash,d.expense,d.amountXof,t.reply||"",t.proof||"",t.opinion||"",follow];
+    history.push([d.projectId,t.code,t.date,t.reply||"",t.proof||"",t.opinion||"",follow,d.expense,d.hash]);
     const card=el(fragment,"details","");
     const status=issue||lot.reasons.join(" · ")||"Aucun écart détecté sur les pièces comparées";
     if(issue||lot.reasons.length)alerts++;
@@ -1228,6 +1315,13 @@ function campaignAnnex(root,book,allowed,state,until,el,table,button,live){
     }
    }
    summary.textContent=linked+" écriture(s) reliée(s) sur "+rows.length+" dossier(s) distinct(s) · "+alerts+" à revoir. Le montant de facture est répété par ligne, seuls les débits et crédits sont additionnables.";
+   if(canManage)button(fragment,"Exporter la synthèse des campagnes",async()=>{
+    if(!valid()||!canManage||!confirm("Exporter la synthèse et les références sans données bénéficiaires ?"))return;
+    try{
+     await access();
+     if(valid()&&canManage)downloadCsv([["Dossiers sélectionnés · sans visa",until],labels,...totals,[],...history],"Synthese-campagnes-"+until+".csv");
+    }catch{if(valid())output.textContent="Export suspendu. Actualisez vos accès."}
+   });
    if(canManage)button(fragment,"Exporter le détail de travail",async()=>{
     if(!valid()||!canManage||!confirm("Exporter les références et montants en clair sur cet appareil de confiance ?"))return;
     try{
@@ -2004,7 +2098,7 @@ function workingBook(year,until,accounts,transactions,transfers,choices=new Map(
   prior=add(prior,b.prior);end=add(end,b.net);debit=add(debit,b.debit);credit=add(credit,b.credit);
  }
  requireBook(!prior&&!end&&debit===credit,"Balance déséquilibrée.");
- return {debit,credit,balances,journal,exceptions,gifts,matched,residuals,blockedExits,evidenceUsed,thirdPartyWarnings};
+ return {debit,credit,balances,journal,exceptions,gifts,matched,residuals,blockedExits,evidenceUsed,thirdPartyWarnings,priorBook};
 }
 const bookPanel=$("bookPanel"),bookYear=$("bookYear"),bookView=$("bookView");
 // Contexte des registres, sans identifiants de connexion.
@@ -2809,6 +2903,12 @@ function smtBalance(box,book,cash,year,el,table){
    const gz=sum(assets.map(value)),hz=sum(liabilities.map(value)),gap=gz===null||hz===null?null:sum([gz,-hz]);
    c.HB.textContent=show(results[i]);c.GZ.textContent=show(gz);c.HZ.textContent=show(hz);c.gap.textContent=show(gap);
    messages.push((Number(year)-i)+" · "+(gap===null?"incomplet ou hors limite":gap===0?"équilibre arithmétique uniquement":"déséquilibre à justifier"));
+   if(i&&book.priorBook){
+    for(const [k,type] of [["GD","caisse"],["GE","banque"]]){
+     const n=value(k),end=sum([...book.priorBook.balances].filter(([a])=>cash.get(a.id)===a&&a.type===type).map(([,b])=>b.net));
+     messages.push(type+" du registre N−1 moins "+k+" · "+show(n===null||end===null?null:sum([end,-n])));
+    }
+   }
    if(!i){
     for(const [k,type] of [["GD","caisse"],["GE","banque"]]){
      const n=value(k);
