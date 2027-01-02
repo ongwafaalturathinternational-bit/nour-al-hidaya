@@ -218,3 +218,4 @@ Sauvegarde chiffrée V162 · 987a85a5f58cd008f78f2ad211f98c40a25ead88
 PR #444 · aba60cb19d3e90b30bca80deaac19b3aa306bfae · Worker 5aa2c10a-0a0c-43b1-94ac-9c40de293c13 · retour 0f0b3d56-ee37-49f6-b0f0-e2697bd7a3f1. Sondes 401/404. R06 · reprise explicite des files privées. R03 · lignes des avoirs rapprochées. R04 et R05 · trousses de vérification hors Cloud.
 
 Suite — Rapprocher les remboursements du journal et rattacher les actes aux versions des originaux sous mandat. NH-DO-01 et C8-TX-01 fermés.
+Sauvegarde chiffrée V163 · 4e691b117bbdf68d43b8736c6be993ae3cff083c
