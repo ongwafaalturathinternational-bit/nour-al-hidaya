@@ -464,7 +464,7 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   });
   console.log("Annexes, flux manquants, originaux et interruption OK");return;
  }
- if(process.argv.includes("--dossiers157")||process.argv.includes("--revision161")){
+ if(process.argv.includes("--liaisons162")||process.argv.includes("--dossiers157")||process.argv.includes("--revision161")){
   await page.addScriptTag({content:fs.readFileSync("lib/wat-pilotage.js","utf8")});
   if(process.argv.includes("--revision161"))await page.evaluate(()=>location.hash="#revision161");
   const json=await page.evaluate(async()=>{
@@ -491,6 +491,30 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   const file={name:"dossier.json",mimeType:"application/json",buffer:Buffer.from(json)};
   await input.setInputFiles([file,{...file,name:"copie.json"}]);
   await panel.getByText(/1 écriture.*sur 1 dossier/).waitFor();
+  if(process.argv.includes("--liaisons162")){
+   await panel.getByText("Exporter la synthèse des campagnes").click();
+   await page.waitForFunction(()=>window.csv?.includes("Solde déclaré"));
+   const box=page.locator("#bookView details").filter({hasText:"Sauvegarde chiffrée du dossier"}).last();
+   const phrase=require("node:crypto").randomUUID();
+   await box.locator("summary").first().click();
+   const fill=()=>box.getByLabel("Phrase de sauvegarde").fill(phrase);
+   await fill();await box.getByText("Sauver sur cet appareil").click();
+   await box.getByText(/Version locale enregistrée/).waitFor();
+   await box.getByLabel("Pièce du contrôle annuel").selectOption("Opération d");
+   await page.evaluate(()=>{
+    URL.createObjectURL=b=>{b.text().then(x=>window.fiche=JSON.parse(x));return "blob:local"};
+    HTMLAnchorElement.prototype.click=()=>{};
+   });
+   const exportLink=async()=>{await fill();await box.getByText("Exporter la fiche de rapprochement").click()};
+   await exportLink();
+   await page.waitForFunction(()=>window.fiche);
+   const link=await page.evaluate(()=>window.fiche);
+   assert.match(link.revision,/^[0-9a-f]{64}$/);assert.equal(link.original,"b".repeat(64));assert.equal(link.attached,false);
+   await page.evaluate(()=>{window.fiche=null;window.revoked=true});
+   await exportLink();await box.getByText(/refusée|vérifier|Vérifiez|indisponible/).last().waitFor();
+   assert.equal(await page.evaluate(()=>window.fiche),null);
+   console.log("Fiche de révision, retrait du mandat et suivi des quantités OK");return;
+  }
   if(process.argv.includes("--revision161")){
    await panel.getByText("Exporter la synthèse des campagnes").click();
    await page.waitForFunction(()=>window.csv?.includes("BUDGET161"));

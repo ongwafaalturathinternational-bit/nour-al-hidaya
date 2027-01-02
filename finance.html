@@ -1329,6 +1329,18 @@ function campaignAnnex(root,book,allowed,state,until,el,table,button,live){
     const cells=writeDetails(row.values);
     if(row.piece)journalEvidence(cells[5],row.piece,state,el,button,valid);
    }
+   const route=el(fragment,"details","");
+   el(route,"summary","Suivi des réceptions, distributions et retours par lot");
+   el(route,"p","Quantités déclarées par lot, sans cumul entre unités. Les avis ne valent pas autorisation.");
+   const chain=[["Projet","Lot","Achat","Réception SHA256","Reçu","Distribution SHA256","Sorti","Retourné","Solde déclaré","Stock attendu","Stock compté","Retours documentés","Pièces manquantes","Suite"]];
+   const writeChain=table(route,chain[0]);
+   for(const {d,lot,issue} of items){
+    const {issued,returned}=d.counts,rest=d.received-issued+returned;
+    const line=[d.projectId,d.trace.code,d.expense,d.receiptHash,d.received,d.distributionHash,issued,returned,
+     Number.isSafeInteger(rest)&&rest>=0?rest:"Incohérent",lot?.expected??"À vérifier",lot?.counted??"À vérifier",
+     lot?.documented??"À vérifier",lot?.missingFiles??"À vérifier",issue||lot.reasons.join(" · ")||"Soumettre au contrôle"];
+    writeChain(line);chain.push(line);
+   }
    const history=[["Projet","Lot","Date constat","Réponse","Preuve","Référence avis","Suite","Achat","Empreinte dossier"]];
    for(const {d,piece,lot,issue} of items){
     const t=d.trace,follow=t.opinion?(t.actual===1?"Proposition de levée":"À reprendre"):"Aucun avis relié";
@@ -1367,7 +1379,7 @@ function campaignAnnex(root,book,allowed,state,until,el,table,button,live){
     if(!valid()||!canManage||!confirm("Exporter la synthèse et les références sans données bénéficiaires ?"))return;
     try{
      await fresh();
-     if(valid()&&canManage)downloadCsv([["Dossiers sélectionnés · sans visa",until],labels,...totals,[],columns,...coverage.totals,[],detail,...coverage.lines.map(x=>x.values),[],...history],"Synthese-campagnes-"+until+".csv");
+     if(valid()&&canManage)downloadCsv([["Dossiers sélectionnés · sans visa",until],labels,...totals,[],columns,...coverage.totals,[],detail,...coverage.lines.map(x=>x.values),[],...chain,[],...history],"Synthese-campagnes-"+until+".csv");
     }catch{if(valid())output.textContent="Export suspendu. Actualisez les dossiers et vérifiez vos droits."}
    });
    if(canManage)button(fragment,"Exporter le détail de travail",async()=>{
@@ -2454,6 +2466,11 @@ function bookVault(parent,actor,year,until,allowed,choices,state,live,el,button)
  const label=el(panel,"label","Phrase de sauvegarde"),secret=el(label,"input","");
  secret.type="password";secret.autocomplete="new-password";secret.maxLength=256;
  const file=el(panel,"input","");file.type="file";file.accept=".watb";file.setAttribute("aria-label","Dossier chiffré");
+ const refs=originalSources(year,until);
+ const target=el(panel,"select","");target.setAttribute("aria-label","Pièce du contrôle annuel");
+ target.add(new Option("Choisir une pièce à rapprocher",""));
+ if(canManage)for(const [key,{t}] of refs)target.add(new Option(t.date+" · "+key+" · "+money(t.amount),key));
+ target.hidden=!canManage;
  const output=el(panel,"p","");output.setAttribute("role","status");
  let busy=false,ticket=0;
  panel.ontoggle=()=>{if(!panel.open){ticket++;secret.value="";file.value=""}};
@@ -2491,6 +2508,28 @@ function bookVault(parent,actor,year,until,allowed,choices,state,live,el,button)
     await checkOriginals(state.originals,year,until);
     if(!valid())return;
     const data={snMap:state.snMap,flowCodes:state.flowCodes,endowments:state.endowments,assets:state.assets,adjustments:state.adjustments,originals:state.originals,previous:state.previous,choices:[...choices].filter(([,v])=>v).map(([t,v])=>[t.id,v]),items:state.items||[],commitments:state.commitments||[]};
+    if(local==="link"){
+     const key=await revisionKey(aad),piece=target.value,source=refs.get(piece);
+     const [v]=await localRevisionStore(key,valid);
+     if(!v||!source||v.id!==state.localBase||!canManage||!valid()||
+       JSON.stringify(await bookFile(v.bytes,phrase,aad,true))!==JSON.stringify(data))throw Error();
+     const hash=await revisionHash(v.bytes);
+     const a=await WATFirebase.db.collection("staffAccess").doc(actor.uid).get({source:"server"});
+     const staff=a.data(),[last]=await localRevisionStore(key,valid);
+     if(!valid()||!canManage||actor.uid!==user?.uid||target.value!==piece||last?.id!==v.id||
+       a.metadata?.fromCache!==false||a.metadata.hasPendingWrites!==false||staff?.active!==true||
+       !Array.isArray(staff.scopes)||!staff.scopes.includes("finance.manage")||
+       originalSources(year,until).get(piece)?.hash!==source.hash)throw Error();
+     const link={format:"WAT-controle-1",year,until,revision:hash,piece,original:source.hash,
+      attached:state.originals?.some(r=>r.key===piece)===true};
+     if(!confirm("Exporter en clair la référence et les empreintes pour le contrôle privé, sans montant ni contenu de la pièce ?")||!valid())return;
+     const aLink=document.createElement("a");
+     aLink.href=URL.createObjectURL(new Blob([JSON.stringify(link)],{type:"application/json"}));
+     aLink.download="Controle-"+year+"-"+hash.slice(0,12)+".json";aLink.click();
+     setTimeout(()=>URL.revokeObjectURL(aLink.href),10000);
+     output.textContent=link.attached?"Fiche préparée · copie vérifiée dans la révision.":"Fiche préparée · original à fournir séparément.";
+     return;
+    }
     if(local){output.textContent=await revisionVault(aad,phrase,state,valid,local,data);return}
     const blob=await bookFile(new TextEncoder().encode(JSON.stringify(data)),phrase,aad,false);
     if(!valid())return;
@@ -2502,6 +2541,10 @@ function bookVault(parent,actor,year,until,allowed,choices,state,live,el,button)
   finally{busy=false;if(originals)originals.disabled=false}
  }
  revisionButtons(panel,el,button,op=>run(!["save","queue","withdraw","resolve"].includes(op),false,op));
+ if(canManage){
+  el(panel,"p","Contrôle annuel · Sauvez d’abord la révision locale. Sélectionnez une pièce portant une empreinte et saisissez de nouveau la phrase. Le poste privé rapproche la fiche du registre. Aucun visa.");
+  button(panel,"Exporter la fiche de rapprochement",()=>run(false,false,"link"));
+ }
  button(panel,"Enregistrer le dossier chiffré",()=>run(false));
  button(panel,"Restaurer le dossier",()=>run(true));
  button(panel,"Reprendre les soldes du dossier "+(Number(year)-1),()=>run(true,true));
