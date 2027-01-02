@@ -551,3 +551,10 @@ Suite — Reports antérieurs à N−1, rapprochement des décisions et constat 
 V159 reçue à 100 % · 53205662629
 
 V160 · #441 · 322c14c00e8982e8c636d4051dc2a9c4c6e50542 · CI [53236288189, 53236288225, 53236288257]. Paquet 18440187873 · SHA-256 c7b3e3ea9522f1fd3c5918904aaf4230409d0768d8c0e689ebcfce40e4a50c11.
+
+### V160 · [Réception à 100 %](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/53236540640)
+
+PR #441 · 322c14c00e8982e8c636d4051dc2a9c4c6e50542 · Worker 345cece6-6c1d-4e01-bbc4-309e8200050c · retour de1d114f-b6d8-4db5-87a7-0f59060c640f. Sondes 401/404. R03 R05 R07 · Historique des exercices, résultat et campagnes consolidées. R01 R02 R06 · préparatifs privés 33b8e6b.
+
+Suite — Poursuivre le lien entre décisions de régularisation et opérations, puis les contrôles des états sous visa professionnel. NH-DO-01 et C8-TX-01 fermés.
+V160 reçue à 100 % · 53236540640

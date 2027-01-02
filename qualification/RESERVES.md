@@ -284,3 +284,16 @@ Suite — R03 · reports justifiés entre exercices. R05 · constat externe. R06
 PR #440 · 0d3daabf677c2d236ee1b3db503545a277427297 · Worker de1d114f-b6d8-4db5-87a7-0f59060c640f · retour 39a2875a-935c-4aa5-af26-3a54972925d7. Sondes 401/404. R03 R05 R07 · Reports justifiés et bilans de lot recalculés. R01 R02 R06 · lecteur privé 9fa4fd4.
 
 Suite — Reports antérieurs à N−1, rapprochement des décisions et constat externe. Hôte de confiance et attestations à établir. NH-DO-01 et C8-TX-01 fermés.
+
+### Avancées V160
+- R03 · Les dossiers consécutifs inclus sont consultables jusqu’à la première source disponible. Justification des reports, comparaison des journaux et états et proposition de répartition sans mouvement. Reste la validation professionnelle des rubriques et la décision d’affectation. Un dossier absent ne peut être reconstruit à partir du seul solde.
+- R05 / R07 · Synthèse par projet des lots sélectionnés, références de régularisation et exclusions d’achats doubles. Trousse du témoin enrichie de la feuille et du guide. Manquent les relevés externes d’isolement, la rétention constatée et le procès-verbal indépendant. C8-TX-01 fermé.
+- R01 / R02 · 33b8e6b, attestations160.mjs relie en lecture seule les trois titulaires à leurs décisions locales et à la vérification des mandats. Les essais fictifs ne prouvent pas les attestations réelles. Aucune lecture des livres par ce prévol. Restent hôte, politique et décisions approuvés puis qualification réelle sous autorisation.
+- R06 · 33b8e6b, devoirs160.mjs relie le lecteur du dépositaire au service privé de restitution. Aucun profil créé, aucune diffusion. Les approbations, sources effectives, attestations et quotas restent à établir.
+- R04 · Pilote conservé. Aucun changement d’identité ou de signature.
+
+### V160 · [Réception à 100 %](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/53236540640)
+
+PR #441 · 322c14c00e8982e8c636d4051dc2a9c4c6e50542 · Worker 345cece6-6c1d-4e01-bbc4-309e8200050c · retour de1d114f-b6d8-4db5-87a7-0f59060c640f. Sondes 401/404. R03 R05 R07 · Historique des exercices, résultat et campagnes consolidées. R01 R02 R06 · préparatifs privés 33b8e6b.
+
+Suite — Poursuivre le lien entre décisions de régularisation et opérations, puis les contrôles des états sous visa professionnel. NH-DO-01 et C8-TX-01 fermés.

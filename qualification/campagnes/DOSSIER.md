@@ -92,3 +92,6 @@ Dans le livre, ouvrir Ramadan et Tabaski et sélectionner les dossiers exportés
 
 ### C8-TX-01 · usage privé du témoin désigné
 Après assemblage des originaux sur le support privé, exécuter localement « node fiche159.mjs CHEMIN_DOSSIER ». La sortie non signée reprend les empreintes et mesures déclarées contrôlées par pieces-externes.mjs. Une discordance interrompt la production. Le témoin vérifie personnellement l’hôte, les horodatages et la rétention des quatre canaux, puis consigne les limites et son constat séparément. Aucun document réel collecté ici. Aucun lancement ou effacement distant.
+
+### V160 · État consolidé des dossiers sélectionnés
+Depuis le livre, importer ensemble les dossiers de campagne. La synthèse regroupe les lots par projet et compte les achats reliés, les écarts de stock ou de retour, les lots à examiner et les avis sans visa. Si plusieurs lots revendiquent la même dépense, elle est exclue du montant et doit être examinée. L’export sous gestion permet de retrouver le constat, la réponse, la preuve et la référence d’avis de chaque lot. La synthèse ne couvre pas les dossiers absents de la sélection. Les catégories d’anomalies se recoupent. Aucun cumul de quantités de natures différentes et aucune décision transactionnelle.

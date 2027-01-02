@@ -44,3 +44,4 @@ R06 après V157 · filtre des dates qualifié en privé. Suite dans qualificatio
 
 V158 · Réception 53171179041. R03 R05 R07 · Pièces des soldes et originaux des lots. R01 R02 R06 · raccordements privés e50fd63 et cc178a9. Coordination générale et Codex.
 V159 · Réception 53205662629. Bilan publié, retour V158. Compléments privés du dépositaire et du témoin.
+V160 · Réception 53236540640. Retour V159. Prévol financier et mandats de devoirs privés. Trousse du témoin disponible.

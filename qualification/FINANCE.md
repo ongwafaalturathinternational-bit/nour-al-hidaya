@@ -266,3 +266,9 @@ Dans le livre de travail, ouvrir « SMT et SN · justifier les soldes ». Les co
 ### V159 · justification du changement d’exercice
 
 Reprendre le dossier chiffré N−1 dans le livre de N. Dans « Justifier les reports », examiner les soldes signés par destination, les lignes de N−1 et les références d’origine. Les comptes de gestion sont regroupés en résultat à affecter. Les mouvements d’ouverture ajoutés manuellement restent à justifier. Sans dossier antérieur, la comparaison reste indisponible. Les opérations antérieures exclues du livre sont signalées. Pour les tiers, rapprocher le reliquat de N−1 des paiements de N et du reste ouvert sous droit Projets. Export CSV sous gestion. Le report antérieur à N−1 exige son dossier source. Aucun arrêté des comptes.
+
+### V160 · Reports historiques et proposition de résultat
+
+Dans le livre N, après import de la sauvegarde chiffrée de N−1, ouvrir « Justifier les reports », puis les périodes antérieures imbriquées. Le calcul utilise les exercices effectivement inclus dans la chaîne du dossier, sans modifier le format WATB ni recréer un historique absent. Chaque période permet de remonter aux pièces, de rapprocher débits et crédits du journal et de la balance, la banque et la caisse SMT et les contrôles SN. Les montants de N−1 saisis en GD et GE se comparent désormais aux livres repris.
+
+Les comptes de gestion de N−1 sont séparés du résultat antérieur non affecté. La Trésorerie habilitée peut préparer sur chaque période une part de l’excédent ou du déficit et exporter le reliquat proposé. Les écarts de reprise, les imputations en suspens à solde non nul et les pièces exclues du livre bloquent cette proposition. Les contrôles SN restent conditionnés aux rubriques et flux renseignés. Aucun enregistrement, visa, arrêté ni modification des livres. La relecture professionnelle et la décision d’affectation demeurent obligatoires.

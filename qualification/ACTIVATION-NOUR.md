@@ -94,3 +94,6 @@ restitution158.mjs compose la passerelle existante avec une seconde vérificatio
 
 ### Après V158 · lecture sous garde privée
 depositaire159.mjs fournit à calendrierRecette la liaison individuelle de recette. L’hôte fournit un fichier privé et son empreinte de décision par deux entrées de confiance. Il doit confirmer la validité de la décision à chaque lecture. Refus sur remplacement, fichier partagé, mandat expiré ou identité différente. Le lecteur V158 vérifie toujours la preuve distincte de calendrier, la session et les affectations. Aucun fichier d’autorisation créé, aucune identité institutionnelle testée. NH-DO-01 suspendu, leçons et questions hors diffusion.
+
+### Préparation privée V160
+devoirs160.mjs alimente la passerelle de restitution à partir du lecteur local du dépositaire. La décision dédiée aux devoirs est distincte de celle du calendrier. Le lecteur vérifie la fenêtre d’essai, les deux périmètres fictifs et les permissions par rôle, retire les champs étrangers et relit la décision à chaque consultation des mandats. Aucun document réel d’approbation n’a été créé. Prévoir une fenêtre autorisée, les attestations, les sources de confiance et les preuves de quotas avant toute décision NH-DO-01. Le service reste hors routage.
