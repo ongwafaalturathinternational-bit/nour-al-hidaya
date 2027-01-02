@@ -19,8 +19,21 @@
     "rollback": "c1e81773-6fb4-41e5-b443-42a182ec73da",
     "traffic_percent": 100
   },
-  "pending": null,
-  "next": "Poursuivre les chaînes documentaires et la qualification des sources approuvées. Aucun accès distant NH-DO-01 ou C8-TX-01.",
+  "pending": {
+    "version": 163,
+    "sha": "aba60cb19d3e90b30bca80deaac19b3aa306bfae",
+    "checks": [
+      53239869784,
+      53239869829,
+      53239869787,
+      53239869852
+    ],
+    "artifact": 18442531259,
+    "digest": "c67da210c854cdb2ae88d59ef73840ed59ade02b6fa08d4442d97f74d69e078f",
+    "pr": 444,
+    "durable_object_activation_authorized": false
+  },
+  "next": "Consigner la réception Web V163. Le service Durable Object reste non lié.",
   "cost_ceiling_fcfa": 0,
   "source": "qualification/REPRISE.md",
   "open_points": [
