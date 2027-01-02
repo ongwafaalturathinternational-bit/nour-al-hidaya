@@ -239,13 +239,21 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   assert.equal(await page.evaluate(t=>stockComparison(t,{previous:{adjustments:[{type:"Stock",id:"R",numbers:[7,10]}]},adjustments:[{type:"Stock",id:"B",numbers:[3,2]}]}).issues.length,text),1);
   console.log("Stocks, variation achats, écart, doublon et invalidation OK");return;
  }
- if(process.argv.includes("--credits")){
+ if(process.argv.includes("--credits")||process.argv.includes("--lignes163")){
   await page.click("#bookPanel summary");await page.selectOption("#bookYear","2025");
   assert.equal(await page.locator("#invoiceBundle").count(),1);
   assert.deepEqual(await page.evaluate(()=>{
    const base={ifu:"TEST",client:{ifu:"FICTIF",name:"Client",address:"Test"},type:"FV",items:[{name:"Article",price:30,quantity:4,taxGroup:"A"}],payment:[{name:"ESPECES",amount:90}]};
    const credit={...base,reference:"TEST-1",type:"FA",items:[{...base.items[0],quantity:2}],payment:[{name:"ESPECES",amount:10}]};
    const read=(...items)=>salesReview([base,...items],"TEST-1",{source:{amount:95}});
+   base.items.push({...base.items[0],name:"Autre",quantity:10});
+   const copy=changes=>({...credit,items:[{...credit.items[0],...changes}]});
+   const detail=read(credit,copy({quantity:1}));
+   if(detail.remaining[0][5]!==1||detail.remaining[1][5]!==10)throw Error("Solde par article");
+   for(const group of [[credit,copy({quantity:3})],[copy({price:29})],[copy({name:"Inconnu"})],[copy({taxGroup:"B"})],[credit,{...credit,items:[copy({quantity:1}).items[0],copy({quantity:1}).items[0]]}]]){
+    let ok=false;try{read(...group)}catch{ok=true}if(!ok)throw Error("Avoir incompatible");
+   }
+   base.items.pop();
    const r=read(credit);let refused=0;
    for(const set of [[credit,credit],[{...credit,reference:"TEST-2"}],[{...credit,client:{...base.client,ifu:"AUTRE"}}],[{...credit,aib:"A"}],[{...credit,items:[{...base.items[0],quantity:5}]}]]){
     try{read(...set)}catch{refused++}
