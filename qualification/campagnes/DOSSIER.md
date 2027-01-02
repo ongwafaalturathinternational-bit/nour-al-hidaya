@@ -95,3 +95,6 @@ Après assemblage des originaux sur le support privé, exécuter localement « n
 
 ### V160 · État consolidé des dossiers sélectionnés
 Depuis le livre, importer ensemble les dossiers de campagne. La synthèse regroupe les lots par projet et compte les achats reliés, les écarts de stock ou de retour, les lots à examiner et les avis sans visa. Si plusieurs lots revendiquent la même dépense, elle est exclue du montant et doit être examinée. L’export sous gestion permet de retrouver le constat, la réponse, la preuve et la référence d’avis de chaque lot. La synthèse ne couvre pas les dossiers absents de la sélection. Les catégories d’anomalies se recoupent. Aucun cumul de quantités de natures différentes et aucune décision transactionnelle.
+
+### V161 · Examen de l’avis
+Sous habilitation, ouvrir le lot rapproché dans la trésorerie et préparer la demande JSON. Le dépositaire utilise examiner de qualification/examen161.mjs avec les octets exportés, le dossier et les originaux. Le mandat provient du lecteur privé. Comparaison en lecture seule, sans valeur de validation. Export des quatre jalons vérifié sous Chromium, sept altérations refusées en recette isolée. Le constat indépendant et les preuves externes restent nécessaires.

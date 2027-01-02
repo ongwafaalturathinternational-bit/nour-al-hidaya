@@ -560,3 +560,10 @@ Suite — Poursuivre le lien entre décisions de régularisation et opérations,
 V160 reçue à 100 % · 53236540640
 
 V161 · #442 · fc1a63543288dc80f52155f62cee56218d3b3328 · CI [53237650142, 53237650175, 53237650160, 53237650143]. Paquet 18441211421 · SHA-256 7e7c7e107d0b0872aaf04a4023f86f5436e29a1a4acc2b79fdd84f40845eb69c.
+
+### V161 · [Réception à 100 %](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/53237852986)
+
+PR #442 · fc1a63543288dc80f52155f62cee56218d3b3328 · Worker c1e81773-6fb4-41e5-b443-42a182ec73da · retour 345cece6-6c1d-4e01-bbc4-309e8200050c. Sondes 401/404. R03, R05/R07 · Dépenses par lot, avis à examiner, export annuel SMT/SN. R01/R02 et R06 · protections de fin de lecture en recette privée.
+
+Suite — Relier les écarts aux réponses du contrôle indépendant sous mandat. NH-DO-01 et C8-TX-01 fermés.
+V161 reçue à 100 % · 53237852986

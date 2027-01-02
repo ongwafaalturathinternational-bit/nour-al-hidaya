@@ -22,7 +22,8 @@ export async function calendrierPrive(root,{proof,db,approvedLink,credentials,cu
   try{
    const days=structuredClone(dates);
    const {uid,expires}=await identity();
-   return await db.runRegistrationTransaction(async tx=>{
+   let bound,limit;
+   const result=await db.runRegistrationTransaction(async tx=>{
     const store={getDocument:(c,k)=>tx.getDocument(c,k)};
     const link=structuredClone(await approvedLink(uid,store));
     requireScope(link?.mentor===uid&&link.testOnly===true&&safe(link.consentRef)&&Number.isSafeInteger(link.consentRevision)&&link.consentRevision>0);
@@ -36,8 +37,14 @@ export async function calendrierPrive(root,{proof,db,approvedLink,credentials,cu
      typeof p.expiresAt==="string"&&Date.parse(p.expiresAt)===p.end);
     const calendar=await calendrierSousMandat(root,async()=>({store,link,uid,expires,consent:p,verified:true,attested:true,
      current:async()=>current()===true&&(await identity()).uid===uid&&current()===true}),clock);
+    bound=JSON.stringify(link);
+    limit=Math.min(expires,link.end,p.end);
     return calendar(days);
    });
+   // Un retrait pendant la finalisation de la lecture interdit la restitution.
+   requireScope(current()===true&&(await identity()).uid===uid&&
+    JSON.stringify(await approvedLink(uid))===bound&&clock()<limit&&current()===true);
+   return result;
   }catch{throw Error("accompagnement_indisponible")}
  };
 }

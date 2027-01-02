@@ -10,7 +10,7 @@ import {stagingProviders} from "./liaison-finance.mjs";
 const deny=()=>{throw Error("qualification_non_confirmee")};
 const roles={prepare:"finance.manage",validate:"finance.validate",control:"finance.control.read"};
 export async function confronter(sessions,providers){
- const limits=[];
+ const limits=[],initial=[];
  try{
   if(sessions.length!==3||new Set(sessions.map(h=>h.uid)).size!==3||
    new Set(sessions.map(h=>h.key)).size!==1||new Set(sessions.map(h=>h.role)).size!==3)deny();
@@ -29,7 +29,13 @@ export async function confronter(sessions,providers){
      !grant.scopes.includes(roles[h.role])||h.role==="control"&&!grant.scopes.includes("finance.control.observe")||
      !Number.isSafeInteger(grant.start)||!Number.isSafeInteger(grant.stop)||grant.start>Date.now())deny();
    if(!Number.isSafeInteger(h.until))deny();
+   initial.push(JSON.stringify(grant));
    limits.push(Math.min(h.until,id.claims.exp*1000,grant.stop));
+  }
+  // Les trois consultations sont asynchrones. Refuser un registre modifié en cours de lecture.
+  for(const [i,h] of sessions.entries()){
+   if(h.current()!==true||Date.now()>=Math.min(...limits)||
+      JSON.stringify(await providers.readStaff(h.uid,h.key))!==initial[i])deny();
   }
   if(sessions.some(h=>h.current()!==true)||Date.now()>=Math.min(...limits))deny();
   return {roles:Object.keys(roles),instant:Date.now(),autorisation:false};

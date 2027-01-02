@@ -11,29 +11,16 @@
   ],
   "coordination": "Coordination générale du PROJET WAT Connect",
   "last_recorded_receipt": {
-    "version": 160,
-    "pr": 441,
-    "run": 53236540640,
-    "sha": "322c14c00e8982e8c636d4051dc2a9c4c6e50542",
-    "worker_version": "345cece6-6c1d-4e01-bbc4-309e8200050c",
-    "rollback": "de1d114f-b6d8-4db5-87a7-0f59060c640f",
+    "version": 161,
+    "pr": 442,
+    "run": 53237852986,
+    "sha": "fc1a63543288dc80f52155f62cee56218d3b3328",
+    "worker_version": "c1e81773-6fb4-41e5-b443-42a182ec73da",
+    "rollback": "345cece6-6c1d-4e01-bbc4-309e8200050c",
     "traffic_percent": 100
   },
-  "pending": {
-    "version": 161,
-    "sha": "fc1a63543288dc80f52155f62cee56218d3b3328",
-    "checks": [
-      53237650142,
-      53237650175,
-      53237650160,
-      53237650143
-    ],
-    "artifact": 18441211421,
-    "digest": "7e7c7e107d0b0872aaf04a4023f86f5436e29a1a4acc2b79fdd84f40845eb69c",
-    "pr": 442,
-    "durable_object_activation_authorized": false
-  },
-  "next": "Consigner la réception Web V161. Le service Durable Object reste non lié.",
+  "pending": null,
+  "next": "Relier les écarts aux réponses du contrôle indépendant sous mandat. NH-DO-01 et C8-TX-01 fermés.",
   "cost_ceiling_fcfa": 0,
   "source": "qualification/REPRISE.md",
   "open_points": [
@@ -52,12 +39,12 @@
     "objets_git": 7
   },
   "previous_receipt": {
-    "version": 159,
-    "pr": 440,
-    "run": 53205662629,
-    "sha": "0d3daabf677c2d236ee1b3db503545a277427297",
-    "worker_version": "de1d114f-b6d8-4db5-87a7-0f59060c640f",
-    "rollback": "39a2875a-935c-4aa5-af26-3a54972925d7",
+    "version": 160,
+    "pr": 441,
+    "run": 53236540640,
+    "sha": "322c14c00e8982e8c636d4051dc2a9c4c6e50542",
+    "worker_version": "345cece6-6c1d-4e01-bbc4-309e8200050c",
+    "rollback": "de1d114f-b6d8-4db5-87a7-0f59060c640f",
     "traffic_percent": 100
   },
   "v137_package": {
@@ -187,7 +174,7 @@
     "pr": 425,
     "durable_object_activation_authorized": false
   },
-  "web_branch": "codex/historique160",
+  "web_branch": "codex/revision161",
   "technical_checks": {
     "R01": "qualification/historique144.test.mjs",
     "R05": "tests/lot142.test.mjs",
@@ -433,5 +420,19 @@
     "pr": 441,
     "durable_object_activation_authorized": false
   },
-  "archive_github_160": "8be88a0ac7bb31513e1df6a1d3d2b440756c2cc2"
+  "archive_github_160": "8be88a0ac7bb31513e1df6a1d3d2b440756c2cc2",
+  "v161_package": {
+    "version": 161,
+    "sha": "fc1a63543288dc80f52155f62cee56218d3b3328",
+    "checks": [
+      53237650142,
+      53237650175,
+      53237650160,
+      53237650143
+    ],
+    "artifact": 18441211421,
+    "digest": "7e7c7e107d0b0872aaf04a4023f86f5436e29a1a4acc2b79fdd84f40845eb69c",
+    "pr": 442,
+    "durable_object_activation_authorized": false
+  }
 }

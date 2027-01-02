@@ -38,6 +38,13 @@ export async function comparer(service,db,current,request,dossier,files){
   const snapshot={projectId:db.projectId,collection:path=>db.collection(path),doc:path=>db.doc(path),runTransaction:fn=>fn(tx)};
   const item=await tx.get(db.doc("projects/"+r.projectId+"/milestones/"+r.proofId));
   check(item.data()?.source==="SHA256 "+proof&&proof!==hash(bytes)&&current(r.projectId)===true);
+  if(Object.hasOwn(r,"dossierHash")){
+   const review=(await tx.get(db.doc("projects/"+r.projectId+"/milestones/"+r.reviewId))).data();
+   check(r.institutional===false&&r.dossierHash===hash(bytes)&&r.proof==="SHA256 "+proof&&
+    r.expense===d.expense&&r.invoiceHash===d.invoiceHash&&Number.isSafeInteger(r.amountXof)&&
+    r.amountXof>0&&r.amountXof===d.amountXof&&typeof r.opinion==="string"&&r.opinion.trim()&&
+    review?.source===r.opinion&&review.actual===1&&current(r.projectId)===true);
+  }
   const result=await service.reviewRequest(snapshot,r,bytes);
   check(current(r.projectId)===true&&result.mandates===true&&result.decisionReferenceVerified===true&&result.purchaseMatched===true);
   return {dossier:hash(bytes),proof,documents:files.length,referenceChecked:true,institutional:false};
