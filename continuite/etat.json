@@ -11,28 +11,16 @@
   ],
   "coordination": "Coordination générale du PROJET WAT Connect",
   "last_recorded_receipt": {
-    "version": 161,
-    "pr": 442,
-    "run": 53237852986,
-    "sha": "fc1a63543288dc80f52155f62cee56218d3b3328",
-    "worker_version": "c1e81773-6fb4-41e5-b443-42a182ec73da",
-    "rollback": "345cece6-6c1d-4e01-bbc4-309e8200050c",
+    "version": 162,
+    "pr": 443,
+    "run": 53239451436,
+    "sha": "18241753be70f982646695afbccce15db033df7e",
+    "worker_version": "0f0b3d56-ee37-49f6-b0f0-e2697bd7a3f1",
+    "rollback": "c1e81773-6fb4-41e5-b443-42a182ec73da",
     "traffic_percent": 100
   },
-  "pending": {
-    "version": 162,
-    "sha": "18241753be70f982646695afbccce15db033df7e",
-    "checks": [
-      53239175178,
-      53239175180,
-      53239175217
-    ],
-    "artifact": 18441462370,
-    "digest": "3b9c54d8b2ba84c98927feb34275346fb3927857960ffaa7f8fc9221ae4f8d37",
-    "pr": 443,
-    "durable_object_activation_authorized": false
-  },
-  "next": "Consigner la réception Web V162. Le service Durable Object reste non lié.",
+  "pending": null,
+  "next": "Poursuivre les chaînes documentaires et la qualification des sources approuvées. Aucun accès distant NH-DO-01 ou C8-TX-01.",
   "cost_ceiling_fcfa": 0,
   "source": "qualification/REPRISE.md",
   "open_points": [
@@ -51,12 +39,12 @@
     "objets_git": 7
   },
   "previous_receipt": {
-    "version": 160,
-    "pr": 441,
-    "run": 53236540640,
-    "sha": "322c14c00e8982e8c636d4051dc2a9c4c6e50542",
-    "worker_version": "345cece6-6c1d-4e01-bbc4-309e8200050c",
-    "rollback": "de1d114f-b6d8-4db5-87a7-0f59060c640f",
+    "version": 161,
+    "pr": 442,
+    "run": 53237852986,
+    "sha": "fc1a63543288dc80f52155f62cee56218d3b3328",
+    "worker_version": "c1e81773-6fb4-41e5-b443-42a182ec73da",
+    "rollback": "345cece6-6c1d-4e01-bbc4-309e8200050c",
     "traffic_percent": 100
   },
   "v137_package": {
@@ -186,7 +174,7 @@
     "pr": 425,
     "durable_object_activation_authorized": false
   },
-  "web_branch": "codex/revision161",
+  "web_branch": "codex/liaisons162",
   "technical_checks": {
     "R01": "qualification/historique144.test.mjs",
     "R05": "tests/lot142.test.mjs",
@@ -447,5 +435,18 @@
     "pr": 442,
     "durable_object_activation_authorized": false
   },
-  "archive_github_161": "5cff3eb2c3467deef63dd06c6b8a18a6919135ec"
+  "archive_github_161": "5cff3eb2c3467deef63dd06c6b8a18a6919135ec",
+  "v162_package": {
+    "version": 162,
+    "sha": "18241753be70f982646695afbccce15db033df7e",
+    "checks": [
+      53239175178,
+      53239175180,
+      53239175217
+    ],
+    "artifact": 18441462370,
+    "digest": "3b9c54d8b2ba84c98927feb34275346fb3927857960ffaa7f8fc9221ae4f8d37",
+    "pr": 443,
+    "durable_object_activation_authorized": false
+  }
 }

@@ -98,3 +98,4 @@ Depuis le livre, importer ensemble les dossiers de campagne. La synthèse regrou
 
 ### V161 · Examen de l’avis
 Sous habilitation, ouvrir le lot rapproché dans la trésorerie et préparer la demande JSON. Le dépositaire utilise examiner de qualification/examen161.mjs avec les octets exportés, le dossier et les originaux. Le mandat provient du lecteur privé. Comparaison en lecture seule, sans valeur de validation. Export des quatre jalons vérifié sous Chromium, sept altérations refusées en recette isolée. Le constat indépendant et les preuves externes restent nécessaires.
+V162 · Les quantités reçues, sorties et retournées, le solde déclaré et les écarts restent séparés par lot dans la synthèse de trésorerie. C8-TX-01 fermé.

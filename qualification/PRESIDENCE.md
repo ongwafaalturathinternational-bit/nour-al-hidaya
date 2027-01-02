@@ -68,3 +68,12 @@ Les contrôles techniques, développements et publications Web en staging resten
 
 ### Conservation après V141
 La confirmation sur deux supports couvre V134–V137. Pour V138–V141 puis V142–V144, le dépositaire peut comparer les empreintes du manifeste sur chaque support privé et consigner la date. Une présence sur GitHub ou dans le Cloud ne fait pas preuve de ces deux copies. Ne transmettre aucune clé.
+
+### Décisions et preuves regroupées après V162
+
+- R01/R02 · Approuver hôte, politique de rétention et périmètres séparés des trois fonctions. Fournir attestations de recette et mandats en vigueur par circuit privé avant essai interéquipements. La réponse ne lève pas le constat.
+- R03 · Faire viser régime, imputations, annexes et traitement des écarts par un professionnel. Confirmer assujettissement, règles fiscales et procédure DGI avant toute homologation ou émission.
+- R04 · Dépositaire hors Cloud, certificat public de référence et configuration native approuvés avant remise. Conserver charge-pilote162.py à côté du script de signature. Le contrôle du contenu ne remplace ni la signature ni Play Integrity.
+- R05/R07 · Fournir preuves externes d’isolement, journaux et sauvegardes avec rétention maximale de sept jours, puis procès-verbal du témoin désigné. Les actes par lot et une décision distincte restent indispensables.
+- R06 · Mandats, propositions et consentements approuvés, comptes de recette attestés, forfait et quotas gratuits confirmés, rétention et restauration avant décision NH-DO-01. Visa pédagogique séparé.
+- Archives depuis V138 · Consigner la vérification des empreintes sur deux supports indépendants. Ne transmettre aucune clé.

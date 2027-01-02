@@ -275,3 +275,6 @@ Les comptes de gestion de N−1 sont séparés du résultat antérieur non affec
 
 ### V161 · Dossier annuel
 Le CSV de contrôle réunit hypothèses SMT/SN, flux, fonds, pièces, exceptions, balance et reports selon les exercices chargés. Examen professionnel des écarts requis. Aucun report ou résultat affecté par cet export. Chromium --revision161 réussi.
+
+### V162 · Contrôle du dossier annuel
+Chromium --liaisons162 vérifie la fiche, le retrait de mandat et le suivi des quantités. En poste privé, circuit162.test.mjs relie deux révisions et leurs originaux aux événements, sans enregistrer le contenu des documents. Lien facultatif à l’ouverture pour conserver les anciens dossiers. Une fois lié, aucun retrait de cible à la réponse ou à la levée. L’original peut évoluer à la réponse. La levée doit conserver celui de la réponse sur cette révision. Quatre incohérences refusées. Aucune attestation institutionnelle.

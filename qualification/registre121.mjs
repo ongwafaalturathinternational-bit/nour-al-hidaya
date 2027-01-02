@@ -9,6 +9,7 @@ export function openRegister(path,verify){
  CREATE TABLE IF NOT EXISTS revisions(id TEXT PRIMARY KEY,scope TEXT,seq INTEGER,body BLOB,UNIQUE(scope,seq));
  CREATE TABLE IF NOT EXISTS receipts(id TEXT PRIMARY KEY REFERENCES revisions,base TEXT,hash TEXT);
  CREATE TABLE IF NOT EXISTS observations(id TEXT PRIMARY KEY REFERENCES revisions,code TEXT,proof TEXT);
+ CREATE TABLE IF NOT EXISTS annualLinks(observation TEXT REFERENCES observations,revision TEXT REFERENCES revisions,action TEXT,subject TEXT NOT NULL,original TEXT NOT NULL,PRIMARY KEY(observation,revision,action));
  CREATE TABLE IF NOT EXISTS followups(observation TEXT REFERENCES observations,revision TEXT REFERENCES revisions,action TEXT NOT NULL,actor TEXT NOT NULL,stamp INTEGER NOT NULL,proof TEXT NOT NULL,PRIMARY KEY(observation,revision,action));
  CREATE TABLE IF NOT EXISTS events(id TEXT REFERENCES revisions,actor TEXT,action TEXT,stamp INTEGER,PRIMARY KEY(id,action),UNIQUE(id,actor));`);
  const get=(sql,...args)=>db.prepare(sql).get(...args);
@@ -59,7 +60,24 @@ export function openRegister(path,verify){
    return row;
   },false);
  }
+ // Les références déclarées ne valent pas authentification des documents.
+ const linkAt=(obs,id,action)=>get("SELECT subject,original FROM annualLinks WHERE observation=? AND revision=? AND action=?",obs,id,action);
+ function linkStep(obs,id,action,hash,link,replay){
+  const first=linkAt(obs,obs,"open");
+  if(!link){require(!first,"missing_link");return}
+  require(link.format==="WAT-controle-1"&&link.revision===hash&&typeof link.year==="string"&&/^20[0-9]{2}$/.test(link.year)&&
+    typeof link.piece==="string"&&/^(Opération|Transfert) [a-zA-Z0-9_-]{1,128}$/.test(link.piece)&&
+    typeof link.original==="string"&&/^[0-9a-f]{64}$/.test(link.original),"link");
+  const subject=digest(JSON.stringify([link.year,link.piece]));
+  if(action!=="open")require(first?.subject===subject,"subject");
+  if(action==="cleared")require(linkAt(obs,id,"answered")?.original===link.original,"answer");
+  if(replay){
+   const prev=linkAt(obs,id,action);
+   require(prev?.subject===subject&&prev.original===link.original,"collision");
+  }else write("INSERT INTO annualLinks VALUES(?,?,?,?,?)",obs,id,action,subject,link.original);
+ }
  function review(session,{key,id,hash},action,observation){
+  const link=structuredClone(observation?.link);
   const code=observation?.code,proof=observation?.proof;
   if(observation!==undefined)require(action==="control"&&["piece","solde","imputation","perimetre"].includes(code)&&typeof proof==="string"&&/^[0-9a-f]{64}$/.test(proof),"observation");
   require(action==="validate"||action==="control");
@@ -79,15 +97,24 @@ export function openRegister(path,verify){
     write("INSERT INTO events VALUES(?,?,?,?)",id,actor,action,now);
     if(observation!==undefined)write("INSERT INTO observations VALUES(?,?,?)",id,code,proof);
    }
+   if(observation)linkStep(id,id,"open",hash,link,prior);
    return last;
   });
  }
  // Contrôle indépendant, pagination rattachée à une tête stable. Aucun original dans la réponse.
  function followup(id){
   const events=db.prepare("SELECT revision,action,stamp,proof FROM followups WHERE observation=? ORDER BY rowid").all(id);
+  const initial=linkAt(id,id,"open");
+  if(initial)for(const e of events){
+   const l=linkAt(id,e.revision,e.action);
+   require(l?.subject===initial.subject,"integrity");
+   e.original=l.original;
+   e.hash=get("SELECT hash FROM receipts WHERE id=?",e.revision).hash;
+  }
   return {state:events.at(-1)?.action??"open",events};
  }
- function respond(session,{key,id,hash},observation,proof,action){
+ function respond(session,{key,id,hash},observation,proof,action,record){
+  const link=structuredClone(record);
   require(["answered","cleared"].includes(action)&&typeof proof==="string"&&/^[a-f0-9]{64}$/.test(proof)&&!/^0+$/.test(proof),"format");
   const clearing=action==="cleared";
   return execute(session,key,clearing?"control":"prepare",(actor,now)=>{
@@ -98,6 +125,7 @@ export function openRegister(path,verify){
    require(digest(original.body)===original.hash&&digest(get("SELECT body FROM revisions WHERE id=?",id).body)===hash,"integrity");
    const event=(rid,type)=>get("SELECT actor FROM events WHERE id=? AND action=?",rid,type)?.actor;
    const prior=get("SELECT actor,proof FROM followups WHERE observation=? AND revision=? AND action=?",observation,id,action);
+   linkStep(observation,id,action,hash,link,prior);
    if(prior){
     require(prior.actor===actor&&prior.proof===proof,"collision");
     return followup(observation);
@@ -134,7 +162,7 @@ export function openRegister(path,verify){
     const observation=get("SELECT code,proof FROM observations WHERE id=?",row.id);
     require(events.length>=1&&events.length<=3&&events.every((e,j)=>e.action===["prepare","validate","control"][j])&&
       (!observation||events.length===3),"integrity");
-    return {...row,events,observation:observation??null,followup:observation?followup(row.id):null};
+    return {...row,events,link:linkAt(row.id,row.id,"open"),observation:observation??null,followup:observation?followup(row.id):null};
    });
    const last=rows.at(-1);
    require(last.seq===1?expected==="":get("SELECT id FROM revisions WHERE scope=? AND seq=?",key,last.seq-1)?.id===expected,"integrity");
@@ -156,7 +184,7 @@ export function openRegister(path,verify){
     require(digest(get("SELECT body FROM revisions WHERE id=?",id).body)===hash,"integrity");
     const last=get("SELECT revision,action FROM followups WHERE observation=? ORDER BY rowid DESC LIMIT 1",id);
     const state=last?.action??"open";
-    return {id,seq,code,state,canAnswer:!validated&&seq<top.number&&state!=="cleared"&&last?.revision!==top.id};
+    return {id,seq,code,state,link:linkAt(id,id,"open"),canAnswer:!validated&&seq<top.number&&state!=="cleared"&&last?.revision!==top.id};
    });
    return {revision:{key,id:top.id,hash:top.hash},items,cursor:rows.length>20?{head:top.id,before:items.at(-1).seq}:null};
   },false);

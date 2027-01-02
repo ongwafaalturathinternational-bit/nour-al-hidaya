@@ -35,6 +35,7 @@ case "$1" in
   temp=$(mktemp -d "$2/.signature.XXXXXXXX")
   trap 'unlink "$temp/app.apk" 2>/dev/null || true; rmdir "$temp"' EXIT
   apksigner sign --v4-signing-enabled false --ks "$ks" --ks-key-alias "$alias" --out "$temp/app.apk" "$apk"
+  python3 "$(dirname "$0")/charge-pilote162.py" "$apk" "$temp/app.apk"
   actual=$(apksigner verify --verbose --print-certs "$temp/app.apk" | awk '/^Signer #[0-9]+ certificate SHA-256 digest:/ {print $NF}')
   [[ "${actual,,}" == "${pin,,}" ]] || { echo "Certificat différent. Diffusion bloquée.";exit 1; }
   zipalign -c 4 "$temp/app.apk"
