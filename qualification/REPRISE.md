@@ -549,3 +549,5 @@ PR #440 · 0d3daabf677c2d236ee1b3db503545a277427297 · Worker de1d114f-b6d8-4db5
 
 Suite — Reports antérieurs à N−1, rapprochement des décisions et constat externe. Hôte de confiance et attestations à établir. NH-DO-01 et C8-TX-01 fermés.
 V159 reçue à 100 % · 53205662629
+
+V160 · #441 · 322c14c00e8982e8c636d4051dc2a9c4c6e50542 · CI [53236288189, 53236288225, 53236288257]. Paquet 18440187873 · SHA-256 c7b3e3ea9522f1fd3c5918904aaf4230409d0768d8c0e689ebcfce40e4a50c11.

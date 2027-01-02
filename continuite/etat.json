@@ -19,8 +19,20 @@
     "rollback": "39a2875a-935c-4aa5-af26-3a54972925d7",
     "traffic_percent": 100
   },
-  "pending": null,
-  "next": "Reports antérieurs à N−1, rapprochement des décisions et constat externe. Hôte de confiance et attestations à établir. NH-DO-01 et C8-TX-01 fermés.",
+  "pending": {
+    "version": 160,
+    "sha": "322c14c00e8982e8c636d4051dc2a9c4c6e50542",
+    "checks": [
+      53236288189,
+      53236288225,
+      53236288257
+    ],
+    "artifact": 18440187873,
+    "digest": "c7b3e3ea9522f1fd3c5918904aaf4230409d0768d8c0e689ebcfce40e4a50c11",
+    "pr": 441,
+    "durable_object_activation_authorized": false
+  },
+  "next": "Consigner la réception Web V160. Le service Durable Object reste non lié.",
   "cost_ceiling_fcfa": 0,
   "source": "qualification/REPRISE.md",
   "open_points": [
