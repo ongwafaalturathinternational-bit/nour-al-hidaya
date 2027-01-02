@@ -1477,7 +1477,7 @@ function vDevoirsL(){
     });
    }).catch(()=>root.remove());
   });
-  return `<h2>${esc(title)}</h2><p class="note">${esc(notice)}</p><p class="note">${workLabel("Les travaux personnels restent privés. Restaurer une copie ne vaut jamais accord de remise. Seul le texte saisi dans la copie peut être transmis après votre accord.","Personal work stays private. Restoring a draft never implies consent. Only the submission text can be shared with your consent.","تبقى أعمالك الشخصية خاصة. استعادة المسودة لا تعني الموافقة على التسليم. لا يرسل إلا نص الإجابة بعد موافقتك.")}</p><div id="nh-remises"></div>
+  return `<h2>${esc(title)}</h2>${pendingStudy()}<p class="note">${esc(notice)}</p><p class="note">${workLabel("Les travaux personnels restent privés. Restaurer une copie ne vaut jamais accord de remise. Seul le texte saisi dans la copie peut être transmis après votre accord.","Personal work stays private. Restoring a draft never implies consent. Only the submission text can be shared with your consent.","تبقى أعمالك الشخصية خاصة. استعادة المسودة لا تعني الموافقة على التسليم. لا يرسل إلا نص الإجابة بعد موافقتك.")}</p><div id="nh-remises"></div>
   <section class="card"><h3>${workLabel("Travaux personnels par leçon","Private work by lesson","أعمال شخصية حسب الدرس")} · ${covered.size}/${AVAIL.length}</h3>
   ${follow.length?`<h4>${workLabel("Quiz réalisés sans travail écrit","Completed quizzes without written work","اختبارات مكتملة دون عمل كتابي")}</h4>${follow.map(n=>`<button type="button" class="btn ghost full" data-personal-work data-work-lesson="${n}">${workLabel("Écrire","Write","اكتب")} · ${esc(Lx(n).title)}</button>`).join("")}`:""}
   <button type="button" class="btn full" data-personal-work>${workLabel("Écrire un travail personnel","Write a personal response","كتابة عمل شخصي")}</button>
@@ -1501,8 +1501,20 @@ function hwDetail(){
  }
  return `<div class="card"><h3>${esc(h.title)}</h3><p class="small muted" style="margin:4px 0 8px">Pour le ${fmt(h.due)}</p><p style="margin:0">${esc(h.brief)}</p></div>${body}`}
 
+function pendingStudy(){
+ const u=me();
+ if(!ownLessonAccess(u))return "";
+ try{
+  const scores=readProgressQueue(u.id,true).length,work=readLearningQueue(u.id,true).length;
+  if(!scores&&!work)return "";
+  return `<div class="note info"><b>${workLabel("En attente sur cet appareil","Pending on this device","بانتظار المزامنة على هذا الجهاز")}</b>
+  <p>${workLabel("Quiz","Quizzes","الاختبارات")} · ${scores} — ${workLabel("Travaux et pratiques","Work and practice","الأعمال والتطبيقات")} · ${work}</p>
+  <button type="button" class="btn full" data-retry-study>${workLabel("Synchroniser mon espace privé","Sync my private space","مزامنة مساحتي الخاصة")}</button>
+  ${workLabel("Aucune remise au formateur.","Nothing is submitted to a teacher.","لن يتم تسليم أي عمل للمدرس.")}</div>`;
+ }catch{return `<p class="note">${workLabel("File illisible. Conservez les données du navigateur.","Queue unavailable. Keep browser data.","تعذر قراءة قائمة الانتظار. احتفظ ببيانات المتصفح.")}</p>`}
+}
 let refreshingLearner=false;
-async function refreshLearner(button){
+async function refreshLearner(button,retry=false){
  const auth=window.WATFirebase?.auth,user=auth?.currentUser;
  if(refreshingLearner||!user?.emailVerified||S.role!=="apprenant"||S.cur!==user.uid)return;
  const uid=user.uid,generation=firebaseAuthGeneration;
@@ -1513,6 +1525,15 @@ async function refreshLearner(button){
  button.disabled=true;
  try{
   const keys=[progressQueueKey(uid),learningQueueKey(uid)];
+  if(retry){
+   if(!button.isConnected||!current()||!ownLessonAccess(me()))return;
+   await Promise.allSettled([syncPendingProgress(uid,generation),syncPendingLearning(uid,generation)]);
+   if(!current()||!button.isConnected)return;
+   if(readProgressQueue(uid,true).length||readLearningQueue(uid,true).length){
+    refreshNourNetworkView();
+    return say("Envois restants conservés. Réessayez en ligne.","Remaining items kept. Retry online.","تم حفظ العناصر المتبقية. أعد المحاولة عند الاتصال.");
+   }
+  }
   const before=keys.map(queueReadState);
   const pending=()=>readProgressQueue(uid,true).length||readLearningQueue(uid,true).length;
   if(pending())return say("Envoi en attente. Vos saisies sont conservées.","Upload pending. Your entries are kept.","الإرسال معلق. بياناتك محفوظة.");
@@ -1535,6 +1556,8 @@ async function refreshLearner(button){
  }finally{refreshingLearner=false;button.disabled=false}
 }
 document.addEventListener("click",event=>{
+ const retry=event.target.closest("#app [data-retry-study]");
+ if(retry){void refreshLearner(retry,true);return}
  const button=event.target.closest("#app [data-refresh-learner]");
  if(button)void refreshLearner(button);
 });
@@ -1546,7 +1569,7 @@ function progress124(){
  const name=n=>esc(Lx(n).title);
  const points=done.reduce((sum,id)=>sum+Number(results[id].s),0);
  const total=done.reduce((sum,id)=>sum+Number(results[id].t),0);
- return `<section class="card progress124"><h3>${title} · ${done.length} / ${AVAIL.length}</h3>
+ return `<section class="card progress124">${pendingStudy()}<h3>${title} · ${done.length} / ${AVAIL.length}</h3>
  ${total>0?`<p>${label("Points sur les quiz réalisés","Points on attempted quizzes","نقاط الاختبارات المنجزة")} · <b dir="ltr">${points} / ${total} (${Math.round(100*points/total)}%)</b></p>`:""}
  ${!DEMO_MODE?`<button type="button" class="btn full" data-refresh-learner>${label("Actualiser mes résultats et travaux","Refresh my results and work","تحديث نتائجي وأعمالـي")}</button>`:""}
  <progress value="${done.length}" max="${AVAIL.length||1}" aria-label="${title}"></progress>
