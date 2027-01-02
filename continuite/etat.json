@@ -19,8 +19,20 @@
     "rollback": "345cece6-6c1d-4e01-bbc4-309e8200050c",
     "traffic_percent": 100
   },
-  "pending": null,
-  "next": "Relier les écarts aux réponses du contrôle indépendant sous mandat. NH-DO-01 et C8-TX-01 fermés.",
+  "pending": {
+    "version": 162,
+    "sha": "18241753be70f982646695afbccce15db033df7e",
+    "checks": [
+      53239175178,
+      53239175180,
+      53239175217
+    ],
+    "artifact": 18441462370,
+    "digest": "3b9c54d8b2ba84c98927feb34275346fb3927857960ffaa7f8fc9221ae4f8d37",
+    "pr": 443,
+    "durable_object_activation_authorized": false
+  },
+  "next": "Consigner la réception Web V162. Le service Durable Object reste non lié.",
   "cost_ceiling_fcfa": 0,
   "source": "qualification/REPRISE.md",
   "open_points": [
