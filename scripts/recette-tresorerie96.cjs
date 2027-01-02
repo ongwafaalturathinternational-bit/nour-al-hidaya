@@ -464,14 +464,19 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   });
   console.log("Annexes, flux manquants, originaux et interruption OK");return;
  }
- if(process.argv.includes("--dossiers157")){
+ if(process.argv.includes("--dossiers157")||process.argv.includes("--revision161")){
   await page.addScriptTag({content:fs.readFileSync("lib/wat-pilotage.js","utf8")});
+  if(process.argv.includes("--revision161"))await page.evaluate(()=>location.hash="#revision161");
   const json=await page.evaluate(async()=>{
    const d={projectId:"P",expense:"d",amountXof:30,stockHash:"a".repeat(64),invoiceHash:"b".repeat(64),receiptHash:"c".repeat(64),distributionHash:"d".repeat(64),returns:[],received:5,counts:{issued:2,returned:0,people:2},gaps:[0,1,0,0,0,0]};
    const raw=JSON.stringify(d),hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(raw))),b=>b.toString(16).padStart(2,"0")).join("");
    const tx=transactions.find(t=>t.id==="d");
    Object.assign(tx,{projectId:"P",evidenceRef:"SHA256:"+d.invoiceHash});
    projects=[{id:"P",name:"Projet"}];canProjectsRead=canManage=true;window.confirm=()=>true;
+   if(location.hash==="#revision161"){
+    transactions.push({...tx,id:"horslot",evidenceRef:"Autre pièce"});
+    budgets=[{year:2025,id:"BUDGET161",projectId:"P",category:"projet",status:"actif",amount:500}];
+   }
    const b=workingBook("2025","2025-12-31",accounts,[tx],[],new Map(),new Map([["P",projects[0]]]),[]);
    if(!linkCampaign(d,b,[tx],[]).piece||!linkCampaign(d,b,[tx,{...tx,id:"duplicate"}],[]).issue)throw Error("facture");
    window.step={date:"2025-02-03",target:1,actual:0,code:"DOSSIER-"+"A".repeat(20),source:"SHA256 "+hash};
@@ -486,6 +491,21 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   const file={name:"dossier.json",mimeType:"application/json",buffer:Buffer.from(json)};
   await input.setInputFiles([file,{...file,name:"copie.json"}]);
   await panel.getByText(/1 écriture.*sur 1 dossier/).waitFor();
+  if(process.argv.includes("--revision161")){
+   await panel.getByText("Exporter la synthèse des campagnes").click();
+   await page.waitForFunction(()=>window.csv?.includes("BUDGET161"));
+   assert.match(await page.evaluate(()=>window.csv),/Non reliée à la sélection/);
+   await page.evaluate(()=>{window.csv=null;step.date="2025-03-01"});
+   await panel.getByText("Exporter la synthèse des campagnes").click();
+   await panel.getByText(/Export suspendu/).waitFor();
+   assert.equal(await page.evaluate(()=>window.csv),null);
+   await page.click("#smtAudit summary");
+   await page.getByText("Constituer le dossier de contrôle",{exact:true}).click();
+   await page.getByText("Exporter le dossier annuel SMT et SN avec journal").click();
+   const review=await page.evaluate(()=>window.csv);
+   for(const label of ["Dossier SMT provisoire","Flux SN","Journal","Balance complète","Comparatif indisponible"])assert.ok(review?.includes(label),label);
+   console.log("Budget, dépense hors lot, export périmé et dossier annuel consolidé OK");return;
+  }
   await panel.getByText("Exporter le détail de travail").click();
   await page.waitForFunction(()=>/DOSSIER-A{20}/.test(window.csv));
   assert.match(await page.evaluate(()=>window.csv),/\bBW\b/);
