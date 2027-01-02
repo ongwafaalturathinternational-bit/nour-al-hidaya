@@ -15,3 +15,9 @@ node fiche159.mjs revue
 5. Reporter dans le procès-verbal séparé les empreintes du dossier examiné, la date, le périmètre, les limites et les conclusions du témoin. Conserver sa signature et les preuves sous garde privée. Transmettre uniquement les références non sensibles à la Coordination.
 
 Une sortie réussie confirme la cohérence documentaire contrôlée par les scripts. La décision présidentielle d’ouverture reste distincte.
+
+## Remise au témoin et contrôle au retour
+
+Dans la trousse V163, après assemblage et avant transmission physique sous garde, lancer hors ligne `node garde163.mjs revue`. Reporter l’empreinte sur le bordereau de remise conservé séparément et demander au témoin de l’inclure dans son PV. Elle lie exactement les 29 fichiers lus, y compris les paramètres de rétention, les mandats, les quatre relevés et leurs pièces.
+
+Au retour, obtenir par canal indépendant l’empreinte SHA-256 du PV signé auprès du témoin déjà désigné. Exécuter `node garde163.mjs revue EMPREINTE_REMISE chemin/constat-signe.pdf EMPREINTE_PV`. Ne jamais recalculer les références attendues sur les fichiers à contrôler. Vérifier séparément la signature, l’identité, la référence de remise citée, les réserves et les observations. Aucun PV ou identifiant personnel dans GitHub. Cet outil ne fournit aucune preuve externe à lui seul et ne lève pas C8-TX-01.

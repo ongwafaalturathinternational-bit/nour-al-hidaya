@@ -311,3 +311,10 @@ PR #443 · 18241753be70f982646695afbccce15db033df7e · Worker 0f0b3d56-ee37-49f6
 
 Suite — Poursuivre les chaînes documentaires et la qualification des sources approuvées. Aucun accès distant NH-DO-01 ou C8-TX-01.
 R04 · charge-pilote162.py compare 511 entrées applicatives de référence après signature hors Cloud. Lecture du pilote non signé et détection ciblée de modification qualifiées, sans signature. R06 · filtrage des propositions privé. R01/R02 · chaîne de correction liée qualifiée sur SQLite, accès institutionnel fermé.
+
+### V163 · [Réception à 100 %](https://github.com/ongwafaalturathinternational-bit/nour-al-hidaya/actions/runs/53240124557)
+
+PR #444 · aba60cb19d3e90b30bca80deaac19b3aa306bfae · Worker 5aa2c10a-0a0c-43b1-94ac-9c40de293c13 · retour 0f0b3d56-ee37-49f6-b0f0-e2697bd7a3f1. Sondes 401/404. R06 · reprise explicite des files privées. R03 · lignes des avoirs rapprochées. R04 et R05 · trousses de vérification hors Cloud.
+
+Suite — Rapprocher les remboursements du journal et rattacher les actes aux versions des originaux sous mandat. NH-DO-01 et C8-TX-01 fermés.
+R05 · Trousse garde163 pour les 29 pièces et le PV. R04 · vérificateurs hors ligne. R06 · reprise privée en staging, sans ouverture du service des devoirs. R03 · rapprochement local des quantités par article. Aucun visa délivré.

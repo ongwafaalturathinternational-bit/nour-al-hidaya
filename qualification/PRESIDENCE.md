@@ -77,3 +77,4 @@ La confirmation sur deux supports couvre V134–V137. Pour V138–V141 puis V142
 - R05/R07 · Fournir preuves externes d’isolement, journaux et sauvegardes avec rétention maximale de sept jours, puis procès-verbal du témoin désigné. Les actes par lot et une décision distincte restent indispensables.
 - R06 · Mandats, propositions et consentements approuvés, comptes de recette attestés, forfait et quotas gratuits confirmés, rétention et restauration avant décision NH-DO-01. Visa pédagogique séparé.
 - Archives depuis V138 · Consigner la vérification des empreintes sur deux supports indépendants. Ne transmettre aucune clé.
+V163 · Hors Cloud, consulter [la procédure pilote](PILOTE162.md) et [la remise au témoin](campagnes/TEMOIN.md). Empreintes des trousses au bilan V163. Les réserves de la section V162 restent distinctes de leur préparation documentaire.

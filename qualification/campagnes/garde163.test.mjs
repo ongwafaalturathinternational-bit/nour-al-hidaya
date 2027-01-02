@@ -1,0 +1,11 @@
+import {test} from "./pieces-fictives.mjs";
+import {empreinte,rapprocher} from "./garde163.mjs";
+import {createHash} from "node:crypto";
+import assert from "node:assert/strict";
+const files=test(),read=k=>files.get(k),before=empreinte(read);
+const pv=Buffer.from("exemple sans signature"),reference=createHash("sha256").update(pv).digest("hex");
+assert.equal(rapprocher(read,before,pv,reference).autorisation,false);
+assert.throws(()=>rapprocher(read,before,Buffer.from("autre"),reference));
+files.set("dossier.json",Buffer.concat([read("dossier.json"),Buffer.from(" ")]));
+assert.throws(()=>rapprocher(read,before,pv,reference));
+console.log("Retour documentaire · substitution du PV ou du dossier refusée");
