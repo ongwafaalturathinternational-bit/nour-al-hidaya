@@ -419,5 +419,6 @@
     "digest": "c7b3e3ea9522f1fd3c5918904aaf4230409d0768d8c0e689ebcfce40e4a50c11",
     "pr": 441,
     "durable_object_activation_authorized": false
-  }
+  },
+  "archive_github_160": "8be88a0ac7bb31513e1df6a1d3d2b440756c2cc2"
 }

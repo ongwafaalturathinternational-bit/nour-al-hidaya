@@ -197,3 +197,4 @@ Sauvegarde chiffrée V159 · 7616975b780def7d4b2be0b5fc533f3ae8356623
 PR #441 · 322c14c00e8982e8c636d4051dc2a9c4c6e50542 · Worker 345cece6-6c1d-4e01-bbc4-309e8200050c · retour de1d114f-b6d8-4db5-87a7-0f59060c640f. Sondes 401/404. R03 R05 R07 · Historique des exercices, résultat et campagnes consolidées. R01 R02 R06 · préparatifs privés 33b8e6b.
 
 Suite — Poursuivre le lien entre décisions de régularisation et opérations, puis les contrôles des états sous visa professionnel. NH-DO-01 et C8-TX-01 fermés.
+Sauvegarde chiffrée V160 · 8be88a0ac7bb31513e1df6a1d3d2b440756c2cc2
