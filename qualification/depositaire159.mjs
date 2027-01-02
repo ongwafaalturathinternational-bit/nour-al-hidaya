@@ -8,7 +8,7 @@ import {ouvrirPoste} from "./session156.mjs";
 import {transport} from "./raccord157.mjs";
 const check=ok=>{if(!ok)throw Error("source_indisponible")};
 export function sourcePrivee({path,digest,approved},purpose){
- check(["calendar","finance"].includes(purpose)&&isAbsolute(path)&&typeof digest==="string"&&/^[0-9a-f]{64}$/.test(digest)&&typeof approved==="function");
+ check(["calendar","finance","homework"].includes(purpose)&&isAbsolute(path)&&typeof digest==="string"&&/^[0-9a-f]{64}$/.test(digest)&&typeof approved==="function");
  let closed=false;
  return ()=>{
   let fd;
