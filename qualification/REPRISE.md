@@ -558,3 +558,5 @@ PR #441 · 322c14c00e8982e8c636d4051dc2a9c4c6e50542 · Worker 345cece6-6c1d-4e01
 
 Suite — Poursuivre le lien entre décisions de régularisation et opérations, puis les contrôles des états sous visa professionnel. NH-DO-01 et C8-TX-01 fermés.
 V160 reçue à 100 % · 53236540640
+
+V161 · #442 · fc1a63543288dc80f52155f62cee56218d3b3328 · CI [53237650142, 53237650175, 53237650160, 53237650143]. Paquet 18441211421 · SHA-256 7e7c7e107d0b0872aaf04a4023f86f5436e29a1a4acc2b79fdd84f40845eb69c.
