@@ -204,3 +204,4 @@ Sauvegarde chiffrée V160 · 8be88a0ac7bb31513e1df6a1d3d2b440756c2cc2
 PR #442 · fc1a63543288dc80f52155f62cee56218d3b3328 · Worker c1e81773-6fb4-41e5-b443-42a182ec73da · retour 345cece6-6c1d-4e01-bbc4-309e8200050c. Sondes 401/404. R03, R05/R07 · Dépenses par lot, avis à examiner, export annuel SMT/SN. R01/R02 et R06 · protections de fin de lecture en recette privée.
 
 Suite — Relier les écarts aux réponses du contrôle indépendant sous mandat. NH-DO-01 et C8-TX-01 fermés.
+Sauvegarde chiffrée V161 · 5cff3eb2c3467deef63dd06c6b8a18a6919135ec
